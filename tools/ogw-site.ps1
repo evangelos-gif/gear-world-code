@@ -419,7 +419,11 @@ function Test-Site([string]$base, [string]$mode) {
     # from a country with no store (the US) sees the line that says so.
     $ukStore = 'href="/stores/(joybuy|tooled-up|my-tool-shed|pchub-uk|gs-workwear|back-to-the-office|dhgate|amazon)/"'
     $gr = Get-Page ($base + '/') 'GR'
-    $grUk = $gr.text.Contains('class="bf-started"') -or $gr.text.Contains('class="promo-card"') -or ($gr.text -match $ukStore) -or ($gr.text -match '(?i)amazon')
+    # L246 (owner, 28 Nov 2026): outside the UK the main address's pages link once, at their foot, to the Amazon UK page;
+    # that one link is left out of "nothing of the UK", and checked on its own below.
+    $footAmz = '<p class="foot-amz"><a href="https://' + $Domain + '/stores/amazon/">[^<]*</a></p>'
+    $grT = [regex]::Replace([string]$gr.text, $footAmz, '')
+    $grUk = $grT.Contains('class="bf-started"') -or $grT.Contains('class="promo-card"') -or ($grT -match $ukStore) -or ($grT -match '(?i)amazon')
     # L215 (owner, 22 Nov 2026: "we will declare it but we will hide it"): Linkwise approved megastoresgearworld.com on
     # 23 Nov 2026, so hiddenNetworks is empty again: from Greece the 7 Greek stores of Linkwise (L210), and their store page.
     $grStores = @('kouzinika-gr', 'katoikein-gr', 'minipini-gr', 'xxxl-leo-gr', 'casualshoes-gr', 'parex-gr', 'tsakiris-mallas-gr')
@@ -453,7 +457,8 @@ function Test-Site([string]$base, [string]$mode) {
     else { Say ('  /stores/kouzinika-gr/ (L221): λείπει το λογότυπο (αρχείο {0}) ή φαίνεται /out/ ή τιμή: ΠΡΟΒΛΗΜΑ' -f $lwLogo.status) $Bad; $all = $false }
     # A country with no store listed (Japan; the US has its own since L232): the line that says so, nothing of the UK.
     $us = Get-Page ($base + '/') 'JP'
-    $usAny = $us.text.Contains('class="bf-started"') -or $us.text.Contains('class="promo-card"') -or $us.text.Contains('href="/stores/') -or ($us.text -match '(?i)amazon')
+    $usT = [regex]::Replace([string]$us.text, $footAmz, '')
+    $usAny = $usT.Contains('class="bf-started"') -or $usT.Contains('class="promo-card"') -or $usT.Contains('href="/stores/') -or ($usT -match '(?i)amazon')
     if ($us.status -eq 200 -and $us.text.Contains('stores-none') -and -not $usAny) { Say '  Από Ιαπωνία: κανένα κατάστημα, με τη γραμμή «δεν εμφανίζεται ακόμα για τη χώρα σας»: ΕΝΤΑΞΕΙ' $Ok }
     else { Say ('  Από Ιαπωνία ({0}): φαίνονται καταστήματα, κωδικοί ή Amazon: ΠΡΟΒΛΗΜΑ' -f $us.status) $Bad; $all = $false }
     # L211: a store page where the store is not listed (Joybuy from Greece) is never in a search engine (noindex).
@@ -584,6 +589,20 @@ function Test-Site([string]$base, [string]$mode) {
     } else {
         if ($ap.status -eq 404) { Say '  /stores/amazon/ δεν υπάρχει χωρίς τη φράση Amazon (404): ΕΝΤΑΞΕΙ' $Ok }
         else { Say ('  /stores/amazon/ απαντά {0} χωρίς τη φράση Amazon: ΠΡΟΒΛΗΜΑ' -f $ap.status) $Bad; $all = $false }
+    }
+    # L246: the Amazon UK page is open to every country (from Japan: the line that amazon.co.uk delivers to the UK), and
+    # the main address links to it at the foot for visitors outside the UK (Greece, Japan); never without Amazon links.
+    $aj = Get-Page ($base + '/stores/amazon/') 'JP'
+    $footGr = [regex]::Matches([string]$gr.text, $footAmz).Count
+    $footJp = [regex]::Matches([string]$us.text, $footAmz).Count
+    if ($mode -eq 'on' -or $mode -eq 'preview') {
+        $ajTag = $aj.text.Contains('tag=' + $AmazonTag)
+        $ajOk = ($aj.status -eq 200) -and $aj.text.Contains('amz-abroad') -and $aj.text.Contains('https://www.amazon.co.uk/s?k=') -and (($mode -eq 'on' -and $ajTag) -or ($mode -eq 'preview' -and -not $aj.text.Contains('tag=')))
+        if ($ajOk -and $footGr -eq 1 -and $footJp -eq 1) { Say '  /stores/amazon/ από Ιαπωνία (L246): ΕΝΤΑΞΕΙ - ανοίγει, με τη γραμμή «στέλνει στο Ηνωμένο Βασίλειο», και ένα link προς αυτή κάτω στην αρχική από Ελλάδα και Ιαπωνία' $Ok }
+        else { Say ('  /stores/amazon/ από Ιαπωνία ({0}, γραμμή {1}) ή το link κάτω στην αρχική (Ελλάδα {2}, Ιαπωνία {3}) (L246): ΠΡΟΒΛΗΜΑ' -f $aj.status, $aj.text.Contains('amz-abroad'), $footGr, $footJp) $Bad; $all = $false }
+    } else {
+        if ($aj.status -eq 404 -and $footGr -eq 0 -and $footJp -eq 0) { Say '  /stores/amazon/ από Ιαπωνία: 404 και κανένα link Amazon χωρίς τη φράση Amazon (L246): ΕΝΤΑΞΕΙ' $Ok }
+        else { Say ('  /stores/amazon/ από Ιαπωνία απαντά {0} ή link Amazon κάτω στην αρχική χωρίς τη φράση Amazon (L246): ΠΡΟΒΛΗΜΑ' -f $aj.status) $Bad; $all = $false }
     }
     $r = Get-Page ($base + '/robots.txt')
     if ($mode -eq 'preview') {
