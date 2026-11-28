@@ -503,3 +503,38 @@ test('L243: on the older sites a place found only from the name (no agreeing bol
   assert.equal(at('13155', 'Caterpillar 12 Paar Werksokken Heren', 'Workwear > Werksokken'), 'mgw Clothing / Socks');
   assert.ok(B.CROSS_TO_FASHION.has('14648') && !B.CROSS_TO_FASHION.has('12748') && !B.CROSS_TO_FASHION.has('11764'));
 });
+
+test('L244: Dutch compounds that end with a place word but are other things never place a product there (live check of 28 Nov 2026)', () => {
+  const at = (categoryId, name, gpc = '') => { const p = B.bolPlace({ categoryId, name, rawName: name, gpc }); return p.reject ? 'out' : `${p.site} ${p.cat} / ${p.sub}`; };
+  // Klussen (13155): curtain and shower rods are no pliers ("stang" ends with "tang"); a towel rod is a Home bathroom item.
+  assert.equal(at('13155', 'Papillon Douchegordijnstang - 120-230 uitschuifbaar - Zwart', 'Plumbing/Heating/Ventilation/Air Conditioning > Douchegordijnstang'), 'out');
+  assert.equal(at('13155', 'Uitschuifbare gordijnroede - 150 - 280 cm - zonder boren - zwart', 'Plumbing/Heating/Ventilation/Air Conditioning > Douchegordijnstang'), 'out');
+  assert.equal(at('13155', 'Gaatjestang voor riem - Gatentang - Gaatjesmaker', 'Tools/Equipment - Hand > Klustang'), 'cgw Hand Tools / Hand Tools', 'real pliers stay');
+  // A utility knife is a DIY tool, not a kitchen knife; shoe covers, a fire blanket and toilet bucket bags are not Home products.
+  assert.equal(at('13155', 'STANLEY - FATMAX 0-10-778 Werkmes - uitschuifbaar - 17cm', 'Tools/Equipment - Hand > Werkmes'), 'cgw Hand Tools / Hand Tools');
+  assert.equal(at('13155', '100 stuks - 40MU - overschoenen - wegwerp - waterdicht - Antislip', 'Clothing > Schoenovertrek'), 'out');
+  assert.equal(at('13155', 'Blusdeken 180 x 180 cm – Softbag – Softcover hoes – Branddeken', 'Safety/Security/Surveillance > Blusdeken'), 'out');
+  assert.equal(at('13155', 'Floressa Toiletemmer zakken - 20 stuks - Toiletemmerzakken', 'Plumbing/Heating/Ventilation/Air Conditioning > Toiletstoel'), 'out');
+  assert.equal(at('14035', 'Ceruzo Fleece Deken 150x200 cm – Oud Roze – Plaid', 'Textiles/Furnishings > Plaid'), 'hgw Home Decor / Throw', 'a real throw stays');
+  // Kamperen & Outdoor (15270): a microscope "incl. koffer", a tackle box and a beach cart are no suitcases; heated clothing is no travel tech.
+  assert.equal(at('15270', 'Bresser Junior Microscoop - Vergroting 40x-640x - Incl. Koffer', 'Toys/Games > Microscoop'), 'out');
+  assert.equal(at('15270', 'XQMax Viskoffer Set - 115-delige Viskoffer - Visspullen', 'Sports Equipment > Viskoffer'), 'out');
+  assert.equal(at('15270', 'Tristar Bolderkar met laadklep 70kg draagvermogen - trolley', 'Toys/Games > Bolderkar'), 'out');
+  assert.equal(at('15270', 'Verwarmde Bodywarmer Unisex met 9 Warmtezones - incl. powerbank', 'Sports Equipment > Outdoorbodywarmer'), 'out');
+  assert.equal(at('15270', 'Anker PowerCore 20000 Powerbank'), 'vgw travel-tech / Power & Lights', 'a real powerbank stays');
+  assert.equal(at('15270', 'Samsonite Spinner Koffer 75 cm'), 'vgw luggage-suitcases / Suitcases', 'a real suitcase stays');
+  // Damesmode (46673): key rings ("sleutelhanger": "hanger"), sleeve garters, a jewellery stand, foot warmers and shoehorns.
+  assert.equal(at('46673', 'Keyboard Fidget Toy - Sleutelhanger - Klikkies - Clickeez', 'Personal Accessories > Sleutelhanger'), 'out');
+  assert.equal(at('46673', 'Knaak Mouwophouder - 6 Stuks - Elastische Metalen Armbanden', 'Clothing > Mouwophouder'), 'out');
+  assert.equal(at('46673', 'YONO Sieradenrekje - Sieradenhouder voor Kettingen, Oorbellen'), 'out');
+  assert.equal(at('46673', 'Twenty4seven® Voetenwarmer 12 Stuks - Voetverwarmer', 'Beauty/Personal Care/Hygiene > Voetwarmer'), 'out');
+  assert.equal(at('46673', 'Benson Care Schoenlepel met ruggenkrabber - kunststof', 'Footwear > Schoenlepel'), 'out');
+  assert.equal(at('46673', 'Goudkleurige 2-delige Ketting met Hartje & Parels'), "wgw Women's Jewellery / Necklaces", 'a real necklace stays');
+  // Kindermode (16947): a key ring is a Kids' accessory; a hockey glove is a glove, even when GS1 says "Sportschoenen".
+  assert.equal(at('16947', 'Minecraft Creeper - Sleutelhanger - Rubber'), 'kgw Accessories / Accessories');
+  assert.equal(at('16947', 'Brabo Wintergloves - Hockeyhandschoen - Junior - Zwart', 'Footwear > Sportschoenen'), 'kgw Accessories / Accessories');
+  // Sport (14648): a knee brace is no winter sport.
+  assert.equal(at('14648', "Bracefox® Premium Kniebrace - 'ErgoKnee 3' | Knie bandage voor ski", 'Sports Equipment > Brace'), 'out');
+  // m({ not }) blanks only the listed compounds, and HGW_NOT is never .test()-ed as a /g regex (lastIndex).
+  for (let i = 0; i < 3; i++) assert.equal(at('13155', 'Hynex Schoenhoesjes per seal 100 stuks', 'Clothing > Schoenovertrek'), 'out', `run ${i}`);
+});
