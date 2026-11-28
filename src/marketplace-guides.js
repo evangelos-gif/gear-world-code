@@ -28,6 +28,11 @@ import { catalogState, catalogFresh, catalogTop, catalogCategory, catalogSitemap
 
 export const AMAZON_STATEMENT = 'As an Amazon Associate I earn from qualifying purchases.';
 const AMAZON_TRADEMARK = 'Amazon and the Amazon logo are trademarks of Amazon.com, Inc. or its affiliates.';
+// Lessons L246 (owner, 28 Nov 2026, option 1 of the Amazon review question): the Amazon UK page is open to visitors from
+// every country, so Amazon's reviewer sees its links and the statement from wherever they are. Visitors outside the UK
+// read this line at the top of it, and a link to it at the foot of every page; everywhere else Amazon stays UK only (L210).
+export const AMAZON_ABROAD = 'Amazon UK (amazon.co.uk) delivers to the United Kingdom. Before you choose, check on Amazon whether it delivers to your country too.';
+export const AMAZON_FOOT = 'Gift ideas on Amazon UK (delivery to the United Kingdom)';
 // The legal texts last changed on this day (UK and EU GDPR wording as approved for the Gear World sites on 17 Nov 2026;
 // 19 Nov 2026: how the page language is chosen, L195; 24 Nov 2026: the Linkwise links of the direct stores, L226).
 const LEGAL_UPDATED = '2026-11-24';
@@ -475,6 +480,7 @@ ${languageMenu(c)}
   <nav aria-label="${tx('Legal')}"><ul class="foot-links">${FOOTER_LINKS.map(([href, label]) => html`<li><a href="${c.href(href)}">${t(label)}</a></li>`)}</ul></nav>
   <p class="foot-hub" data-gw-network><span>${t('Gear World network')}:</span> <a href="${c.hub('/')}"><span><span translate="no">${hubName}</span> · ${t('Explore the Hub')}</span></a></p>
   ${mode === 'on' ? html`<p>${amazonStatement(c)} ${t(AMAZON_TRADEMARK)}</p>` : ''}
+  ${c.amazonFooter ? html`<p class="foot-amz"><a href="https://${site.domain}/stores/amazon/">${t(AMAZON_FOOT)}</a></p>` : ''}
   <p>${t('This site sets no cookies of its own and does no tracking. Prices and stock are on the page each button opens.')}</p>
   <p>&copy; ${year} ${keep(site.name)} · ${t('Run by {0}', operator(site, t))} · ${withMarkets(mode)
     ? t('We don\'t sell products: we link to marketplaces and to the Gear World sites, and may earn a commission.')
@@ -1744,6 +1750,7 @@ export function amazonStorePage(c, store) {
   <p class="eyebrow"><a href="${c.href('/#stores')}">${storesLabel(c)}</a></p>
   <h1>${t('Gift ideas to search on Amazon')}</h1>
   <p class="lede">${t(store.line)} ${t('Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.')}</p>
+  ${c.amazonAbroad ? html`<p class="note amz-abroad" role="note">${t(AMAZON_ABROAD)}</p>` : ''}
 </div></section>
 <section class="wrap section">${disclosure(c)}</section>
 <section class="wrap section">
@@ -2139,7 +2146,13 @@ export function createGuidesWorker(site, deps = {}) {
       // The catalogue of the direct stores (L228): only with our Linkwise code and the CATALOG database, read after the
       // cheap answers below (version, robots, sitemap), with a time limit (catalogState).
       let catState = { ok: true, stores: new Map() };
-      const priced = cc => { cc.now = nowMs(); cc.prices = mergePrices(linkwisePrices(env), catState.stores, cc.now); cc.catalog = catState.stores; return cc; };
+      const priced = cc => {
+        cc.now = nowMs(); cc.prices = mergePrices(linkwisePrices(env), catState.stores, cc.now); cc.catalog = catState.stores;
+        // L246: outside the UK the pages of the main address (megastoresgearworld.com, the one Amazon reviews) link to the
+        // Amazon UK page at their foot, while the site has Amazon links; the country editions (/gr/, /de/, ...) do not.
+        cc.amazonFooter = withMarkets(baseMode) && !withMarkets(cc.mode) && !cc.edition;
+        return cc;
+      };
       const ctxFor = path => priced(makeContext(site, choice.lang, choice.chosen, mode, path, country, null, lw));
       const page = (body, status = 200, lang = choice.lang) => {
         // Every page now depends on the visitor's country (its stores, codes and Amazon buttons, L210), and before
@@ -2276,10 +2289,17 @@ export function createGuidesWorker(site, deps = {}) {
         const store = stores.get(sm[1]);
         // Amazon only with Amazon links (on or preview); a direct store only with our Linkwise code (L226); otherwise the
         // page does not exist.
-        const shown = store.amazon ? withMarkets(mode)
+        // L246: the Amazon UK page is open to every country (with Amazon links on the site); L210 for everything else.
+        const shown = store.amazon ? withMarkets(baseMode)
           : isDirectStore(store) ? Boolean(lw) : Array.isArray(store.sites) && store.sites.length > 0;
         if (shown && !url.pathname.endsWith('/')) { url.pathname = `${url.pathname}/`; return redirect(url.toString(), 301); }
-        if (shown && store.amazon) return page(amazonStorePage(ctxFor(`/stores/${store.slug}/`), store));
+        if (shown && store.amazon) {
+          const ac = ctxFor(`/stores/${store.slug}/`);
+          // A visitor outside the UK (L246): the page with the site's own Amazon links and statement, and the line that
+          // amazon.co.uk delivers to the UK. The rest of the page (menus, stores) stays as for their country.
+          if (!withMarkets(ac.mode)) { ac.mode = baseMode; ac.amazonAbroad = true; ac.amazonFooter = false; }
+          return page(amazonStorePage(ac, store));
+        }
         // A store not listed for the visitor's country (L210): the page says so, with no products or codes.
         if (shown && !deliversHere(store, country)) return page(storeElsewherePage(ctxFor(`/stores/${store.slug}/`), store));
         if (shown && isDirectStore(store)) {

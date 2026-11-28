@@ -85,7 +85,8 @@ for (const cc of ['GR', 'CY']) {
     for (const n of NAMES) assert.ok(!text.includes(n), `${cc}: no ${n}`);
     assert.ok(!text.includes('href="/stores/'), 'no store link');
     assert.ok(text.includes('stores-none'), 'the line that says no store is listed for the country');
-    assert.ok(!/amazon/i.test(text) && !text.includes('£'), 'no Amazon UK, no UK code');
+    // L246: only the link to the Amazon UK page at the foot of the main address's pages.
+    assert.ok(!/amazon/i.test(text.replace(/<p class="foot-amz">[\s\S]*?<\/p>/, '')) && !text.includes('£'), 'no Amazon UK, no UK code');
     assert.ok(text.includes('id="guides"') && text.includes('id="black-friday"'), 'the guides and the countdown stay');
     assert.equal(calls.length, 0, 'no product of a hidden store is read from the sites');
   });

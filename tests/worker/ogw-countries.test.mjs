@@ -6,8 +6,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import liveSite from '../../sites/ogw/site.config.js';
 import {
-  createGuidesWorker, deliversHere, amazonHere, viewMode, viewCountry, shownStores, storeCodes, earlyBlackFriday, blackFridayParts, awinStores
+  createGuidesWorker, deliversHere, amazonHere, viewMode, viewCountry, shownStores, storeCodes, earlyBlackFriday, blackFridayParts, awinStores,
+  AMAZON_STATEMENT, AMAZON_ABROAD
 } from '../../src/marketplace-guides.js';
+// L246 (owner, 28 Nov 2026): outside the UK the pages of the main address link once, at their foot, to the Amazon UK page
+// (open to every country, so Amazon's reviewer sees it); nothing else of Amazon is on them (L210).
+const FOOT_AMZ = /<p class="foot-amz"><a href="https:\/\/megastoresgearworld\.com\/stores\/amazon\/">[^<]*<\/a><\/p>/;
+const noFootAmz = t => String(t).replace(FOOT_AMZ, '');
 // The Linkwise stores are hidden until Linkwise approves this site (L215, tests/worker/ogw-hidden.test.mjs): these tests
 // check the per-country rules as they will be after the approval (hiddenNetworks empty).
 const site = { ...liveSite, hiddenNetworks: [] };
@@ -135,7 +140,8 @@ for (const [cc, lang, none, noneBf] of [
     assert.ok(text.startsWith(`<!doctype html>\n<html lang="${lang}">`), `${cc}: ${lang}`);
     assert.equal(r.headers.get('Cache-Control'), 'private, max-age=60');
     for (const n of ALL_NAMES) assert.ok(!text.includes(n), `${cc}: no "${n}"`);
-    assert.ok(!/amazon/i.test(text), `${cc}: no Amazon at all (as with AMAZON_LINKS=off)`);
+    assert.ok(FOOT_AMZ.test(text), `${cc}: the one link to the Amazon UK page at the foot (L246)`);
+    assert.ok(!/amazon/i.test(noFootAmz(text)), `${cc}: no other Amazon at all (as with AMAZON_LINKS=off)`);
     assert.ok(!text.includes('£'), `${cc}: no money of a UK code`);
     assert.ok(!text.includes('/discount-codes/') && !text.includes('class="promo-card"') && !text.includes('class="bf-started"'), `${cc}: no codes`);
     assert.ok(!text.includes('/black-friday/'), `${cc}: no button to the Hub's Black Friday page (the same UK stores)`);
@@ -158,7 +164,7 @@ for (const [cc, names] of [['GR', GR_NAMES], ['CY', CY_NAMES]]) {
     assert.ok(text.startsWith('<!doctype html>\n<html lang="el-GR">'), `${cc}: Greek`);
     for (const n of names) assert.ok(text.includes(`<span translate="no">${n}</span>`), `${cc}: ${n}`);
     for (const n of [...UK_NAMES, ...GR_NAMES.filter(n => !names.includes(n))]) assert.ok(!text.includes(n), `${cc}: no "${n}"`);
-    assert.ok(!/amazon/i.test(text) && !text.includes('£') && !text.includes('class="promo-card"') && !text.includes('class="bf-started"'), `${cc}: nothing of the UK`);
+    assert.ok(!/amazon/i.test(noFootAmz(text)) && !text.includes('£') && !text.includes('class="promo-card"') && !text.includes('class="bf-started"'), `${cc}: nothing of the UK`);
     assert.ok(!text.includes('/black-friday/'), `${cc}: no Hub Black Friday button`);
     assert.ok(text.includes('class="top-link" href="/#stores"') && text.includes('class="jump" href="/#stores"'), `${cc}: the stores in the menu and the hero`);
     assert.ok(!text.includes('stores-none'), `${cc}: no "none" line`);
@@ -176,7 +182,7 @@ test('L210: a Greek store page: its products for Greece; for the UK it is "not l
     assert.equal(gr.r.status, 200, s.slug);
     assert.ok(gr.text.includes('class="pcards"') && !gr.text.includes('store-elsewhere'), `${s.slug}: products for Greece`);
     assert.ok(gr.calls.every(u => u.searchParams.get('deliver_to') === 'GR' && u.searchParams.get('retailer') === s.name), `${s.slug}: read for Greece`);
-    assert.ok(!/amazon/i.test(gr.text) && !gr.text.includes('£') && !gr.text.includes('/out/') && !gr.text.includes('/go/'), s.slug);
+    assert.ok(!/amazon/i.test(noFootAmz(gr.text)) && !gr.text.includes('£') && !gr.text.includes('/out/') && !gr.text.includes('/go/'), s.slug);
     const uk = await get(`/stores/${s.slug}/`, { cc: 'GB' });
     assert.ok(uk.text.includes(`<span translate="no">${s.name}</span> is not listed for your country yet.`) && !uk.text.includes('class="pcards"'), `${s.slug}: the UK page`);
     assert.equal(uk.calls.length, 0, `${s.slug}: nothing read for the UK`);
@@ -207,17 +213,30 @@ test('L210: a store page from Greece says the store is not listed there: no prod
     const { r, text, calls } = await get(`/stores/${s.slug}/`, { cc: 'GR' });
     assert.equal(r.status, 200, s.slug);
     assert.ok(text.includes(`Το κατάστημα <span translate="no">${s.name}</span> δεν εμφανίζεται ακόμα για τη χώρα σας.`), `${s.slug}: the line`);
-    assert.ok(!text.includes('class="pcards"') && !text.includes('/discount-codes/') && !text.includes('/search?') && !/amazon/i.test(text), `${s.slug}: nothing to use`);
+    assert.ok(!text.includes('class="pcards"') && !text.includes('/discount-codes/') && !text.includes('/search?') && !/amazon/i.test(noFootAmz(text)), `${s.slug}: nothing to use`);
     assert.ok(!text.includes('£'), s.slug);
     assert.equal(calls.length, 0, `${s.slug}: nothing read from the sites`);
     assert.ok(text.includes('<link rel="canonical" href="https://megastoresgearworld.com/stores/'), `${s.slug}: the same canonical`);
   }
   const uk = await get('/stores/tooled-up/', { cc: 'GB' });
   assert.ok(uk.text.includes('class="pcards"'), 'the UK page has the products');
-  const amz = await get('/stores/amazon/', { cc: 'GR' });
-  assert.equal(amz.r.status, 404, 'Amazon UK from Greece: the page of AMAZON_LINKS=off');
-  assert.ok(!/amazon/i.test(amz.text));
-  assert.equal((await get('/stores/amazon/', { cc: 'GB' })).r.status, 200);
+  // L246: the Amazon UK page is open to every country: the site's Amazon links and the statement, the line that
+  // amazon.co.uk delivers to the UK in the visitor's language, and no second link to itself at the foot.
+  for (const [cc, line] of [['GR', 'Το Amazon UK (amazon.co.uk) στέλνει στο Ηνωμένο Βασίλειο.'], ['US', AMAZON_ABROAD], ['JP', AMAZON_ABROAD], ['XX', AMAZON_ABROAD]]) {
+    const amz = await get('/stores/amazon/', { cc });
+    assert.equal(amz.r.status, 200, `Amazon UK from ${cc}: open (L246)`);
+    assert.ok(amz.text.includes(AMAZON_STATEMENT), `${cc}: the Amazon statement`);
+    assert.ok(amz.text.includes('class="note amz-abroad"') && amz.text.includes(line), `${cc}: the line that it delivers to the UK`);
+    assert.ok(/href="https:\/\/www\.amazon\.co\.uk\/s\?k=[^"]+tag=/.test(amz.text), `${cc}: the Amazon links with the Associates ID`);
+    assert.ok(!FOOT_AMZ.test(amz.text), `${cc}: no link to itself at the foot`);
+  }
+  const amzUk = await get('/stores/amazon/', { cc: 'GB' });
+  assert.equal(amzUk.r.status, 200);
+  assert.ok(!amzUk.text.includes('amz-abroad') && !FOOT_AMZ.test(amzUk.text), 'the UK page as before: no line, no foot link');
+  assert.ok(!FOOT_AMZ.test((await get('/', { cc: 'GB' })).text), 'UK visitors: no foot link (Amazon is on their pages)');
+  const amzOff = await get('/stores/amazon/', { cc: 'GR', env: { AMAZON_LINKS: 'off' } });
+  assert.equal(amzOff.r.status, 404, 'without Amazon links on the site the page does not exist, for every country');
+  assert.ok(!FOOT_AMZ.test((await get('/', { cc: 'GR', env: { AMAZON_LINKS: 'off' } })).text), 'and no foot link');
 });
 
 test('L210: the guides from Greece and the US: Gear World buttons only, and no UK-only advice', async () => {
@@ -225,7 +244,7 @@ test('L210: the guides from Greece and the US: Gear World buttons only, and no U
     for (const p of GUIDE_PAGES) {
       const { r, text } = await get(p, { cc });
       assert.equal(r.status, 200, `${cc} ${p}`);
-      assert.ok(!/amazon/i.test(text), `${cc} ${p}: no Amazon UK`);
+      assert.ok(!/amazon/i.test(noFootAmz(text)), `${cc} ${p}: no Amazon UK (but the foot link, L246)`);
       assert.ok(text.includes('class="btn btn-gw"'), `${cc} ${p}: the Gear World buttons`);
       assert.ok(!/\bUK\b|UKCA|ΗΒ\b|Ηνωμένο Βασίλειο/.test(text.slice(0, text.indexOf('<footer'))), `${cc} ${p}: no UK-only advice (the footer names where the operator is)`);
     }
