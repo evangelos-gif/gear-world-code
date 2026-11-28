@@ -168,7 +168,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // bol.com Sport (L204): approved but paused until the removal tool and the daily refresh (tests/worker/bol-import.test.mjs).
     'bol.com',
     // Linkwise, Greece and Cyprus (21 Nov 2026, L209): Greek shops, placed by tools/import-rules/lib/linkwise-sections.mjs.
-    'Athlos Sport GR', 'e-tennis GR', 'Mandellos Sports GR', 'SportsPoint GR', 'Slamdunk GR', 'Rundome GR', 'Siontis Athletics GR', 'Kalousos GR', 'Vactive GR', 'Carpe Diem GR', 'Mybrand.shoes GR', 'Vasiliki World GR', 'The Lady GR', 'Proteinstar GR', 'EMW GR']);
+    'Athlos Sport GR', 'e-tennis GR', 'Mandellos Sports GR', 'SportsPoint GR', 'Slamdunk GR', 'Rundome GR', 'Siontis Athletics GR', 'Kalousos GR', 'Vactive GR', 'Carpe Diem GR', 'Mybrand.shoes GR', 'Vasiliki World GR', 'The Lady GR', 'Proteinstar GR', 'EMW GR',
+    // «Λείπουν 28-11», US only (L246): CJ and Rakuten shops in US dollars, lines in sites/_shared/wave-c.js.
+    'Alpenhaus US', 'Play Baseball US', 'Currex US', 'JD Sports US']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.

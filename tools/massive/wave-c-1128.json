@@ -1,0 +1,398 @@
+{
+ "_comment": "Massive import of 28 Nov 2026 (owner via chat 7, blocks 19:15 and 1's 18:15, sheet «Λείπουν 28-11»): chat 3's list for chat 4's delivery lines (sites/_shared/wave-c.js, L165, L234). 'lines' = one line per shop and site: retailer exactly as the import writes it (older sites only [A-Za-z0-9 .-]), countries never GB (USD feed = the US only; other countries only from the network's product countries or the shop's own delivery page, never guessed), language only when the names are not English. 'noLine' = imported without a new line (the UK default, or a Linkwise line that is already in the site). Part A (Priority A, English or Greek feeds) of 28 Nov 2026; part B follows. The other rows of A wait (tools/massive/wave-c-1128.txt says why). 'waitingLines' = ready lines that wait for an engine step of chat 4 (the reason in 'waits').",
+ "part": "A",
+ "lines": [
+  {
+   "row": 108,
+   "site": "agw",
+   "retailer": "KSP Performance US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7686542,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 112,
+   "site": "agw",
+   "retailer": "Nilight US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7897821,
+   "evidence": "CJ (Nilight Led Light): currency of the feed (USD); the Awin programme 84293 is stale (15 May 2026, L238)"
+  },
+  {
+   "row": 113,
+   "site": "agw",
+   "retailer": "OEDRO US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7455332,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 104,
+   "site": "bgw",
+   "retailer": "FRP Moto US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7954971,
+   "evidence": "CJ (FRP Moto Affiliate): currency of the feed (USD)"
+  },
+  {
+   "row": 72,
+   "site": "ggw",
+   "retailer": "Serwall US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 107462,
+   "evidence": "Awin: programme region US, feeds 117641 and 118590 refreshed 2026-11-25"
+  },
+  {
+   "row": 107,
+   "site": "hgw",
+   "retailer": "HOROW US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 8041662,
+   "evidence": "CJ (HOROW NA): currency of the feed (USD)"
+  },
+  {
+   "row": 46,
+   "site": "mgw",
+   "retailer": "HottPerfume US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87957,
+   "evidence": "Awin: programme region US (men's cologne on MGW)"
+  },
+  {
+   "row": 62,
+   "site": "mgw",
+   "retailer": "OGStreetwear US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 131731,
+   "evidence": "Awin: programme region US, feed 119031 refreshed 2026-11-02 (imported only while 30 days or newer, L238)"
+  },
+  {
+   "row": 124,
+   "site": "mgw",
+   "retailer": "VY Jewelry US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7455697,
+   "evidence": "CJ: currency of the feed (USD) (men's rings and bracelets on MGW)"
+  },
+  {
+   "row": 142,
+   "site": "mgw",
+   "retailer": "Bellroy US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 43345,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 144,
+   "site": "mgw",
+   "retailer": "ECCO US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 39558,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 97,
+   "site": "sgw",
+   "retailer": "Alpenhaus US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7973154,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 115,
+   "site": "sgw",
+   "retailer": "Play Baseball US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 4671299,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 143,
+   "site": "sgw",
+   "retailer": "Currex US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 50525,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 147,
+   "site": "sgw",
+   "retailer": "JD Sports US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 43953,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 68,
+   "site": "tgw",
+   "retailer": "Revopoint US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 73435,
+   "evidence": "Awin: programme region US, feeds 119162 and 119163 refreshed 2026-11-08"
+  },
+  {
+   "row": 98,
+   "site": "tgw",
+   "retailer": "Aurzen US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7895424,
+   "evidence": "CJ: currency of the feed (USD); the Awin programme 105387 is stale (15 May 2026, L238)"
+  },
+  {
+   "row": 114,
+   "site": "tgw",
+   "retailer": "OtterBox US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 2393553,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 119,
+   "site": "tgw",
+   "retailer": "Soundcore US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7382109,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 120,
+   "site": "tgw",
+   "retailer": "TORRAS US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7951347,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 122,
+   "site": "tgw",
+   "retailer": "VAIO US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 6642205,
+   "evidence": "CJ (VAIO US): currency of the feed (USD)"
+  },
+  {
+   "row": 123,
+   "site": "tgw",
+   "retailer": "VIVIDSTORM US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 6242886,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 148,
+   "site": "tgw",
+   "retailer": "Mac of All Trades US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 39536,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 116,
+   "site": "zgw",
+   "retailer": "Raw Paws Pet Food US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7127091,
+   "evidence": "CJ: currency of the feed (USD)"
+  }
+ ],
+ "noLine": [
+  {
+   "row": 110,
+   "site": "wgw",
+   "retailer": "MelodySusie UK",
+   "network": "cj",
+   "id": 5619253,
+   "why": "CJ: currency GBP = the UK, the site default; no line"
+  },
+  {
+   "row": 111,
+   "site": "hgw",
+   "retailer": "Nilfisk UK",
+   "network": "cj",
+   "id": 6723006,
+   "why": "CJ: currency GBP = the UK, the site default; no line"
+  },
+  {
+   "row": 137,
+   "site": "wgw",
+   "retailer": "LYmola GR",
+   "network": "linkwise",
+   "id": 12987,
+   "why": "line already in sites/wgw/linkwise-gr.js; only if the new download has products in stock (27 Nov 2026: all 26 sold out)"
+  },
+  {
+   "row": 138,
+   "site": "mgw",
+   "retailer": "Monsterville GR",
+   "network": "linkwise",
+   "id": 12134,
+   "why": "line already in sites/mgw/linkwise-gr.js; only if Linkwise now gives the feed with a name column (it did not on 22-27 Nov 2026)"
+  },
+  {
+   "row": 111,
+   "site": "ggw",
+   "retailer": "Nilfisk UK",
+   "network": "cj",
+   "id": 6723006,
+   "why": "CJ: currency GBP = the UK, the site default; no line (pressure washers)"
+  }
+ ],
+ "waitingLines": [
+  {
+   "row": 21,
+   "site": "wgw",
+   "retailer": "Chiko Shoes US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 82497,
+   "evidence": "Awin: programme region US, feed 105562 refreshed 2026-11-26",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 46,
+   "site": "wgw",
+   "retailer": "HottPerfume US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87957,
+   "evidence": "Awin: programme region US, feed 117854 refreshed 2026-11-25",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 89,
+   "site": "wgw",
+   "retailer": "VOOGME US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87163,
+   "evidence": "Awin: programme region US, only feed 115654 (refreshed 2026-11-19; feed 115652 of 31 May stays out, L238)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 124,
+   "site": "wgw",
+   "retailer": "VY Jewelry US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7455697,
+   "evidence": "CJ: currency of the feed (USD)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 125,
+   "site": "wgw",
+   "retailer": "WOWANGEL US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 6786518,
+   "evidence": "CJ: currency of the feed (USD)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 141,
+   "site": "wgw",
+   "retailer": "Anine Bing US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 46089,
+   "evidence": "Rakuten: currency of the feed (USD)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 144,
+   "site": "wgw",
+   "retailer": "ECCO US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 39558,
+   "evidence": "Rakuten: currency of the feed (USD) (women's shoes on WGW)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  }
+ ]
+}

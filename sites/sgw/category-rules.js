@@ -213,7 +213,7 @@ export const CATEGORY_SLUGS = ['fitness-gym', 'running', 'cycling', 'football-te
 
 // Minimum quality for any product to be imported (L14). Prices in pounds or euros (euro prices get "≈ £").
 export const QUALITY = {
-  currencies: ['GBP', 'EUR', 'PLN'],
+  currencies: ['GBP', 'EUR', 'PLN', 'USD'], // USD: the US-only shops of «Λείπουν 28-11», US view only (L246)
   minPrice: 1,
   maxPrice: 6000,
   requireImage: true,
