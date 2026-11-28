@@ -154,3 +154,122 @@
 γρ. 151 · Segway Ninebot · Rakuten · Sporty · ΕΞΩ · μόνο AUD, ένα κατάστημα μόνο Αυστραλίας θα φαινόταν στην όψη all (L207, η 4)
 γρ. 152 · SharperImage.com · Rakuten · Technology · ΕΞΩ (πρόβα) · gadgets σπιτιού, 0 από 5.073 για το TGW (ίσως HGW αργότερα)
 γρ. 153 · Sin Eyewear · Rakuten · Women's · ΕΞΩ · μόνο AUD (L207, η 4)
+
+# Priority B of «Λείπουν 28-11» (102 rows 154-255, plus Robell of row 130; non-English feeds, chat 7 and the owner, 28 Nov 2026): chat 3's list of 28 Nov 2026 ~21:45 (lessons L165, L199, L234, L238, L247). Data: wave-c-1128.json partB.
+# Each line: the shop's name exactly as the import will write it, its countries (never GB), its feed language (only for a feed that is not English; L165 shows it only where that language is spoken), and its site. The view groups of each site were simulated in sheet order with src/lib/visibility.js countryGroups (tests/worker/wave-c-b-list.test.mjs): a shop that would make an 11th group stays out.
+# Σύνολα: ΜΠΑΙΝΕΙ 73 καταστήματα (AGW 2, BGW 1, CGW 3, GGW 2, HGW 6, KGW 11, MGW 5, PGW 8, SGW 15, TGW 17, VGW 1, ZGW 2; feeds 843.095 προϊόντων πριν από τα όρια κάθε site), ΠΕΡΙΜΕΝΕΙ ΤΗ 4 10 (WGW), ΠΕΡΙΜΕΝΕΙ 10, ΕΞΩ 20 (από αυτά 4 για το όριο των 10 ομάδων όψεων: GSMnet IT, Puzzle AT, Sanifun - Salledebain-Online.be, Zadig and Voltaire FR)
+# Μετά τη Β: γεμάτα στις 10 ομάδες όψεων τα HGW, KGW, MGW, PGW, TGW (και το WGW μόλις μπουν οι γραμμές του). Νέα χώρα με δική της γλώσσα εκεί = 11η ομάδα, άρα έξω, ώσπου η 4 να ανεβάσει το όριο.
+
+γρ. 130 · Robell DE · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · γερμανικά, χώρες DE · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 154 · 365Rider DE · Awin · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 43.169 προϊόντα στο feed
+γρ. 155 · Akku.net DE · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 7.345 προϊόντα στο feed
+γρ. 156 · AV Access US · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες US · 128 προϊόντα στο feed
+γρ. 157 · Avocadostore DE · Awin · Women's · ΠΕΡΙΜΕΝΕΙ · 543.811 προϊόντα: πρώτα φίλτρο (L234)
+γρ. 158 · BlazeVideo DE · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 22 προϊόντα στο feed
+γρ. 159 · BrillenPlatz DE · Awin · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · γερμανικά, χώρες DE · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 160 · Coolblue BE · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες BE · 38.365 προϊόντα στο feed
+γρ. 161 · Coolblue NL · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 63.197 προϊόντα στο feed
+γρ. 162 · Creality · Awin · Technology · ΕΞΩ · παλιό feed: νεότερη αλλαγή 15/05/2026 (L238, μόνο αληθινές τιμές)
+γρ. 163 · Goettgen.de DE · Awin · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · γερμανικά, χώρες DE · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 164 · GSMnet DE · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 26.805 προϊόντα στο feed
+γρ. 164 · GSMnet FR · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · γαλλικά, χώρες FR · 35.885 προϊόντα στο feed
+γρ. 164 · GSMnet IT · Awin · Technology · ΕΞΩ · 11η ομάδα όψεων στο TGW (όριο 10, L199)
+γρ. 164 · GSMnet NL · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 35.885 προϊόντα στο feed
+γρ. 165 · HIFI-REGLER DE · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 5.210 προϊόντα στο feed
+γρ. 166 · hm-sat.de DE · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 1.398 προϊόντα στο feed
+γρ. 167 · HTVRont US · Awin · Home · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες US · 1.777 προϊόντα στο feed
+γρ. 168 · InterGard · Awin · Garden · ΕΞΩ · παλιό feed: νεότερη αλλαγή 11/06/2026 (L238, μόνο αληθινές τιμές)
+γρ. 169 · Koffer.de DE · Awin · Travel · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 15.446 προϊόντα στο feed
+γρ. 170 · leguano DE · Awin · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 1.271 προϊόντα στο feed
+γρ. 171 · Merrell PL · Awin · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · πολωνικά, χώρες PL · 172 προϊόντα στο feed
+γρ. 172 · Modellbau-Universe DE · Awin · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 49.497 προϊόντα στο feed
+γρ. 173 · Orchideen Klusmann · Awin · Garden · ΕΞΩ · παλιό feed: νεότερη αλλαγή 20/09/2026 (L238, μόνο αληθινές τιμές)
+γρ. 174 · Systemtreff · Awin · Technology · ΕΞΩ · παλιό feed: νεότερη αλλαγή 15/05/2026 (L238, μόνο αληθινές τιμές)
+γρ. 175 · Timeshop24 DE · Awin · Men's · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 8.349 προϊόντα στο feed
+γρ. 176 · Tirendo BE · Awin · Car · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες BE · 33.941 προϊόντα στο feed
+γρ. 177 · Tirendo ES · Awin · Car · ΜΠΑΙΝΕΙ (Τρ 1/12) · ισπανικά, χώρες ES · 43.918 προϊόντα στο feed
+γρ. 178 · TroniTechnik DE · Awin · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 292 προϊόντα στο feed
+γρ. 179 · Ventis NL · Awin · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · αγγλικά, χώρες NL · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 180 · Creality CJ · CJ · Technology · ΠΕΡΙΜΕΝΕΙ · νόμισμα και χώρες από φρέσκο κατέβασμα του CJ
+γρ. 181 · Stylevana CJ · CJ · Women's · ΕΞΩ · μπαίνει το ίδιο κατάστημα από το Daisycon 21316 (γρ. 236)
+γρ. 182 · Acculaders.nl NL · Daisycon · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 4.442 προϊόντα στο feed
+γρ. 183 · Bamboo Basics BE · Daisycon · Men's · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες BE · 980 προϊόντα στο feed
+γρ. 184 · Bioethanol-haard BE · Daisycon · Home · ΕΞΩ · παλιό feed: νεότερη αλλαγή 11/08/2026 (L238, μόνο αληθινές τιμές)
+γρ. 185 · Bioethanol-Kamin-Shop DE · Daisycon · Home · ΕΞΩ · παλιό feed: νεότερη αλλαγή 14/08/2026 (L238, μόνο αληθινές τιμές)
+γρ. 186 · Bioethanolhaard-Shop NL · Daisycon · Home · ΕΞΩ · παλιό feed: νεότερη αλλαγή 07/07/2026 (L238, μόνο αληθινές τιμές)
+γρ. 187 · Biokominek-Shop PL · Daisycon · Home · ΕΞΩ · παλιό feed: νεότερη αλλαγή 20/08/2026 (L238, μόνο αληθινές τιμές)
+γρ. 188 · Colchones Aznar ES · Daisycon · Home · ΜΠΑΙΝΕΙ (Τρ 1/12) · ισπανικά, χώρες ES · 4.461 προϊόντα στο feed
+γρ. 189 · Decoprof NL · Daisycon · Home · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 10.481 προϊόντα στο feed
+γρ. 190 · DirectWonen.nl · Daisycon · Home · ΕΞΩ · δωμάτια για ενοικίαση, όχι προϊόντα (L234)
+γρ. 191 · Donnay.nl NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 2.874 προϊόντα στο feed
+γρ. 192 · Dr. Martens · Daisycon · Men's · ΠΕΡΙΜΕΝΕΙ · 11η ομάδα όψεων στο MGW (όριο 10, L199)
+γρ. 193 · Esdemarca EU · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · αγγλικά, χώρες AT, BE, DE, DK, ES, FI, FR, IE, IT, NL, PL, PT, SE · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 194 · Ethanolkamin-shop AT · Daisycon · Home · ΕΞΩ · παλιό feed: νεότερη αλλαγή 24/09/2025 (L238, μόνο αληθινές τιμές)
+γρ. 195 · Fietsparadijs.com NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 4.211 προϊόντα στο feed
+γρ. 196 · Fietstas.com NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 3.299 προϊόντα στο feed
+γρ. 197 · Fred de la Bretoniere NL · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · ολλανδικά, χώρες NL · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 198 · Gabiona DE · Daisycon · Garden · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες AT, DE · 3.962 προϊόντα στο feed
+γρ. 199 · Gereedschapspecialist NL · Daisycon · Construction · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 7.517 προϊόντα στο feed
+γρ. 200 · Giglio · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ · 258.484 προϊόντα: πρώτα φίλτρο (L234)
+γρ. 201 · Guzzini EU · Daisycon · Home · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες DE, FR, IT · 1.457 προϊόντα στο feed
+γρ. 202 · Invicta Watch Europe BE · Daisycon · Men's · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες BE · 2.644 προϊόντα στο feed
+γρ. 203 · iRepairshop BE · Daisycon · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες BE · 7.598 προϊόντα στο feed
+γρ. 204 · Kelz0r DK · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · δανικά, χώρες DK · 13.231 προϊόντα στο feed
+γρ. 205 · Lotana NL BE · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες BE, NL · 2.746 προϊόντα στο feed
+γρ. 206 · LTT Versand EU · Daisycon · Home · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες DE, ES, FR · 31.694 προϊόντα στο feed
+γρ. 207 · Magic Body Fashion · Daisycon · Women's · ΕΞΩ · παλιό feed: νεότερη αλλαγή 07/10/2026 (L238, μόνο αληθινές τιμές)
+γρ. 208 · MaJa Koi NL · Daisycon · Pets · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 0 προϊόντα στο feed (πρώτο κατέβασμα)
+γρ. 209 · Mein kleines Baby DE · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 22.097 προϊόντα στο feed
+γρ. 210 · meubelo.nl · Daisycon · Home · ΠΕΡΙΜΕΝΕΙ · 1.435.736 προϊόντα: πρώτα φίλτρο (L234)
+γρ. 211 · Mexx DE · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · γερμανικά, χώρες DE · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 212 · Mijn Hummeltje NL · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 23.484 προϊόντα στο feed
+γρ. 213 · MKC Moto DE · Daisycon · Biker · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες AT, DE · 29.400 προϊόντα στο feed
+γρ. 214 · moebel.de · Daisycon · Home · ΠΕΡΙΜΕΝΕΙ · 736.806 προϊόντα: πρώτα φίλτρο (L234)
+γρ. 215 · moebel24.at · Daisycon · Home · ΕΞΩ · παλιό feed: νεότερη αλλαγή 31/10 (L238, μόνο αληθινές τιμές) και 211.491 προϊόντα
+γρ. 216 · Moj-Maly-Slodziak PL · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · πολωνικά, χώρες PL · 22.119 προϊόντα στο feed
+γρ. 217 · Pergolux DE · Daisycon · Garden · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 0 προϊόντα στο feed (πρώτο κατέβασμα)
+γρ. 218 · Petit Bateau FR · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γαλλικά, χώρες FR · 10.760 προϊόντα στο feed
+γρ. 219 · Phonecases 3D EU · Daisycon · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες ES, FI, FR, PT · 32.522 προϊόντα στο feed
+γρ. 220 · Plein.be · Daisycon · Pets · ΠΕΡΙΜΕΝΕΙ · ίδια προϊόντα με το Plein.nl και το Daisycon λέει NL για κατάστημα .be: πρώτα η σελίδα παράδοσης
+γρ. 221 · Plein.nl NL · Daisycon · Pets · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 41.378 προϊόντα στο feed
+γρ. 222 · Prydligt EU · Daisycon · Home · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες DK, SE · 1.829 προϊόντα στο feed
+γρ. 223 · PUMA ES · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ισπανικά, χώρες ES · 67.105 προϊόντα στο feed
+γρ. 224 · Go Puzzle DE · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 122 προϊόντα στο feed
+γρ. 224 · Go Puzzle FR · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γαλλικά, χώρες FR · 122 προϊόντα στο feed
+γρ. 224 · Puzzle AT · Daisycon · Kids' · ΕΞΩ · 11η ομάδα όψεων στο KGW (όριο 10, L199)
+γρ. 224 · Puzzle BE · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γαλλικά, χώρες BE · 5.670 προϊόντα στο feed
+γρ. 224 · Puzzle DE · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 5.486 προϊόντα στο feed
+γρ. 224 · Puzzle FR · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · γαλλικά, χώρες FR · 5.670 προϊόντα στο feed
+γρ. 225 · Quadcopter-shop NL · Daisycon · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 0 προϊόντα στο feed (πρώτο κατέβασμα)
+γρ. 226 · Razer EU · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · αγγλικά, χώρες DE, NL · 649 προϊόντα στο feed
+γρ. 227 · Remarkt NL · Daisycon · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 6.078 προϊόντα στο feed
+γρ. 228 · Salontopper.nl NL · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · ολλανδικά, χώρες NL · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 229 · Sanifun - Salledebain-Online.be · Daisycon · Home · ΕΞΩ · 11η ομάδα όψεων στο HGW (όριο 10, L199)
+γρ. 230 · Shoes4Gentlemen DE · Daisycon · Men's · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 524 προϊόντα στο feed
+γρ. 231 · Shokz DE · Daisycon · Sporty · ΕΞΩ · παλιό feed: νεότερη αλλαγή 25/08/2026 (L238, μόνο αληθινές τιμές)
+γρ. 232 · Sinner NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 2.830 προϊόντα στο feed
+γρ. 233 · Spelhuis BE · Daisycon · Kids' · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες BE · 0 προϊόντα στο feed (πρώτο κατέβασμα)
+γρ. 234 · Sportsprofi DE · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 14.419 προϊόντα στο feed
+γρ. 235 · Stilettoschuhe.com DE · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · γερμανικά, χώρες DE · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 236 · Stylevana EU · Daisycon · Women's · ΠΕΡΙΜΕΝΕΙ ΤΗ 4 · αγγλικά, χώρες DE, ES, FR, NL · WGW περιμένει τη 4 (όριο D1 στο «Gifts for Her», L193)
+γρ. 237 · Superdry · Daisycon · Men's · ΕΞΩ · παλιό feed: νεότερη αλλαγή 19/10/2026 (L238, μόνο αληθινές τιμές)
+γρ. 238 · Teufel NL · Daisycon · Technology · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 314 προϊόντα στο feed
+γρ. 239 · Topoutdoorshop.nl NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 86 προϊόντα στο feed
+γρ. 240 · Topsnowshop.nl NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 242 προϊόντα στο feed
+γρ. 241 · Trail · Daisycon · Sporty · ΠΕΡΙΜΕΝΕΙ · το κατέβασμα πήρε το γερμανικό feed για ολλανδικό κατάστημα (σωστό το ολλανδικό 6143): -Language
+γρ. 242 · TT Shop DE · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 1.882 προϊόντα στο feed
+γρ. 243 · Ubisoft DE · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες AT, DE · 749 προϊόντα στο feed
+γρ. 244 · Ubisoft ES · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · ισπανικά, χώρες ES · 780 προϊόντα στο feed
+γρ. 245 · Ubisoft FR · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · γαλλικά, χώρες FR · 776 προϊόντα στο feed
+γρ. 246 · Ubisoft INT · Daisycon · Gaming · ΠΕΡΙΜΕΝΕΙ · δεν έχει κατέβει ακόμα: γλώσσα και χώρες άγνωστες
+γρ. 247 · Ubisoft IT · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · ιταλικά, χώρες IT · 780 προϊόντα στο feed
+γρ. 248 · Ubisoft NL · Daisycon · Gaming · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες BE, NL · 780 προϊόντα στο feed
+γρ. 249 · Van Arendonk BE · Daisycon · Men's · ΠΕΡΙΜΕΝΕΙ · ίδια προϊόντα με το Van Arendonk NL και το Daisycon λέει NL: πρώτα η σελίδα παράδοσης
+γρ. 250 · Van Arendonk NL · Daisycon · Men's · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 21.173 προϊόντα στο feed
+γρ. 251 · Vanilla Copenhagen · Daisycon · Women's · ΕΞΩ · παλιό feed: νεότερη αλλαγή 19/09/2024 (L238, μόνο αληθινές τιμές)
+γρ. 252 · Verfuitverkoop.nl NL · Daisycon · Construction · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 6.095 προϊόντα στο feed
+γρ. 252 · Wixx Coatings DE · Daisycon · Construction · ΜΠΑΙΝΕΙ (Τρ 1/12) · γερμανικά, χώρες DE · 3.357 προϊόντα στο feed
+γρ. 253 · Tafeltennistafel.nl NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 96 προϊόντα στο feed
+γρ. 253 · Voetbaltafel.nl NL · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες NL · 52 προϊόντα στο feed
+γρ. 254 · Zadig and Voltaire FR · Daisycon · Women's · ΕΞΩ · 11η ομάδα όψεων στο WGW (όριο 10, L199)
+γρ. 255 · Zwemshop.com BE · Daisycon · Sporty · ΜΠΑΙΝΕΙ (Τρ 1/12) · ολλανδικά, χώρες BE · 0 προϊόντα στο feed (πρώτο κατέβασμα)
