@@ -169,3 +169,8 @@ test('L165, L246: a wave C shop is seen only in the US view, never in the UK vie
     }
   }
 });
+
+test('L246: a shop in US dollars on the new engine keeps only its USD rows (TORRAS sends GBP, EUR, SGD and CAD copies)', () => {
+  const src = readFileSync(join(ROOT, 'tools/tgw-import-plan.mjs'), 'utf8');
+  assert.match(src, /source\.currency === 'USD' && currency !== 'USD'/);
+});
