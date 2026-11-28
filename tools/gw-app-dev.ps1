@@ -30,6 +30,13 @@
     Expo cloud (profile "production"), waits until it is ready, downloads it to <home>\gear-world-app\play and opens
     that folder. Nothing is sent to Google Play: the file is uploaded by hand in Play Console (closed testing).
     With -BuildIos too, the AAB starts first and the iPhone build runs while it is being made.
+  -PublishUpdate with the phrase ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE (-UpdateApprove) sends the app's code of this repo
+    version to the phones that already have the same app version (EAS Update, channel "production", Android), without a
+    new store review. It always comes with -Apply, so what is sent is exactly this version. Phones get it the next time
+    the app opens and show it from the following opening. Only code and texts can change this way, never the store
+    version, permissions or native parts.
+  -UndoUpdate with the phrase ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE UNDO (-UpdateApprove) takes the phones back to the code
+    that came inside their store version (EAS Update roll back to embedded, same version and channel).
   The phone connects through an ngrok tunnel (works on any network). -Lan uses the local Wi-Fi instead.
 
   Report: <home>\gear-world-reports\GW_APP_DEV_<time>.txt (also copied to the clipboard)
@@ -47,6 +54,9 @@ param(
     [string]$IosApprove = '',
     [switch]$BuildAab,
     [string]$PlayApprove = '',
+    [switch]$PublishUpdate,
+    [switch]$UndoUpdate,
+    [string]$UpdateApprove = '',
     [switch]$Lan,
     [string]$Target = '',
     [string]$OutDir = '',
@@ -64,6 +74,8 @@ $NodePhrase = 'ΕΓΚΡΙΝΩ NODE LTS'
 $BuildPhrase = 'ΕΓΚΡΙΝΩ GEAR WORLD APP BUILD'
 $IosPhrase = 'ΕΓΚΡΙΝΩ GEAR WORLD IOS TESTFLIGHT'
 $PlayPhrase = 'ΕΓΚΡΙΝΩ GEAR WORLD PLAY BUILD'
+$UpdatePhrase = 'ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE'
+$UndoPhrase = 'ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE UNDO'
 $source = Join-Path (Join-Path $repo 'app') 'mobile'
 if (-not $Target) { $Target = Join-Path (Join-Path $HOME 'gear-world-app') 'mobile' }
 if (-not $OutDir) { $OutDir = Join-Path $HOME 'gear-world-reports' }
@@ -575,6 +587,105 @@ function Wait-Aab([string]$dir, [string]$id) {
     if (-not $NoOpen) { try { Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,"{0}"' -f $file) } catch { } }
 }
 
+# EAS Update (from 1.0.2): the app's version is its runtime (expo.runtimeVersion.policy "appVersion"), so an update
+# reaches only the phones with that same store version. Returns the version, or stops if the app cannot get updates.
+function Get-UpdateRuntime([string]$dir) {
+    $app = Read-AppJson $dir
+    if (-not $app -or -not $app.updates -or -not $app.updates.url) {
+        Say 'Η εφαρμογή σε αυτόν τον υπολογιστή δεν έχει διεύθυνση ενημερώσεων (updates.url). Στείλε αυτή την αναφορά στο Claude.' 'Red'
+        Finish 2
+    }
+    $policy = ''
+    if ($app.runtimeVersion -and $app.runtimeVersion.policy) { $policy = [string]$app.runtimeVersion.policy }
+    $ver = ([string]$app.version) -replace '[^0-9.]', ''
+    if ($policy -ne 'appVersion' -or -not $ver) {
+        Say 'Το app.json δεν έχει runtimeVersion "appVersion" με έκδοση. Δεν στάλθηκε τίποτα. Στείλε αυτή την αναφορά στο Claude.' 'Red'
+        Finish 2
+    }
+    return $ver
+}
+
+# Signs in check, then runs one eas-cli update command in the app folder and returns @{ code; text }.
+function Invoke-EasUpdate([string]$dir, [string[]]$a) {
+    Push-Location -LiteralPath $dir
+    $notLoggedIn = $false
+    $code = 0
+    $out = $null
+    try {
+        $env:EAS_NO_VCS = '1'
+        $env:EAS_PROJECT_ROOT = $dir
+        $env:EXPO_NO_TELEMETRY = '1'
+        $who = & npx.cmd --yes eas-cli@latest whoami
+        if ($LASTEXITCODE -ne 0) {
+            $notLoggedIn = $true
+        } else {
+            Say ('  Συνδεδεμένος στο Expo ως: {0}' -f (($who | Out-String).Trim() -split "`r?`n")[0])
+            $out = & npx.cmd --yes eas-cli@latest @a
+            $code = $LASTEXITCODE
+        }
+    } finally {
+        Pop-Location
+        Remove-Item Env:\EAS_NO_VCS, Env:\EAS_PROJECT_ROOT -ErrorAction SilentlyContinue
+    }
+    if ($notLoggedIn) {
+        Say 'Δεν είσαι συνδεδεμένος στο Expo σε αυτόν τον υπολογιστή. Δεν στάλθηκε τίποτα. Στείλε αυτή την αναφορά στο Claude.' 'Red'
+        Finish 4
+    }
+    return @{ code = $code; text = ($out | Out-String).Trim() }
+}
+
+# The group of a published update (one id for Android and iPhone together), read from eas-cli's JSON answer.
+function First-UpdateGroup([string]$text) {
+    $g = ''
+    $found = Read-EasJson $text
+    if ($found) { foreach ($u in @($found)) { if ($u.group) { $g = [string]$u.group; break } } }
+    if (-not $g) { $m = [regex]::Match($text, '"group"\s*:\s*"([0-9a-fA-F-]{36})"'); if ($m.Success) { $g = $m.Groups[1].Value } }
+    return $g
+}
+
+# Sends the code of this repo version to the phones with the same app version (channel "production", Android only:
+# the iPhone app is not on this version yet). Approval is checked by the caller, before anything changes.
+function Publish-Update([string]$dir) {
+    $proj = Get-EasProject $dir
+    $ver = Get-UpdateRuntime $dir
+    $code = (Split-Path -Leaf $repo) -replace '^gear-world-code-', ''
+    if ($code.Length -gt 8) { $code = $code.Substring(0, 8) }
+    $msg = 'Gear World {0} - code {1}' -f $ver, $code
+    Say ''
+    Say 'Ενημέρωση από απόσταση (EAS Update), κανάλι production, Android.' 'Cyan'
+    Say ('  Πάει μόνο στα κινητά με την έκδοση {0} από το Google Play. Δεν αλλάζει τίποτα στο Google Play.' -f $ver)
+    Say '  Ετοιμάζεται ο κώδικας και ανεβαίνει (περίπου 3-10 λεπτά)...'
+    $r = Invoke-EasUpdate $dir @('update', '--channel', 'production', '--platform', 'android', '--environment', 'production', '--message', $msg, '--non-interactive', '--json')
+    if ($r.code -ne 0) {
+        Say ('Η ενημέρωση δεν στάλθηκε (κωδικός {0}). Τα κινητά μένουν όπως ήταν. Στείλε την αναφορά και ό,τι γράφει η οθόνη στο Claude.' -f $r.code) 'Red'
+        if ($r.text) { Say $r.text }
+        Finish 9
+    }
+    $group = First-UpdateGroup $r.text
+    Say ''
+    Say ('Η ενημέρωση στάλθηκε: {0}.' -f $msg) 'Green'
+    if ($group) { Say ('  Link: https://expo.dev/accounts/{0}/projects/{1}/updates/{2}' -f $proj.owner, $proj.slug, $group) }
+    else { Say ('  Λίστα ενημερώσεων: https://expo.dev/accounts/{0}/projects/{1}/updates' -f $proj.owner, $proj.slug) }
+    Say '  Τα κινητά την κατεβάζουν την επόμενη φορά που ανοίγει η εφαρμογή και τη δείχνουν από το μεθεπόμενο άνοιγμα.'
+    Say ('  Αναίρεση (αν χρειαστεί): η ίδια εντολή με -UndoUpdate (χωρίς -Apply) και τη φράση {0}.' -f $UndoPhrase)
+}
+
+# Takes the phones with this app version back to the code inside their store version. Approval is checked by the caller.
+function Undo-Update([string]$dir) {
+    $proj = Get-EasProject $dir
+    $ver = Get-UpdateRuntime $dir
+    Say ''
+    Say ('Αναίρεση ενημέρωσης: τα κινητά με την έκδοση {0} γυρίζουν στον κώδικα του Google Play (κανάλι production, Android).' -f $ver) 'Cyan'
+    $r = Invoke-EasUpdate $dir @('update:roll-back-to-embedded', '--channel', 'production', '--runtime-version', $ver, '--platform', 'android', '--message', ('Gear World {0} - back to the store code' -f $ver), '--non-interactive', '--json')
+    if ($r.code -ne 0) {
+        Say ('Η αναίρεση δεν έγινε (κωδικός {0}). Στείλε την αναφορά και ό,τι γράφει η οθόνη στο Claude.' -f $r.code) 'Red'
+        if ($r.text) { Say $r.text }
+        Finish 9
+    }
+    Say 'Έγινε: τα κινητά γυρίζουν στον κώδικα του Google Play την επόμενη φορά που ανοίγει η εφαρμογή.' 'Green'
+    Say ('  Λίστα ενημερώσεων: https://expo.dev/accounts/{0}/projects/{1}/updates' -f $proj.owner, $proj.slug)
+}
+
 # The cloud builds asked for, in this order: test APK, Google Play AAB (started), iPhone (interactive), then the AAB download.
 function Run-Builds([string]$dir) {
     if ($BuildApk) { Build-Apk $dir }
@@ -598,10 +709,14 @@ function Confirm-Builds {
         if (-not (Confirm-Approval $PlayPhrase $PlayApprove)) { return $false }
         Say ('Έγκριση: {0}' -f $PlayPhrase) 'Green'
     }
+    if ($PublishUpdate) {
+        if (-not (Confirm-Approval $UpdatePhrase $UpdateApprove)) { return $false }
+        Say ('Έγκριση: {0}' -f $UpdatePhrase) 'Green'
+    }
     return $true
 }
 
-Say ('GEAR WORLD APP DEV - {0} - {1}' -f $(if ($Apply -or $InstallNode -or $BuildApk -or $BuildIos -or $BuildAab -or $SubmitIos) { 'APPLY (με έγκριση)' } elseif ($StartOnly) { 'ΕΚΚΙΝΗΣΗ' } elseif ($Status) { 'ΚΑΤΑΣΤΑΣΗ (μόνο ανάγνωση)' } else { 'ΜΟΝΟ ΕΛΕΓΧΟΣ' }), (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+Say ('GEAR WORLD APP DEV - {0} - {1}' -f $(if ($Apply -or $InstallNode -or $BuildApk -or $BuildIos -or $BuildAab -or $SubmitIos -or $PublishUpdate -or $UndoUpdate) { 'APPLY (με έγκριση)' } elseif ($StartOnly) { 'ΕΚΚΙΝΗΣΗ' } elseif ($Status) { 'ΚΑΤΑΣΤΑΣΗ (μόνο ανάγνωση)' } else { 'ΜΟΝΟ ΕΛΕΓΧΟΣ' }), (Get-Date -Format 'yyyy-MM-dd HH:mm'))
 Say ('Code version: {0}' -f (Split-Path -Leaf $repo))
 
 # 1. Node.js
@@ -645,6 +760,22 @@ if ($SubmitIos) {
     if (-not $node.ok) { Say 'Πρώτα χρειάζεται νεότερο Node.js.' 'Red'; Finish 3 }
     Submit-Ios $Target
     Finish 0
+}
+
+if ($UndoUpdate) {
+    if ($Apply -or $PublishUpdate -or $BuildApk -or $BuildIos -or $BuildAab) { Say 'Η αναίρεση ενημέρωσης τρέχει μόνη της (χωρίς -Apply ή builds). Δεν άλλαξε τίποτα.' 'Red'; Finish 2 }
+    if (-not (Test-Path -LiteralPath (Join-Path $Target 'app.json'))) { Say 'Η εφαρμογή δεν έχει στηθεί ακόμα σε αυτόν τον υπολογιστή. Δεν άλλαξε τίποτα.' 'Red'; Finish 2 }
+    if (-not $node.ok) { Say 'Πρώτα χρειάζεται νεότερο Node.js.' 'Red'; Finish 3 }
+    if (-not (Confirm-Approval $UndoPhrase $UpdateApprove)) { Say 'Δεν δόθηκε έγκριση για την αναίρεση: σταμάτησα χωρίς αλλαγές.' 'Yellow'; Finish 1 }
+    Say ('Έγκριση: {0}' -f $UndoPhrase) 'Green'
+    Undo-Update $Target
+    Finish 0
+}
+
+# An update sends exactly the code of this repo version, so it always comes after a fresh copy (-Apply), and alone.
+if ($PublishUpdate -and (-not $Apply -or $BuildApk -or $BuildIos -or $BuildAab)) {
+    Say 'Η ενημέρωση από απόσταση θέλει -Apply (νέο αντίγραφο αυτής της έκδοσης) και τρέχει χωρίς builds. Δεν άλλαξε τίποτα.' 'Red'
+    Finish 2
 }
 
 if (($BuildApk -or $BuildIos -or $BuildAab) -and -not $Apply) {
@@ -719,8 +850,9 @@ if ($exists) {
     Say ('  Remove-Item -LiteralPath "{0}" -Recurse -Force' -f $Target)
 }
 
-# 6. Cloud builds (only with -BuildApk / -BuildAab / -BuildIos and their own phrases), then start
+# 6. Cloud builds (only with -BuildApk / -BuildAab / -BuildIos and their own phrases), or the update, then start
 if ($BuildApk -or $BuildIos -or $BuildAab) { Run-Builds $Target; Finish 0 }
+if ($PublishUpdate) { Publish-Update $Target; Finish 0 }
 if ($NoStart) { Finish 0 }
 Start-Expo $Target
 exit 0

@@ -545,10 +545,13 @@ if ($isWin) {
     $fakeBuildId = [guid]::NewGuid().ToString()
     $fakeIosId = [guid]::NewGuid().ToString()
     $fakeAabId = [guid]::NewGuid().ToString()
+    $fakeGroup = [guid]::NewGuid().ToString()
     $fakeEas = @(
         '@echo off',
         'echo %* >> "%GW_FAKE_STATE%\calls.log"',
         'echo %* | findstr /C:"whoami" >nul && goto whoami',
+        'echo %* | findstr /C:"update:roll-back-to-embedded" >nul && goto undo',
+        'echo %* | findstr /C:"update --channel" >nul && goto upd',
         'echo %* | findstr /C:"status --non-interactive" >nul && goto snap',
         'echo %* | findstr /C:"build:list --platform ios --status finished" >nul && goto iosdone',
         'echo %* | findstr /C:"submit --platform ios --id" >nul && goto iossubmit',
@@ -586,6 +589,15 @@ if ($isWin) {
         ':aab',
         'if not "%EAS_NO_VCS%"=="1" exit /b 7',
         ('echo [{"id":"' + $fakeAabId + '","platform":"ANDROID","status":"NEW"}]'),
+        'exit /b 0',
+        ':upd',
+        'if not "%EAS_NO_VCS%"=="1" exit /b 7',
+        'if defined GW_FAKE_UPDATE_FAIL exit /b 5',
+        ('echo [{"id":"' + [guid]::NewGuid().ToString() + '","group":"' + $fakeGroup + '","runtimeVersion":"1.0.3","platform":"android"}]'),
+        'exit /b 0',
+        ':undo',
+        'if not "%EAS_NO_VCS%"=="1" exit /b 7',
+        ('echo [{"id":"' + [guid]::NewGuid().ToString() + '","group":"' + [guid]::NewGuid().ToString() + '","isRollBackToEmbedded":true}]'),
         'exit /b 0',
         ':aabview',
         ('echo {"id":"' + $fakeAabId + '","status":"%GW_FAKE_AAB_STATUS%","appVersion":"1.0.1","appBuildVersion":"7","artifacts":{"buildUrl":"%GW_FAKE_AAB_URL%"}}'),
@@ -659,9 +671,37 @@ if ($isWin) {
         $iI = $c.IndexOf('build --platform ios')
         $iV = $c.IndexOf('build:view')
         Check ($iA -ge 0 -and $iI -gt $iA -and $iV -gt $iI) 'iPhone + Google Play: AAB starts first, then the iPhone build, then the wait for the AAB'
+
+        # 9d. Update from afar (EAS Update): only after a fresh copy, with its own phrase, Android, channel production
+        $setupOk = 'ΕΓΚΡΙΝΩ GEAR WORLD APP SETUP'
+        $updOk = 'ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE'
+        $appVer = ([System.IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $repo 'app') 'mobile') 'app.json')) | ConvertFrom-Json).expo.version
+        [System.IO.File]::WriteAllText($adCalls, '')
+        Check ((Run-Ad @('-PublishUpdate', '-UpdateApprove', $updOk)) -eq 2 -and -not ((AdCalls) -match 'update')) 'app update without -Apply: refused, nothing sent'
+        Check ((Run-Ad @('-Apply', '-Approve', $setupOk, '-PublishUpdate', '-UpdateApprove', $updOk, '-BuildAab', '-PlayApprove', $playOk)) -eq 2 -and -not ((AdCalls) -match 'update|build')) 'app update with a build: refused, nothing sent'
+        $before = @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $work 'gear-world-app') 'backups') -Directory -Filter 'mobile-*').Count
+        Check ((Run-Ad @('-Apply', '-Approve', $setupOk, '-PublishUpdate', '-UpdateApprove', 'wrong')) -eq 1) 'app update wrong phrase: stops'
+        Check (@(Get-ChildItem -LiteralPath (Join-Path (Join-Path $work 'gear-world-app') 'backups') -Directory -Filter 'mobile-*').Count -eq $before -and -not ((AdCalls) -match 'update')) 'app update wrong phrase: nothing changed, nothing sent'
+        $env:GW_FAKE_NOLOGIN = '1'
+        Check ((Run-Ad @('-Apply', '-Approve', $setupOk, '-PublishUpdate', '-UpdateApprove', $updOk)) -eq 4 -and -not ((AdCalls) -match 'update --channel')) 'app update: not logged in to Expo gives exit 4, nothing sent'
+        Remove-Item Env:\GW_FAKE_NOLOGIN
+        $env:GW_FAKE_UPDATE_FAIL = '1'
+        Check ((Run-Ad @('-Apply', '-Approve', $setupOk, '-PublishUpdate', '-UpdateApprove', $updOk)) -eq 9 -and (LastAdReport).Contains('Τα κινητά μένουν όπως ήταν')) 'app update that fails: exit 9, phones stay as they were'
+        Remove-Item Env:\GW_FAKE_UPDATE_FAIL
+        [System.IO.File]::WriteAllText($adCalls, '')
+        Check ((Run-Ad @('-Apply', '-Approve', $setupOk, '-PublishUpdate', '-UpdateApprove', 'EGKRINO GEAR WORLD APP UPDATE')) -eq 0) 'app update with approval: exit 0'
+        Check ((AdCalls) -match 'eas-cli@latest update --channel production --platform android --environment production --message') 'app update: channel production, Android, environment production'
+        Check (((AdCalls) -match '--non-interactive --json') -and -not ((AdCalls) -match 'build --platform|submit|roll-back')) 'app update: no build, no store, no roll back'
+        $upRep = LastAdReport
+        Check ($upRep.Contains('updates/' + $fakeGroup) -and $upRep.Contains('Gear World ' + $appVer) -and $upRep.Contains('ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE UNDO')) 'app update: report has the update link, the version and how to undo it'
+        [System.IO.File]::WriteAllText($adCalls, '')
+        Check ((Run-Ad @('-UndoUpdate', '-UpdateApprove', $updOk)) -eq 1 -and -not ((AdCalls) -match 'roll-back')) 'app update undo with the publish phrase: refused, nothing sent'
+        Check ((Run-Ad @('-UndoUpdate', '-Apply', '-Approve', $setupOk, '-UpdateApprove', 'ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE UNDO')) -eq 2 -and -not ((AdCalls) -match 'roll-back')) 'app update undo with -Apply: refused, nothing changed'
+        Check ((Run-Ad @('-UndoUpdate', '-UpdateApprove', 'ΕΓΚΡΙΝΩ GEAR WORLD APP UPDATE UNDO')) -eq 0) 'app update undo with approval: exit 0'
+        Check ((AdCalls) -match ('update:roll-back-to-embedded --channel production --runtime-version ' + [regex]::Escape($appVer) + ' --platform android')) 'app update undo: back to the store code, same version, Android'
     } finally {
         $env:PATH = $adOldPath
-        Remove-Item Env:\GW_FAKE_STATE, Env:\GW_FAKE_NOLOGIN, Env:\GW_FAKE_AAB_STATUS, Env:\GW_FAKE_AAB_URL -ErrorAction SilentlyContinue
+        Remove-Item Env:\GW_FAKE_STATE, Env:\GW_FAKE_NOLOGIN, Env:\GW_FAKE_AAB_STATUS, Env:\GW_FAKE_AAB_URL, Env:\GW_FAKE_UPDATE_FAIL -ErrorAction SilentlyContinue
     }
 }
 

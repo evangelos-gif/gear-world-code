@@ -689,13 +689,14 @@ test('Mega Stores and Amazon: Mega Stores opens in the phone browser, and no Ama
   assert.equal(megaStoresUrl('PL'), 'https://megastoresgearworld.com/pl/');
   assert.equal(megaStoresUrl('GB', 'DE'), MEGA_STORES_URL, 'a chosen country without a page opens the main page');
   assert.equal(megaStoresUrl('GR'), 'https://megastoresgearworld.com/gr/', 'Greece has its own page (checked 25/11/2026)');
-  assert.equal(megaStoresUrl('CY'), MEGA_STORES_URL);
+  assert.equal(megaStoresUrl('CY'), 'https://megastoresgearworld.com/gr/', 'Cyprus opens the Greek page (owner 28/11/2026)');
+  assert.equal(megaStoresUrl('', 'NL'), 'https://megastoresgearworld.com/nl/', 'the Netherlands (owner 28/11/2026)');
   assert.equal(megaStoresUrl('', 'de'), 'https://megastoresgearworld.com/de/', 'Automatic: the phone\'s country');
   assert.equal(megaStoresUrl('', ''), MEGA_STORES_URL);
   assert.equal(megaStoresUrl('', null), MEGA_STORES_URL);
   // The card on Home shows only where Mega Stores has a page (its main page says "no store for your country yet").
-  for (const c of ['GR', 'DE', 'US', 'PL']) assert.ok(hasMegaStoresPage(c), c);
-  for (const c of ['GB', 'CY']) assert.ok(!hasMegaStoresPage(c), c);
+  for (const c of ['GR', 'CY', 'DE', 'NL', 'PL', 'US']) assert.ok(hasMegaStoresPage(c) || hasMegaStoresPage('', c), c);
+  for (const c of ['GB', 'FR', 'IT']) assert.ok(!hasMegaStoresPage('', c), c);
   const card = readFileSync(new URL('../src/components/mega-stores-card.tsx', import.meta.url), 'utf8');
   assert.match(card, /openInBrowser\(megaStoresUrl\(country, region\)\)/, 'the Home card opens the browser');
   assert.match(card, /if \(!hasMegaStoresPage\(country, region\)\) return null;/);
