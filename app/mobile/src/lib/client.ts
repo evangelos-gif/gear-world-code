@@ -8,23 +8,25 @@ export const MEGA_STORES_URL = 'https://megastoresgearworld.com/';
  * Mega Stores has a page per country (Manager 25/11/2026: /de/ /at/ /nl/ /be/ /us/ /pl/; /gr/ exists too). The app
  * opens Greece, Germany, the Netherlands, Poland and the United States at their own page (all opened 25-28/11/2026),
  * and Cyprus at the Greek page, as it has none of its own (owner, 28/11/2026: «ΕΓΚΡΙΝΩ ΚΑΡΤΑ MEGA STORES ΚΑΙ
- * ΕΛΛΑΔΑ», Germany, Netherlands, Cyprus, Poland, USA). The United Kingdom has no page (/uk/ and /gb/ do not exist),
- * so it opens the main page.
+ * ΕΛΛΑΔΑ», Germany, Netherlands, Cyprus, Poland, USA). The United Kingdom has no page of its own (/uk/ and /gb/ do not
+ * exist): the main page shows UK visitors the UK stores (owner's screenshot from the UK, 28/11/2026: 9 stores), so the
+ * UK opens the main page and has the card too (owner, 28/11/2026).
  */
-const MEGA_STORES_PAGES: Record<string, string> = { GR: 'gr/', CY: 'gr/', DE: 'de/', NL: 'nl/', PL: 'pl/', US: 'us/' };
+const MEGA_STORES_PAGES: Record<string, string> = { GB: '', GR: 'gr/', CY: 'gr/', DE: 'de/', NL: 'nl/', PL: 'pl/', US: 'us/' };
+
+const megaCode = (country: string, phoneRegion?: string | null) => (country || phoneRegion || '').trim().toUpperCase();
 
 /** The chosen delivery country decides; on "Automatic", the country set on the phone. Always opens in the browser. */
 export function megaStoresUrl(country: string, phoneRegion?: string | null): string {
-  const code = (country || phoneRegion || '').trim().toUpperCase();
-  return MEGA_STORES_URL + (MEGA_STORES_PAGES[code] ?? '');
+  return MEGA_STORES_URL + (MEGA_STORES_PAGES[megaCode(country, phoneRegion)] ?? '');
 }
 
 /**
- * The Mega Stores card on Home shows only where Mega Stores has a page for the person's country: its main page says
- * "No store of Mega Stores is listed for your country yet" (checked 25/11/2026), so the UK waits for its own.
+ * The Mega Stores card on Home shows only where Mega Stores has stores for the person's country: elsewhere its main
+ * page says "No store of Mega Stores is listed for your country yet" (checked 25/11/2026).
  */
 export function hasMegaStoresPage(country: string, phoneRegion?: string | null): boolean {
-  return megaStoresUrl(country, phoneRegion) !== MEGA_STORES_URL;
+  return Object.prototype.hasOwnProperty.call(MEGA_STORES_PAGES, megaCode(country, phoneRegion));
 }
 
 /** The countries the app is published in (Google Play and App Store, 23/11/2026). */

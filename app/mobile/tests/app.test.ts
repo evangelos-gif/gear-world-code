@@ -687,7 +687,7 @@ test('Mega Stores and Amazon: Mega Stores opens in the phone browser, and no Ama
   assert.equal(megaStoresUrl('DE'), 'https://megastoresgearworld.com/de/');
   assert.equal(megaStoresUrl('US', 'GB'), 'https://megastoresgearworld.com/us/');
   assert.equal(megaStoresUrl('PL'), 'https://megastoresgearworld.com/pl/');
-  assert.equal(megaStoresUrl('GB', 'DE'), MEGA_STORES_URL, 'a chosen country without a page opens the main page');
+  assert.equal(megaStoresUrl('GB', 'DE'), MEGA_STORES_URL, 'the chosen country decides: the UK opens the main page');
   assert.equal(megaStoresUrl('GR'), 'https://megastoresgearworld.com/gr/', 'Greece has its own page (checked 25/11/2026)');
   assert.equal(megaStoresUrl('CY'), 'https://megastoresgearworld.com/gr/', 'Cyprus opens the Greek page (owner 28/11/2026)');
   assert.equal(megaStoresUrl('', 'NL'), 'https://megastoresgearworld.com/nl/', 'the Netherlands (owner 28/11/2026)');
@@ -695,14 +695,15 @@ test('Mega Stores and Amazon: Mega Stores opens in the phone browser, and no Ama
   assert.equal(megaStoresUrl('', ''), MEGA_STORES_URL);
   assert.equal(megaStoresUrl('', null), MEGA_STORES_URL);
   // The card on Home shows only where Mega Stores has a page (its main page says "no store for your country yet").
-  for (const c of ['GR', 'CY', 'DE', 'NL', 'PL', 'US']) assert.ok(hasMegaStoresPage(c) || hasMegaStoresPage('', c), c);
-  for (const c of ['GB', 'FR', 'IT']) assert.ok(!hasMegaStoresPage('', c), c);
+  for (const c of ['GB', 'GR', 'CY', 'DE', 'NL', 'PL', 'US']) assert.ok(hasMegaStoresPage(c) && hasMegaStoresPage('', c.toLowerCase()), c);
+  for (const c of ['FR', 'IT', 'RO', '']) assert.ok(!hasMegaStoresPage('', c), c || 'none');
+  assert.equal(megaStoresUrl('GB'), MEGA_STORES_URL, 'the UK: the main page shows UK visitors the UK stores (owner 28/11/2026)');
   const card = readFileSync(new URL('../src/components/mega-stores-card.tsx', import.meta.url), 'utf8');
   assert.match(card, /openInBrowser\(megaStoresUrl\(country, region\)\)/, 'the Home card opens the browser');
   assert.match(card, /if \(!hasMegaStoresPage\(country, region\)\) return null;/);
   assert.ok(!/openSheet/.test(card), 'never inside the app');
   assert.match(readFileSync(new URL('../src/app/(tabs)/index.tsx', import.meta.url), 'utf8'), /<MegaStoresCard \/>/);
-  assert.ok(hasMegaStoresPage('', 'gr') && !hasMegaStoresPage('', 'GB') && !hasMegaStoresPage('', null));
+  assert.ok(hasMegaStoresPage('', 'gr') && hasMegaStoresPage('', 'GB') && !hasMegaStoresPage('', null));
   const app = JSON.parse(read('../app.json')).expo;
   assert.equal(JSON.stringify(app).includes('megastoresgearworld'), false, 'no App Links / Universal Links for Mega Stores');
   // No Amazon address anywhere in the app's code or settings.
