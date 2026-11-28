@@ -12,6 +12,8 @@
 //    ("accuschroefboormachine", "hondenmand"), so the Dutch lists are word ENDINGS; short words that end other words
 //    ("tas", "rok", "pet", "ring") are whole words. A product that no rule places is LEFT OUT, never put in a wrong
 //    category ("not sure where it goes"). Home Gear World uses lib/home-eu.mjs (the Dutch home words of Wave 3).
+// 3b. L244: compounds that end with a place word but are other things ("sleutelhanger", "douchegordijnstang") never place
+//    a product there (m({ not }), the rule's none() part, HGW_NOT, KEYRING, NOT_WEAR).
 // 4. CARD: no brand and no "was" price (lessons L178, L107): the cards of bol.com have none. Products with the same name
 //    in different sizes ("... - Maat 42", "..., maat XL") are ONE card (bolBaseName), at the lowest price.
 // The table is written from bol.com's category names before the first real profile of the files (Sunday 22 Nov 2026):
@@ -62,11 +64,16 @@ export const NEW_SITES = ['agw', 'vgw', 'sgw', 'zgw'];
 const END = list => new RegExp('(?:^|[^\\p{L}\\d])[\\p{L}\\d-]*?(?:' + list.join('|') + ')(?=$|[^\\p{L}\\d])', 'iu');
 const WORD = list => new RegExp('(?<![\\p{L}\\d])(?:' + list.join('|') + ')(?![\\p{L}\\d])', 'iu');
 // A rule's words: Dutch endings (end) and whole words (word: short Dutch words and English GS1 names).
-function m({ end = [], word = [] }) {
+// not (L244): words that END with one of them but are something else ("douchegordijnstang" ends with "tang", pliers):
+// a word that contains one of these never places a product with this rule.
+function m({ end = [], word = [], not = [] }) {
   const a = end.length ? END(end) : null;
   const b = word.length ? WORD(word) : null;
-  return { test: t => Boolean((a && a.test(t)) || (b && b.test(t))) };
+  const c = not.length ? new RegExp('[\\p{L}\\d-]*(?:' + not.join('|') + ')[\\p{L}\\d-]*', 'giu') : null;
+  return { test: t => { const x = c ? String(t).replace(c, ' ') : t; return Boolean((a && a.test(x)) || (b && b.test(x))); } };
 }
+// The opposite of a rule's fourth part (L244): the rule matches only when the whole name has NONE of these words.
+const none = re => ({ test: t => !re.test(t) });
 
 // ---- 2. Never on any Gear World site ----
 export const BANNED = [
@@ -196,6 +203,14 @@ export function gpcParts(gpc) {
 const HD = 'Home Decor';
 // [category (older sites: the site_category name; newer sites: the category slug), subcategory, words, when?]
 // The first rule that matches wins, so the narrow words come before the broad ones.
+// L244 (check of the live bol.com products, 28 Nov 2026): Dutch compounds that end with a place word but are other things.
+export const KEYRING = /(?:sleutelhanger|sleutelring)/iu;
+const NOT_WEAR = /(?:voetenwarmer|voetwarmer|voetverwarmer|teenwarmer|schoenlepel|schoenspanner|schoentrekker|schoenpoets|schoenverzorging)/iu;
+const NOT_JEWELLERY = none(/(?:sleutelhanger|sleutelring|fidget|airtag|mouwophouder|sieraden(?:houder|rek|doos|box|standaard|organizer))/iu);
+// Home Gear World (lib/home-eu.mjs reads word endings): shoe covers ("schoenovertrek": "overtrek" is a duvet cover), a
+// utility knife ("werkmes": "mes"), a fire blanket ("blusdeken": "deken" is a throw), a toilet chair or its bags ("stoel").
+export const HGW_NOT = /[\p{L}\d-]*(?:schoenovertrek|overschoen|schoenhoes|werkmes|piepschuimsnijder|blusdeken|branddeken|toiletstoel|toiletemmer)[\p{L}\d-]*/giu;
+const HGW_NOT_ONE = new RegExp(HGW_NOT.source, 'iu'); // .test() of a /g regex keeps its lastIndex: never use HGW_NOT for it
 export const PLACES = {
   agw: [
     ['ev-charging', 'Charging Cables', m({ end: ['laadkabel type 2', 'laadpaal', 'laadpalen', 'thuislader', 'wallbox'], word: ['type 2 laadkabel', 'ev charger', 'mode 3'] })],
@@ -233,12 +248,17 @@ export const PLACES = {
     ['parts-maintenance', 'Lights & Bulbs', m({ end: ['autolamp', 'autolampen', 'koplamp', 'koplampen'], word: ['h[147]', 'h11', 'led autolampen?'] })]
   ],
   vgw: [
-    ['luggage-suitcases', 'Suitcases', m({ end: ['koffer', 'koffers', 'kofferset', 'trolley', 'trolleys', 'handbagagekoffer'] })],
+    // L244: a fishing tackle box, a tool case or a microscope "incl. koffer" is no suitcase; nor is a beach cart.
+    ['luggage-suitcases', 'Suitcases', m({ end: ['koffer', 'koffers', 'kofferset', 'trolley', 'trolleys', 'handbagagekoffer'],
+      not: ['viskoffer', 'viskoffers', 'gereedschapskoffer', 'gereedschapskoffers', 'opbergkoffer', 'opbergkoffers', 'sorteerkoffer', 'make-upkoffer', 'beautykoffer'] }),
+      none(/(?:microscoop|telescoop|verrekijker|bolderkar|gasstel|gasfornuis|kooktoestel)/iu)],
     ['travel-bags-backpacks', 'Backpacks', m({ end: ['rugzak', 'rugzakken', 'backpack', 'backpacks', 'dagrugzak', 'wandelrugzak'] })],
     ['travel-bags-backpacks', 'Travel Bags', m({ end: ['reistas', 'reistassen', 'weekendtas', 'duffeltas', 'heuptas', 'schoudertas'] })],
     ['comfort-sleep', 'Travel Pillows', m({ end: ['nekkussen', 'reiskussen', 'oogmasker'] })],
     ['beach-holiday', 'Beach', m({ end: ['strandstoel', 'strandstoelen', 'strandlaken', 'strandtent', 'strandtas', 'windscherm', 'windschermen', 'strandparasol'] })],
-    ['travel-tech', 'Power & Lights', m({ end: ['powerbank', 'powerbanks', 'zonnepaneel', 'reisadapter', 'wereldstekker'] })],
+    // L244: heated clothing that runs on a powerbank is clothing, not travel tech.
+    ['travel-tech', 'Power & Lights', m({ end: ['powerbank', 'powerbanks', 'zonnepaneel', 'reisadapter', 'wereldstekker'] }),
+      none(/(?:verwarmde|bodywarmer|hoodie|jas(?![\p{L}])|jack(?![\p{L}])|vest(?![\p{L}])|handschoen|sokken)/iu)],
     ['camping-outdoor', 'Tents', m({ end: ['tent', 'tenten', 'koepeltent', 'tunneltent', 'werptent', 'daktent', 'partytent'] })],
     ['camping-outdoor', 'Sleeping Bags & Mats', m({ end: ['slaapzak', 'slaapzakken', 'slaapmat', 'slaapmatten', 'luchtbed', 'luchtbedden', 'veldbed', 'zelfopblazende mat'] })],
     ['camping-outdoor', 'Camping Furniture', m({ end: ['kampeerstoel', 'kampeerstoelen', 'campingstoel', 'kampeertafel', 'campingtafel', 'vouwstoel', 'klapstoel'] })],
@@ -254,7 +274,8 @@ export const PLACES = {
     ['water-sports', 'Swimming', m({ end: ['zwembril', 'zwembrillen', 'zwemvliezen', 'badmuts', 'zwemplankje', 'snorkelset', 'duikbril'] })],
     ['water-sports', 'Water Sports', m({ end: ['supboard', 'sup-board', 'wetsuit', 'zwemvest', 'kajak', 'peddel'] })],
     ['hiking-climbing-winter', 'Hiking', m({ end: ['wandelstok', 'wandelstokken', 'nordic walking'] })],
-    ['hiking-climbing-winter', 'Winter Sports', m({ end: ['ski', 'skihelm', 'skibril', 'snowboard', 'skihandschoenen', 'sneeuwschoenen'] })],
+    ['hiking-climbing-winter', 'Winter Sports', m({ end: ['ski', 'skihelm', 'skibril', 'snowboard', 'skihandschoenen', 'sneeuwschoenen'] }),
+      none(/(?:brace|bandage)/iu)],
     ['hiking-climbing-winter', 'Climbing', m({ end: ['klimgordel', 'klimtouw', 'karabiner', 'pofzak'] })],
     ['cycling', 'Cycling', m({ end: ['fietshelm', 'fietsverlichting', 'fietslamp', 'fietspomp', 'fietsslot', 'fietstas', 'fietshandschoenen', 'fietsbril', 'fietscomputer', 'wielrenbroek'] })],
     ['nutrition-hydration', 'Bottles & Shakers', m({ end: ['bidon', 'bidons', 'shakebeker', 'shaker', 'sportfles'] })],
@@ -322,26 +343,30 @@ export const PLACES = {
     ['Hand Tools', 'Measuring Tools', m({ end: ['waterpas', 'rolmaat', 'duimstok', 'afstandsmeter', 'laserwaterpas', 'kruislijnlaser', 'meetlint', 'schuifmaat'] })],
     ['Hand Tools', 'Hammers', m({ end: ['hamer', 'hamers', 'klauwhamer', 'moker', 'rubberhamer'] })],
     ['Hand Tools', 'Screwdrivers', m({ end: ['schroevendraaier', 'schroevendraaiers', 'schroevendraaierset'] })],
-    ['Hand Tools', 'Pliers & Cutters', m({ end: ['tang', 'tangen', 'combinatietang', 'waterpomptang', 'kniptang', 'striptang', 'betonschaar', 'kabelschaar'] })],
+    // L244: curtain and shower rods end with "stang" ("douchegordijnstang"), they are no pliers (Home, not DIY tools).
+    ['Hand Tools', 'Pliers & Cutters', m({ end: ['tang', 'tangen', 'combinatietang', 'waterpomptang', 'kniptang', 'striptang', 'betonschaar', 'kabelschaar'],
+      not: ['gordijnstang', 'gordijnstangen', 'douchestang', 'douchestangen', 'gordijnroede', 'gordijnroedes', 'kledingstang', 'garderobestang', 'handdoekstang', 'trapstang'] })],
     ['Hand Tools', 'Spanners & Wrenches', m({ end: ['steeksleutel', 'ringsleutel', 'steekringsleutel', 'inbussleutel', 'inbussleutelset', 'ratelsleutel', 'verstelbare sleutel', 'moersleutel'] })],
-    ['Hand Tools', 'Saws & Knives', m({ end: ['handzaag', 'ijzerzaag', 'afbreekmes', 'stanleymes', 'uitschuifmes', 'japanse zaag'] })],
+    ['Hand Tools', 'Saws & Knives', m({ end: ['handzaag', 'ijzerzaag', 'afbreekmes', 'stanleymes', 'uitschuifmes', 'japanse zaag', 'werkmes', 'werkmessen', 'hobbymes', 'piepschuimsnijder'] })],
     ['Hand Tools', 'Chisels & Files', m({ end: ['beitel', 'beitels', 'beitelset', 'vijl', 'vijlen', 'rasp'] })]
   ],
   ggw: [
-    ['Power Garden Tools', 'Lawn Mowers', m({ end: ['grasmaaier', 'grasmaaiers', 'robotmaaier', 'robotmaaiers', 'cirkelmaaier', 'kooimaaier', 'zitmaaier'] })],
-    ['Power Garden Tools', 'Trimmers', m({ end: ['grastrimmer', 'grastrimmers', 'bosmaaier', 'kantenmaaier'] })],
+    // GGW's own subcategory names (lessons L56, L243: the dry run of 28 Nov 2026 showed 12 near-copies of them).
+    ['Power Garden Tools', 'Lawnmowers & Accessories', m({ end: ['grasmaaier', 'grasmaaiers', 'robotmaaier', 'robotmaaiers', 'cirkelmaaier', 'kooimaaier', 'zitmaaier'] })],
+    ['Power Garden Tools', 'Grass Trimmers', m({ end: ['grastrimmer', 'grastrimmers', 'bosmaaier', 'kantenmaaier'] })],
     ['Power Garden Tools', 'Hedge Trimmers', m({ end: ['heggenschaar', 'heggenscharen', 'heggentrimmer'] }), /accu|elektr|\d+\s?v\b|\d+\s?w\b|benzine/i],
-    ['Power Garden Tools', 'Leaf Blowers', m({ end: ['bladblazer', 'bladblazers', 'bladzuiger'] })],
-    ['Power Garden Tools', 'Chainsaws', m({ end: ['kettingzaag', 'kettingzagen', 'snoeizaag elektrisch', 'stokzaag'] })],
-    ['Power Garden Tools', 'Pressure Washers', m({ end: ['hogedrukreiniger', 'hogedrukreinigers', 'terrasreiniger'] })],
-    ['Power Garden Tools', 'Shredders & Scarifiers', m({ end: ['hakselaar', 'versnipperaar', 'verticuteermachine', 'verticuteerder'] })],
+    ['Power Garden Tools', 'Garden Blowers', m({ end: ['bladblazer', 'bladblazers', 'bladzuiger'] })],
+    ['Power Garden Tools', 'Chainsaws & Accessories', m({ end: ['kettingzaag', 'kettingzagen', 'snoeizaag elektrisch', 'stokzaag'] })],
+    ['Power Garden Tools', 'Outdoor Power Tools', m({ end: ['hogedrukreiniger', 'hogedrukreinigers', 'terrasreiniger'] })],
+    ['Power Garden Tools', 'Garden Shredders', m({ end: ['hakselaar', 'versnipperaar'] })],
+    ['Power Garden Tools', 'Lawn Rakers & Scarifiers', m({ end: ['verticuteermachine', 'verticuteerder'] })],
     ['BBQ & Outdoor Cooking', 'Pizza ovens', m({ end: ['pizzaoven', 'pizzaovens'] })],
     ['BBQ & Outdoor Cooking', 'Smokers & grills', m({ end: ['kamado', 'rookoven', 'smoker', 'gasbarbecue', 'houtskoolbarbecue', 'barbecue', 'barbecues', 'bbq', 'grill'] })],
     ['BBQ & Outdoor Cooking', 'BBQ accessories', m({ end: ['barbecuehoes', 'bbq-hoes', 'grillrooster', 'barbecuetang', 'aansteekblokjes', 'houtskool', 'briketten', 'grillborstel'] })],
     ['Garden Furniture & Outdoor Living', 'Fire pits & heaters', m({ end: ['vuurkorf', 'vuurkorven', 'vuurschaal', 'terrasverwarmer', 'terrasverwarming'] })],
     ['Garden Furniture & Outdoor Living', 'Loungers', m({ end: ['ligbed', 'ligbedden', 'zonnebed', 'strandbed'] })],
     ['Garden Furniture & Outdoor Living', 'Hammocks & swing seats', m({ end: ['hangmat', 'hangmatten', 'hangstoel', 'schommelbank'] })],
-    ['Garden Furniture & Outdoor Living', 'Parasols', m({ end: ['parasol', 'parasols', 'zweefparasol', 'parasolvoet', 'schaduwdoek'] })],
+    ['Garden Furniture & Outdoor Living', 'Parasols, gazebos & shade', m({ end: ['parasol', 'parasols', 'zweefparasol', 'parasolvoet', 'schaduwdoek'] })],
     ['Garden Furniture & Outdoor Living', 'Lounge & corner sets', m({ end: ['loungeset', 'loungesets', 'hoekbank tuin', 'tuinbank'] })],
     ['Garden Furniture & Outdoor Living', 'Dining sets', m({ end: ['tuinset', 'tuinsets', 'diningset', 'bistroset'] })],
     ['Garden Furniture & Outdoor Living', 'Chairs & benches', m({ end: ['tuinstoel', 'tuinstoelen', 'stapelstoel', 'tuinbankje'] })],
@@ -350,30 +375,45 @@ export const PLACES = {
     ['Garden Furniture & Outdoor Living', 'Furniture covers', m({ end: ['tuinmeubelhoes', 'beschermhoes tuinset', 'loungesethoes'] })],
     ['Garden Buildings, Fencing & Storage', 'Greenhouses', m({ end: ['kas', 'broeikas', 'tuinkas', 'kweekkas'] })],
     ['Garden Buildings, Fencing & Storage', 'Sheds', m({ end: ['tuinhuis', 'tuinhuisje', 'berging', 'schuur', 'tuinschuur'] })],
-    ['Garden Buildings, Fencing & Storage', 'Storage', m({ end: ['kussenbox', 'tuinkist', 'opbergbox tuin', 'containerberging'] })],
+    ['Garden Buildings, Fencing & Storage', 'Garden storage', m({ end: ['kussenbox', 'tuinkist', 'opbergbox tuin', 'containerberging'] })],
     ['Garden Buildings, Fencing & Storage', 'Fencing & screening', m({ end: ['schutting', 'tuinscherm', 'tuinschermen', 'tuinhek', 'balkonscherm', 'windscherm', 'gaas'] })],
-    ['Watering & Irrigation', 'Hoses & reels', m({ end: ['tuinslang', 'tuinslangen', 'slanghaspel', 'slangwagen', 'spuitpistool', 'druppelslang'] })],
-    ['Watering & Irrigation', 'Sprinklers & water butts', m({ end: ['sproeier', 'sproeiers', 'regenton', 'regentonnen', 'gieter', 'gieters', 'irrigatieset', 'beregeningscomputer'] })],
+    ['Watering & Irrigation', 'Hose Pipes', m({ end: ['tuinslang', 'tuinslangen'] })],
+    ['Watering & Irrigation', 'Hose Reels & Storage', m({ end: ['slanghaspel', 'slangwagen'] })],
+    ['Watering & Irrigation', 'Spray Nozzles & Guns', m({ end: ['spuitpistool'] })],
+    ['Watering & Irrigation', 'Irrigation Systems', m({ end: ['druppelslang', 'irrigatieset'] })],
+    ['Watering & Irrigation', 'Garden Sprinklers', m({ end: ['sproeier', 'sproeiers'] })],
+    ['Watering & Irrigation', 'Water Timers', m({ end: ['beregeningscomputer'] })],
+    ['Watering & Irrigation', 'Watering Accessories', m({ end: ['regenton', 'regentonnen', 'gieter', 'gieters'] })],
     ['Outdoor Lighting & Garden Electrical', 'Solar lights', m({ end: ['solarlamp', 'solarlampen', 'solar tuinverlichting', 'solarlichtsnoer'] })],
     ['Outdoor Lighting & Garden Electrical', 'String & festoon lights', m({ end: ['lichtsnoer', 'lichtsnoeren', 'prikkabel'] })],
     ['Outdoor Lighting & Garden Electrical', 'Outdoor lights', m({ end: ['tuinverlichting', 'buitenlamp', 'buitenlampen', 'tuinlamp', 'tuinspot', 'prikspot', 'wandlamp buiten'] })],
     ['Plants, Growing & Garden Care', 'Seeds & bulbs', m({ end: ['zaden', 'zaadjes', 'bloembollen', 'bollen', 'graszaad'] })],
-    ['Plants, Growing & Garden Care', 'Compost & feed', m({ end: ['potgrond', 'tuinaarde', 'meststof', 'mest', 'compost', 'kalk', 'gazonmest', 'plantenvoeding'] })],
+    ['Plants, Growing & Garden Care', 'Growing media', m({ end: ['potgrond', 'tuinaarde', 'compost'] })],
+    ['Plants, Growing & Garden Care', 'Plant feed', m({ end: ['meststof', 'mest', 'kalk', 'gazonmest', 'plantenvoeding'] })],
     ['Plants, Growing & Garden Care', 'Pots & planters', m({ end: ['plantenbak', 'plantenbakken', 'bloembak', 'bloembakken', 'kweekbak', 'kweekset', 'moestuinbak'] })],
-    ['Garden Tools', 'Pruning', m({ end: ['snoeischaar', 'snoeischaren', 'takkenschaar', 'snoeizaag', 'heggenschaar', 'grasschaar'] })],
-    ['Garden Tools', 'Digging & raking', m({ end: ['schop', 'schoppen', 'spade', 'spades', 'hark', 'harken', 'schoffel', 'grondboor', 'plantschep', 'bladhark'] })],
+    ['Garden Tools', 'Secateurs', m({ end: ['snoeischaar', 'snoeischaren'] })],
+    ['Garden Tools', 'Loppers', m({ end: ['takkenschaar'] })],
+    ['Garden Tools', 'Pruning Saws', m({ end: ['snoeizaag'] })],
+    ['Garden Tools', 'Garden Shears', m({ end: ['heggenschaar', 'grasschaar'] })],
+    ['Garden Tools', 'Spades', m({ end: ['schop', 'schoppen', 'spade', 'spades', 'plantschep'] })],
+    ['Garden Tools', 'Rakes', m({ end: ['hark', 'harken', 'bladhark'] })],
+    ['Garden Tools', 'Hoes', m({ end: ['schoffel'] })],
+    ['Garden Tools', 'Post Hole Augers', m({ end: ['grondboor'] })],
     ['Garden Tools', 'Wheelbarrows', m({ end: ['kruiwagen', 'kruiwagens', 'tuinkar'] })],
-    ['Garden Tools', 'Gloves & kneelers', m({ end: ['tuinhandschoenen', 'tuinhandschoen', 'knielkussen'] })]
+    ['Plants, Growing & Garden Care', 'Garden Kneelers', m({ end: ['knielkussen'] })],
+    ['Garden Tools', 'Other Garden Accessories', m({ end: ['tuinhandschoenen', 'tuinhandschoen'] })]
   ],
   // Fashion (Damesmode, Herenmode, Kindermode and the perfume search). WGW/MGW/KGW category names, then the subcategory.
   fashion: [
     // Gloves first: "handschoenen" ends with "schoenen" (shoes).
-    ['Bags & Accessories', 'Gloves', m({ end: ['handschoenen', 'wanten'] })],
+    ['Bags & Accessories', 'Gloves', m({ end: ['handschoenen', 'handschoen', 'wanten'] })],
     ['Shoes', 'Trainers', m({ end: ['sneaker', 'sneakers', 'gympen', 'gymschoenen'] })],
     ['Shoes', 'Boots', m({ end: ['laars', 'laarzen', 'laarsjes', 'enkellaarsjes', 'enkellaarzen', 'boots', 'chelsea boots', 'snowboots'] })],
     ['Shoes', 'Sandals', m({ end: ['sandaal', 'sandalen', 'slippers', 'teenslippers', 'badslippers'] })],
     ['Shoes', 'Slippers', m({ end: ['pantoffel', 'pantoffels', 'sloffen'] })],
-    ['Shoes', 'Shoes', m({ end: ['pumps', 'instappers', 'veterschoenen', 'loafers', 'ballerina', 'ballerina\'s', 'mocassins', 'schoenen', 'schoen'] })],
+    // L244: bol.com's GS1 path says "Sportschoenen" for a hockey glove; foot warmers and shoehorns are no shoes.
+    ['Shoes', 'Shoes', m({ end: ['pumps', 'instappers', 'veterschoenen', 'loafers', 'ballerina', 'ballerina\'s', 'mocassins', 'schoenen', 'schoen'] }),
+      none(/(?:handschoen|wanten|voetenwarmer|voetwarmer|schoenlepel|schoenspanner|inlegzool|inlegzolen|schoenpoets)/iu)],
     ['Bags & Accessories', 'Wallets & Purses', m({ end: ['portemonnee', 'portemonnees', 'pasjeshouder', 'kaarthouder'] })],
     ['Bags & Accessories', 'Bags', m({ end: ['handtas', 'handtassen', 'schoudertas', 'schoudertassen', 'crossbodytas', 'shopper', 'rugzak', 'rugzakken', 'heuptas', 'clutch', 'laptoptas'], word: ['tas', 'tassen', 'tasje'] })],
     ['Bags & Accessories', 'Belts', m({ end: ['riem', 'riemen', 'broekriem', 'ceintuur'] })],
@@ -383,10 +423,12 @@ export const PLACES = {
     ['Bags & Accessories', 'Ties', m({ end: ['stropdas', 'stropdassen', 'vlinderdas', 'vlinderstrik'] })],
     ['Bags & Accessories', 'Umbrellas', m({ end: ['paraplu', 'paraplus', 'paraplu\'s'] })],
     ['Watches', 'Watches', m({ end: ['horloge', 'horloges', 'polshorloge'] })],
-    ['Jewellery', 'Necklaces', m({ end: ['ketting', 'kettingen', 'collier', 'hanger'] })],
-    ['Jewellery', 'Bracelets', m({ end: ['armband', 'armbanden', 'bangle'] })],
-    ['Jewellery', 'Earrings', m({ end: ['oorbellen', 'oorbel', 'oorknopjes', 'creolen'] })],
-    ['Jewellery', 'Rings', m({ word: ['ring', 'ringen', 'ringset'] })],
+    // L244: a key ring ("sleutelhanger" ends with "hanger"), sleeve garters ("Metalen Armbanden") or a jewellery stand
+    // is no jewellery. Key rings go only to Kids' (placeBol), the other sites have no group for them.
+    ['Jewellery', 'Necklaces', m({ end: ['ketting', 'kettingen', 'collier', 'hanger'] }), NOT_JEWELLERY],
+    ['Jewellery', 'Bracelets', m({ end: ['armband', 'armbanden', 'bangle'] }), NOT_JEWELLERY],
+    ['Jewellery', 'Earrings', m({ end: ['oorbellen', 'oorbel', 'oorknopjes', 'creolen'] }), NOT_JEWELLERY],
+    ['Jewellery', 'Rings', m({ word: ['ring', 'ringen', 'ringset'] }), NOT_JEWELLERY],
     ['Clothing', 'Swimwear', m({ end: ['bikini', 'bikini\'s', 'badpak', 'badpakken', 'zwembroek', 'zwembroeken', 'zwemshort', 'zwemshorts', 'tankini'] })],
     ['Clothing', 'Nightwear', m({ end: ['pyjama', 'pyjama\'s', 'nachthemd', 'nachthemden', 'nachtjapon', 'badjas', 'badjassen', 'ochtendjas', 'onesie'] })],
     ['Clothing', 'Underwear', m({ end: ['onderbroek', 'onderbroeken', 'boxershort', 'boxershorts', 'boxer', 'slip', 'slips', 'string', 'ondergoed', 'onderhemd', 'beha', "bh's"], word: ['bh'] })],
@@ -435,8 +477,30 @@ export const HGW_FIRST = [
   ['Cleaning & Laundry', 'Clothes Airer', m({ end: ['droogrek', 'droogrekken', 'wasrek', 'wasrekken', 'droogmolen'] })],
   ['Cleaning & Laundry', 'Mop', m({ end: ['dweil', 'dweilen', 'vloerwisser', 'mop', 'mops', 'dweilsysteem', 'raamwisser', 'ramenwasser'] })],
   ['Cleaning & Laundry', 'Cleaning Products', m({ end: ['schoonmaakmiddel', 'allesreiniger', 'ontkalker', 'vaatwastabletten', 'wasmiddel', 'wasverzachter', 'afwasmiddel', 'schoonmaakdoekjes'] })],
-  ['Storage & Organisation', 'Laundry Basket', m({ end: ['wasmand', 'wasmanden', 'wasbox'] })]
+  // HGW has its laundry baskets under Cleaning & Laundry (L56, L243).
+  ['Cleaning & Laundry', 'Laundry Basket', m({ end: ['wasmand', 'wasmanden', 'wasbox'] })]
 ];
+
+// The older sites' own subcategory names (lessons L56, L243): the dry run of 28 Nov 2026 showed new near-copies of names
+// the site already has (MGW "Jackets & Coats" beside "Jackets", KGW "Nightwear" beside "Nightwear & Loungewear") and many
+// tiny new groups on sites whose groups are broad (CGW "Hand Tools" / "Power Tools", KGW "Clothing" / "Accessories").
+// The rules keep their own words (the routing and the size rules read them); a product is SHOWN under the site's name.
+// A value is the site's subcategory, or [site category, subcategory] (CGW work gloves are Workwear there); '*' = the rest.
+const SITE_NAMES = {
+  cgw: { 'Hand Tools': { '*': 'Hand Tools' }, 'Power Tools': { '*': 'Power Tools' }, 'Site Equipment': { Ladders: 'Site Equipment' },
+    PPE: { 'Work Gloves': ['Workwear', 'Work Gloves'] } },
+  wgw: { Clothing: { Swimwear: 'Clothing', 'Polo Shirts': 'Tops & Blouses', Sets: 'Clothing' } },
+  mgw: { Clothing: { 'Jackets & Coats': 'Jackets', Swimwear: 'Shorts', 'Polo Shirts': 'T-Shirts', Sets: 'Clothing', Dresses: 'Clothing', Skirts: 'Clothing' } },
+  kgw: { Clothing: { Socks: 'Socks', Nightwear: 'Nightwear & Loungewear', '*': 'Clothing' }, Shoes: { Sandals: 'Shoes' },
+    Accessories: { Watches: 'Kids Watches', '*': 'Accessories' } }
+};
+export function siteName(site, cat, sub) {
+  const t = SITE_NAMES[site] && SITE_NAMES[site][cat];
+  if (!t) return { cat, sub };
+  const v = Object.prototype.hasOwnProperty.call(t, sub) ? t[sub] : t['*'];
+  if (v === undefined) return { cat, sub };
+  return Array.isArray(v) ? { cat: v[0], sub: v[1] } : { cat, sub: v };
+}
 
 // The sub-categories that the WGW, MGW and KGW category names stand for (site_category of the older databases).
 const FASHION_CATEGORY = {
@@ -485,6 +549,13 @@ export function placeBol(site, { name, gpc = '', search = '' }) {
   }
   if (site === 'hgw') {
     if (HOME_ENERGY.test(n)) return { reject: 'a home battery or energy storage (not a Gear World product)' };
+    // L244: the words of HGW_NOT never place a product on Home Gear World (blanked in the path and the name).
+    if (HGW_NOT_ONE.test(n) || parts.some(x => HGW_NOT_ONE.test(x))) {
+      const hn = n.replace(HGW_NOT, ' ').replace(/\s+/g, ' ').trim();
+      const hparts = parts.map(x => x.replace(HGW_NOT, ' ').trim()).filter(Boolean);
+      if (!hn) return { reject: 'not a home product of Home Gear World (L244)' };
+      return placeBol(site, { name: hn, gpc: hparts.slice().reverse().join(' > '), search });
+    }
     const first = placeIn(HGW_FIRST, texts, n, fromName);
     if (first) return { cat: first.cat, sub: first.sub, ...(first.doubt ? { doubt: true } : {}) };
     // lib/home-eu.mjs reads "a|b|c" deepest LAST; the name head is its fallback (and its "doubt"). A name whose head is
@@ -502,11 +573,15 @@ export function placeBol(site, { name, gpc = '', search = '' }) {
     if (site === 'wgw' && MEN.test(n) && !WOMEN.test(n)) return { reject: "a men's or boys' product in Damesmode" };
     if (site === 'mgw' && WOMEN.test(n) && !MEN.test(n)) return { reject: "a women's or girls' product in Herenmode" };
     if (site === 'kgw' && ADULT.test(n)) return { reject: 'an adult product in Kindermode (not for a children\'s site)' };
+    // L244: foot and toe warmers, shoehorns and shoe care are no clothing or shoes (GS1 "Footwear", "laarzen" in the name).
+    if (NOT_WEAR.test(n)) return { reject: 'a foot warmer, shoehorn or shoe-care product (not clothing or shoes, L244)' };
+    // L244: key rings are Kids' accessories; Women's and Men's have no group for them.
+    if (KEYRING.test(n)) return site === 'kgw' ? siteName('kgw', 'Accessories', 'Key Rings') : { reject: 'a key ring (no group for it on the site, L244)' };
     const p = placeIn(PLACES.fashion, texts, n, fromName);
     if (!p) return { reject: 'not a fashion product of the site, or not sure where it goes' };
     const cat = FASHION_CATEGORY[site][p.cat];
     if (!cat) return { reject: 'not a fashion product of the site, or not sure where it goes' };
-    return { cat, sub: p.sub, ...(p.doubt ? { doubt: true } : {}) };
+    return { ...siteName(site, cat, p.sub), ...(p.doubt ? { doubt: true } : {}) };
   }
   const rules = PLACES[site];
   if (!rules) return { reject: `site ${site} has no bol.com rules` };
@@ -515,7 +590,7 @@ export function placeBol(site, { name, gpc = '', search = '' }) {
   if (site === 'cgw' && NOT_DIY.test(n)) return { reject: 'not a DIY tool or hardware (Klussen)' };
   const p = placeIn(rules, texts, n, fromName);
   if (!p) return { reject: 'not sure where it goes on the site (left out)' };
-  return { cat: p.cat, sub: p.sub, ...(p.doubt ? { doubt: true } : {}) };
+  return { ...siteName(site, p.cat, p.sub), ...(p.doubt ? { doubt: true } : {}) };
 }
 
 // The newer sites (tools/tgw-import-plan.mjs, sources.json "sections": "bol-nl"): { ok, slug, sub, name } or { ok: false, reason }.
@@ -549,6 +624,8 @@ export function genderSite(name, rawName = name) {
   return '';
 }
 export const FASHION_SITES = ['wgw', 'mgw', 'kgw'];
+// The bol.com categories whose gendered clothing may move to a fashion site (Sport, Kamperen & Outdoor, Klussen, Auto & Motor).
+export const CROSS_TO_FASHION = new Set(['14648', '15270', '13155', '43646']);
 // Tuin: party items ("feest lampion", "Feestartikelen") are not garden products.
 const PARTY = /(?:feest|lampion|ballon|slinger|confetti|verjaardag|carnaval|party(?!tent))/iu;
 // Klussen: what is not a DIY tool or hardware; bath and shower mats or packing tape may be home products (HGW).
@@ -566,9 +643,20 @@ const HOME_ENERGY = /(?:thuisbatterij|thuisaccu|solarbank|energieopslag|home ?ba
 export function bolPlace({ categoryId = '', search = '', name = '', rawName = '', gpc = '' }) {
   const r = routeOf({ categoryId, search, name });
   if (r.reject) return { reject: r.reject };
-  const at = (site, extra = {}) => {
-    const p = placeBol(site, { name, gpc, search: r.source.search || '' });
-    return p.reject ? p : { site, source: r.source, ...p, ...extra };
+  // nameOnly (L243): a product of another bol.com category moved to a fashion site by its gender words is placed by its
+  // NAME alone, never by that other category's path ("Pet Care/Food > Katten droogvoer" is not a cap).
+  const at = (site, extra = {}, nameOnly = false) => {
+    const p = placeBol(site, { name, gpc: nameOnly ? '' : gpc, search: r.source.search || '' });
+    if (p.reject) return p;
+    if (nameOnly) { delete p.doubt; return { site, source: r.source, ...p, ...extra }; }
+    // Lessons L243 (dry run of 28 Nov 2026): on the older sites a place found only from the feed category, with no clear
+    // word in the name ("doubt"), was wrong about 4 times in 10 on HGW (a dishwasher as cookware, draught tape as a mattress
+    // topper, cat food as kids' accessories): left out. Only the fashion categories keep them (a pyjama of Kindermode).
+    // The two searches ("parfum", "werkschoenen") asked bol.com for exactly that kind of product: they keep it too.
+    if (p.doubt && !r.source.search && LEGACY_SITES.includes(site) && !(FASHION_SITES.includes(site) && FASHION_CATEGORY_IDS.has(String(categoryId)))) {
+      return { reject: 'placed only by the bol.com category, no clear word in the name (left out, L243)' };
+    }
+    return { site, source: r.source, ...p, ...extra };
   };
   if (r.source.search) return at(r.site);
   const n = bolBaseName(name, FASHION_CATEGORY_IDS.has(String(categoryId)) || undefined);
@@ -583,8 +671,11 @@ export function bolPlace({ categoryId = '', search = '', name = '', rawName = ''
   const own = at(r.site);
   if (!own.reject) return own;
   const notPlaced = /not sure|not a DIY tool/.test(own.reject);
-  if (g && notPlaced) {
-    const f = at(g);
+  // Only categories that sell clothing too (Sport, Kamperen & Outdoor, Klussen's work socks, Auto & Motor's riding gloves):
+  // a kitchen, home, garden or pet product with a child's or a gender word is never clothing (L243: "Kattenbrokjes" is
+  // not a skirt, a "Stitch Top Lock drinkfles" is not a top).
+  if (g && notPlaced && CROSS_TO_FASHION.has(String(categoryId))) {
+    const f = at(g, {}, true);
     if (!f.reject) return f;
   }
   if (r.site === 'cgw' && notPlaced) {

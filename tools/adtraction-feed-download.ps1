@@ -113,6 +113,12 @@ $mode = 'ΜΟΝΟ ΑΝΑΓΝΩΣΗ (δεν κατεβάζει τίποτα)'
 if ($Step -eq 'download' -and $Apply) { $mode = 'ΛΗΨΗ (με έγκριση)' }
 Say ('Adtraction: προγράμματα και feeds - {0}' -f $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+if ($Apply -and $Step -eq 'download') {
+    . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+    $gwDisk = Test-GwFreeSpace $OutDir
+    if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
+}
 if ($Base -and $Base -notmatch '^http://127\.0\.0\.1:\d{2,5}$') { Say 'Μη αναμενόμενη διεύθυνση του Adtraction.' 'Red'; Finish 2 }
 if ($Market -notmatch '^[A-Za-z]{2,3}(,[A-Za-z]{2,3})*$') { Say ('Λάθος -Market: {0} (π.χ. GB)' -f $Market) 'Red'; Finish 2 }
 if ($Channel -and $Channel -notmatch '^\d{3,12}$') { Say 'Λάθος -Channel (μόνο αριθμός).' 'Red'; Finish 2 }

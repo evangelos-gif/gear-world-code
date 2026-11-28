@@ -1,7 +1,8 @@
 // bol.com NL import plumbing (lessons L204): the routing (the one list of src/lib/bol-lists.js, L205), the banned lists, the
 // places on the 10 sites, one card per size, no brand, no "was" price, and the dry run of all 10 sites at once
-// (tools/bol-import-plan.mjs) on synthetic feed files written with the download's own row code. Nothing is imported:
-// the bol.com entries are paused in sources.json and in the rules, and tools/legacy-import.ps1 stops on a paused plan.
+// (tools/bol-import-plan.mjs) on synthetic feed files written with the download's own row code. Nothing is imported here.
+// Since 28 Nov 2026 (L243) the import is no longer paused: the older sites load a "bol-nl:<site>" pair through the bol.com
+// gate, and the newer sites read their bol.com entry only when an import names it (-Only <id>, "onlyWhenNamed").
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -33,8 +34,8 @@ test('L204 + L205: every category and search of src/lib/bol-lists.js has its Gea
   assert.deepEqual([...B.LEGACY_SITES, ...B.NEW_SITES].sort(), [...B.BOL_SITES].sort());
 });
 
-test('L204: the import waits: paused in the rules of the older sites and in sources.json of AGW, VGW, SGW and ZGW', () => {
-  assert.match(RULES.RULES.paused, /bol-remove\.ps1/);
+test('L243: the import goes: not paused in the rules of the older sites; AGW, VGW, SGW and ZGW read bol.com only when named', () => {
+  assert.ok(!('paused' in RULES.RULES), 'the older sites: tools/legacy-import.ps1 loads it (after the bol.com gate)');
   assert.equal(RULES.RULES.retailer, 'bol.com');
   assert.equal(RULES.RULES.currency, 'EUR');
   assert.equal(RULES.RULES.network, 'bol');
@@ -45,14 +46,14 @@ test('L204: the import waits: paused in the rules of the older sites and in sour
     const cat = B.BOL_SOURCES.find(x => x.site === s);
     assert.equal(String(e.advertiserId), cat.id, s);
     assert.ok(new RegExp(e.file).test(`BOL_${cat.id}_NL.csv.gz`) && !new RegExp(e.file).test(`BOL_${cat.id}_BE.csv.gz`), s);
-    assert.ok(e.paused && e.approved && e.sections === 'bol-nl' && e.retailer === 'bol.com' && e.currency === 'EUR' && e.country === 'NL' && e.ignoreWasPrice, s);
-    assert.deepEqual(bolSourcesOf(s).map(x => 'paused' in x), [false], `${s}: the dry run reads it`);
+    assert.ok(!e.paused && /-Only <id>/.test(e.onlyWhenNamed) && e.approved && e.sections === 'bol-nl' && e.retailer === 'bol.com' && e.currency === 'EUR' && e.country === 'NL' && e.ignoreWasPrice, s);
+    assert.deepEqual(bolSourcesOf(s).map(x => 'paused' in x || 'onlyWhenNamed' in x), [false], `${s}: the dry run reads it`);
   }
   for (const s of ['tgw', 'bgw', 'pgw', ...B.LEGACY_SITES]) {
     const src = JSON.parse(read(`sites/${s}/sources.json`)).sources;
     assert.ok(!src.some(x => x.network === 'bol' || x.retailer === 'bol.com'), `${s}: no bol.com source`);
   }
-  // tools/legacy-import.ps1: a paused plan changes nothing (before its restore point and its first write).
+  // tools/legacy-import.ps1: a paused plan (any shop, L146) still changes nothing (before its restore point and its first write).
   const li = read('tools/legacy-import.ps1');
   const iPaused = li.indexOf("-contains 'paused') -and $plan.paused");
   assert.ok(iPaused > 0 && iPaused < li.indexOf('d1 time-travel info') && iPaused < li.indexOf('--remote --file'));
@@ -104,13 +105,13 @@ test('L204: each site\'s own category and subcategory, from the GS1 path first, 
     ['vgw', 'Samsonite koffer 55 cm handbagage', '', 'luggage-suitcases', 'Suitcases', true],
     ['sgw', 'Kettlebell 12 kg gietijzer', '', 'fitness-gym', 'Weights', true],
     ['sgw', 'Wilson tennisracket pro', '', 'racket-sports', 'Rackets', true],
-    ['cgw', 'Bosch Professional GSR 12V-15 accuschroefboormachine - incl. 2 accu', '', 'Power Tools', 'Drills & Drivers', true],
+    ['cgw', 'Bosch Professional GSR 12V-15 accuschroefboormachine - incl. 2 accu', '', 'Power Tools', 'Power Tools', true],
     ['cgw', 'Safety Jogger werkschoenen S3', '', 'Safety Boots', 'Safety Shoes', true],
-    ['cgw', 'Werkhandschoenen maat 10 - 12 paar', '', 'PPE', 'Work Gloves', true],
-    ['cgw', 'Stanley waterpas 60 cm', '', 'Hand Tools', 'Measuring Tools', true],
-    ['ggw', 'Gardena tuinslang 20 m', '', 'Watering & Irrigation', 'Hoses & reels', true],
+    ['cgw', 'Werkhandschoenen maat 10 - 12 paar', '', 'Workwear', 'Work Gloves', true],
+    ['cgw', 'Stanley waterpas 60 cm', '', 'Hand Tools', 'Hand Tools', true],
+    ['ggw', 'Gardena tuinslang 20 m', '', 'Watering & Irrigation', 'Hose Pipes', true],
     ['ggw', 'Bosch accu heggenschaar 18V', '', 'Power Garden Tools', 'Hedge Trimmers', true],
-    ['ggw', 'Wolf-Garten heggenschaar handmatig', '', 'Garden Tools', 'Pruning', true],
+    ['ggw', 'Wolf-Garten heggenschaar handmatig', '', 'Garden Tools', 'Garden Shears', true],
     ['zgw', 'Hondenmand orthopedisch', '', 'beds-crates', 'Beds & Crates', true],
     ['zgw', 'Kattenbakvulling 10 liter', '', 'cats', 'Cat Litter & Trays', true],
     ['zgw', 'Kippenhok met ren', '', 'birds', 'Chickens & Poultry', true],
@@ -119,8 +120,8 @@ test('L204: each site\'s own category and subcategory, from the GS1 path first, 
     ['wgw', 'Gouden oorbellen', '', "Women's Jewellery", 'Earrings', true],
     ['mgw', 'Heren overhemd slim fit', '', 'Clothing', 'Shirts', true],
     ['mgw', 'Heren sneakers wit', '', 'Shoes', 'Trainers', true],
-    ['kgw', 'Meisjes jurk feest', '', 'Clothing', 'Dresses', true],
-    ['kgw', 'Kinder rugzak dino', '', 'Accessories', 'Bags', true]
+    ['kgw', 'Meisjes jurk feest', '', 'Clothing', 'Clothing', true],
+    ['kgw', 'Kinder rugzak dino', '', 'Accessories', 'Accessories', true]
   ];
   for (const [site, name, gpc, cat, sub, doubt] of want) {
     const p = P(site, name, gpc);
@@ -164,12 +165,12 @@ function archive(stamp = '2026-11-22T06:00:00.000Z') {
   writeFeed(dir, 'BOL_43646_NL.csv.gz', '43646', 'Auto & Motor', [product('Nextbase 322GW Dashcam - Full HD', 129.99, ['Auto & Motor', 'Auto-elektronica', 'Dashcams']),
     product('Rubber automatten set universeel - 4 delig', 24.95), product('Motorhelm integraal - Maat L', 89), product('Luchtbuks kogels 4.5 mm', 9.99)]);
   writeFeed(dir, 'BOL_11764_NL.csv.gz', '11764', 'Koken & Tafelen', [product('Tefal koekenpan 28 cm', 34.99, ['Koken & Tafelen', 'Pannen', 'Koekenpannen'])]);
-  writeFeed(dir, 'BOL_12001_NL.csv.gz', '12001', 'Huishouden', [product('Philips Airfryer XL HD9270 - 6,2 L', 149), product('Dyson V15 steelstofzuiger', 599)]);
+  writeFeed(dir, 'BOL_12001_NL.csv.gz', '12001', 'Huishouden', [product('Philips Airfryer XL HD9270 - 6,2 L', 149, ['Kitchen Appliances', 'Airfryers']), product('Dyson V15 steelstofzuiger', 599, ['Vacuum Cleaners', 'Steelstofzuigers'])]);
   writeFeed(dir, 'BOL_15270_NL.csv.gz', '15270', 'Kamperen & Outdoor', [product('Coleman koepeltent 4 persoons', 119)]);
   writeFeed(dir, 'BOL_14648_NL.csv.gz', '14648', 'Sport', [product('Kettlebell 12 kg gietijzer', 39.95), product('Proteïne shake chocolade 1 kg', 29.95)]);
-  writeFeed(dir, 'BOL_14035_NL.csv.gz', '14035', 'Wonen', [product('Sierkussen velours groen 45x45 cm', 19.99)]);
-  writeFeed(dir, 'BOL_13155_NL.csv.gz', '13155', 'Klussen', [product('Bosch Professional GSR 12V-15 accuschroefboormachine - incl. 2 accu', 179), product('Muurverf wit 10 liter', 49)]);
-  writeFeed(dir, 'BOL_12974_NL.csv.gz', '12974', 'Tuin', [product('Gardena tuinslang 20 m', 39.99)]);
+  writeFeed(dir, 'BOL_14035_NL.csv.gz', '14035', 'Wonen', [product('Sierkussen velours groen 45x45 cm', 19.99, ['Home Decor', 'Sierkussens'])]);
+  writeFeed(dir, 'BOL_13155_NL.csv.gz', '13155', 'Klussen', [product('Bosch Professional GSR 12V-15 accuschroefboormachine - incl. 2 accu', 179, ['Power Tools', 'Boormachines']), product('Muurverf wit 10 liter', 49)]);
+  writeFeed(dir, 'BOL_12974_NL.csv.gz', '12974', 'Tuin', [product('Gardena tuinslang 20 m', 39.99, ['Garden Watering', 'Tuinslangen'])]);
   writeFeed(dir, 'BOL_12748_NL.csv.gz', '12748', 'Dieren', [product('Hondenmand orthopedisch - Maat L', 49.95), product('Hondenmand orthopedisch - Maat M', 39.95),
     product('Ontwormingsmiddel hond - op recept', 19.95)]);
   writeFeed(dir, 'BOL_46673_NL.csv.gz', '46673', 'Damesmode', [product('Zomerjurk dames bloemen - Maat 38', 39.99), product('Zomerjurk dames bloemen - Maat 40', 34.99),
@@ -208,7 +209,7 @@ test('L204: the dry run of the 10 sites: counts per site and category, sizes joi
   assert.match(sql('cgw'), /'Safety Boots', 'Safety Shoes', NULL, 'Safety Jogger werkschoenen S3'/);
   assert.equal((sql('cgw').match(/'Safety Jogger werkschoenen S3'/g) || []).length, 2, 'two sizes, one card');
   const plan = JSON.parse(read(join(out, 'older-sites', 'plan.json')));
-  assert.match(plan.paused, /bol-remove\.ps1/, 'tools/legacy-import.ps1 stops on it');
+  assert.equal(plan.paused, undefined, 'L243: not paused: tools/legacy-import.ps1 loads it, after the bol.com gate');
   // The newer sites: brand and was price empty, gtin 13 digits, the date and in_stock as the refresh reads them.
   const agw = readdirSync(join(out, 'agw', 'sql')).filter(f => /^\d{4}\.sql$/.test(f)).map(f => read(join(out, 'agw', 'sql', f))).join('\n');
   assert.match(agw, /'bol\.com', 'car-electronics', 'Dash Cams', NULL, 'Nextbase 322GW Dashcam - Full HD'/);
@@ -221,12 +222,21 @@ test('L204: the dry run of the 10 sites: counts per site and category, sizes joi
   for (const s of ['agw', 'vgw', 'sgw', 'zgw']) assert.ok(read(join(out, s, 'report.txt')).length > 100, s);
 });
 
-test('L204: the normal import of a newer site never reads the bol.com file while it is paused', async () => {
+test('L243: a full import of a newer site never reads the bol.com file; an import that names it (-Only 43646) does', async () => {
   const dir = archive();
   const out = mkdtempSync(join(tmpdir(), 'agw-plan-'));
-  const r = await planImport({ archive: dir, sourcesFile: 'sites/agw/sources.json', outDir: out, rules: AGW_RULES, label: 'AGW', only: ['43646'] });
+  // Days after the download (the real clock): a full import of AGW neither reads nor refuses the old bol.com file.
+  const r = await planImport({ archive: dir, sourcesFile: 'sites/agw/sources.json', outDir: out, rules: AGW_RULES, label: 'AGW' });
   assert.equal(r.products.filter(p => p.retailer === 'bol.com').length, 0);
-  assert.ok(!existsSync(join(out, 'sql', '0001.sql')) || !read(join(out, 'sql', '0001.sql')).includes('bol.com'));
+  assert.equal(r.stats.oldBolFiles.length, 0);
+  assert.ok(!existsSync(join(out, 'bol.txt')), 'no bol.com in a full import: no gate needed');
+  // Named, within 12 hours of the download: read, and marked for the gate (bol.txt).
+  const named = mkdtempSync(join(tmpdir(), 'agw-named-'));
+  const n = await planImport({ archive: dir, sourcesFile: 'sites/agw/sources.json', outDir: named, now: new Date('2026-11-22T07:00:00Z'), rules: AGW_RULES, label: 'AGW', only: ['43646'] });
+  assert.ok(n.products.filter(p => p.retailer === 'bol.com').length > 0);
+  assert.match(read(join(named, 'bol.txt')), /bol\.com sources in this plan: 43646\n/);
+  // Named, 13 hours after the download: refused (run the download again first).
+  await assert.rejects(planImport({ archive: dir, sourcesFile: 'sites/agw/sources.json', outDir: mkdtempSync(join(tmpdir(), 'agw-old-')), now: new Date('2026-11-22T19:00:01Z'), rules: AGW_RULES, label: 'AGW', only: ['43646'] }));
 });
 
 test('L204 (review of L205): the retailer is exactly "bol.com" in every SQL row, and no site has another spelling of it', async () => {
@@ -317,9 +327,9 @@ test('L204 + L205 (re-review): no bol.com row is loaded while the refresh kill s
   const on = mkdtempSync(join(tmpdir(), 'gate-on-'));
   await planImport({ archive: dir, sourcesFile: sf, outDir: on, now, rules: AGW_RULES, label: 'AGW' });
   assert.match(read(join(on, 'bol.txt')), /bol\.com sources in this plan: 43646\nbol\.com products: 2\n/);
-  const paused = mkdtempSync(join(tmpdir(), 'gate-off-'));
-  await planImport({ archive: dir, sourcesFile: 'sites/agw/sources.json', outDir: paused, now, rules: AGW_RULES, label: 'AGW', only: ['43646'] });
-  assert.ok(!existsSync(join(paused, 'bol.txt')), 'paused in sources.json: not read, no gate needed');
+  const full = mkdtempSync(join(tmpdir(), 'gate-off-'));
+  await planImport({ archive: dir, sourcesFile: 'sites/agw/sources.json', outDir: full, now, rules: AGW_RULES, label: 'AGW' });
+  assert.ok(!existsSync(join(full, 'bol.txt')), 'onlyWhenNamed (L243): a full import does not read it, no gate needed');
   // ... and the import step of each site tool reads the switch then, before the approval, the restore point and the SQL.
   for (const s of ['tgw', 'agw', 'vgw', 'sgw', 'zgw', 'bgw', 'pgw']) {
     const t = read(`tools/${s}-cloudflare.ps1`);
@@ -350,9 +360,9 @@ test('L204 (first real download, 20 Nov 2026): the name places it, gendered clot
     ['46673', 'Skechers KEEPSAKES COZY - COZY MINI Dames Instappers - Taupe', 'wgw Shoes / Shoes'],
     ['47024', 'JACK&JONES ESSENTIALS - JJEBRADLEY SWEAT CREW NOOS Heren Trui', 'mgw Clothing / Knitwear'],
     // Gendered clothing of other categories goes to the fashion site its words say (the category's own site first).
-    ['15270', 'Jack Wolfskin Heren Softshell Jas - Zwart', 'mgw Clothing / Jackets & Coats'],
+    ['15270', 'Jack Wolfskin Heren Softshell Jas - Zwart', 'mgw Clothing / Jackets'],
     ['14648', 'Dames winterjas gewatteerd - Maat M', 'wgw Clothing / Jackets & Coats'],
-    ['14648', 'Legging - Maat 140/146', 'kgw Clothing / Trousers'],
+    ['14648', 'Legging - Maat 140/146', 'kgw Clothing / Clothing'],
     ['14648', 'Heren hardloopschoenen Pegasus - Maat 44', 'sgw running / Running'],
     ['46673', 'FALKE Huissokken baby roze - maat 74-80', 'kgw Clothing / Socks'],
     ['46673', 'Heren overhemd slim fit - Maat L', 'mgw Clothing / Shirts'],
@@ -362,10 +372,12 @@ test('L204 (first real download, 20 Nov 2026): the name places it, gendered clot
     // Tuin: no party items. Klussen: what is not DIY stays out, home products go to Home Gear World.
     ['12974', 'Feest lampion rood 10 stuks', 'out: a party item (not a garden product)'],
     ['12974', 'Feestartikelen verjaardag set', 'out: a party item (not a garden product)'],
-    ['13155', 'Badmat antislip 60x90 cm', 'hgw Bedding & Bath / Bath Mat'],
+    // L243: Klussen's home product goes to HGW only when bol.com's own path agrees (else out, never a name-only guess).
+    ['13155', 'Badmat antislip 60x90 cm', 'out: not a DIY tool or hardware (Klussen)'],
     ['13155', 'Verpakkingstape transparant 6 rollen', 'out: not a DIY tool or hardware (Klussen)'],
     ['13155', 'Anker SOLIX Solarbank 2 E1600 Pro thuisbatterij 7 kWh', 'out: a home battery or energy storage (not a DIY tool)'],
-    ['13155', 'Bosch Professional GSR 12V-15 accuschroefboormachine - incl. 2 accu', 'cgw Power Tools / Drills & Drivers'],
+    // L243: without bol.com's path a name-only guess on an older site is out; with it, CGW's own broad group.
+    ['13155', 'Bosch Professional GSR 12V-15 accuschroefboormachine - incl. 2 accu', 'out: placed only by the bol.com category, no clear word in the name (left out, L243)'],
     ['12748', 'Royal Canin S/O Moderate Calorie kattenvoer', 'out: banned on every Gear World site (pet prescription medicine)']
   ];
   for (const [c, n, w] of want) assert.equal(at(c, n), w, n);
@@ -379,7 +391,7 @@ test('L204 (first real download, 20 Nov 2026): the name places it, gendered clot
   writeFeed(dir, 'BOL_46673_NL.csv.gz', '46673', 'Damesmode', [39.99, 34.99, 36.5, 41].map(pr => product('Skechers KEEPSAKES COZY - COZY MINI Dames Instappers - Taupe', pr)));
   writeFeed(dir, 'BOL_47024_NL.csv.gz', '47024', 'Herenmode', [49.99, 44.99, 47, 49.99].map(pr => product('JACK&JONES ESSENTIALS - JJEBRADLEY SWEAT CREW NOOS Heren Trui', pr)));
   writeFeed(dir, 'BOL_15270_NL.csv.gz', '15270', 'Kamperen & Outdoor', [product('Jack Wolfskin Heren Softshell Jas - Zwart', 99), product('Coleman koepeltent 4 persoons', 119)]);
-  writeFeed(dir, 'BOL_12974_NL.csv.gz', '12974', 'Tuin', [product('Feest lampion rood 10 stuks', 9.99), product('Gardena tuinslang 20 m', 39.99)]);
+  writeFeed(dir, 'BOL_12974_NL.csv.gz', '12974', 'Tuin', [product('Feest lampion rood 10 stuks', 9.99), product('Gardena tuinslang 20 m', 39.99, ['Garden Watering', 'Tuinslangen'])]);
   const { planLegacyImport } = await import('../../tools/legacy-import-plan.mjs');
   const r = await planLegacyImport({ archive: dir, retailer: 'bol-nl', outDir: mkdtempSync(join(tmpdir(), 'bol-real-p-')), now: new Date('2026-11-22T07:00:00Z') });
   const names = s => r.accepted[s].map(p => `${p.product_name} ${p.price}`);
@@ -445,4 +457,84 @@ test('L204 (review of 6954a135): a bare number is a size only for clothing and s
   assert.equal(card.affiliate_url, cheap.aw_deep_link, 'the link of the 34.99 size');
   assert.equal(card.awin_product_id, `bol1559450:${B.bolEan(cheap.ean)}`, 'the key of the 34.99 size');
   assert.ok(Object.keys(r.rejected).some(k => /another size at a higher price/.test(k)));
+});
+
+test('L243 (dry run of 28 Nov 2026): the older sites get their OWN subcategory names, never a near-copy', () => {
+  const P = (site, name) => { const p = B.placeBol(site, { name }); return p.reject ? `out: ${p.reject}` : `${p.cat} / ${p.sub}`; };
+  // GGW: the names the site already has (Garden Blowers, not Leaf Blowers; Parasols, gazebos & shade, not Parasols ...).
+  assert.equal(P('ggw', 'BLACK+DECKER 3000W Bladblazer'), 'Power Garden Tools / Garden Blowers');
+  assert.equal(P('ggw', 'Einhell accu kettingzaag'), 'Power Garden Tools / Chainsaws & Accessories');
+  assert.equal(P('ggw', 'Gardena robotmaaier'), 'Power Garden Tools / Lawnmowers & Accessories');
+  assert.equal(P('ggw', 'Zweefparasol 300 cm'), 'Garden Furniture & Outdoor Living / Parasols, gazebos & shade');
+  assert.equal(P('ggw', 'Kussenbox 270 liter'), 'Garden Buildings, Fencing & Storage / Garden storage');
+  assert.equal(P('ggw', 'Regenton 200 liter'), 'Watering & Irrigation / Watering Accessories');
+  assert.equal(P('ggw', 'Gardena sproeier'), 'Watering & Irrigation / Garden Sprinklers');
+  assert.equal(P('ggw', 'Gazonmest'), 'Plants, Growing & Garden Care / Plant feed');
+  assert.equal(P('ggw', 'Potgrond'), 'Plants, Growing & Garden Care / Growing media');
+  assert.equal(P('ggw', 'Felco snoeischaar'), 'Garden Tools / Secateurs');
+  assert.equal(P('ggw', 'Bladhark'), 'Garden Tools / Rakes');
+  assert.equal(P('ggw', 'Knielkussen'), 'Plants, Growing & Garden Care / Garden Kneelers');
+  // CGW: its broad groups; work gloves are Workwear there.
+  assert.equal(P('cgw', 'Knipex combinatietang'), 'Hand Tools / Hand Tools');
+  assert.equal(P('cgw', 'Makita haakse slijper'), 'Power Tools / Power Tools');
+  assert.equal(P('cgw', 'Altrex huishoudtrap'), 'Site Equipment / Site Equipment');
+  // MGW and KGW: no near-copies (Jackets, Nightwear & Loungewear, Kids Watches), KGW's broad Clothing and Accessories.
+  assert.equal(P('mgw', 'Heren winterjas'), 'Clothing / Jackets');
+  assert.equal(P('kgw', 'Kinder pyjama dino'), 'Clothing / Nightwear & Loungewear');
+  assert.equal(P('kgw', 'Kinderhorloge'), 'Accessories / Kids Watches');
+  assert.equal(P('kgw', 'Kinder muts'), 'Accessories / Accessories');
+  assert.equal(P('kgw', 'Kinder sokken'), 'Clothing / Socks');
+  assert.equal(P('wgw', 'Dames winterjas'), 'Clothing / Jackets & Coats', 'WGW has Jackets & Coats');
+  assert.equal(B.siteName('agw', 'car-electronics', 'Dash Cams').sub, 'Dash Cams', 'the newer sites keep the rules\' names');
+});
+
+test('L243: on the older sites a place found only from the name (no agreeing bol.com path) is left out; fashion keeps it', () => {
+  const at = (categoryId, name, gpc = '') => { const p = B.bolPlace({ categoryId, name, rawName: name, gpc }); return p.reject ? `out: ${p.reject}` : `${p.site} ${p.cat} / ${p.sub}`; };
+  assert.equal(at('12001', 'Philips Airfryer XL HD9270 - 6,2 L', 'Kitchen Appliances > Airfryers'), 'hgw Home Appliances / Air Fryer');
+  assert.match(at('12001', 'Philips Airfryer XL HD9270 - 6,2 L'), /^out: placed only by the bol.com category, no clear word in the name/);
+  assert.equal(at('13155', 'Badmat antislip 60x90 cm', 'Bathroom Accessories > Badmatten'), 'hgw Bedding & Bath / Bath Mat');
+  // Kindermode keeps a pyjama placed by its name (the category says it is children's clothing).
+  assert.equal(at('16947', 'Paw Patrol Coral-Fleece Pyjama - Maat 122/128 - Blauw - Kind'), 'kgw Clothing / Nightwear & Loungewear');
+  // A kitchen, home, garden or pet product with a child's word is never moved to a fashion site.
+  assert.match(at('12748', 'PURINA ONE Junior - Kattenbrokjes - Kip & Volkoren Granen - 4 x 1.5 kg', 'Pet Care/Food > Katten droogvoer'), /^out:/);
+  assert.match(at('11764', "Disney's Stitch Top Lock drinkfles - 1075 ml - Drinkfles voor kinderen"), /^out:/);
+  // Sport, Kamperen & Outdoor, Klussen and Auto & Motor still send gendered clothing by its NAME (never by that path).
+  assert.equal(at('15270', 'Kjelvik Poppy Dames Outdoorjas - Licht Groen', 'Outdoor Clothing > Outdoorjassen'), 'wgw Clothing / Jackets & Coats');
+  assert.equal(at('13155', 'Caterpillar 12 Paar Werksokken Heren', 'Workwear > Werksokken'), 'mgw Clothing / Socks');
+  assert.ok(B.CROSS_TO_FASHION.has('14648') && !B.CROSS_TO_FASHION.has('12748') && !B.CROSS_TO_FASHION.has('11764'));
+});
+
+test('L244: Dutch compounds that end with a place word but are other things never place a product there (live check of 28 Nov 2026)', () => {
+  const at = (categoryId, name, gpc = '') => { const p = B.bolPlace({ categoryId, name, rawName: name, gpc }); return p.reject ? 'out' : `${p.site} ${p.cat} / ${p.sub}`; };
+  // Klussen (13155): curtain and shower rods are no pliers ("stang" ends with "tang"); a towel rod is a Home bathroom item.
+  assert.equal(at('13155', 'Papillon Douchegordijnstang - 120-230 uitschuifbaar - Zwart', 'Plumbing/Heating/Ventilation/Air Conditioning > Douchegordijnstang'), 'out');
+  assert.equal(at('13155', 'Uitschuifbare gordijnroede - 150 - 280 cm - zonder boren - zwart', 'Plumbing/Heating/Ventilation/Air Conditioning > Douchegordijnstang'), 'out');
+  assert.equal(at('13155', 'Gaatjestang voor riem - Gatentang - Gaatjesmaker', 'Tools/Equipment - Hand > Klustang'), 'cgw Hand Tools / Hand Tools', 'real pliers stay');
+  // A utility knife is a DIY tool, not a kitchen knife; shoe covers, a fire blanket and toilet bucket bags are not Home products.
+  assert.equal(at('13155', 'STANLEY - FATMAX 0-10-778 Werkmes - uitschuifbaar - 17cm', 'Tools/Equipment - Hand > Werkmes'), 'cgw Hand Tools / Hand Tools');
+  assert.equal(at('13155', '100 stuks - 40MU - overschoenen - wegwerp - waterdicht - Antislip', 'Clothing > Schoenovertrek'), 'out');
+  assert.equal(at('13155', 'Blusdeken 180 x 180 cm – Softbag – Softcover hoes – Branddeken', 'Safety/Security/Surveillance > Blusdeken'), 'out');
+  assert.equal(at('13155', 'Floressa Toiletemmer zakken - 20 stuks - Toiletemmerzakken', 'Plumbing/Heating/Ventilation/Air Conditioning > Toiletstoel'), 'out');
+  assert.equal(at('14035', 'Ceruzo Fleece Deken 150x200 cm – Oud Roze – Plaid', 'Textiles/Furnishings > Plaid'), 'hgw Home Decor / Throw', 'a real throw stays');
+  // Kamperen & Outdoor (15270): a microscope "incl. koffer", a tackle box and a beach cart are no suitcases; heated clothing is no travel tech.
+  assert.equal(at('15270', 'Bresser Junior Microscoop - Vergroting 40x-640x - Incl. Koffer', 'Toys/Games > Microscoop'), 'out');
+  assert.equal(at('15270', 'XQMax Viskoffer Set - 115-delige Viskoffer - Visspullen', 'Sports Equipment > Viskoffer'), 'out');
+  assert.equal(at('15270', 'Tristar Bolderkar met laadklep 70kg draagvermogen - trolley', 'Toys/Games > Bolderkar'), 'out');
+  assert.equal(at('15270', 'Verwarmde Bodywarmer Unisex met 9 Warmtezones - incl. powerbank', 'Sports Equipment > Outdoorbodywarmer'), 'out');
+  assert.equal(at('15270', 'Anker PowerCore 20000 Powerbank'), 'vgw travel-tech / Power & Lights', 'a real powerbank stays');
+  assert.equal(at('15270', 'Samsonite Spinner Koffer 75 cm'), 'vgw luggage-suitcases / Suitcases', 'a real suitcase stays');
+  // Damesmode (46673): key rings ("sleutelhanger": "hanger"), sleeve garters, a jewellery stand, foot warmers and shoehorns.
+  assert.equal(at('46673', 'Keyboard Fidget Toy - Sleutelhanger - Klikkies - Clickeez', 'Personal Accessories > Sleutelhanger'), 'out');
+  assert.equal(at('46673', 'Knaak Mouwophouder - 6 Stuks - Elastische Metalen Armbanden', 'Clothing > Mouwophouder'), 'out');
+  assert.equal(at('46673', 'YONO Sieradenrekje - Sieradenhouder voor Kettingen, Oorbellen'), 'out');
+  assert.equal(at('46673', 'Twenty4seven® Voetenwarmer 12 Stuks - Voetverwarmer', 'Beauty/Personal Care/Hygiene > Voetwarmer'), 'out');
+  assert.equal(at('46673', 'Benson Care Schoenlepel met ruggenkrabber - kunststof', 'Footwear > Schoenlepel'), 'out');
+  assert.equal(at('46673', 'Goudkleurige 2-delige Ketting met Hartje & Parels'), "wgw Women's Jewellery / Necklaces", 'a real necklace stays');
+  // Kindermode (16947): a key ring is a Kids' accessory; a hockey glove is a glove, even when GS1 says "Sportschoenen".
+  assert.equal(at('16947', 'Minecraft Creeper - Sleutelhanger - Rubber'), 'kgw Accessories / Accessories');
+  assert.equal(at('16947', 'Brabo Wintergloves - Hockeyhandschoen - Junior - Zwart', 'Footwear > Sportschoenen'), 'kgw Accessories / Accessories');
+  // Sport (14648): a knee brace is no winter sport.
+  assert.equal(at('14648', "Bracefox® Premium Kniebrace - 'ErgoKnee 3' | Knie bandage voor ski", 'Sports Equipment > Brace'), 'out');
+  // m({ not }) blanks only the listed compounds, and HGW_NOT is never .test()-ed as a /g regex (lastIndex).
+  for (let i = 0; i < 3; i++) assert.equal(at('13155', 'Hynex Schoenhoesjes per seal 100 stuks', 'Clothing > Schoenovertrek'), 'out', `run ${i}`);
 });

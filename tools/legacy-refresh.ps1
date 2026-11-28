@@ -188,6 +188,10 @@ $mode = 'ΔΟΚΙΜΗ - ΜΟΝΟ ΑΝΑΓΝΩΣΗ'
 if ($Apply) { $mode = 'ΑΝΑΝΕΩΣΗ - κάθε κατάστημα ζητά τη δική του φράση έγκρισης' }
 Say ('Ανανέωση τιμών, εικόνων και αποθέματος - {0}' -f $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+. (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+$gwDisk = Test-GwFreeSpace $OutDir
+if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
 
 $list = @()
 foreach ($p in ($Pairs -split ',')) {

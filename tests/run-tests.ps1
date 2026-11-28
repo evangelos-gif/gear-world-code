@@ -33,6 +33,8 @@ Write-Host ('PowerShell ' + $PSVersionTable.PSVersion + ' on ' + [System.Environ
 $env:GW_GUARD_TEST_COMMIT = ('ab' * 20)
 $env:GW_GUARD_TEST_LIVE = '*=none'
 $env:GW_GUARD_TEST_COMPARE = 'ahead'
+# L245: the free-space rule is 30 GB; the CI disk may have less, so every test that is not about the rule sets it to 0.
+$env:GW_GUARD_TEST_MIN_FREE_GB = '0'
 if ($env:CI -eq 'true' -and $isWin) {
     Check ($PSVersionTable.PSVersion.Major -eq 5) 'CI runs on Windows PowerShell 5.1'
 }
@@ -7455,13 +7457,50 @@ writeFileSync(join(dir, 'BOL_11764_NL.csv.gz'), gzipSync(csvLine(BOL_COLUMNS) + 
         Check ($code -eq 16 -and (BGateReport).Contains('παλιότερα από 12 ώρες τώρα που φορτώνονται') -and -not ((BGateCalls) -match '--file|time-travel')) 'bol.com gate: files older than 12 hours when it loads (the plan made earlier): refused, exit 16'
         $code = Run-BGate '1' $bgateApply 'ok'
         $r = BGateReport
-        Check ($code -eq 15 -and $r.Contains('ΑΝΟΙΧΤΟΣ') -and $r.Contains('έτρεξε με επιτυχία') -and $r.Contains('νεότερα από 12 ώρες: ΕΝΤΑΞΕΙ') -and $r.Contains('ΥΠΕΝΘΥΜΙΣΗ: το Price Watch') -and $r.Contains('ΣΕ ΑΝΑΜΟΝΗ') -and -not ((BGateCalls) -match '--file|time-travel')) 'bol.com gate, switch on, a good run, fresh files: passes, reminds of Price Watch, then the import is still paused (exit 15), nothing loaded'
-        Check ($r.IndexOf('ΑΝΟΙΧΤΟΣ') -lt $r.IndexOf('ΣΕ ΑΝΑΜΟΝΗ')) 'bol.com gate: the switch is read before anything else of the import'
+        Check ($code -eq 4 -and $r.Contains('ΑΝΟΙΧΤΟΣ') -and $r.Contains('έτρεξε με επιτυχία') -and $r.Contains('νεότερα από 12 ώρες: ΕΝΤΑΞΕΙ') -and $r.Contains('ΥΠΕΝΘΥΜΙΣΗ: το Price Watch') -and -not $r.Contains('ΣΕ ΑΝΑΜΟΝΗ') -and $r.Contains('Δεν μπόρεσα να διαβάσω τη βάση') -and -not ((BGateCalls) -match '--file|time-travel')) 'bol.com gate, switch on, a good run, fresh files: passes, reminds of Price Watch, and the import goes on (L243: not paused) to its read-only look at the database (the fake wrangler stops it there: exit 4), nothing loaded'
+        Check ($r.IndexOf('ΑΝΟΙΧΤΟΣ') -ge 0 -and $r.IndexOf('ΑΝΟΙΧΤΟΣ') -lt $r.IndexOf('Δεν μπόρεσα να διαβάσω τη βάση')) 'bol.com gate: the switch is read before anything else of the import'
     } finally {
         $env:PATH = $oldPath
         Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
     }
 }
+
+# 26d. The free-space rule (lessons L245; owner, 28 Nov 2026: 30 GB before every import, refresh or feed download).
+Write-Host 'Free-space rule (tools/lib/disk-guard.ps1, L245)'
+. (Join-Path (Join-Path (Join-Path $repo 'tools') 'lib') 'disk-guard.ps1')
+$env:GW_GUARD_TEST_MIN_FREE_GB = ''
+Check ((Get-GwMinFreeGb) -eq 30) 'L245: the rule is 30 GB'
+$env:GW_GUARD_TEST_MIN_FREE_GB = '999999'
+$dk = Test-GwFreeSpace $work
+Check ((-not $dk.Ok) -and $dk.FreeGb -ge 0 -and $dk.Message.Contains('L245') -and $dk.Message.Contains('pc-disk-cleanup') -and $dk.Message.Contains('ΕΓΚΡΙΝΩ DISK CLEANUP')) 'L245: below the rule nothing starts and the report says what to do'
+$dk2 = Test-GwFreeSpace (Join-Path (Join-Path $work 'no-such-folder-l245') 'sub')
+Check ((-not $dk2.Ok) -and $dk2.FreeGb -ge 0) 'L245: a folder that does not exist yet is measured on the disk of its parent'
+$env:GW_GUARD_TEST_MIN_FREE_GB = '0'
+$dk3 = Test-GwFreeSpace $work
+Check ($dk3.Ok -and $dk3.Message.Contains('ΕΝΤΑΞΕΙ') -and $dk3.Drive) 'L245: with enough space it says ΕΝΤΑΞΕΙ and names the disk'
+foreach ($tool in @('legacy-import.ps1', 'legacy-refresh.ps1', 'legacy-import-batch.ps1', 'awin-feed-download.ps1', 'bol-feed-download.ps1', 'cj-feed-download.ps1',
+    'daisycon-feed-download.ps1', 'adtraction-feed-download.ps1', 'linkwise-feed-download.ps1', 'rakuten-feed-download.ps1', 'tgw-cloudflare.ps1', 'bgw-cloudflare.ps1',
+    'sgw-cloudflare.ps1', 'agw-cloudflare.ps1', 'pgw-cloudflare.ps1', 'zgw-cloudflare.ps1', 'vgw-cloudflare.ps1')) {
+    $src = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') $tool))
+    $hasRule = $src.Contains('disk-guard.ps1') -and ($src.Contains('Test-GwFreeSpace') -or $src.Contains('Get-GwMinFreeGb'))
+    Check $hasRule ('L245: ' + $tool + ' checks the free space before it imports, refreshes or downloads')
+}
+# End to end: below the rule the Awin download (-Apply) stops before it asks for a key or the phrase, exit 21, and says why.
+$dkOut = Join-Path $work 'disk-rule-out'
+$env:GW_GUARD_TEST_MIN_FREE_GB = '999999'
+& $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tools\awin-feed-download.ps1') -Apply -Archive (Join-Path $work 'disk-rule-archive') -KeyFile (Join-Path $work 'disk-rule-no-key.dat') -OutDir $dkOut -NoClipboard | Out-Null
+$dkCode = $LASTEXITCODE
+$env:GW_GUARD_TEST_MIN_FREE_GB = '0'
+$dkRep = @(Get-ChildItem -LiteralPath $dkOut -File -Filter 'AWIN_FEED_DOWNLOAD_*.txt' -ErrorAction SilentlyContinue)
+Check ($dkCode -eq 21 -and $dkRep.Count -eq 1 -and ([System.IO.File]::ReadAllText($dkRep[0].FullName)).Contains('L245')) 'L245: the Awin download stops below the rule (exit 21) with the reason in its report'
+# The import batch takes the same rule by default (-MinFreeMb not given): below it, exit 6 before any pair runs.
+$dkBatchOut = Join-Path $work 'disk-rule-batch'
+$env:GW_GUARD_TEST_MIN_FREE_GB = '999999'
+& $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tools\legacy-import-batch.ps1') -Pairs 'joybuy:wgw' -OutDir $dkBatchOut -NoClipboard | Out-Null
+$dkBatchCode = $LASTEXITCODE
+$env:GW_GUARD_TEST_MIN_FREE_GB = '0'
+$dkBatchRep = @(Get-ChildItem -LiteralPath $dkBatchOut -File -Filter 'IMPORT_BATCH_*.txt' -ErrorAction SilentlyContinue)
+Check ($dkBatchCode -eq 6 -and $dkBatchRep.Count -eq 1 -and ([System.IO.File]::ReadAllText($dkBatchRep[0].FullName)).Contains('L245')) 'L245: the import batch stops below the rule by default (exit 6), even for the dry run'
 
 # 26c. The bol.com gate on its own (re-review of 51a8b88): a plan WITH bol.com products but no download time (an older
 # plan.json or bol.txt) is refused; a plan with none to load needs no time. A child PowerShell with a fake Say and

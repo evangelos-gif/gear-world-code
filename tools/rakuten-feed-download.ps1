@@ -158,6 +158,12 @@ $mode = 'ΜΟΝΟ ΑΝΑΓΝΩΣΗ (δεν κατεβάζει τίποτα στ�
 if ($Apply) { $mode = 'ΛΗΨΗ (με έγκριση)' }
 Say ('Λήψη καταλόγων του Rakuten - {0}' -f $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+if ($Apply) {
+    . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+    $gwDisk = Test-GwFreeSpace $OutDir
+    if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
+}
 $ids = @($Advertiser | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{2,10}$') { Say ('Λάθος αριθμός καταστήματος (MID) του Rakuten: {0}' -f $_) 'Red'; Finish 2 }; $_ })
 if (-not (Test-Path -LiteralPath $Archive)) { Say ('Δεν βρήκα τον φάκελο των feeds: {0}' -f $Archive) 'Red'; Finish 2 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Say 'Δεν βρήκα το Node.js σε αυτόν τον υπολογιστή.' 'Red'; Finish 2 }

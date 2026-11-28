@@ -163,6 +163,10 @@ $mode = 'ΔΟΚΙΜΗ - ΜΟΝΟ ΑΝΑΓΝΩΣΗ'
 if ($Apply) { $mode = 'ΕΙΣΑΓΩΓΗ (με έγκριση)' }
 Say ('Εισαγωγή {0} στο {1} ({2}) - {3}' -f $Retailer, $Site.ToUpper(), $Domain, $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+. (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+$gwDisk = Test-GwFreeSpace $OutDir
+if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
 if ($Retailer -notmatch '^[a-z0-9\-]{2,40}$') { Say 'Λάθος όνομα καταστήματος.' 'Red'; Finish 2 }
 if (-not (Test-Path -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'import-rules') ($Retailer + '.mjs')))) { Say ('Δεν υπάρχουν κανόνες για: {0}' -f $Retailer) 'Red'; Finish 2 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Say 'Δεν βρέθηκε το Node.js.' 'Red'; Finish 3 }

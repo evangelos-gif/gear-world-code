@@ -125,6 +125,12 @@ $mode = 'ΜΟΝΟ ΑΝΑΓΝΩΣΗ (δεν κατεβάζει τίποτα)'
 if ($Apply) { $mode = 'ΛΗΨΗ (με έγκριση)' }
 Say ('Λήψη feeds του Daisycon - {0}' -f $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+if ($Apply) {
+    . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+    $gwDisk = Test-GwFreeSpace $OutDir
+    if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
+}
 if ($MediaId -notmatch '^\d{3,10}$') { Say 'Λάθος αριθμός media του Daisycon.' 'Red'; Finish 2 }
 if ($Base -and $Base -notmatch '^http://127\.0\.0\.1:\d+$') { Say 'Μη αναμενόμενη διεύθυνση του Daisycon.' 'Red'; Finish 2 }
 $ids = @($Program | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{2,8}$') { Say ('Λάθος αριθμός προγράμματος του Daisycon: {0}' -f $_) 'Red'; Finish 2 }; $_ } | Select-Object -Unique)

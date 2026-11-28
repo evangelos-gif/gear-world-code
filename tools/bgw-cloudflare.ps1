@@ -512,6 +512,10 @@ switch ($Step) {
     }
 
     'import' {
+        # Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+        . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+        $gwDisk = Test-GwFreeSpace $OutDir
+        if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
         if (-not (Test-Path -LiteralPath $configPath) -or -not $db.found) { Say 'Πρώτα χρειάζεται το βήμα d1.' 'Red'; Finish 8 }
         # Several archive folders can be given, separated by ; (the newest copy of each feed is used).
         $missingArchive = @(($Archive -split ';') | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not (Test-Path -LiteralPath $_) })

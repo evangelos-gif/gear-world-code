@@ -26,7 +26,8 @@
   -PaidPlan: the Cloudflare account is on Workers Paid (passed to TGW, PGW, SGW and BGW). Without it a TGW import that
   would write more than 90,000 rows in D1 (about 11,000 products) stops before changing anything (lessons L49).
   -Approve: the phrase given on the command line instead of typing it (tests only).
-  -MinFreeMb (default 1024): with less free disk space than this nothing starts (exit 6); first pc-disk-cleanup.ps1.
+  -MinFreeMb (default: the rule of tools/lib/disk-guard.ps1, 30 GB, lessons L245): with less free disk space than this
+  nothing starts (exit 6); first pc-disk-cleanup.ps1.
   -FreshHours N (lessons L236): every pair takes only feed files downloaded in the last N hours. A re-import used as a
   refresh (fresh downloads first, then this batch) then never writes today's «Price checked» on an older copy whose
   download failed or was refused: that shop is not imported (its exit is not 0 in the summary) and nothing of it changes.
@@ -46,7 +47,7 @@ param(
     [switch]$CategoriesOnly,
     [string]$Sites = '',
     [string]$Approve = '',
-    [int]$MinFreeMb = 1024,
+    [int]$MinFreeMb = -1,
     [int]$FreshHours = 0,
     [switch]$NoClipboard
 )
@@ -139,10 +140,13 @@ Write-Host ''
 Write-Host ('Εισαγωγές για {0} ζευγάρια και {1} νέα sites - {2}' -f $list.Count, $siteList.Count, $mode) -ForegroundColor Cyan
 
 # 8 Nov 2026: an import stopped with "ENOSPC: no space left on device". With too little free space nothing starts.
+# Lessons L245 (owner, 28 Nov 2026): the rule is 30 GB (tools/lib/disk-guard.ps1); -MinFreeMb sets another one.
+. (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+if ($MinFreeMb -lt 0) { $MinFreeMb = [int][Math]::Ceiling((Get-GwMinFreeGb) * 1024) }
 $freeMb = -1
 try { $freeMb = [Math]::Floor((New-Object System.IO.DriveInfo([System.IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $OutDir).Path))).AvailableFreeSpace / 1MB) } catch { }
 if ($MinFreeMb -gt 0 -and $freeMb -ge 0 -and $freeMb -lt $MinFreeMb) {
-    $msg = ('Ο δίσκος έχει μόνο {0} MB ελεύθερα (χρειάζονται τουλάχιστον {1} MB). Δεν ξεκίνησε τίποτα, δεν άλλαξε τίποτα. Πρώτα το καθάρισμα χώρου (εργαλείο pc-disk-cleanup).' -f $freeMb, $MinFreeMb)
+    $msg = ('Ο δίσκος έχει μόνο {0} MB ελεύθερα (κανόνας L245: χρειάζονται τουλάχιστον {1} MB πριν από κάθε εισαγωγή). Δεν ξεκίνησε τίποτα, δεν άλλαξε τίποτα. Πρώτα το καθάρισμα χώρου (εργαλείο pc-disk-cleanup, φράση ΕΓΚΡΙΝΩ DISK CLEANUP).' -f $freeMb, $MinFreeMb)
     Write-Host $msg -ForegroundColor Red
     $file0 = Join-Path $OutDir ('IMPORT_BATCH_{0}.txt' -f $stamp)
     $text0 = ('IMPORT BATCH {0} - {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $mode) + "`r`n" + $msg + "`r`n"
