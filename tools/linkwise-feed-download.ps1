@@ -96,6 +96,12 @@ $mode = 'ΜΟΝΟ ΑΝΑΓΝΩΣΗ (δεν κατεβάζει τίποτα)'
 if ($Apply) { $mode = 'ΛΗΨΗ (με έγκριση)' }
 Say ('Λήψη feeds του Linkwise (Ελλάδα και Κύπρος) - {0}' -f $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+if ($Apply) {
+    . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+    $gwDisk = Test-GwFreeSpace $OutDir
+    if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
+}
 if ($Base -and $Base -notmatch '^http://127\.0\.0\.1:\d{2,5}$') { Say 'Μη αναμενόμενη διεύθυνση του Linkwise.' 'Red'; Finish 2 }
 if ($Parallel -lt 1 -or $Parallel -gt 8) { Say 'Λάθος -Parallel (1 έως 8).' 'Red'; Finish 2 }
 if (-not (Test-Path -LiteralPath $Archive)) { Say ('Δεν βρήκα τον φάκελο των feeds: {0}' -f $Archive) 'Red'; Finish 2 }

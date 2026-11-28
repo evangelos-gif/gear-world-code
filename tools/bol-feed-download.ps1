@@ -201,6 +201,12 @@ function Get-Token([hashtable]$keys) {
 
 Write-Host ''
 Say ('bol.com Partnerprogramma - step: {0} - {1} - {2}' -f $Step, $(if ($Step -eq 'check' -or $Step -eq 'categories') { 'ΜΟΝΟ ΑΝΑΓΝΩΣΗ' } elseif ($Apply) { 'APPLY (με έγκριση)' } else { 'ΜΟΝΟ ΤΟ ΠΛΑΝΟ (δεν αλλάζει τίποτα)' }), (Get-Date -Format 'yyyy-MM-dd HH:mm')) 'Cyan'
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+if ($Step -eq 'download' -and $Apply) {
+    . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+    $gwDisk = Test-GwFreeSpace $OutDir
+    if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
+}
 if (-not (Test-BolBase $LoginBase 'login.bol.com') -or -not (Test-BolBase $ApiBase 'api.bol.com')) {
     Say 'Τα κλειδιά και το token πηγαίνουν μόνο στο login.bol.com και στο api.bol.com. Σταμάτησα.' 'Magenta'
     Finish 2

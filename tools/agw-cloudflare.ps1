@@ -481,6 +481,10 @@ switch ($Step) {
     }
 
     'import' {
+        # Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+        . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+        $gwDisk = Test-GwFreeSpace $OutDir
+        if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
         if (-not (Test-Path -LiteralPath $configPath) -or -not $db.found) { Say 'Πρώτα χρειάζεται το βήμα d1.' 'Red'; Finish 8 }
         if (-not (Test-Path -LiteralPath $Archive)) { Say ('Δεν βρήκα το Awin archive: {0}' -f $Archive) 'Red'; Finish 2 }
         $planDir = Join-Path $OutDir ('AGW_IMPORT_PLAN_' + $stamp)

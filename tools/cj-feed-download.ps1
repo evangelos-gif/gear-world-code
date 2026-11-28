@@ -139,6 +139,12 @@ $mode = 'ΜΟΝΟ ΑΝΑΓΝΩΣΗ (δεν κατεβάζει τίποτα)'
 if ($Apply) { $mode = 'ΛΗΨΗ (με έγκριση)' }
 Say ('Λήψη καταλόγων του CJ - {0}' -f $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+# Lessons L245 (owner, 28 Nov 2026): at least 30 GB free before every import, refresh or feed download.
+if ($Apply) {
+    . (Join-Path (Join-Path $PSScriptRoot 'lib') 'disk-guard.ps1')
+    $gwDisk = Test-GwFreeSpace $OutDir
+    if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
+}
 $apiHost = ([uri]$Api).Host
 if ($apiHost -ne 'ads.api.cj.com' -and $apiHost -ne '127.0.0.1') { Say 'Μη αναμενόμενη διεύθυνση του CJ.' 'Red'; Finish 2 }
 $lookupHost = ([uri]$LookupApi).Host
