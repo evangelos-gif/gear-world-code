@@ -29,6 +29,25 @@ export function hasMegaStoresPage(country: string, phoneRegion?: string | null):
   return Object.prototype.hasOwnProperty.call(MEGA_STORES_PAGES, megaCode(country, phoneRegion));
 }
 
+/**
+ * The stores that pass by on the Mega Stores card, like the Hub's banner (owner, 28/11/2026). These are the stores of
+ * each country's Mega Stores page on 28/11/2026 (the UK: the owner's screenshot of the main page from the UK); Cyprus
+ * has the Greek page. The Hub can send newer lists in app-config.json ("mega_stores"), without a new app version.
+ * Amazon and the 5 big Linkwise retailers are never shown, here too (decision «Α», lessons L226): see megaStoreNames.
+ */
+const MEGA_STORES_GR = ['Κωτσόβολος', 'Public', 'Sephora', 'e-shop.gr', 'ΑΒ Βασιλόπουλος', 'Kouzinika GR', 'Katoikein GR',
+  'Minipini GR', 'XXXL Leo GR', 'CasualShoes GR', 'Parex GR', 'Tsakiris Mallas GR'];
+const MEGA_STORE_NAMES: Record<string, string[]> = {
+  GB: ['Amazon UK', 'AliExpress UK', 'Joybuy', 'Tooled Up', 'My Tool Shed', 'PCHUB.UK', 'GS Workwear', 'Back to the Office', 'DHgate'],
+  GR: MEGA_STORES_GR,
+  CY: MEGA_STORES_GR,
+  DE: ['Westwing DE', 'La Redoute DE', 'Reidl', 'Uhrcenter', 'HOME-TEX', 'Invicta Stores'],
+  NL: ['HOME-TEX', 'Invicta Stores', 'refurbed NL', 'Westwing NL', 'La Redoute NL', 'VEVOR', 'Dille Kamille NL', 'Autobandenmarkt.nl'],
+  PL: ['HOME-TEX', 'Invicta Stores', 'AliExpress PL'],
+  US: ['TEMU', 'Tameson', 'eCosmetics', 'Diecast Models Wholesale', 'Garvee', 'Jeulia', 'FragranceShop.com', 'Aosom',
+    'Fragrance Outlet', 'Perfumania', 'Dream Pairs']
+};
+
 /** The countries the app is published in (Google Play and App Store, 23/11/2026). */
 export const DELIVERY_COUNTRIES = ['GB', 'GR', 'CY', 'PL', 'US', 'DE'] as const;
 export type Country = (typeof DELIVERY_COUNTRIES)[number];
@@ -95,7 +114,34 @@ export function isShown(p: { retailer: string; productUrl?: string; outUrl?: str
   return !state.hidden.has(norm(p.retailer));
 }
 
-export type AppConfig = { hiddenRetailers: string[] };
+/** The Mega Stores lists the Hub sends, by country code ("GB", "GR"...). */
+export type MegaStoresMap = Record<string, string[]>;
+
+export type AppConfig = { hiddenRetailers: string[]; megaStores: MegaStoresMap };
+
+/** "Westwing DE" reads "Westwing" on the card: the country is already the person's own. */
+const megaName = (s: string) => s.trim().replace(/\s+(?:GR|CY|UK|GB|DE|NL|PL|US)$/, '');
+
+/**
+ * The stores that pass by on the Mega Stores card for the person's country: the Hub's newest list when it sent one,
+ * else the app's own. Never Amazon, the 5 big Linkwise retailers or a retailer the Hub hides (same rule as products).
+ */
+export function megaStoreNames(country: string, phoneRegion?: string | null, live?: MegaStoresMap | null): string[] {
+  const code = megaCode(country, phoneRegion);
+  if (!hasMegaStoresPage(country, phoneRegion)) return [];
+  const own = (k: string) => (live && Object.prototype.hasOwnProperty.call(live, k) ? live[k] : undefined);
+  const list = own(code) ?? (code === 'CY' ? own('GR') : undefined) ?? MEGA_STORE_NAMES[code] ?? [];
+  const seen = new Set<string>();
+  const names: string[] = [];
+  for (const raw of list) {
+    const name = megaName(raw);
+    const key = norm(name);
+    if (!key || seen.has(key) || !isShown({ retailer: raw }) || !isShown({ retailer: name })) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names.slice(0, 30);
+}
 
 /**
  * The Hub's file for the app (gearworldhub.com/app-config.json): what the app hides, without a new app version.
@@ -106,5 +152,17 @@ export function parseAppConfig(data: unknown): AppConfig {
   const hiddenRetailers = Array.isArray(raw)
     ? raw.filter((x): x is string => typeof x === 'string' && x.trim().length > 0 && x.length <= 80).slice(0, 500)
     : [];
-  return { hiddenRetailers };
+  return { hiddenRetailers, megaStores: parseMegaStores((data as { mega_stores?: unknown } | null)?.mega_stores) };
+}
+
+/** "mega_stores": {"GB": ["Joybuy", ...], ...}. Only two-letter countries with lists of short names are kept. */
+function parseMegaStores(raw: unknown): MegaStoresMap {
+  const out: MegaStoresMap = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>).slice(0, 60)) {
+    const code = k.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code) || !Array.isArray(v)) continue;
+    out[code] = v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0 && x.length <= 60).slice(0, 60);
+  }
+  return out;
 }

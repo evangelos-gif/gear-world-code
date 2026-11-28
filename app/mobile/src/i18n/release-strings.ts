@@ -4,13 +4,14 @@
 // (lessons L107, Manager 24/11/2026). Idea 17 Α of chat 8 (owner 25/11/2026): a greeting for the time of day, a
 // friendlier "nothing found" and one plain sentence on how Gear World works.
 // Version 1.0.3, Idea 17 Γ (owner 25/11/2026): the Appearance choice (Dark, Light, Same as the phone).
-// Mega Stores card on Home (owner 27/11/2026): it opens megastoresgearworld.com in the phone's browser («Α»).
+// Mega Stores card on Home (owner 27/11/2026): it opens megastoresgearworld.com in the phone's browser («Α»). Since
+// 28/11/2026 the stores of the person's country pass by on it, like the Hub's banner ("megaStores": the same word as "megaText").
 export const RELEASE_KEYS = [
   'alertOn', 'alertOff', 'alertHint', 'alertTitle', 'alertBody', 'alertsOff', 'openSettings', 'alertChannel', 'alertTag',
   'deliverTitle', 'deliverAuto', 'deliverHint',
   'greetMorning', 'greetAfternoon', 'greetEvening', 'noResultsHelp', 'noResultsCountry', 'howWeSell',
   'appearanceTitle', 'themeDark', 'themeLight', 'themeSystem',
-  'megaText', 'megaCta'
+  'megaText', 'megaCta', 'megaStores'
 ] as const;
 
 export type ReleaseKey = (typeof RELEASE_KEYS)[number];
@@ -40,7 +41,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Light",
     themeSystem: "Same as the phone",
     megaText: "The big retailers of your country in one place.",
-    megaCta: "Enter Mega Stores"
+    megaCta: "Enter Mega Stores",
+    megaStores: 'Retailers'
   },
   'el-GR': {
     alertOn: 'Ειδοποίηση τιμής: ενεργή',
@@ -66,7 +68,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Ανοιχτό",
     themeSystem: "Όπως το κινητό",
     megaText: "Τα μεγάλα καταστήματα της χώρας σας σε ένα σημείο.",
-    megaCta: "Μπείτε στο Mega Stores"
+    megaCta: "Μπείτε στο Mega Stores",
+    megaStores: 'Καταστήματα'
   },
   'de-DE': {
     alertOn: 'Preisalarm an',
@@ -92,7 +95,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Hell",
     themeSystem: "Wie das Handy",
     megaText: "Die großen Händler Ihres Landes an einem Ort.",
-    megaCta: "Zu Mega Stores"
+    megaCta: "Zu Mega Stores",
+    megaStores: 'Händler'
   },
   'fr-FR': {
     alertOn: 'Alerte prix activée',
@@ -118,7 +122,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Clair",
     themeSystem: "Comme le téléphone",
     megaText: "Les grands marchands de votre pays, au même endroit.",
-    megaCta: "Entrer dans Mega Stores"
+    megaCta: "Entrer dans Mega Stores",
+    megaStores: 'Marchands'
   },
   'it-IT': {
     alertOn: 'Avviso prezzo attivo',
@@ -144,7 +149,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Chiaro",
     themeSystem: "Come il telefono",
     megaText: "I grandi rivenditori del tuo paese, in un unico posto.",
-    megaCta: "Entra in Mega Stores"
+    megaCta: "Entra in Mega Stores",
+    megaStores: 'Rivenditori'
   },
   'es-ES': {
     alertOn: 'Aviso de precio activado',
@@ -170,7 +176,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Claro",
     themeSystem: "Como el móvil",
     megaText: "Los grandes vendedores de tu país, en un solo lugar.",
-    megaCta: "Entrar en Mega Stores"
+    megaCta: "Entrar en Mega Stores",
+    megaStores: 'Vendedores'
   },
   'pt-PT': {
     alertOn: 'Alerta de preço ativo',
@@ -196,7 +203,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Claro",
     themeSystem: "Como o telemóvel",
     megaText: "Os grandes vendedores do seu país, num só lugar.",
-    megaCta: "Entrar na Mega Stores"
+    megaCta: "Entrar na Mega Stores",
+    megaStores: 'Vendedores'
   },
   'nl-NL': {
     alertOn: 'Prijsmelding aan',
@@ -222,7 +230,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Licht",
     themeSystem: "Zoals de telefoon",
     megaText: "De grote verkopers van uw land op één plek.",
-    megaCta: "Naar Mega Stores"
+    megaCta: "Naar Mega Stores",
+    megaStores: 'Verkopers'
   },
   'sq-AL': {
     alertOn: 'Njoftimi i çmimit aktiv',
@@ -248,7 +257,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "E çelët",
     themeSystem: "Si telefoni",
     megaText: "Shitësit e mëdhenj të vendit tuaj në një vend.",
-    megaCta: "Hyni në Mega Stores"
+    megaCta: "Hyni në Mega Stores",
+    megaStores: 'Shitësit'
   },
   'ro-RO': {
     alertOn: 'Alertă de preț activă',
@@ -274,7 +284,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Luminos",
     themeSystem: "Ca telefonul",
     megaText: "Marii comercianți din țara ta, într-un singur loc.",
-    megaCta: "Intră în Mega Stores"
+    megaCta: "Intră în Mega Stores",
+    megaStores: 'Comercianți'
   },
   'ru-RU': {
     alertOn: 'Уведомление о цене включено',
@@ -300,6 +311,7 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeLight: "Светлая",
     themeSystem: "Как на телефоне",
     megaText: "Крупные продавцы вашей страны в одном месте.",
-    megaCta: "Перейти в Mega Stores"
+    megaCta: "Перейти в Mega Stores",
+    megaStores: 'Продавцы'
   }
 };

@@ -12,7 +12,7 @@ import {
 } from '../src/lib/api.ts';
 import {
   clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
-  COUNTRY_NAMES, MEGA_STORES_URL, megaStoresUrl, hasMegaStoresPage
+  COUNTRY_NAMES, MEGA_STORES_URL, megaStoresUrl, hasMegaStoresPage, megaStoreNames
 } from '../src/lib/client.ts';
 import { daysBetween, isFresh, setAlert, checkAlerts, keepSaved, parseAlerts, MAX_ALERTS } from '../src/lib/alerts.ts';
 import { RELEASE_KEYS, RELEASE_STRINGS } from '../src/i18n/release-strings.ts';
@@ -595,9 +595,9 @@ test('client: the app names itself, hides Amazon and what the Hub asks, and send
     assert.equal(isShown({ retailer: 'Public Desire' }), true, 'another retailer whose name starts the same');
     assert.equal(isShown({ retailer: 'Parex GR' }), true, 'Linkwise retailers of the 13 sites may show');
     // The Hub's app file hides retailers without a new app version; a broken file hides nothing extra.
-    assert.deepEqual(parseAppConfig({ hidden_retailers: ['Parex GR', ' ', 7, 'x'.repeat(81)] }), { hiddenRetailers: ['Parex GR'] });
-    assert.deepEqual(parseAppConfig(null), { hiddenRetailers: [] });
-    assert.deepEqual(parseAppConfig({ hidden_retailers: 'Parex GR' }), { hiddenRetailers: [] });
+    assert.deepEqual(parseAppConfig({ hidden_retailers: ['Parex GR', ' ', 7, 'x'.repeat(81)] }), { hiddenRetailers: ['Parex GR'], megaStores: {} });
+    assert.deepEqual(parseAppConfig(null), { hiddenRetailers: [], megaStores: {} });
+    assert.deepEqual(parseAppConfig({ hidden_retailers: 'Parex GR' }), { hiddenRetailers: [], megaStores: {} });
     setHiddenRetailers(['Parex GR']);
     assert.equal(isShown({ retailer: 'parex gr ' }), false);
     const r = parseSearch({ ok: true, results: [
@@ -719,6 +719,50 @@ test('Mega Stores and Amazon: Mega Stores opens in the phone browser, and no Ama
   for (const f of [...files, fileURLToPath(new URL('../app.json', import.meta.url)), fileURLToPath(new URL('../eas.json', import.meta.url))]) {
     assert.ok(!/https?:\/\/[^\s'"`]*(amazon\.|amzn\.)|amzn\.to/i.test(readFileSync(f, 'utf8')), `${f}: no Amazon link`);
   }
+});
+
+test('Mega Stores card: the stores of the country pass by, never Amazon or the 5 big Linkwise retailers', () => {
+  setHiddenRetailers([]);
+  // Greece and Cyprus: the Greek page without Κωτσόβολος, Public, Sephora, e-shop.gr and ΑΒ Βασιλόπουλος (L226).
+  const gr = megaStoreNames('GR');
+  assert.deepEqual(gr, ['Kouzinika', 'Katoikein', 'Minipini', 'XXXL Leo', 'CasualShoes', 'Parex', 'Tsakiris Mallas']);
+  assert.deepEqual(megaStoreNames('CY'), gr, 'Cyprus has the Greek page');
+  assert.deepEqual(megaStoreNames('', 'gr'), gr, 'Automatic: the phone\'s country');
+  // The UK without Amazon (decision «Α»); "Westwing DE" reads "Westwing".
+  const gb = megaStoreNames('GB');
+  assert.equal(gb.length, 8);
+  assert.ok(gb.includes('AliExpress') && gb.includes('Tooled Up') && !gb.some(n => /amazon/i.test(n)));
+  assert.deepEqual(megaStoreNames('DE').slice(0, 2), ['Westwing', 'La Redoute']);
+  assert.ok(megaStoreNames('NL').includes('Autobandenmarkt.nl') && megaStoreNames('PL').includes('AliExpress'));
+  assert.equal(megaStoreNames('US')[0], 'TEMU');
+  for (const c of ['FR', 'IT', '']) assert.deepEqual(megaStoreNames('', c), [], c || 'none');
+  // Every list, of every country: no Amazon, no big Linkwise retailer, no repeats.
+  for (const c of ['GB', 'GR', 'CY', 'DE', 'NL', 'PL', 'US']) {
+    const names = megaStoreNames(c);
+    assert.ok(names.length > 0, c);
+    for (const n of names) assert.ok(isShown({ retailer: n }) && !/amazon|κωτσ|kotsov|^public$|sephora|e-shop|βασιλ|vassil/i.test(n), `${c}: ${n}`);
+    assert.equal(new Set(names.map(n => n.toLowerCase())).size, names.length, `${c}: no repeats`);
+  }
+  // The Hub's newer lists win (app-config.json "mega_stores"), checked the same way; a broken list is dropped.
+  const live = parseAppConfig({ mega_stores: { gb: ['Joybuy', 'Amazon UK', 'joybuy', 'New Store UK', 7, ' '], GR: ['Public', 'Parex GR'], XXX: ['a'], DE: 'x' } }).megaStores;
+  assert.deepEqual(Object.keys(live).sort(), ['GB', 'GR']);
+  assert.deepEqual(megaStoreNames('GB', null, live), ['Joybuy', 'New Store']);
+  assert.deepEqual(megaStoreNames('CY', null, live), ['Parex'], 'Cyprus follows the Greek list from the Hub');
+  assert.deepEqual(megaStoreNames('DE', null, live).slice(0, 1), ['Westwing'], 'no list from the Hub: the app\'s own');
+  assert.deepEqual(megaStoreNames('FR', null, { FR: ['A'] }), [], 'no card where Mega Stores has no page');
+  setHiddenRetailers(['Parex GR']);
+  assert.ok(!megaStoreNames('GR').includes('Parex'), 'a retailer the Hub hides is hidden here too');
+  setHiddenRetailers([]);
+  // The names on the card: slow, stopped by a finger, still with Reduce motion or a screen reader, read once.
+  const card = readFileSync(new URL('../src/components/mega-stores-card.tsx', import.meta.url), 'utf8');
+  assert.match(card, /megaStoreNames\(country, region, megaStores\)/);
+  assert.match(card, /<StoreTicker [^>]*onPress=\{open\}/, 'a tap on the names opens the same page, in the browser');
+  const ticker = readFileSync(new URL('../src/components/store-ticker.tsx', import.meta.url), 'utf8');
+  assert.match(ticker, /isReduceMotionEnabled\(\)/);
+  assert.match(ticker, /isScreenReaderEnabled\(\)/);
+  assert.match(ticker, /onPressIn=\{\(\) => setHeld\(true\)\}/);
+  assert.match(ticker, /accessibilityElementsHidden/);
+  assert.ok(!/openSheet|amazon/i.test(ticker));
 });
 
 test('updates and notifications: remote updates per version, local alerts only, nothing asked at start', () => {
