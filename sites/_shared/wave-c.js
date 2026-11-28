@@ -1,4 +1,4 @@
-// Priority A of the sheet «Λείπουν 28-11» (chat 7 and the owner, 28 Nov 2026: «να μπουν Α και Β», lessons L234, L246): the
+// Priority A of the sheet «Λείπουν 28-11» (chat 7 and the owner, 28 Nov 2026: «να μπουν Α και Β», lessons L234, L247): the
 // delivery lines of the shops chat 3 imports from it (tools/massive/wave-c-1128.json, the dry run of 28 Nov 2026), in the
 // same form as sites/_shared/wave-a.js, whose waveDelivery(code) spreads these lines into each site's deliversTo too (so
 // the 13 site configs do not change). Each line: the shop's name exactly as the import writes it (its rules file

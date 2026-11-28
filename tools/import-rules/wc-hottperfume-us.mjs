@@ -1,4 +1,4 @@
-// Import rules for HottPerfume US (Awin advertiser 87957) — Priority A of «Λείπουν 28-11» (row 46), chat 3, 28 Nov 2026 (lessons L234, L238, L246).
+// Import rules for HottPerfume US (Awin advertiser 87957) — Priority A of «Λείπουν 28-11» (row 46), chat 3, 28 Nov 2026 (lessons L234, L238, L247).
 // Feed 117854 (Awin refresh 25 Nov 2026): 1,589 rows: women's perfume (WGW, Beauty & Fragrances) and men's cologne (MGW,
 // Grooming & Fragrances), lib/fragrance-us.mjs. Never "Open Box" (not new), a tester, a mini or a sample.
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).

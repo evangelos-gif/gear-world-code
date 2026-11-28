@@ -113,7 +113,7 @@ export const WAVE_A = Object.freeze([
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));
 
 // { retailers, languages } of one site, spread into its deliversTo: the lines of Priority A here and of «Λείπουν 28-11»
-// (./wave-c.js, lessons L246).
+// (./wave-c.js, lessons L247).
 export function waveDelivery(code) {
   const retailers = {};
   const languages = {};

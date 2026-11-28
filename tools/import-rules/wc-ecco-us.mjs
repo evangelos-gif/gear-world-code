@@ -1,4 +1,4 @@
-// Import rules for ECCO US (Rakuten Advertising MID 39558) — Priority A of «Λείπουν 28-11» (row 144), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for ECCO US (Rakuten Advertising MID 39558) — Priority A of «Λείπουν 28-11» (row 144), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 26-27 Nov 2026: 5,234 rows, one per size, of ECCO shoes, sandals, boots, golf shoes and a few bags and belts. The shop's
 // folders are wrong (boots filed under "Jewelry"), so the name decides: men's on MGW, women's on WGW, one card per style and
 // colour (the size at the end of the name is dropped and the sizes join, lowest price in stock). At most 400 cards a subcategory.

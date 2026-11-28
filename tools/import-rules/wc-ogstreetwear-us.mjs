@@ -1,4 +1,4 @@
-// Import rules for OGStreetwear US (Awin advertiser 131731) — Priority A of «Λείπουν 28-11» (row 62), chat 3, 28 Nov 2026 (lessons L234, L238, L246).
+// Import rules for OGStreetwear US (Awin advertiser 131731) — Priority A of «Λείπουν 28-11» (row 62), chat 3, 28 Nov 2026 (lessons L234, L238, L247).
 // Feed 119031 (Awin refresh 2 Nov 2026: imported only while the network's date is 30 days old or newer, L238): 200 rows,
 // all "Christmas 2026": printed tees, long-sleeve tees, sweatshirts and hoodies. Youth, toddler and baby sizes stay out.
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).

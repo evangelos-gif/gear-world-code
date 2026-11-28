@@ -1,4 +1,4 @@
-// Import rules for VOOGME US (Awin advertiser 87163) — Priority A of «Λείπουν 28-11» (row 89), chat 3, 28 Nov 2026 (lessons L234, L238, L246).
+// Import rules for VOOGME US (Awin advertiser 87163) — Priority A of «Λείπουν 28-11» (row 89), chat 3, 28 Nov 2026 (lessons L234, L238, L247).
 // Only feed 115654 (Awin refresh 19 Nov 2026); feed 115652 was last refreshed on 31 May 2026 and stays out (L238).
 // 748 rows of moissanite jewellery: rings, earrings, necklaces, bracelets, sets. Loose stones stay out.
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).

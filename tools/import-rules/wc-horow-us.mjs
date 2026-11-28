@@ -1,4 +1,4 @@
-// Import rules for HOROW US (CJ Affiliate advertiser 8041662, "HOROW NA") — Priority A of «Λείπουν 28-11» (row 107), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for HOROW US (CJ Affiliate advertiser 8041662, "HOROW NA") — Priority A of «Λείπουν 28-11» (row 107), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 22 Nov 2026: 169 rows: toilets and smart toilets, bidet and toilet seats, shower bases and doors, bathroom sinks. Only
 // the US shop (horow.com, USD); the 28 rows of horow.ca (CAD) stay out. The shop's folders are often wrong (a sink under "Hair
 // Accessories"), so the name decides, into Home Gear World's bathroom subcategories (Bedding & Bath).

@@ -1,4 +1,4 @@
-// Import rules for VY Jewelry US (CJ Affiliate advertiser 7455697) — Priority A of «Λείπουν 28-11» (row 124), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for VY Jewelry US (CJ Affiliate advertiser 7455697) — Priority A of «Λείπουν 28-11» (row 124), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 22 Nov 2026: 1,803 rows of handmade sterling silver jewellery: rings, bracelets, necklaces and pendants, earrings.
 // The feed names a piece only by its style ("Genoa", "Spinner Braid"), so the card name adds the kind from the shop's folder
 // ("Genoa Sterling Silver Bracelet"). Rings, bracelets and chains filed under "Men's" go to Men's Gear World (Men's Jewellery),

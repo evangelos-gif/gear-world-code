@@ -1,4 +1,4 @@
-// Import rules for Nilfisk UK (CJ Affiliate advertiser 6723006) — Priority A of «Λείπουν 28-11» (row 111), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for Nilfisk UK (CJ Affiliate advertiser 6723006) — Priority A of «Λείπουν 28-11» (row 111), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 22 Nov 2026: 11 rows in GBP (the UK, the site's default, so no delivery line): pressure washers on Garden Gear World
 // (Power Garden Tools > Outdoor Power Tools, as Karcher UK) and wet & dry vacuums on Home Gear World (Vacuum Cleaner).
 import { rulesOf, shopOf, noSale, SERVICE, PART } from './lib/wave-a.mjs';

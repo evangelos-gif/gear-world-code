@@ -1,4 +1,4 @@
-// Import rules for MelodySusie UK (CJ Affiliate advertiser 5619253) — Priority A of «Λείπουν 28-11» (row 110), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for MelodySusie UK (CJ Affiliate advertiser 5619253) — Priority A of «Λείπουν 28-11» (row 110), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 22 Nov 2026: 40 rows, the same 20 nail lamps, nail drills, dust collectors and gel kits in GBP and in USD; only the GBP
 // rows (the UK, the site's default, so no delivery line). On Women's Gear World, Beauty & Fragrances > Nails.
 import { rulesOf, shopOf, noSale, SERVICE } from './lib/wave-a.mjs';

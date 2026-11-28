@@ -1,4 +1,4 @@
-// Import rules for Bellroy US (Rakuten Advertising MID 43345) — Priority A of «Λείπουν 28-11» (row 142), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for Bellroy US (Rakuten Advertising MID 43345) — Priority A of «Λείπουν 28-11» (row 142), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 26-27 Nov 2026: 547 rows: wallets and card holders, bags, backpacks, pouches and tech organisers, phone cases. On Men's
 // Gear World only wallets, bags and pouches (Bags & Accessories); phone cases and watch straps stay out.
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).

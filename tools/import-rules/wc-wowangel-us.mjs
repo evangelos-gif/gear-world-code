@@ -1,4 +1,4 @@
-// Import rules for WOWANGEL US (CJ Affiliate advertiser 6786518) — Priority A of «Λείπουν 28-11» (row 125), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for WOWANGEL US (CJ Affiliate advertiser 6786518) — Priority A of «Λείπουν 28-11» (row 125), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 22 Nov 2026: 3,940 rows of human-hair wigs, closures, bundles and braiding hair. On Women's Gear World under Beauty &
 // Fragrances, a new subcategory "Wigs & hair extensions" (L56). The "Clearance Deal |" in front of a name is dropped (L107).
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).

@@ -1,4 +1,4 @@
-// Import rules for Anine Bing US (Rakuten Advertising MID 46089) — Priority A of «Λείπουν 28-11» (row 141), chat 3, 28 Nov 2026 (lessons L234, L246).
+// Import rules for Anine Bing US (Rakuten Advertising MID 46089) — Priority A of «Λείπουν 28-11» (row 141), chat 3, 28 Nov 2026 (lessons L234, L247).
 // Feed of 26-27 Nov 2026: 2,099 rows of women's fashion: tops, sweatshirts, knitwear, pants and jeans, blazers, coats, dresses, shoes, bags.
 // The shop's folder decides the subcategory when the name does not ("Elga Blazer - Black" is a jacket). At most 400 cards a subcategory.
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).

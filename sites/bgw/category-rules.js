@@ -214,7 +214,7 @@ export const CATEGORY_SLUGS = ['helmets', 'jackets-trousers', 'boots-gloves', 'p
 // Minimum quality for any product to be imported (L14). Prices in pounds or euros (euro prices get "≈ £").
 // An electric motorbike can cost a few thousand pounds.
 export const QUALITY = {
-  currencies: ['GBP', 'EUR', 'PLN', 'USD'], // USD: the US-only shops of «Λείπουν 28-11», US view only (L246)
+  currencies: ['GBP', 'EUR', 'PLN', 'USD'], // USD: the US-only shops of «Λείπουν 28-11», US view only (L247)
   minPrice: 1,
   maxPrice: 8000,
   requireImage: true,

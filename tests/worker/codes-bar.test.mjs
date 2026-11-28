@@ -57,7 +57,7 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // AGW, BGW and TGW +2 since 21 Nov 2026 (L209): the Greek Linkwise shops, one view for Greece and one for Cyprus.
 // Priority A since 28 Nov 2026 (L234, sites/_shared/wave-a.js): Rexing US, a shop of the US only on AGW, so the US has a
 // view of its own there too: AGW 7. The other lines of Priority A make no new group.
-// «Λείπουν 28-11» (L246, sites/_shared/wave-c.js): FRP Moto US, the first US-only shop of BGW, gives the US a view of its
+// «Λείπουν 28-11» (L247, sites/_shared/wave-c.js): FRP Moto US, the first US-only shop of BGW, gives the US a view of its
 // own there too: BGW 7, without the codes (as the US view of the other sites).
 const GROUPS = { CGW: 6, AGW: 7, BGW: 7, GGW: 7, HGW: 10, KGW: 7, WGW: 8, TGW: 7, PGW: 5 };
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).

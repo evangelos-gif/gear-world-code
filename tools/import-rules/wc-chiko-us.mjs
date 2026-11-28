@@ -1,4 +1,4 @@
-// Import rules for Chiko Shoes US (Awin advertiser 82497) — Priority A of «Λείπουν 28-11» (row 21), chat 3, 28 Nov 2026 (lessons L234, L238, L246).
+// Import rules for Chiko Shoes US (Awin advertiser 82497) — Priority A of «Λείπουν 28-11» (row 21), chat 3, 28 Nov 2026 (lessons L234, L238, L247).
 // Feed 105562 (Awin refresh 26 Nov 2026): 2,329 rows, all "Women's Footwear": pumps, Mary Janes, mules, clogs, boots, oxfords, sandals.
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).
 import { rulesOf, shopOf, noSale, SERVICE, wgwFashion } from './lib/wave-a.mjs';

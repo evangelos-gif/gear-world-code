@@ -1,4 +1,4 @@
-# Priority A of «Λείπουν 28-11» (152 rows, chat 7 and the owner, 28 Nov 2026): what chat 3 did with each row (lessons L234, L238, L246).
+# Priority A of «Λείπουν 28-11» (152 rows, chat 7 and the owner, 28 Nov 2026): what chat 3 did with each row (lessons L234, L238, L247).
 # ΜΠΑΙΝΕΙ = in tools/massive/wave-c-a-1128.txt or the -Sites of the paste; the rest wait or stay out, with the reason. Data: wave-c-1128.json.
 # Σύνολα: ΜΠΑΙΝΕΙ 28 σειρές (24 καταστήματα με νέα γραμμή + MelodySusie, Nilfisk, LYmola, Monsterville χωρίς), ΗΔΗ LIVE 6, ΕΞΩ 20, ΠΕΡΙΜΕΝΕΙ 98 (από αυτά 84 με παλιό feed, L238)
 

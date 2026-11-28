@@ -1,4 +1,4 @@
-// Priority A of «Λείπουν 28-11» (chat 7 and the owner, 28 Nov 2026; chat 3, lessons L234, L238, L246): the rules files
+// Priority A of «Λείπουν 28-11» (chat 7 and the owner, 28 Nov 2026; chat 3, lessons L234, L238, L247): the rules files
 // tools/import-rules/wc-*.mjs, their pairs file, the new-engine sources and chat 3's list for chat 4's delivery lines
 // (tools/massive/wave-c-1128.json). Each shop is imported under exactly the name of its line, on the line's site; a US shop
 // is never imported without a line (it would fall under the UK default, L165), and a stale feed never comes in (L238).
@@ -22,7 +22,7 @@ const sources = site => JSON.parse(readFileSync(join(ROOT, `sites/${site}/source
 const lineOf = (site, retailer) => LIST.lines.find(l => l.site === site && l.retailer === retailer);
 const noLineOf = (site, retailer) => LIST.noLine.find(l => l.site === site && l.retailer === retailer);
 
-test('L246: every wave C rules file has its key, older sites only and a name tools/legacy-import.ps1 accepts', async () => {
+test('L247: every wave C rules file has its key, older sites only and a name tools/legacy-import.ps1 accepts', async () => {
   assert.ok(KEYS.length >= 13, `${KEYS.length} rules files`);
   for (const key of KEYS) {
     const r = await load(key);
@@ -35,7 +35,7 @@ test('L246: every wave C rules file has its key, older sites only and a name too
   }
 });
 
-test('L165, L246: every pair is on a site of its rules, under the name of a line or of a shop that needs none', async () => {
+test('L165, L247: every pair is on a site of its rules, under the name of a line or of a shop that needs none', async () => {
   assert.ok(PAIRS.length >= 12, `${PAIRS.length} pairs`);
   const seen = new Set();
   for (const { key, site } of PAIRS) {
@@ -59,7 +59,7 @@ test('L165, L246: every pair is on a site of its rules, under the name of a line
   for (const l of LIST.waitingLines || []) assert.ok(!PAIRS.some(p => p.site === l.site && lineOf(l.site, l.retailer)), `${l.site} ${l.retailer}: waits, not imported`);
 });
 
-test('L246: the list for chat 4 names real countries, never GB, and only shops that are imported', () => {
+test('L247: the list for chat 4 names real countries, never GB, and only shops that are imported', () => {
   assert.ok(LIST.lines.length >= 20, `${LIST.lines.length} lines`);
   for (const l of LIST.waitingLines || []) assert.ok(l.waits && !LIST.lines.some(x => x.site === l.site && x.retailer === l.retailer), `${l.site} ${l.retailer}: waits, with the reason`);
   const ids = new Set();
@@ -83,7 +83,7 @@ test('L246: the list for chat 4 names real countries, never GB, and only shops t
   }
 });
 
-test('L246: every new wave C source on the new-engine sites has a line, and the stale or unplaced ones wait', () => {
+test('L247: every new wave C source on the new-engine sites has a line, and the stale or unplaced ones wait', () => {
   for (const site of NEW_SITES) {
     for (const s of sources(site)) {
       if (!/«Λείπουν 28-11»/.test(s._comment || '')) continue;
@@ -99,7 +99,7 @@ test('L246: every new wave C source on the new-engine sites has a line, and the 
   }
 });
 
-test('L246: the US-only shops can be shown on SGW and BGW (US dollars, with the pound guide)', async () => {
+test('L247: the US-only shops can be shown on SGW and BGW (US dollars, with the pound guide)', async () => {
   for (const site of ['sgw', 'bgw']) {
     const rules = (await import(join(ROOT, `sites/${site}/category-rules.js`)));
     const q = rules.QUALITY || rules.default?.QUALITY || Object.values(rules).find(v => v && Array.isArray(v.currencies));
@@ -109,7 +109,7 @@ test('L246: the US-only shops can be shown on SGW and BGW (US dollars, with the 
   }
 });
 
-test('L246: the rules place what the feeds of 22-27 Nov 2026 sell, and leave out what they must', async () => {
+test('L247: the rules place what the feeds of 22-27 Nov 2026 sell, and leave out what they must', async () => {
   const c = async (key, p) => (await load(key)).classify(p);
   assert.equal((await c('wc-hottperfume-us', { name: 'Yves Saint Laurent Libre Eau de Parfum 3 oz Spray ** Open Box ** Final Sale', feedCategory: "Women's Perfume, Open Box" })).reject, 'open box (not new)');
   const men = await c('wc-hottperfume-us', { name: 'Hugo Boss Energise Eau de Toilette 4.2 oz', feedCategory: "Men's Cologne" });
@@ -140,7 +140,7 @@ test('L238: VOOGME reads only its fresh feed 115654, never the one Awin last ref
   assert.match(files[0], /AWIN_87163_115654\.csv\.gz$/);
 });
 
-test('L246: sites/_shared/wave-c.js carries exactly the lines of chat 3\'s list, spread into the sites by waveDelivery', async () => {
+test('L247: sites/_shared/wave-c.js carries exactly the lines of chat 3\'s list, spread into the sites by waveDelivery', async () => {
   const { WAVE_C } = await import('../../sites/_shared/wave-c.js');
   const { waveDelivery } = await import('../../sites/_shared/wave-a.js');
   const key = e => `${e.site}|${e.retailer}|${[...e.countries].join(',')}|${e.language || ''}|${e.row}`;
@@ -152,7 +152,7 @@ test('L246: sites/_shared/wave-c.js carries exactly the lines of chat 3\'s list,
   }
 });
 
-test('L165, L246: a wave C shop is seen only in the US view, never in the UK view or by Google', async () => {
+test('L165, L247: a wave C shop is seen only in the US view, never in the UK view or by Google', async () => {
   const { WAVE_C } = await import('../../sites/_shared/wave-c.js');
   const { shownCountries } = await import('../../src/lib/delivery.js');
   const { viewFor, isShown, homeView } = await import('../../src/lib/visibility.js');
@@ -170,7 +170,7 @@ test('L165, L246: a wave C shop is seen only in the US view, never in the UK vie
   }
 });
 
-test('L246: a shop in US dollars on the new engine keeps only its USD rows (TORRAS sends GBP, EUR, SGD and CAD copies)', () => {
+test('L247: a shop in US dollars on the new engine keeps only its USD rows (TORRAS sends GBP, EUR, SGD and CAD copies)', () => {
   const src = readFileSync(join(ROOT, 'tools/tgw-import-plan.mjs'), 'utf8');
   assert.match(src, /source\.currency === 'USD' && currency !== 'USD'/);
 });

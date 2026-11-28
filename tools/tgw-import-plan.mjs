@@ -915,7 +915,7 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         const currency = detectCurrency(rec, map, source);
         // US dollars only from a shop whose currency is USD (the US-only shops of wave 3, L169): a stray dollar row in a UK
         // shop's feed stays out, as before.
-        // And the other way round (28 Nov 2026, lessons L246): a shop in US dollars has a US-only line, so its rows in another
+        // And the other way round (28 Nov 2026, lessons L247): a shop in US dollars has a US-only line, so its rows in another
         // currency (TORRAS on CJ: GBP, EUR, SGD, CAD copies of the same products) stay out, as on the older sites (RULES.currency).
         if (!currencies.includes(currency) || (currency === 'USD' && source.currency !== 'USD') || (source.currency === 'USD' && currency !== 'USD')) { reject(`currency ${currency || 'unknown'}`, short); continue; }
         const quantity = pick(rec, map.stockQuantity);

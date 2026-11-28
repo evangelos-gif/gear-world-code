@@ -1,4 +1,4 @@
-// Import rules for Serwall US (Awin advertiser 107462) — Priority A of «Λείπουν 28-11» (row 72), chat 3, 28 Nov 2026 (lessons L234, L238, L246).
+// Import rules for Serwall US (Awin advertiser 107462) — Priority A of «Λείπουν 28-11» (row 72), chat 3, 28 Nov 2026 (lessons L234, L238, L247).
 // Feeds 117641 and 118590 (Awin refresh 25 Nov 2026): the same 1,005 products of outdoor furniture: Adirondack and rocking chairs,
 // benches, chaise lounges, sofa sets, bar chairs, side tables, planters. One card per product (the second feed is a copy).
 // The retailer name is the shop's delivery line in sites/_shared/wave-c.js (shown only in the US view).
