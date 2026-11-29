@@ -6,7 +6,7 @@ Gear World
 ## Short description (69/80)
 Find products and compare prices from many retailers with one search.
 
-## Full description (2385/4000)
+## Full description (2393/4000)
 Gear World helps you find products and compare prices from many retailers across the 13 Gear World websites, with one search. Gear World sells nothing itself: when you find what you want, you buy it on the retailer's own website.
 
 ONE SEARCH, EVERY WORLD
@@ -30,8 +30,8 @@ Tap Save on any product to keep it in the Saved tab, with its photo and price. S
 SEARCH WITH A PHOTO
 Seen something you like? Take a photo or pick one from your gallery, and Gear World finds similar products across every world. Your photo is only used to find products and is not saved.
 
-11 LANGUAGES
-English, Greek, German, French, Italian, Spanish, Portuguese, Dutch, Albanian, Romanian and Russian.
+12 LANGUAGES
+English, Greek, German, French, Italian, Spanish, Portuguese, Dutch, Albanian, Romanian, Russian and Polish.
 
 FREE, NO ACCOUNT NEEDED
 No sign-up, no ads and no in-app purchases. You can join the Gear World newsletter if you want updates.
