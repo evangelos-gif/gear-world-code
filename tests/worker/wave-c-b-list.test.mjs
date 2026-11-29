@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { countryGroups } from '../../src/lib/visibility.js';
 import { FEED_LANGUAGES, COUNTRY_NAMES } from '../../src/lib/delivery.js';
 import { LEGACY_SITES, LEGACY_NAME } from '../../sites/_shared/wave-a.js';
+import { withoutWaveA } from './without-wave-a.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const LIST = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-c-1128.json'), 'utf8'));
@@ -65,7 +66,9 @@ test('L165, L247 B: every line has real countries (never GB or WORLD), a languag
       assert.ok(l.countries.every(cc => FEED_LANGUAGES[l.language].includes(cc)), `${l.retailer}: ${l.language} is spoken in ${l.countries}`);
     }
     if (LEGACY_SITES.includes(l.site)) assert.match(l.retailer, LEGACY_NAME, `${l.retailer}: a name the older sites take`);
-    assert.ok(!Object.prototype.hasOwnProperty.call(config[l.site].deliversTo.retailers || {}, l.retailer), `${l.site} ${l.retailer}: a new name on its site`);
+    // A new name on its site: only its own B line (WAVE_C_B, 29 Nov 2026) gives it a place, nothing before it.
+    const before = withoutWaveA(l.site, config[l.site]).deliversTo.retailers || {};
+    assert.ok(!Object.prototype.hasOwnProperty.call(before, l.retailer), `${l.site} ${l.retailer}: a new name on its site`);
     assert.ok(Number.isInteger(l.feedProducts) && l.feedProducts >= 0, `${l.retailer}: feedProducts`);
   }
 });

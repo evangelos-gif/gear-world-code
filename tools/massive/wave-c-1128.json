@@ -396,7 +396,7 @@
   }
  ],
  "partB": {
-  "_comment": "Priority B of «Λείπουν 28-11» (rows 154-255 and Robell of row 130, non-English feeds), chat 3, 28 Nov 2026 ~21:45. 'lines' = ready lines for the import of Tue 1 Dec 2026 (rules and section maps per language first; then ALL UPDATES, then the import, L194): retailer exactly as the import will write it, countries from the network (Awin programme region, Daisycon product countries or programme country; never GB), language only for a feed that is not English (L165), feedProducts = rows of the fresh feeds before the site's limits. 'waitingLines' = WGW lines that wait for chat 4's «one hidden list per statement» (L193). 'waiting' = shops that wait, with the reason and the next step. 'out' = shops that stay out (L238 old feed, not products, a duplicate, or an 11th view group: limit 10, L199). tests/worker/wave-c-b-list.test.mjs checks the countries, the languages and the view groups.",
+  "_comment": "Priority B of «Λείπουν 28-11» (rows 154-255 and Robell of row 130, non-English feeds), chat 3, 28 Nov 2026 ~21:45. 'lines' = ready lines for the import of Tue 1 Dec 2026 (rules and section maps per language first; then ALL UPDATES, then the import, L194): retailer exactly as the import will write it, countries from the network (Awin programme region, Daisycon product countries or programme country; never GB), language only for a feed that is not English (L165), feedProducts = rows of the fresh feeds before the site's limits. 'waitingLines' = WGW lines that wait for chat 4's «one hidden list per statement» (L193). 'waiting' = shops that wait, with the reason and the next step. 'out' = shops that stay out (L238 old feed, not products, a duplicate, or an 11th view group: limit 10, L199). tests/worker/wave-c-b-list.test.mjs checks the countries, the languages and the view groups. Updated 29 Nov 2026 with the overnight downloads and chat 3's dry runs (lessons L248): Pergolux, Kelz0r, Lotana, leguano, HTVRont, TroniTechnik, Invicta Watch Europe BE and Ubisoft INT out (reasons below); Prydligt EU on Men's; Dr. Martens DE and NL, Trail NL and Creality US now lines.",
   "lines": [
    {
     "row": 154,
@@ -541,18 +541,6 @@
     "feedProducts": 1398
    },
    {
-    "row": 167,
-    "site": "hgw",
-    "retailer": "HTVRont US",
-    "countries": [
-     "US"
-    ],
-    "network": "awin",
-    "id": 68106,
-    "evidence": "only the English US feeds (119599, 119414, 119511, 119539; refresh 26/11); the German and French ones stay out",
-    "feedProducts": 1777
-   },
-   {
     "row": 169,
     "site": "vgw",
     "retailer": "Koffer.de DE",
@@ -564,19 +552,6 @@
     "id": 13771,
     "evidence": "Awin region DE, German, refresh 26/11 (luggage)",
     "feedProducts": 15446
-   },
-   {
-    "row": 170,
-    "site": "sgw",
-    "retailer": "leguano DE",
-    "countries": [
-     "DE"
-    ],
-    "language": "de",
-    "network": "awin",
-    "id": 15155,
-    "evidence": "Awin region DE, German, refresh 26/11",
-    "feedProducts": 1271
    },
    {
     "row": 171,
@@ -644,17 +619,16 @@
     "feedProducts": 43918
    },
    {
-    "row": 178,
+    "row": 180,
     "site": "tgw",
-    "retailer": "TroniTechnik DE",
+    "retailer": "Creality US",
     "countries": [
-     "DE"
+     "US"
     ],
-    "language": "de",
-    "network": "awin",
-    "id": 16584,
-    "evidence": "Awin region DE, German, refresh 26/11",
-    "feedProducts": 292
+    "network": "cj",
+    "id": 8023201,
+    "evidence": "the CJ download of 28-29 Nov 2026 (CJ_8023201, 9,095 rows in several currencies): only its US-dollar rows, so the US only (L247)",
+    "feedProducts": 9095
    },
    {
     "row": 182,
@@ -720,6 +694,32 @@
     "id": 14372,
     "evidence": "Daisycon NL, Dutch, 21/11",
     "feedProducts": 2874
+   },
+   {
+    "row": 192,
+    "site": "mgw",
+    "retailer": "Dr. Martens DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 15138,
+    "evidence": "the download of 28-29 Nov 2026 took the programme's feed per country (DAISYCON_15138_DE, German names); the men's and unisex products",
+    "feedProducts": 3780
+   },
+   {
+    "row": 192,
+    "site": "mgw",
+    "retailer": "Dr. Martens NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 15138,
+    "evidence": "the download of 28-29 Nov 2026 took the programme's feed per country (DAISYCON_15138_NL, Dutch names); the men's and unisex products",
+    "feedProducts": 3780
    },
    {
     "row": 195,
@@ -789,18 +789,6 @@
     "feedProducts": 1457
    },
    {
-    "row": 202,
-    "site": "mgw",
-    "retailer": "Invicta Watch Europe BE",
-    "countries": [
-     "BE"
-    ],
-    "network": "daisycon",
-    "id": 18836,
-    "evidence": "Daisycon product countries BE (XX left out), English names, 26/11",
-    "feedProducts": 2644
-   },
-   {
     "row": 203,
     "site": "tgw",
     "retailer": "iRepairshop BE",
@@ -812,32 +800,6 @@
     "id": 19060,
     "evidence": "Daisycon BE, Dutch, 22/11",
     "feedProducts": 7598
-   },
-   {
-    "row": 204,
-    "site": "pgw",
-    "retailer": "Kelz0r DK",
-    "countries": [
-     "DK"
-    ],
-    "language": "da",
-    "network": "daisycon",
-    "id": 17407,
-    "evidence": "Daisycon DK, Danish, 21/11",
-    "feedProducts": 13231
-   },
-   {
-    "row": 205,
-    "site": "pgw",
-    "retailer": "Lotana NL BE",
-    "countries": [
-     "BE",
-     "NL"
-    ],
-    "network": "daisycon",
-    "id": 17333,
-    "evidence": "Daisycon product countries BE, NL (XX left out), English names",
-    "feedProducts": 2746
    },
    {
     "row": 206,
@@ -920,19 +882,6 @@
     "feedProducts": 22119
    },
    {
-    "row": 217,
-    "site": "ggw",
-    "retailer": "Pergolux DE",
-    "countries": [
-     "DE"
-    ],
-    "language": "de",
-    "network": "daisycon",
-    "id": 23474,
-    "evidence": "Daisycon DE, German; first download",
-    "feedProducts": 0
-   },
-   {
     "row": 218,
     "site": "kgw",
     "retailer": "Petit Bateau FR",
@@ -975,7 +924,7 @@
    },
    {
     "row": 222,
-    "site": "hgw",
+    "site": "mgw",
     "retailer": "Prydligt EU",
     "countries": [
      "DK",
@@ -983,7 +932,7 @@
     ],
     "network": "daisycon",
     "id": 18476,
-    "evidence": "the English feed 18476 (DK, SE), English names",
+    "evidence": "the English feed 18476 (DK, SE), English names; a watch and jewellery shop: Men's Gear World (its men's watches and bracelets), not Home",
     "feedProducts": 1829
    },
    {
@@ -1193,6 +1142,19 @@
     "id": 5857,
     "evidence": "Daisycon NL, Dutch, 21/11",
     "feedProducts": 242
+   },
+   {
+    "row": 241,
+    "site": "sgw",
+    "retailer": "Trail NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 18704,
+    "evidence": "the download of 28-29 Nov 2026 with -Country NL took the Dutch feed (DAISYCON_18704_NL, 3,984 rows); running shoes and gear",
+    "feedProducts": 3984
    },
    {
     "row": 242,
@@ -1521,22 +1483,6 @@
     "waits": "543.811 products: needs a filter first (L234)"
    },
    {
-    "row": 180,
-    "site": "tgw",
-    "retailer": "Creality CJ",
-    "network": "cj",
-    "id": 8023201,
-    "waits": "CJ catalogue: currency and countries from a fresh download"
-   },
-   {
-    "row": 192,
-    "site": "mgw",
-    "retailer": "Dr. Martens",
-    "network": "daisycon",
-    "id": 15138,
-    "waits": "4 feeds; the download took the Italian one, which would be an 11th view group on MGW (limit 10, L199): the Daisycon tool must pick the language (-Language, as for Trail); in German or Dutch it fits, in Italian it stays out"
-   },
-   {
     "row": 200,
     "site": "wgw",
     "retailer": "Giglio",
@@ -1586,26 +1532,6 @@
     "waits": "the same products as Plein.nl; Daisycon says NL for a .be shop: its delivery page first"
    },
    {
-    "row": 241,
-    "site": "sgw",
-    "retailer": "Trail",
-    "countries": [
-     "NL"
-    ],
-    "language": "nl",
-    "network": "daisycon",
-    "id": 18704,
-    "waits": "the download takes the German feed 7091 for a Dutch shop (the Dutch feed 6143 is the right one): the tool must pick the language first"
-   },
-   {
-    "row": 246,
-    "site": "pgw",
-    "retailer": "Ubisoft INT",
-    "network": "daisycon",
-    "id": 18993,
-    "waits": "no download yet: language and countries unknown"
-   },
-   {
     "row": 249,
     "site": "mgw",
     "retailer": "Van Arendonk BE",
@@ -1644,6 +1570,18 @@
     "why": "Italy: an 11th view group on TGW (limit 10, L199); GSMnet DE, NL and FR come in"
    },
    {
+    "row": 167,
+    "site": "hgw",
+    "retailer": "HTVRont US",
+    "countries": [
+     "US"
+    ],
+    "network": "awin",
+    "id": 68106,
+    "feedProducts": 1777,
+    "why": "craft vinyl and heat-press machines, not home products of Home Gear World"
+   },
+   {
     "row": 168,
     "site": "ggw",
     "retailer": "InterGard",
@@ -1654,6 +1592,19 @@
     "network": "awin",
     "id": 24966,
     "why": "Awin refresh 11/06/2026 (L238)"
+   },
+   {
+    "row": 170,
+    "site": "sgw",
+    "retailer": "leguano DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 15155,
+    "feedProducts": 1271,
+    "why": "barefoot everyday shoes, not sport (2 of 1,271 rows placed on Sporty)"
    },
    {
     "row": 173,
@@ -1678,6 +1629,19 @@
     "network": "awin",
     "id": 29783,
     "why": "Awin feed of 15/05/2026 (L238)"
+   },
+   {
+    "row": 178,
+    "site": "tgw",
+    "retailer": "TroniTechnik DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 16584,
+    "feedProducts": 292,
+    "why": "a mixed shop (camping beds, SUP paddles, dog beds, trolleys): 9 of 294 rows are tech"
    },
    {
     "row": 181,
@@ -1760,6 +1724,44 @@
     "why": "newest change 24/09/2025 (L238)"
    },
    {
+    "row": 202,
+    "site": "mgw",
+    "retailer": "Invicta Watch Europe BE",
+    "countries": [
+     "BE"
+    ],
+    "network": "daisycon",
+    "id": 18836,
+    "feedProducts": 2644,
+    "why": "already on Men's and Women's Gear World as «Invicta Stores» (round 3, 15 Nov 2026, L147), Belgium included: a second name would show the same watches twice"
+   },
+   {
+    "row": 204,
+    "site": "pgw",
+    "retailer": "Kelz0r DK",
+    "countries": [
+     "DK"
+    ],
+    "language": "da",
+    "network": "daisycon",
+    "id": 17407,
+    "feedProducts": 13231,
+    "why": "prices in Danish kroner (no site shows DKK) and trading-card and board-game accessories, not video gaming"
+   },
+   {
+    "row": 205,
+    "site": "pgw",
+    "retailer": "Lotana NL BE",
+    "countries": [
+     "BE",
+     "NL"
+    ],
+    "network": "daisycon",
+    "id": 17333,
+    "feedProducts": 2746,
+    "why": "board games and jigsaw puzzles, not video gaming (0 of 2,761 rows placed on Gaming); Kids' Gear World would need its own line"
+   },
+   {
     "row": 207,
     "site": "wgw",
     "retailer": "Magic Body Fashion",
@@ -1782,6 +1784,19 @@
     "network": "daisycon",
     "id": 21256,
     "why": "newest change 31/10 (L238) and 211.491 products"
+   },
+   {
+    "row": 217,
+    "site": "ggw",
+    "retailer": "Pergolux DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 23474,
+    "feedProducts": 0,
+    "why": "the German feed is broken (the downloads of 28-29 Nov 2026 gave no products) and its UK feed has no photos"
    },
    {
     "row": 224,
@@ -1830,6 +1845,14 @@
     "network": "daisycon",
     "id": 14965,
     "why": "newest change 19/10/2026 (L238)"
+   },
+   {
+    "row": 246,
+    "site": "pgw",
+    "retailer": "Ubisoft INT",
+    "network": "daisycon",
+    "id": 18993,
+    "why": "no product feed in the programme (the download of 28-29 Nov 2026 found none)"
    },
    {
     "row": 251,

@@ -59,7 +59,11 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // view of its own there too: AGW 7. The other lines of Priority A make no new group.
 // «Λείπουν 28-11» (L247, sites/_shared/wave-c.js): FRP Moto US, the first US-only shop of BGW, gives the US a view of its
 // own there too: BGW 7, without the codes (as the US view of the other sites).
-const GROUPS = { CGW: 6, AGW: 7, BGW: 7, GGW: 7, HGW: 10, KGW: 7, WGW: 8, TGW: 7, PGW: 5 };
+// Priority B of «Λείπουν 28-11» (L248, sites/_shared/wave-c.js WAVE_C_B): the feeds in German, Dutch, French, Spanish and
+// Polish of one country split the groups of their language by country: CGW 8 (Wixx Coatings DE parts Germany from Austria,
+// Gereedschapspecialist and Verfuitverkoop the Netherlands from Belgium), AGW 9 (Tirendo BE and ES), BGW 8 (MKC Moto DE),
+// GGW 8 (Gabiona DE and AT), KGW 10, TGW 10, PGW 9 (Ubisoft's five stores); HGW stays at its 10, WGW's lines wait (L193).
+const GROUPS = { CGW: 8, AGW: 9, BGW: 8, GGW: 8, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 9 };
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
 const WORDS = {
@@ -359,12 +363,12 @@ test('L115, L151: cached pages keep the bar in the copy of their own view group 
       // The all view (L151): France, Canada and an unknown country share one more copy, with the bar.
       for (const country of ['FR', 'CA', '']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country || 'unknown'}`);
       assert.equal(store.size, size + 1, `${path}: one copy for the all view`);
-      // Germany and Austria (L165, Reidl in German): one more copy, the all view plus Reidl, with the bar.
+      // Germany and Austria (L165, Reidl in German; L248, Wixx Coatings DE for Germany only): a copy each, with the bar.
       for (const country of ['DE', 'AT']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country}`);
-      assert.equal(store.size, size + 2, `${path}: one copy for Germany and Austria`);
-      // The Netherlands and Belgium (L204, bol.com in Dutch): one more copy, the all view plus bol.com, with the bar.
+      assert.equal(store.size, size + 3, `${path}: one copy for Germany, one for Austria`);
+      // The Netherlands and Belgium (L204, bol.com in Dutch; L248, two Dutch shops for the Netherlands only): a copy each.
       for (const country of ['NL', 'BE']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country}`);
-      assert.equal(store.size, size + 3, `${path}: one copy for the Netherlands and Belgium`);
+      assert.equal(store.size, size + 5, `${path}: one copy for the Netherlands, one for Belgium`);
       assert.ok(barOf(await store.get(`${key}${sep}gw-view=all`).clone().text()), `${path}: the bar is in the cached all copy`);
       assert.ok(!/codes-bar/.test((await get(path, env, 'US')).html), `${path} US`);
     }

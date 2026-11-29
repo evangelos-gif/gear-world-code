@@ -187,7 +187,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Linkwise, Greece (L209): EMW's electric motorbikes, Motovyzas, the motorbike batteries of ZAPS and Battery Park.
     'EMW GR', 'Motovyzas GR', 'ZAPS Batteries GR', 'Battery Park GR',
     // «Λείπουν 28-11», US only (L247): FRP Moto on CJ in US dollars, line in sites/_shared/wave-c.js.
-    'FRP Moto US']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
+    'FRP Moto US',
+    // Priority B of «Λείπουν 28-11» (L248): MKC Moto in German, Germany and Austria only ("sections": "eu").
+    'MKC Moto DE']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
   assert.equal(src.find(s => s.retailer === 'Webbs Motorcycles').motoShop, true);
   const vevor = src.find(s => s.retailer === 'VEVOR');
   assert.equal(vevor.approved, false);

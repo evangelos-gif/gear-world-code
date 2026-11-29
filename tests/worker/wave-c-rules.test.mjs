@@ -87,7 +87,9 @@ test('L247: every new wave C source on the new-engine sites has a line, and the 
   for (const site of NEW_SITES) {
     for (const s of sources(site)) {
       if (!/«Λείπουν 28-11»/.test(s._comment || '')) continue;
-      if (s.approved) assert.ok(lineOf(site, s.retailer), `${site} ${s.retailer}: approved, so it has a line`);
+      // Priority B (L248) has its own lines and test (tests/worker/wave-c-b-rules.test.mjs).
+      const lineB = (LIST.partB.lines || []).find(l => l.site === site && l.retailer === s.retailer);
+      if (s.approved) assert.ok(lineOf(site, s.retailer) || lineB, `${site} ${s.retailer}: approved, so it has a line`);
     }
   }
   const plaud = sources('tgw').find(s => s.advertiserId === 21213);
