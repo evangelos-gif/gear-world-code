@@ -538,3 +538,25 @@ test('L244: Dutch compounds that end with a place word but are other things neve
   // m({ not }) blanks only the listed compounds, and HGW_NOT is never .test()-ed as a /g regex (lastIndex).
   for (let i = 0; i < 3; i++) assert.equal(at('13155', 'Hynex Schoenhoesjes per seal 100 stuks', 'Clothing > Schoenovertrek'), 'out', `run ${i}`);
 });
+
+test('L249: "Adventure" is no Advent, shoe care is no shoes, video-game posters stay out (dry run of 29 Nov 2026)', () => {
+  const at = (categoryId, name, gpc = '') => { const p = B.bolPlace({ categoryId, name, rawName: name, gpc }); return p.reject ? 'out' : `${p.site} ${p.cat} / ${p.sub}`; };
+  const why = (categoryId, name, gpc = '') => B.bolPlace({ categoryId, name, rawName: name, gpc }).reject || '';
+  // Koken & Tafelen (11764): a children's drinking bottle and a lunch box named "Adventure" were put in Christmas.
+  assert.notEqual(at('11764', 'Kambukka Lagoon Geïsoleerde Drinkfles voor kinderen 400ml Adventure Camp - met geïntegreerd rietje', 'Camping > Drinkfles'), 'hgw Home Decor / Christmas');
+  assert.notEqual(at('11764', 'Stanley Adventure All-In-One Voedselcontainer met Spork 0.53L - Thermos Lunchbox', 'Kitchen Merchandise > Thermosfles'), 'hgw Home Decor / Christmas');
+  assert.equal(at('14035', 'Adventskalender hout - Kerst - 24 vakjes'), 'hgw Home Decor / Christmas', 'a real Advent calendar stays Christmas');
+  // Wonen (14035): posters of a video game never go on Home Gear World; other posters follow the usual rules.
+  assert.match(why('14035', 'Poster GTA VI-personage Lucia - Neon Miami-sfeer - A4 (21 x 29,7 cm)', 'Household/Office Furniture/Furnishings > Poster'), /video-game poster/);
+  assert.match(why('14035', 'Poster GTA VI Vice City-scène - Neonretro - A1 (59,4 x 84,1 cm)', 'Household/Office Furniture/Furnishings > Poster'), /L249/);
+  // Damesmode (46673): shoe dryers, shoe sprays, insoles and heel pads are shoe care, not shoes.
+  for (const name of [
+    'ShoeDry Airo Schoenverfrisser - Elektrische Schoendroger - Geurvreter voor Schoenen',
+    'Crep Protect Sneaker Spray - Voor Bescherming Tegen Water En Vuil - 200 ml',
+    'Scholl GelActiv Inlegzolen Professioneel - Zolen voor Werkschoenen en Laarzen - Large',
+    'Jemani Premium PRO Elektrische Schoenendroger (2 paar) – Schoendroger',
+    'Hielbeschermers - Schoen Verkleiner - Hielkussentjes voor Schoenen - 6 Stuks - Zwart',
+    'Purepeak Schoen Verkleiner Set - 5 Stuks - Antislip Hielzooltjes - Zwart'
+  ]) assert.match(why('46673', name, 'Footwear > Schoenen'), /shoe care, not shoes, L249/, name);
+  assert.equal(at('46673', 'Skechers KEEPSAKES COZY - COZY MINI Dames Instappers - Taupe'), 'wgw Shoes / Shoes', 'real shoes stay');
+});

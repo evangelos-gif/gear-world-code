@@ -139,6 +139,8 @@ $d = "$HOME\gear-world-tools"; New-Item -ItemType Directory -Force -Path $d | Ou
 powershell -NoProfile -ExecutionPolicy Bypass -File $f -Ref $r -Tool <εργαλείο> -Chat '<όνομα συζήτησης>' <παράμετροι>
 ```
 
+Στο τέλος κάθε εντολής ακούγεται ήχος και βγαίνει ειδοποίηση των Windows κάτω δεξιά: 3 μπιπ, φωνή «Gear World. Command finished.» και «Gear World – <εργαλείο>: ΕΤΟΙΜΟ» (ή «… ΣΦΑΛΜΑ», με χαμηλά μπιπ και «Command stopped.»). Σε επικόλληση με πολλά βήματα, μόνο το τελευταίο ειδοποιεί, εκτός αν κάποιο σταματήσει (L250).
+
 Το `gw-run.ps1` και κάθε έκδοση μένουν στον φάκελο `~\gear-world-tools`, τον μόνο που εξαιρεί το Norton (23/11/2026, L222): από το %TEMP% το Norton τα αφαιρούσε.
 
 ## Κανόνες ασφαλείας

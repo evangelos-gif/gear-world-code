@@ -206,6 +206,11 @@ const HD = 'Home Decor';
 // L244 (check of the live bol.com products, 28 Nov 2026): Dutch compounds that end with a place word but are other things.
 export const KEYRING = /(?:sleutelhanger|sleutelring)/iu;
 const NOT_WEAR = /(?:voetenwarmer|voetwarmer|voetverwarmer|teenwarmer|schoenlepel|schoenspanner|schoentrekker|schoenpoets|schoenverzorging)/iu;
+// L249 (dry run of 29 Nov 2026): shoe dryers, shoe sprays, insoles and heel pads are shoe care too, not shoes (6 in WGW).
+const NOT_WEAR_L249 = /(?:schoen(?:en)?droger|schoenverfrisser|schoendeodorant|inlegzo(?:ol|len)|hielbescherm|hielkussen|hielzo(?:ol|oltje)|schoen ?verkleiner|sneaker ?spray|schoenspray|impregneerspray)/iu;
+// L249: posters of a video game ("Poster GTA VI-personage Lucia"): fan prints whose picture rights are unclear, and an
+// 18+ game; never on Home Gear World.
+const GAME_POSTER = /(?<![\p{L}\d])(?:gta|grand theft auto)(?![\p{L}\d])/iu;
 const NOT_JEWELLERY = none(/(?:sleutelhanger|sleutelring|fidget|airtag|mouwophouder|sieraden(?:houder|rek|doos|box|standaard|organizer))/iu);
 // Home Gear World (lib/home-eu.mjs reads word endings): shoe covers ("schoenovertrek": "overtrek" is a duvet cover), a
 // utility knife ("werkmes": "mes"), a fire blanket ("blusdeken": "deken" is a throw), a toilet chair or its bags ("stoel").
@@ -549,6 +554,7 @@ export function placeBol(site, { name, gpc = '', search = '' }) {
   }
   if (site === 'hgw') {
     if (HOME_ENERGY.test(n)) return { reject: 'a home battery or energy storage (not a Gear World product)' };
+    if (GAME_POSTER.test(n)) return { reject: 'a video-game poster (picture rights unclear, L249)' };
     // L244: the words of HGW_NOT never place a product on Home Gear World (blanked in the path and the name).
     if (HGW_NOT_ONE.test(n) || parts.some(x => HGW_NOT_ONE.test(x))) {
       const hn = n.replace(HGW_NOT, ' ').replace(/\s+/g, ' ').trim();
@@ -575,6 +581,7 @@ export function placeBol(site, { name, gpc = '', search = '' }) {
     if (site === 'kgw' && ADULT.test(n)) return { reject: 'an adult product in Kindermode (not for a children\'s site)' };
     // L244: foot and toe warmers, shoehorns and shoe care are no clothing or shoes (GS1 "Footwear", "laarzen" in the name).
     if (NOT_WEAR.test(n)) return { reject: 'a foot warmer, shoehorn or shoe-care product (not clothing or shoes, L244)' };
+    if (NOT_WEAR_L249.test(n)) return { reject: 'a shoe dryer, shoe spray, insole or heel pad (shoe care, not shoes, L249)' };
     // L244: key rings are Kids' accessories; Women's and Men's have no group for them.
     if (KEYRING.test(n)) return site === 'kgw' ? siteName('kgw', 'Accessories', 'Key Rings') : { reject: 'a key ring (no group for it on the site, L244)' };
     const p = placeIn(PLACES.fashion, texts, n, fromName);

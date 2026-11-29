@@ -9,6 +9,11 @@
   Any extra arguments are passed to the tool.
   -Chat '<chat name>': after the tool, one line says which Claude chat the report on the clipboard goes to
   (owner, 11 Nov 2026: every command ends with that line; chat 9 on 16 Nov 2026). Without -Chat nothing changes.
+  Lessons L250 (owner, 29 Nov 2026, for all chats: "why does it not tell me when PowerShell finishes?"): after the tool,
+  the owner's rule of 27 Nov 2026 is built in: 3 beeps (high when it finished, low when it stopped), a voice «Gear World.
+  Command finished.» (or «… stopped.») and a Windows notification «Gear World – <tool>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ», with the chat. -NoNotify (not passed to the tool) is for every gw-run of a paste except the
+  LAST one, so the owner is told once, when everything is done; a step that STOPS always tells, even with -NoNotify.
+  Tests only: GW_NO_NOTIFY (no sound, no notification), GW_NOTIFY_TEST_FILE (the notice is written to that file).
   When codeload.github.com cannot be reached (the owner's PC, 21 Nov 2026: its IPv4-only address does not answer there,
   lessons L212), the version is built from the newest complete older copy in %TEMP% plus the files that changed: GitHub's
   compare API lists them, each one is read from raw.githubusercontent.com and checked against its git blob SHA-1. So the
@@ -180,16 +185,77 @@ if (-not (Test-Path -LiteralPath $toolPath)) {
 # -Chat '<name>' is read here and not passed to the tool (it is not a declared parameter, so every other argument
 # reaches the tool exactly as before).
 $Chat = ''
+$NoNotify = $false
 $rest = New-Object System.Collections.Generic.List[object]
 $all = @($args)
 for ($i = 0; $i -lt $all.Count; $i++) {
     if (([string]$all[$i]) -ieq '-Chat' -and ($i + 1) -lt $all.Count) { $Chat = [string]$all[$i + 1]; $i++; continue }
+    if (([string]$all[$i]) -ieq '-NoNotify') { $NoNotify = $true; continue }
     $rest.Add($all[$i])
+}
+
+# Lessons L250: the sound, the voice and the Windows notification at the end of a command (the owner has dyschromatopsia,
+# so the two outcomes differ by WORDS, voice and the beeps' pitch, never by colour). Never stops the command if Windows refuses.
+# The Windows types are named as strings ([type]'...'), so a PowerShell without them (tests on Linux) never fails here.
+function Show-GwNotice([bool]$Ok, [string]$ToolName, [int]$Code, [string]$ChatName) {
+    # The owner's rule of 27 Nov 2026 (all chats): 3 beeps, a voice «Gear World. Command finished.» and a notification
+    # «Gear World – <command>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ».
+    if ($Ok) {
+        $title = ('Gear World – {0}: ΕΤΟΙΜΟ' -f $ToolName)
+        $text = 'Τελείωσε.'
+        $say = 'Gear World. Command finished.'
+        $hz = 988
+    } else {
+        $title = ('Gear World – {0}: ΣΦΑΛΜΑ' -f $ToolName)
+        $text = ('Σταμάτησε (κωδικός {0}).' -f $Code)
+        $say = 'Gear World. Command stopped.'
+        $hz = 392
+    }
+    if ($ChatName) { $text = $text + (' Πήγαινε στη συζήτηση «{0}» και πάτα Ctrl+V.' -f $ChatName) }
+    if ($title.Length -gt 60) { $title = $title.Substring(0, 60) }
+    if ($text.Length -gt 250) { $text = $text.Substring(0, 250) }
+    if ($env:GW_NOTIFY_TEST_FILE) {
+        [System.IO.File]::AppendAllText([string]$env:GW_NOTIFY_TEST_FILE, ($title + ' | ' + $text + ' | ' + $say + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
+        return
+    }
+    if ($env:GW_NO_NOTIFY) { return }
+    Write-Host ''
+    Write-Host ('Ειδοποίηση: {0}' -f $title)
+    try {
+        if ($Ok) { ([type]'System.Media.SystemSounds')::Asterisk.Play() } else { ([type]'System.Media.SystemSounds')::Hand.Play() }
+    } catch { }
+    try { for ($b = 0; $b -lt 3; $b++) { [Console]::Beep($hz, 300); Start-Sleep -Milliseconds 120 } } catch { }
+    try {
+        Add-Type -AssemblyName System.Speech -ErrorAction Stop
+        $voice = New-Object -TypeName 'System.Speech.Synthesis.SpeechSynthesizer'
+        $voice.Speak($say)
+        $voice.Dispose()
+    } catch { }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+        Add-Type -AssemblyName System.Drawing -ErrorAction Stop
+        $icon = New-Object -TypeName 'System.Windows.Forms.NotifyIcon'
+        if ($Ok) {
+            $icon.Icon = ([type]'System.Drawing.SystemIcons')::Information
+            $icon.BalloonTipIcon = 'Info'
+        } else {
+            $icon.Icon = ([type]'System.Drawing.SystemIcons')::Warning
+            $icon.BalloonTipIcon = 'Warning'
+        }
+        $icon.Text = 'Gear World'
+        $icon.BalloonTipTitle = $title
+        $icon.BalloonTipText = $text
+        $icon.Visible = $true
+        $icon.ShowBalloonTip(20000)
+        Start-Sleep -Seconds 8
+        $icon.Dispose()
+    } catch { }
 }
 $exe = (Get-Process -Id $PID).Path
 $toolArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $toolPath) + @($rest.ToArray())
 & $exe @toolArgs
 $code = $LASTEXITCODE
+$chatName = ''
 if ($Chat) {
     $chatName = ($Chat -replace '[\r\n]', ' ').Trim()
     if ($code -eq 0) {
@@ -198,4 +264,6 @@ if ($Chat) {
         Write-Host ('Το εργαλείο σταμάτησε (κωδικός {0}). Πήγαινε στη συζήτηση με το Claude «{1}» και στείλε ό,τι γράφει η οθόνη (ή Ctrl+V).' -f $code, $chatName) -ForegroundColor Yellow
     }
 }
+# L250: once per paste when all went well (-NoNotify on the earlier steps), always when a step stopped.
+if ($code -ne 0 -or -not $NoNotify) { Show-GwNotice -Ok ($code -eq 0) -ToolName $Tool -Code $code -ChatName $chatName }
 exit $code
