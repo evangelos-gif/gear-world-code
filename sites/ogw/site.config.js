@@ -60,6 +60,17 @@ export default {
   // deliversTo (owner, 21 Nov 2026, lessons L210): Amazon UK is for UK visitors; every other country gets the pages
   // without Amazon (as with AMAZON_LINKS=off), like each store below, which shows only to the countries it delivers to.
   amazon: { host: 'www.amazon.co.uk', tag: 'gearworld04-21', linkImage: '', blackFriday: '/blackfriday', deliversTo: ['GB'] },
+  // Amazon of a country edition (owner, 29 Nov 2026, lessons L252: «Amazon.com για ΗΠΑ με gearworldus-20, Amazon.nl για
+  // Ολλανδία με gearworldnl-21»; he listed megastoresgearworld.com in both Associates accounts himself on 29 Nov 2026).
+  // Only in that edition: its Amazon card and its page /us/stores/amazon/, /nl/stores/amazon/, with searches on that
+  // country's Amazon and the ID of that account. The guides, the legal pages and the international page keep Amazon UK
+  // (L210, L246). The same AMAZON_LINKS switch as Amazon UK. A country is added here with one line once its account lists
+  // the site (Amazon.de gearworldde-21, Amazon.ie gearworldie-21, Amazon.pl gearworldpl-21, amazon.com.be gearworldbe-21
+  // are there and wait for the owner's word).
+  amazonEditions: {
+    US: { host: 'www.amazon.com', tag: 'gearworldus-20' },
+    NL: { host: 'www.amazon.nl', tag: 'gearworldnl-21' }
+  },
   // The stores bar (owner, 18 Nov 2026, «ΕΓΚΡΙΝΩ MEGA STORES ΜΠΑΡΑ», lessons L191): one page per store at
   // /stores/<slug>/, in this order, above the gift guides. Amazon shows only with AMAZON_LINKS on or preview, text only
   // (no logo). The other stores are the UK retailers listed on the Gear World sites: `name` is the `retailer` value of
@@ -339,6 +350,13 @@ export default {
     { slug: 'la-redoute-de', name: 'La Redoute DE', sites: ['HGW'], deliversTo: ['DE'], line: 'Clothing, furniture and home decor.' },
     { slug: 'reidl', name: 'Reidl', sites: ['CGW'], deliversTo: ['DE', 'AT'], line: 'Power tools, hand tools, workshop and garden equipment.' },
     { slug: 'uhrcenter', name: 'Uhrcenter', sites: ['WGW', 'MGW'], deliversTo: ['DE', 'AT'], line: 'Watches and jewellery.' },
+    // bol.com (owner and the Manager, 28 Nov 2026, lessons L252): on 10 Gear World sites since the import of 28 Nov 2026,
+    // for the Netherlands and Belgium only, first on their pages (the biggest store there). Like the other stores of the
+    // editions: its products read live from the sites for the page's country, each opening its Gear World product page
+    // (never a bol.com link of ours here, never a price: the price is checked on the sites by gear-world-bol-refresh).
+    // Home Gear World lists it for the Netherlands only (L204). `sites` by number of its products (29 Nov 2026).
+    { slug: 'bol-com', name: 'bol.com', sites: ['HGW', 'WGW', 'ZGW', 'KGW', 'MGW', 'AGW', 'CGW', 'SGW', 'VGW', 'GGW'], deliversTo: ['NL', 'BE'],
+      line: 'Home, fashion, beauty, toys, pet and sports products.' },
     { slug: 'home-tex', name: 'HOME-TEX', sites: ['HGW'], deliversTo: ['DE', 'AT', 'NL', 'BE', 'PL'], line: 'Bed linen, towels and home textiles.' },
     { slug: 'invicta-stores', name: 'Invicta Stores', sites: ['MGW', 'WGW'], deliversTo: ['DE', 'AT', 'NL', 'BE', 'PL', 'IE'], line: 'Watches for women and men.' },
     { slug: 'refurbed-nl', name: 'refurbed NL', sites: ['TGW'], deliversTo: ['NL', 'BE'], line: 'Refurbished phones, laptops and tablets.' },

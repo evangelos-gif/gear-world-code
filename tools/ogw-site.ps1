@@ -546,9 +546,9 @@ function Test-Site([string]$base, [string]$mode) {
     $editions = @(
         @{ p = 'de'; h = 'de-DE'; s = 'westwing-de'; n = 'Γερμανία' },
         @{ p = 'at'; h = 'de-AT'; s = 'reidl'; n = 'Αυστρία' },
-        @{ p = 'nl'; h = 'nl-NL'; s = 'refurbed-nl'; n = 'Ολλανδία' },
-        @{ p = 'be'; h = 'nl-BE'; s = 'refurbed-nl'; n = 'Βέλγιο' },
-        @{ p = 'us'; h = 'en-US'; s = 'temu'; n = 'ΗΠΑ' },
+        @{ p = 'nl'; h = 'nl-NL'; s = 'bol-com'; n = 'Ολλανδία'; a = 'www.amazon.nl'; t = 'gearworldnl-21' },
+        @{ p = 'be'; h = 'nl-BE'; s = 'bol-com'; n = 'Βέλγιο' },
+        @{ p = 'us'; h = 'en-US'; s = 'temu'; n = 'ΗΠΑ'; a = 'www.amazon.com'; t = 'gearworldus-20' },
         @{ p = 'pl'; h = 'pl-PL'; s = 'aliexpress-pl'; n = 'Πολωνία' },
         @{ p = 'ie'; h = 'en-IE'; s = 'plusshop-ie'; n = 'Ιρλανδία' }
     )
@@ -561,7 +561,11 @@ function Test-Site([string]$base, [string]$mode) {
             continue
         }
         $eStores = @([regex]::Matches($eh.text, 'href="' + [regex]::Escape($pre) + 'stores/([a-z0-9-]+)/"') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
-        $eUk = ($eh.text -match $edUkStore) -or ($eh.text -match '(?i)amazon\.co\.uk|>Amazon<') -or $eh.text.Contains('class="promo-card"')
+        # L252: the US and the Netherlands have their own Amazon card (amazon.com, amazon.nl) while Amazon links are on;
+        # never Amazon UK, never a UK store, and with Amazon links off no Amazon at all.
+        $eText = [string]$eh.text
+        if ($e.a -and ($mode -eq 'on' -or $mode -eq 'preview')) { $eText = $eText.Replace('href="' + $pre + 'stores/amazon/"', '').Replace('>Amazon<', '') }
+        $eUk = ($eText -match $edUkStore) -or ($eText -match '(?i)amazon\.co\.uk|>Amazon<') -or $eh.text.Contains('class="promo-card"')
         $eOk = ($eh.status -eq 200 -and $eh.text.Contains('<html lang="' + $e.h + '">') -and $eh.text.Contains('<link rel="canonical" href="https://' + $Domain + $pre + '">') -and $eh.text.Contains('<link rel="alternate" hreflang="' + $e.h + '" href="https://' + $Domain + $pre + '">') -and $eh.text.Contains('<link rel="alternate" hreflang="en-GB" href="https://' + $Domain + '/">') -and $eStores.Count -ge 3 -and -not $eUk -and -not $eh.text.Contains('stores-none') -and $edSm.text.Contains('<loc>https://' + $Domain + $pre + '</loc>'))
         if ($eOk) { Say ('  {0} (Mega Stores για {1}, L232): ΕΝΤΑΞΕΙ - στη γλώσσα της χώρας ({2}), {3} καταστήματα, κανένα του UK ή Amazon, δικό του canonical, hreflang και sitemap' -f $pre, $e.n, $e.h, $eStores.Count) $Ok }
         else { Say ('  {0} (Mega Stores για {1}, L232): ΠΡΟΒΛΗΜΑ - απάντηση {2}, {3} καταστήματα, κατάστημα ή Amazon του UK: {4}' -f $pre, $e.n, $eh.status, $eStores.Count, $eUk) $Bad; $all = $false }
@@ -571,6 +575,26 @@ function Test-Site([string]$base, [string]$mode) {
         if ($es2Ok -and $es2Cards -gt 0) { Say ('  {0}stores/{1}/ (L232): ΕΝΤΑΞΕΙ - {2} προϊόντα με φωτογραφία, χωρίς /out/ και /go/' -f $pre, $e.s, $es2Cards) $Ok }
         elseif ($es2Ok) { Say ('  {0}stores/{1}/ (L232): ΠΡΟΣΟΧΗ - η σελίδα είναι σωστή, αλλά τα προϊόντα δεν φορτώθηκαν αυτή τη στιγμή (φορτώνονται ξανά σε επόμενη επίσκεψη· τα ελέγχει το Claude μετά το live)' -f $pre, $e.s) $Warn }
         else { Say ('  {0}stores/{1}/ (L232): ΠΡΟΒΛΗΜΑ - απάντηση {2}' -f $pre, $e.s, $es2.status) $Bad; $all = $false }
+        # L252: bol.com on /nl/ and /be/ opens only Gear World product pages, never a bol.com link of ours.
+        if ($e.s -eq 'bol-com' -and $es2.text -match 'partner\.bol\.com|href="https://www\.bol\.com') { Say ('  {0}stores/bol-com/ (L252): link του bol.com απευθείας: ΠΡΟΒΛΗΜΑ' -f $pre) $Bad; $all = $false }
+        # L252: the edition's own Amazon page (amazon.com for the US, amazon.nl for the Netherlands), as /stores/amazon/.
+        if ($e.a) {
+            $ea = Get-Page ($base + $pre + 'stores/amazon/') $e.h.Substring(3)
+            $eaSearch = $ea.text.Contains('https://' + $e.a + '/s?k=')
+            $eaTag = $ea.text.Contains('tag=' + $e.t)
+            $eaUk = $ea.text -match '(?i)amazon\.co\.uk|gearworld04-21'
+            $eaStatement = $ea.text.Contains('As an Amazon Associate I earn from qualifying purchases.')
+            if ($mode -eq 'on') {
+                if ($ea.status -eq 200 -and $eaSearch -and $eaTag -and $eaStatement -and -not $eaUk) { Say ('  {0}stores/amazon/ (L252): ΕΝΤΑΞΕΙ - αναζητήσεις στο {1} με το Associates ID {2} και τη δήλωση Amazon, τίποτα του Amazon UK' -f $pre, $e.a, $e.t) $Ok }
+                else { Say ('  {0}stores/amazon/ (L252): ΠΡΟΒΛΗΜΑ - απάντηση {1}, αναζητήσεις {2}, ID {3}, δήλωση {4}, Amazon UK {5}' -f $pre, $ea.status, $eaSearch, $eaTag, $eaStatement, $eaUk) $Bad; $all = $false }
+            } elseif ($mode -eq 'preview') {
+                if ($ea.status -eq 200 -and $eaSearch -and -not $ea.text.Contains('tag=') -and -not $eaUk) { Say ('  {0}stores/amazon/ χωρίς Associates ID (δοκιμαστική διεύθυνση, L252): ΕΝΤΑΞΕΙ' -f $pre) $Ok }
+                else { Say ('  {0}stores/amazon/ της δοκιμαστικής διεύθυνσης ({1}, L252): ΠΡΟΒΛΗΜΑ' -f $pre, $ea.status) $Bad; $all = $false }
+            } else {
+                if ($ea.status -eq 404) { Say ('  {0}stores/amazon/ δεν υπάρχει χωρίς τη φράση Amazon (404, L252): ΕΝΤΑΞΕΙ' -f $pre) $Ok }
+                else { Say ('  {0}stores/amazon/ απαντά {1} χωρίς τη φράση Amazon (L252): ΠΡΟΒΛΗΜΑ' -f $pre, $ea.status) $Bad; $all = $false }
+            }
+        }
     }
     # A country without its own edition (France) has no address of its own (L232).
     $frEd = Get-Page ($base + '/fr/')

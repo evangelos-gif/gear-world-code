@@ -243,9 +243,10 @@ test('addresses: www, final slash, unknown pages, methods, robots, sitemap and v
   // Every page of the UK view and the Amazon page (L210), and the Greek edition: /gr/ and its 7 store pages (L214).
   // Since L232 the six new editions too: each home page and its store pages (tests/worker/ogw-editions-l232.test.mjs).
   const newEditions = EDITIONS.filter(e => e.minStores).reduce((n, e) => n + 1 + editionStores(site, e).length, 0);
-  assert.equal(newEditions, 7 + 46);
+  assert.equal(newEditions, 7 + 48, 'with bol.com in /nl/ and /be/ (L252)');
   assert.equal((x.text.match(/<loc>/g) || []).length, ALL_PAGES.length - NEW_STORES.length - Object.keys(GREEK).length + 1 + 1 + Object.keys(GREEK).length + newEditions
-    + site.stores.find(t => t.slug === 'aliexpress-uk').categories.length, 'the UK view, Amazon, /gr/, the editions of L232 and the categories of AliExpress UK (L242)');
+    + site.stores.find(t => t.slug === 'aliexpress-uk').categories.length + 2, 'the UK view, Amazon, /gr/, the editions of L232, the categories of AliExpress UK (L242) and the Amazon pages of /us/ and /nl/ (L252)');
+  for (const p of ['/us/stores/amazon/', '/nl/stores/amazon/']) assert.ok(x.text.includes(`<loc>https://megastoresgearworld.com${p}</loc>`), `sitemap: ${p} (L252)`);
   for (const p of UK_STORE_PAGES) assert.ok(x.text.includes(`<loc>https://megastoresgearworld.com${p}</loc>`), `sitemap: ${p}`);
   for (const slug of Object.keys(GREEK)) {
     assert.ok(!x.text.includes(`<loc>https://megastoresgearworld.com/stores/${slug}/</loc>`), `sitemap: not the UK address of ${slug} (Google reads the UK page, L210)`);

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import site from '../../sites/ogw/site.config.js';
 import {
   createGuidesWorker, deliversHere, awinStores, editionStores, editionOpen, openEditions, pagePaths, storeIn, storeCacheKey,
-  productCountry, EDITIONS, MIN_EDITION_STORES, I18N_MISSING
+  productCountry, EDITIONS, MIN_EDITION_STORES, I18N_MISSING, editionAmazon
 } from '../../src/marketplace-guides.js';
 
 const LIVE = 'https://megastoresgearworld.com';
@@ -55,7 +55,7 @@ test('L232: seven new editions, each in its country\'s language, its own hreflan
   assert.equal(MIN_EDITION_STORES, 3);
   assert.deepEqual(NEW.map(e => e.minStores), [3, 3, 3, 3, 3, 3, 3]);
   const counts = Object.fromEntries(NEW.map(e => [e.country, editionStores(site, e).length]));
-  assert.deepEqual(counts, { DE: 6, AT: 5, NL: 8, BE: 6, US: 11, PL: 5, IE: 5 }, 'with the 6 tyre stores and Ireland (owner, 25 Nov 2026)');
+  assert.deepEqual(counts, { DE: 6, AT: 5, NL: 9, BE: 7, US: 11, PL: 5, IE: 5 }, 'with the 6 tyre stores and Ireland (owner, 25 Nov 2026), and bol.com in NL and BE (L252)');
   assert.deepEqual(openEditions(site).map(e => e.prefix), EDITIONS.map(e => e.prefix), 'every edition is open');
   // Ireland: the 4 Irish stores of the sites (Plusshop, Bazta, Miscota, Back to the Office) and Invicta Stores; no Amazon.
   const ie = editionStores(site, EDITIONS.find(e => e.country === 'IE'));
@@ -63,11 +63,12 @@ test('L232: seven new editions, each in its country\'s language, its own hreflan
   assert.ok(ie.every(s => !s.amazon && !s.network), 'Ireland: no Amazon (Amazon.ie comes later) and no network logo');
   // The new stores: Gear World site stores (no network, no logo), listed only for these seven countries.
   const fresh = awinStores(site).filter(s => (s.deliversTo || []).some(c => NEW.some(e => e.country === c)));
-  assert.equal(fresh.length, 33);
+  assert.equal(fresh.length, 34, 'and bol.com (L252)');
   for (const s of fresh) {
     assert.ok(s.deliversTo.every(c => NEW.some(e => e.country === c)), `${s.slug}: only the seven countries`);
     assert.ok(!deliversHere(s, 'GB') && !deliversHere(s, 'GR') && !deliversHere(s, 'CY'), `${s.slug}: never the UK or Greece`);
-    assert.ok(s.sites.length >= 1 && s.sites.length <= 6, `${s.slug}: its Gear World sites`);
+    // bol.com is on 10 Gear World sites (L252); its pages read the first 6, as every store's.
+    assert.ok(s.sites.length >= 1 && s.sites.length <= (s.slug === 'bol-com' ? 10 : 6), `${s.slug}: its Gear World sites`);
     assert.ok(!/\b(shop|shopping|cart|sale|official|partner)\b/i.test(s.line), `${s.slug}: L107`);
   }
   assert.equal(new Set(site.stores.map(s => s.slug)).size, site.stores.length, 'every slug once');
@@ -90,7 +91,12 @@ for (const e of NEW) {
       assert.ok(title.endsWith(` · ${new Intl.DisplayNames([e.lang], { type: 'region' }).of(e.country)} | Mega Stores Gear World`), `the title names the country: ${title}`);
       for (const s of own) assert.ok(text.includes(`href="${e.prefix}/stores/${s.slug}/"`), s.name);
       for (const s of [...UK, ...GREEK]) assert.ok(!text.includes(`/stores/${s.slug}/`), `no ${s.name}`);
-      assert.ok(!/amazon/i.test(text) && !text.includes('£') && !text.includes('class="promo-card"'), 'nothing of the UK');
+      // L252: the US and the Netherlands have their own Amazon (amazon.com, amazon.nl): its card, never Amazon UK.
+      const ownAmazon = editionAmazon(site, e);
+      const rest = ownAmazon ? text.replace(`<a class="store-link" href="${e.prefix}/stores/amazon/"><span translate="no">Amazon</span></a>`, '').replace('<span class="store-badge" translate="no">Amazon</span>', '')
+        .replace(/<span translate="no">amazon\.(com|nl)<\/span>/, '').replace(/<p><span lang="en-GB" translate="no">As an Amazon Associate[^\n]*<\/p>/, '').replace(/gift ideas to search on Amazon|cadeau-ideeën om te zoeken op Amazon/i, '') : text;
+      assert.ok(!/amazon/i.test(rest) && !text.includes('£') && !text.includes('class="promo-card"'), `nothing of the UK${ownAmazon ? ', only its own Amazon card' : ''}`);
+      assert.ok(!/amazon\.co\.uk/i.test(text), 'never Amazon UK');
       assert.ok(!text.includes('stores-none'));
       assert.ok(calls.length > 0 && calls.every(u => u.searchParams.get('deliver_to') === e.country), 'products read for the country');
       assert.deepEqual([...new Set(calls.map(u => u.searchParams.get('retailer')))].sort(), own.map(s => s.name).sort(), 'only its own stores are read');

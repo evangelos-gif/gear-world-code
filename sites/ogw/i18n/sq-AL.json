@@ -121,6 +121,7 @@
  "Draught excluder": "Pengues rryme ajri për derën",
  "E-reader": "Lexues e-librash",
  "Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.": "Çdo buton hap një kërkim në amazon.co.uk, që tregon modelet, shitësit dhe çmimet aktuale.",
+ "Each button opens a search on {0}, which shows the current models, sellers and prices.": "Çdo buton hap një kërkim në {0}, që tregon modelet, shitësit dhe çmimet aktuale.",
  "Each idea links to a search on a big marketplace and to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Çdo ide çon në një kërkim në një platformë të madhe shitjesh dhe në kategorinë përkatëse të një prej faqeve Gear World, që t'i krahasoni vetë modelet, shitësit dhe çmimet.",
  "Each idea links to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Çdo ide çon në kategorinë përkatëse të një prej faqeve Gear World, që t'i krahasoni vetë modelet, shitësit dhe çmimet.",
  "Each idea opens a search on a marketplace and the matching category of a Gear World site.": "Çdo ide hap një kërkim në një platformë shitjesh dhe kategorinë përkatëse të një faqeje Gear World.",
@@ -184,6 +185,7 @@
  "Heated gloves": "Doreza të ngrohura",
  "Home and kitchen gift ideas": "Ide dhuratash për shtëpinë dhe kuzhinën",
  "Home gifts that make winter evenings easier. Check the size against the space at home before you choose.": "Dhurata për shtëpinë që i bëjnë më të lehta mbrëmjet e dimrit. Krahasoni masën me hapësirën në shtëpi para se të zgjidhni.",
+ "Home, fashion, beauty, toys, pet and sports products.": "Produkte për shtëpinë, modë, bukuri, lodra, kafshë shtëpiake dhe sport.",
  "Home, garden and outdoor furniture.": "Mobilje për shtëpinë, kopshtin dhe ambientet e jashtme.",
  "Hosting.": "Hostimi.",
  "How this affects what you see": "Si ndikon kjo në atë që shihni",
@@ -290,6 +292,7 @@
  "Search for the exact model number, not just the name. Two products with the same name can be different models.": "Kërkoni numrin e saktë të modelit, jo vetëm emrin. Dy produkte me të njëjtin emër mund të jenë modele të ndryshme.",
  "Search the same model on another marketplace and on the Gear World sites, where each product shows the retailer that sells it and where it delivers.": "Kërkoni të njëjtin model në një platformë tjetër shitjesh dhe në faqet Gear World, ku çdo produkt tregon dyqanin që e shet dhe ku dërgon.",
  "Searches on amazon.co.uk for the ideas in our gift guides.": "Kërkime në amazon.co.uk për idetë e udhëzuesve tanë të dhuratave.",
+ "Searches on {0} for the ideas in our gift guides.": "Kërkime në {0} për idetë e udhëzuesve tanë të dhuratave.",
  "See all gift guides": "Shihni të gjithë udhëzuesit e dhuratave",
  "See it at {0}": "Shiheni te {0}",
  "See it on {0}": "Shiheni në {0}",
@@ -359,6 +362,7 @@
  "The ideas are not ranked by commission, and nobody pays to be in a guide. Prices are shown only on the pages of {0}, from each store’s own product feed on Linkwise, with the date and time they were checked, and never compared with another store.": "Idetë nuk renditen sipas komisionit dhe askush nuk paguan për të qenë në një udhëzues. Çmimet shfaqen vetëm në faqet e {0}, nga feed-i i produkteve të çdo dyqani në Linkwise, me datën dhe orën e kontrollit, dhe kurrë në krahasim me një dyqan tjetër.",
  "The ideas are not ranked by commission, and nobody pays to be in a guide. We do not show prices: the page each button opens has the current price.": "Idetë nuk renditen sipas komisionit dhe askush nuk paguan për të qenë në një udhëzues. Ne nuk tregojmë çmime: faqja që hap çdo buton ka çmimin aktual.",
  "The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.": "Idetë e udhëzuesve tanë të dhuratave, secila me një kërkim në amazon.co.uk. Krahasoni modelet, shitësit dhe çmimet para se të zgjidhni.",
+ "The ideas of our gift guides, each with a search on {0}. Compare models, sellers and prices before you choose.": "Idetë e udhëzuesve tanë të dhuratave, secila me një kërkim në {0}. Krahasoni modelet, shitësit dhe çmimet para se të zgjidhni.",
  "The page opens in the language of the country your visit comes from, as our hosting provider reports it, or of your browser, unless you choose another one. A language you choose stays in the address of the page, not on your device. We do not keep either.": "Faqja hapet në gjuhën e vendit nga vjen vizita juaj, siç e tregon ofruesi ynë i hostimit, ose në atë të shfletuesit tuaj, përveç nëse zgjidhni një tjetër. Gjuha që zgjidhni mbetet në adresën e faqes, jo në pajisjen tuaj. Nuk ruajmë asnjërën prej tyre.",
  "The pages of the other stores show product photos, names and brands from the Gear World sites, each with its Gear World product page.": "Faqet e dyqaneve të tjera tregojnë foto, emra dhe marka produktesh nga faqet Gear World, secila me faqen e produktit në Gear World.",
  "The pages of {0} show gift ideas of the store itself, each with a Linkwise link to its page on the store’s own site.": "Faqet e {0} tregojnë ide dhuratash të vetë dyqanit, secila me një lidhje Linkwise drejt faqes së saj në sitin e dyqanit.",
@@ -455,5 +459,6 @@
  "{0} sets no advertising, analytics or tracking cookies and stores nothing on your device, so there is no cookie banner.": "{0} nuk vendos cookies reklamash, analize ose ndjekjeje dhe nuk ruan asgjë në pajisjen tuaj, prandaj nuk ka banner për cookies.",
  "{0} stores": "{0} dyqane",
  "{0} voucher codes on {1}": "Kodet e {0} në {1}",
- "{0}: see prices on Amazon": "{0}: shihni çmimet në Amazon"
+ "{0}: see prices on Amazon": "{0}: shihni çmimet në Amazon",
+ "{0}: the same ideas, each with a search on {1}.": "{0}: të njëjtat ide, secila me një kërkim në {1}."
 }

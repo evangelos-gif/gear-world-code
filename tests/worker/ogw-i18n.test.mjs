@@ -172,7 +172,8 @@ test('L195: every text the pages use is in every dictionary, and every dictionar
     // The editions of L232 and their countries' visitors on the international page: one day, their own stores.
     const w = createGuidesWorker(s, { fetch: fakeFetch(), cache: null, now: () => at(days[0]) });
     for (const e of EDITIONS.filter(x => x.minStores)) {
-      const own = [`${e.prefix}/`, '/', ...editionStores(s, e).map(x => `${e.prefix}/stores/${x.slug}/`)];
+      // And the edition's own Amazon page and the UK one seen from that country (L252).
+      const own = [`${e.prefix}/`, '/', `${e.prefix}/stores/amazon/`, '/stores/amazon/', ...editionStores(s, e).map(x => `${e.prefix}/stores/${x.slug}/`)];
       for (const lang of langs) for (const p of own) {
         const req = new Request(LIVE + withLang(p, lang));
         Object.defineProperty(req, 'cf', { value: { country: e.country } });

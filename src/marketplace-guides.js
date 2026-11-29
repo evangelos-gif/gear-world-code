@@ -309,12 +309,35 @@ export function amazonMode(env) {
 // links to marketplaces when it does not (claims that are not true, lessons L107).
 const withMarkets = mode => mode === 'on' || mode === 'preview';
 
+// An Associates ID as Amazon gives it: -21 in the UK and the EU, -20 in the US (L252).
+export const AMAZON_TAG = /^[a-z0-9-]+-2[01]$/;
+// The Amazon marketplaces a page may link to (L252): only these addresses, never another host.
+const AMAZON_HOST = /^www\.amazon\.(co\.uk|com|nl|de|ie|pl|com\.be|fr|it|es)$/;
+
+// ---------------- Amazon of a country edition (owner, 29 Nov 2026, lessons L252) ----------------
+// «Amazon.com για ΗΠΑ με gearworldus-20, Amazon.nl για Ολλανδία με gearworldnl-21»: an edition whose country is in
+// site.amazonEditions has its own Amazon card and page (/us/stores/amazon/, /nl/stores/amazon/), with the searches on
+// that country's Amazon and the Associates ID of that account. Only in the edition: the guides, the legal pages and the
+// international page keep Amazon UK (L210, L246). The rules of Amazon UK: the same AMAZON_LINKS switch (on: with the ID,
+// preview: without, off: no Amazon at all), no prices, no Amazon photos, the statement in English on its pages, never
+// in the app or on the Hub.
+export function editionAmazon(site, edition) {
+  const m = edition && site.amazonEditions ? site.amazonEditions[edition.country] : null;
+  if (!m || !AMAZON_HOST.test(String(m.host || '')) || !AMAZON_TAG.test(String(m.tag || ''))) return null;
+  return { host: m.host, tag: m.tag, label: m.host.replace(/^www\./, ''), deliversTo: [edition.country] };
+}
+// The site as the edition's Amazon page writes it: its Amazon is the edition's (the same object when it has none).
+export function withEditionAmazon(site, edition) {
+  const m = editionAmazon(site, edition);
+  return m ? { ...site, amazon: m } : site;
+}
+
 // A search on amazon.co.uk for one idea. Only the host and the Associates ID of the site config, and the idea's search
 // words, so the link always goes to the marketplace named on the button.
 export function amazonUrl(site, q, mode) {
   if (mode !== 'on' && mode !== 'preview') return '';
   const a = site.amazon || {};
-  if (!a.host || (mode === 'on' && !/^[a-z0-9-]+-21$/.test(String(a.tag || '')))) return '';
+  if (!a.host || (mode === 'on' && !AMAZON_TAG.test(String(a.tag || '')))) return '';
   const u = new URL(`https://${a.host}/s`);
   u.searchParams.set('k', String(q));
   if (mode === 'on') u.searchParams.set('tag', a.tag);
@@ -326,7 +349,7 @@ export function amazonUrl(site, q, mode) {
 export function amazonPageUrl(site, page, mode) {
   if (mode !== 'on' && mode !== 'preview') return '';
   const a = site.amazon || {};
-  if (!a.host || !/^\/[a-z0-9-]+$/.test(String(page || '')) || (mode === 'on' && !/^[a-z0-9-]+-21$/.test(String(a.tag || '')))) return '';
+  if (!a.host || !/^\/[a-z0-9-]+$/.test(String(page || '')) || (mode === 'on' && !AMAZON_TAG.test(String(a.tag || '')))) return '';
   const u = new URL(`https://${a.host}${page}`);
   if (mode === 'on') u.searchParams.set('tag', a.tag);
   return u.toString();
@@ -479,7 +502,7 @@ ${languageMenu(c)}
 <footer class="foot"><div class="wrap">
   <nav aria-label="${tx('Legal')}"><ul class="foot-links">${FOOTER_LINKS.map(([href, label]) => html`<li><a href="${c.href(href)}">${t(label)}</a></li>`)}</ul></nav>
   <p class="foot-hub" data-gw-network><span>${t('Gear World network')}:</span> <a href="${c.hub('/')}"><span><span translate="no">${hubName}</span> · ${t('Explore the Hub')}</span></a></p>
-  ${mode === 'on' ? html`<p>${amazonStatement(c)} ${t(AMAZON_TRADEMARK)}</p>` : ''}
+  ${mode === 'on' || (c.market && c.market.mode === 'on') ? html`<p>${amazonStatement(c)} ${t(AMAZON_TRADEMARK)}</p>` : ''}
   ${c.amazonFooter ? html`<p class="foot-amz"><a href="https://${site.domain}/stores/amazon/">${t(AMAZON_FOOT)}</a></p>` : ''}
   <p>${t('This site sets no cookies of its own and does no tracking. Prices and stock are on the page each button opens.')}</p>
   <p>&copy; ${year} ${keep(site.name)} · ${t('Run by {0}', operator(site, t))} · ${withMarkets(mode)
@@ -1317,10 +1340,12 @@ function storeCard(c, store, products) {
 </li>`;
   }
   if (store.amazon) {
+    // An edition's own Amazon (L252) says which one its searches are on.
+    const label = c.market ? c.market.label : (site.amazon && site.amazon.label);
     return html`<li class="store-card">
   <div class="store-mark"><span class="store-badge" translate="no">${store.name}</span></div>
   <h3><a class="store-link" href="${c.href(`/stores/${store.slug}/`)}"><span translate="no">${store.name}</span></a></h3>
-  <p>${t(store.line)}</p>
+  <p>${label ? t('Searches on {0} for the ideas in our gift guides.', keep(label)) : t(store.line)}</p>
   <p class="store-meta">${t('{0} gift guides', site.guides.length)}</p>
 </li>`;
   }
@@ -1335,7 +1360,10 @@ function storeCard(c, store, products) {
 
 function storesSection(c, data) {
   const { site, t, mode } = c;
-  const stores = shownStores(site, mode, c.country, c.lw);
+  const here = shownStores(site, mode, c.country, c.lw);
+  // An edition with its own Amazon (L252): its Amazon card first, as Amazon UK on the UK page.
+  const own = c.market && !here.some(s => s.amazon) ? (site.stores || []).filter(s => s.amazon) : [];
+  const stores = [...own, ...here];
   // No store of this page is listed for the visitor's country (L210): the part stays, with a line saying so (what we
   // list, never a claim about where a retailer delivers, L107).
   if (!stores.length && shownStores(site, mode, ANY_COUNTRY, c.lw).length) {
@@ -1348,7 +1376,7 @@ function storesSection(c, data) {
   if (!stores.length) return '';
   return html`<section class="wrap section" id="stores">
   <h2>${storesLabel(c)}</h2>
-  <p class="section-lede">${withMarkets(mode)
+  <p class="section-lede">${withMarkets(mode) || own.length
     ? t('One page per store: product photos from the Gear World sites, and gift ideas to search on Amazon. Prices, stock and delivery are on the page each button opens.')
     : stores.some(isDirectStore)
       ? t('One page per store, with product photos from the Gear World sites or, for some stores, gift ideas that open the store’s own page. Prices, stock and delivery are on the page each button opens.')
@@ -1741,16 +1769,24 @@ export function amazonStorePage(c, store) {
   const { site, t, tx, mode } = c;
   const mark = site.amazon && /^[a-z0-9/-]+\.(png|jpg|svg|gif)$/.test(String(site.amazon.linkImage || '')) && mode === 'on'
     ? html`<p class="amz-mark"><img src="${asset(site, site.amazon.linkImage)}" alt="Amazon" decoding="async"></p>` : '';
+  // The Amazon of an edition (L252) names its own address; Amazon UK keeps its texts as they were.
+  const label = site.amazon && site.amazon.label;
+  const local = c.amazonElsewhere;
   return shell(c, {
     title: `${tx('Gift ideas to search on Amazon')} | ${site.name}`,
-    description: tx('The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.'),
+    description: label
+      ? tx('The ideas of our gift guides, each with a search on {0}. Compare models, sellers and prices before you choose.', label)
+      : tx('The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.'),
     path: `/stores/${store.slug}/`,
     body: html`
 <section class="hero hero-small"><div class="wrap">
   <p class="eyebrow"><a href="${c.href('/#stores')}">${storesLabel(c)}</a></p>
   <h1>${t('Gift ideas to search on Amazon')}</h1>
-  <p class="lede">${t(store.line)} ${t('Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.')}</p>
-  ${c.amazonAbroad ? html`<p class="note amz-abroad" role="note">${t(AMAZON_ABROAD)}</p>` : ''}
+  <p class="lede">${label
+    ? html`${t('Searches on {0} for the ideas in our gift guides.', keep(label))} ${t('Each button opens a search on {0}, which shows the current models, sellers and prices.', keep(label))}`
+    : html`${t(store.line)} ${t('Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.')}`}</p>
+  ${c.amazonAbroad ? html`<p class="note amz-abroad" role="note">${t(AMAZON_ABROAD)}</p>` : ''}${local ? html`
+  <p class="note amz-local" role="note"><a href="https://${site.domain}${local.prefix}/stores/${store.slug}/">${t('{0}: the same ideas, each with a search on {1}.', local.region, keep(local.label))}</a></p>` : ''}
 </div></section>
 <section class="wrap section">${disclosure(c)}</section>
 <section class="wrap section">
@@ -2065,7 +2101,9 @@ export function pagePaths(site, mode = 'off', lw = '') {
   // And the first page of each of their own categories (L242).
   const stores = ukStores.flatMap(s => [`/stores/${s.slug}/`, ...storeCategories(s).map(k => `/stores/${s.slug}/${k.slug}/`)]);
   // Each edition's home page and store pages (L214).
-  const editions = openEditions(site, lw).flatMap(e => [`${e.prefix}/`, ...editionStores(site, e, lw).map(s => `${e.prefix}/stores/${s.slug}/`)]);
+  // And an edition's own Amazon page (L252), only while the Amazon links are live, as the UK one.
+  const editions = openEditions(site, lw).flatMap(e => [`${e.prefix}/`, ...(mode === 'on' && editionAmazon(site, e) ? [`${e.prefix}/stores/amazon/`] : []),
+    ...editionStores(site, e, lw).map(s => `${e.prefix}/stores/${s.slug}/`)]);
   return ['/', ...stores, ...editions, ...site.guides.map(g => `/guides/${g.slug}/`), `/guides/${site.checks.slug}/`, ...Object.keys(LEGAL)];
 }
 
@@ -2151,6 +2189,9 @@ export function createGuidesWorker(site, deps = {}) {
         // L246: outside the UK the pages of the main address (megastoresgearworld.com, the one Amazon reviews) link to the
         // Amazon UK page at their foot, while the site has Amazon links; the country editions (/gr/, /de/, ...) do not.
         cc.amazonFooter = withMarkets(baseMode) && !withMarkets(cc.mode) && !cc.edition;
+        // L252: an edition with its own Amazon (the US, the Netherlands) shows its card while the site has Amazon links.
+        const em = cc.edition && withMarkets(baseMode) ? editionAmazon(site, cc.edition) : null;
+        cc.market = em ? { ...em, mode: baseMode } : null;
         return cc;
       };
       const ctxFor = path => priced(makeContext(site, choice.lang, choice.chosen, mode, path, country, null, lw));
@@ -2230,6 +2271,16 @@ export function createGuidesWorker(site, deps = {}) {
           return page(catalogPage(edCtx(`/stores/${cStore.slug}/c/${data.cat.id}-${data.cat.slug}/`), cStore, data, entry, broken, after), 200, edCL);
         }
         const em = rest.match(/^\/stores\/([a-z0-9-]+)\/?$/);
+        // The edition's own Amazon page (L252): its country's Amazon, only while the site has Amazon links (else a 404,
+        // as the UK one), in the edition's language, the statement in English.
+        const edAmazon = em && stores.get(em[1]);
+        if (edAmazon && edAmazon.amazon && withMarkets(baseMode) && editionAmazon(site, ed)) {
+          if (!rest.endsWith('/')) { url.pathname = `${url.pathname}/`; return redirect(url.toString(), 301); }
+          const ac = priced(makeContext(withEditionAmazon(site, ed), edLang, Boolean(asked), baseMode, `/stores/${edAmazon.slug}/`, ed.country, ed, lw));
+          return page(amazonStorePage(ac, edAmazon), 200, edCL);
+        }
+        // Without its own Amazon or without Amazon links: a 404 without the word Amazon, as the UK one.
+        if (edAmazon && edAmazon.amazon) return page(notFoundPage(edCtx('/stores/'), '/stores/'), 404, edCL);
         const edStore = em && editionStores(site, ed, lw).find(s => s.slug === em[1]);
         if (edStore) {
           if (!rest.endsWith('/')) { url.pathname = `${url.pathname}/`; return redirect(url.toString(), 301); }
@@ -2298,6 +2349,10 @@ export function createGuidesWorker(site, deps = {}) {
           // A visitor outside the UK (L246): the page with the site's own Amazon links and statement, and the line that
           // amazon.co.uk delivers to the UK. The rest of the page (menus, stores) stays as for their country.
           if (!withMarkets(ac.mode)) { ac.mode = baseMode; ac.amazonAbroad = true; ac.amazonFooter = false; }
+          // L252: a visitor from a country whose edition has its own Amazon (the US, the Netherlands): a link to it.
+          const local = EDITIONS.find(e => e.country === country);
+          const lm = local && editionOpen(site, local, lw) ? editionAmazon(site, local) : null;
+          if (lm) ac.amazonElsewhere = { prefix: local.prefix, label: lm.label, region: regionName(ac.lang, local.country) };
           return page(amazonStorePage(ac, store));
         }
         // A store not listed for the visitor's country (L210): the page says so, with no products or codes.

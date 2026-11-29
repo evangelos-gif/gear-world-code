@@ -1699,6 +1699,8 @@ export const MEGA_BAR_STORES = [
   { slug: "la-redoute-de", name: "La Redoute DE", deliversTo: ["DE"] },
   { slug: "reidl", name: "Reidl", deliversTo: ["DE", "AT"] },
   { slug: "uhrcenter", name: "Uhrcenter", deliversTo: ["DE", "AT"] },
+  // bol.com (lessons L252): first of the Netherlands and Belgium, as on megastoresgearworld.com /nl/ and /be/.
+  { slug: "bol-com", name: "bol.com", deliversTo: ["NL", "BE"] },
   { slug: "home-tex", name: "HOME-TEX", deliversTo: ["DE", "AT", "NL", "BE", "PL"] },
   { slug: "invicta-stores", name: "Invicta Stores", deliversTo: ["DE", "AT", "NL", "BE", "PL", "IE"] },
   { slug: "refurbed-nl", name: "refurbed NL", deliversTo: ["NL", "BE"] },
@@ -1754,6 +1756,28 @@ export function coversCountry(list, country) {
 export const MEGA_HIDDEN_NETWORKS = [];
 export function megaStoresFor(country, hidden = MEGA_HIDDEN_NETWORKS) {
   return MEGA_BAR_STORES.filter(s => coversCountry(s.deliversTo, country) && !(s.network && hidden.includes(s.network)));
+}
+// GWH-APP-CONFIG (lessons L252; the app's 28 Nov 2026 version reads it, app/mobile/src/lib/client.ts parseAppConfig): the
+// Hub's file for the Gear World app, /app-config.json, so the app changes these lists without a new version.
+//   mega_stores: the names on the app's Mega Stores card, by country: the same lists as this bar (MEGA_BAR_STORES), never
+//     Amazon (decision «Α», 25 Nov 2026: no Amazon in the app) and none of a hidden network (L215).
+//   hidden_retailers: retailers the app never shows, besides its own rule (Amazon, the 5 big Linkwise stores): bol.com,
+//     whose terms allow no alerts or reminders of any kind (L204), and the app has price alerts.
+export const APP_HIDDEN_RETAILERS = ["bol.com"];
+export function appConfig(hidden = MEGA_HIDDEN_NETWORKS) {
+  const countries = [...new Set(MEGA_BAR_STORES.flatMap(s => s.deliversTo))].sort();
+  const mega = {};
+  for (const cc of countries) {
+    const names = megaStoresFor(cc, hidden).filter(s => s.slug !== "amazon").map(s => s.name);
+    if (names.length) mega[cc] = names;
+  }
+  return { hidden_retailers: APP_HIDDEN_RETAILERS.slice(), mega_stores: mega };
+}
+export function appConfigResponse(request) {
+  return new Response(request.method === "HEAD" ? null : JSON.stringify(appConfig()), {
+    status: 200,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" }
+  });
 }
 // L214 (owner, 21 Nov 2026): Mega Stores has a page of its own for Greece, megastoresgearworld.com/gr/ (Greek, the Greek
 // stores, the one Google shows in Greece). From Greece the bar, the Stores card and the Black Friday line open it; every
@@ -1983,6 +2007,10 @@ async function hubFetch(request, env, ctx) {
       status: sitekey ? 200 : 503,
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": sitekey ? "public, max-age=300" : "no-store", "X-Content-Type-Options": "nosniff" }
     }), env);
+  }
+  // GWH-APP-CONFIG (L252): the app's lists (no cookies, no personal data, the same for everyone).
+  if (url.pathname === "/app-config.json" && (request.method === "GET" || request.method === "HEAD")) {
+    return addPreviewHeaders(appConfigResponse(request), env);
   }
   // GWH-MAILERLITE: email sign-ups (D1 first, then MailerLite) are in mailerlite.js; on the test address it writes nothing.
   if (url.pathname === "/api/subscribe") {

@@ -121,6 +121,7 @@
  "Draught excluder": "Tochtrol",
  "E-reader": "E-reader",
  "Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.": "Elke knop opent een zoekopdracht op amazon.co.uk, die de huidige modellen, verkopers en prijzen laat zien.",
+ "Each button opens a search on {0}, which shows the current models, sellers and prices.": "Elke knop opent een zoekopdracht op {0}, die de huidige modellen, verkopers en prijzen laat zien.",
  "Each idea links to a search on a big marketplace and to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Elk idee linkt naar een zoekopdracht op een grote marktplaats en naar de passende categorie van een van de Gear World-sites, zodat u zelf modellen, verkopers en prijzen kunt vergelijken.",
  "Each idea links to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Elk idee linkt naar de passende categorie van een van de Gear World-sites, zodat u zelf modellen, verkopers en prijzen kunt vergelijken.",
  "Each idea opens a search on a marketplace and the matching category of a Gear World site.": "Elk idee opent een zoekopdracht op een marktplaats en de passende categorie van een Gear World-site.",
@@ -184,6 +185,7 @@
  "Heated gloves": "Verwarmde handschoenen",
  "Home and kitchen gift ideas": "Cadeau-ideeën voor huis en keuken",
  "Home gifts that make winter evenings easier. Check the size against the space at home before you choose.": "Cadeaus voor thuis die winteravonden makkelijker maken. Vergelijk de maat met de ruimte thuis voordat u kiest.",
+ "Home, fashion, beauty, toys, pet and sports products.": "Producten voor wonen, mode, beauty, speelgoed, huisdieren en sport.",
  "Home, garden and outdoor furniture.": "Meubels voor huis, tuin en buiten.",
  "Hosting.": "Hosting.",
  "How this affects what you see": "Wat dit betekent voor wat je ziet",
@@ -290,6 +292,7 @@
  "Search for the exact model number, not just the name. Two products with the same name can be different models.": "Zoek op het exacte modelnummer, niet alleen op de naam. Twee producten met dezelfde naam kunnen verschillende modellen zijn.",
  "Search the same model on another marketplace and on the Gear World sites, where each product shows the retailer that sells it and where it delivers.": "Zoek hetzelfde model op een andere marktplaats en op de Gear World-sites, waar bij elk product staat welke winkel het verkoopt en waar die naartoe levert.",
  "Searches on amazon.co.uk for the ideas in our gift guides.": "Zoekopdrachten op amazon.co.uk voor de ideeën in onze cadeaugidsen.",
+ "Searches on {0} for the ideas in our gift guides.": "Zoekopdrachten op {0} voor de ideeën in onze cadeaugidsen.",
  "See all gift guides": "Bekijk alle cadeaugidsen",
  "See it at {0}": "Bekijk het bij {0}",
  "See it on {0}": "Bekijk het op {0}",
@@ -359,6 +362,7 @@
  "The ideas are not ranked by commission, and nobody pays to be in a guide. Prices are shown only on the pages of {0}, from each store’s own product feed on Linkwise, with the date and time they were checked, and never compared with another store.": "De ideeën zijn niet gerangschikt op commissie en niemand betaalt om in een gids te staan. Prijzen staan alleen op de pagina’s van {0}, uit de eigen productfeed van elke winkel bij Linkwise, met de datum en het tijdstip van de controle, en nooit vergeleken met een andere winkel.",
  "The ideas are not ranked by commission, and nobody pays to be in a guide. We do not show prices: the page each button opens has the current price.": "De ideeën zijn niet gerangschikt op commissie en niemand betaalt om in een gids te staan. We tonen geen prijzen: de pagina die elke knop opent heeft de actuele prijs.",
  "The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.": "De ideeën uit onze cadeaugidsen, elk met een zoekopdracht op amazon.co.uk. Vergelijk modellen, verkopers en prijzen voordat u kiest.",
+ "The ideas of our gift guides, each with a search on {0}. Compare models, sellers and prices before you choose.": "De ideeën uit onze cadeaugidsen, elk met een zoekopdracht op {0}. Vergelijk modellen, verkopers en prijzen voordat u kiest.",
  "The page opens in the language of the country your visit comes from, as our hosting provider reports it, or of your browser, unless you choose another one. A language you choose stays in the address of the page, not on your device. We do not keep either.": "De pagina opent in de taal van het land waar uw bezoek vandaan komt, zoals onze hostingprovider dat doorgeeft, of in die van uw browser, tenzij u een andere kiest. Een taal die u kiest blijft in het adres van de pagina, niet op uw apparaat. We bewaren geen van beide.",
  "The pages of the other stores show product photos, names and brands from the Gear World sites, each with its Gear World product page.": "De pagina's van de andere winkels tonen productfoto's, namen en merken van de Gear World-sites, elk met de productpagina op Gear World.",
  "The pages of {0} show gift ideas of the store itself, each with a Linkwise link to its page on the store’s own site.": "De pagina’s van {0} tonen cadeau-ideeën van de winkel zelf, elk met een Linkwise-link naar de pagina op de eigen site van de winkel.",
@@ -455,5 +459,6 @@
  "{0} sets no advertising, analytics or tracking cookies and stores nothing on your device, so there is no cookie banner.": "{0} plaatst geen advertentie-, analyse- of trackingcookies en slaat niets op uw apparaat op, daarom is er geen cookiebanner.",
  "{0} stores": "{0} winkels",
  "{0} voucher codes on {1}": "Codes van {0} op {1}",
- "{0}: see prices on Amazon": "{0}: bekijk prijzen op Amazon"
+ "{0}: see prices on Amazon": "{0}: bekijk prijzen op Amazon",
+ "{0}: the same ideas, each with a search on {1}.": "{0}: dezelfde ideeën, elk met een zoekopdracht op {1}."
 }

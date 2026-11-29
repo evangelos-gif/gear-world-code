@@ -121,6 +121,7 @@
  "Draught excluder": "Burlete para puertas",
  "E-reader": "Lector de libros electrónicos",
  "Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.": "Cada botón abre una búsqueda en amazon.co.uk, que muestra los modelos, vendedores y precios actuales.",
+ "Each button opens a search on {0}, which shows the current models, sellers and prices.": "Cada botón abre una búsqueda en {0}, que muestra los modelos, vendedores y precios actuales.",
  "Each idea links to a search on a big marketplace and to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Cada idea enlaza con una búsqueda en una gran plataforma de venta y con la categoría correspondiente de uno de los sitios Gear World, para que compares tú mismo modelos, vendedores y precios.",
  "Each idea links to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Cada idea enlaza con la categoría correspondiente de uno de los sitios Gear World, para que compares tú mismo modelos, vendedores y precios.",
  "Each idea opens a search on a marketplace and the matching category of a Gear World site.": "Cada idea abre una búsqueda en una plataforma de venta y la categoría correspondiente de un sitio Gear World.",
@@ -184,6 +185,7 @@
  "Heated gloves": "Guantes calefactables",
  "Home and kitchen gift ideas": "Ideas de regalos para casa y cocina",
  "Home gifts that make winter evenings easier. Check the size against the space at home before you choose.": "Regalos para casa que hacen más fáciles las tardes de invierno. Antes de elegir, compara el tamaño con el espacio en casa.",
+ "Home, fashion, beauty, toys, pet and sports products.": "Productos de hogar, moda, belleza, juguetes, mascotas y deporte.",
  "Home, garden and outdoor furniture.": "Muebles de hogar, jardín y exterior.",
  "Hosting.": "Alojamiento.",
  "How this affects what you see": "Cómo afecta a lo que ves",
@@ -290,6 +292,7 @@
  "Search for the exact model number, not just the name. Two products with the same name can be different models.": "Busca el número exacto del modelo, no solo el nombre. Dos productos con el mismo nombre pueden ser modelos distintos.",
  "Search the same model on another marketplace and on the Gear World sites, where each product shows the retailer that sells it and where it delivers.": "Busca el mismo modelo en otra plataforma de venta y en los sitios Gear World, donde cada producto muestra la tienda que lo vende y adónde envía.",
  "Searches on amazon.co.uk for the ideas in our gift guides.": "Búsquedas en amazon.co.uk para las ideas de nuestras guías de regalos.",
+ "Searches on {0} for the ideas in our gift guides.": "Búsquedas en {0} para las ideas de nuestras guías de regalos.",
  "See all gift guides": "Ver todas las guías de regalos",
  "See it at {0}": "Verlo en la tienda {0}",
  "See it on {0}": "Verlo en {0}",
@@ -359,6 +362,7 @@
  "The ideas are not ranked by commission, and nobody pays to be in a guide. Prices are shown only on the pages of {0}, from each store’s own product feed on Linkwise, with the date and time they were checked, and never compared with another store.": "Las ideas no se ordenan por comisión y nadie paga por aparecer en una guía. Los precios solo aparecen en las páginas de {0}, a partir del feed de productos de cada tienda en Linkwise, con la fecha y la hora de la comprobación, y nunca comparados con otra tienda.",
  "The ideas are not ranked by commission, and nobody pays to be in a guide. We do not show prices: the page each button opens has the current price.": "Las ideas no se ordenan por comisión y nadie paga por aparecer en una guía. No mostramos precios: la página que abre cada botón tiene el precio actual.",
  "The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.": "Las ideas de nuestras guías de regalos, cada una con una búsqueda en amazon.co.uk. Compara modelos, vendedores y precios antes de elegir.",
+ "The ideas of our gift guides, each with a search on {0}. Compare models, sellers and prices before you choose.": "Las ideas de nuestras guías de regalos, cada una con una búsqueda en {0}. Compara modelos, vendedores y precios antes de elegir.",
  "The page opens in the language of the country your visit comes from, as our hosting provider reports it, or of your browser, unless you choose another one. A language you choose stays in the address of the page, not on your device. We do not keep either.": "La página se abre en el idioma del país desde el que llega tu visita, según lo indica nuestro proveedor de alojamiento, o en el de tu navegador, salvo que elijas otro. El idioma que eliges queda en la dirección de la página, no en tu dispositivo. No guardamos ninguna de las dos cosas.",
  "The pages of the other stores show product photos, names and brands from the Gear World sites, each with its Gear World product page.": "Las páginas de las demás tiendas muestran fotos, nombres y marcas de productos de los sitios Gear World, cada uno con su página de producto en Gear World.",
  "The pages of {0} show gift ideas of the store itself, each with a Linkwise link to its page on the store’s own site.": "Las páginas de {0} muestran ideas de regalo de la propia tienda, cada una con un enlace de Linkwise a su página en el sitio de la tienda.",
@@ -455,5 +459,6 @@
  "{0} sets no advertising, analytics or tracking cookies and stores nothing on your device, so there is no cookie banner.": "{0} no pone cookies publicitarias, de análisis ni de seguimiento y no guarda nada en tu dispositivo, por eso no hay aviso de cookies.",
  "{0} stores": "{0} tiendas",
  "{0} voucher codes on {1}": "Códigos de {0} en {1}",
- "{0}: see prices on Amazon": "{0}: ver precios en Amazon"
+ "{0}: see prices on Amazon": "{0}: ver precios en Amazon",
+ "{0}: the same ideas, each with a search on {1}.": "{0}: las mismas ideas, cada una con una búsqueda en {1}."
 }
