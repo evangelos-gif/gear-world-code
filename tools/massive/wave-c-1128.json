@@ -1,0 +1,1883 @@
+{
+ "_comment": "Massive import of 28 Nov 2026 (owner via chat 7, blocks 19:15 and 1's 18:15, sheet «Λείπουν 28-11»): chat 3's list for chat 4's delivery lines (sites/_shared/wave-c.js, L165, L234). 'lines' = one line per shop and site: retailer exactly as the import writes it (older sites only [A-Za-z0-9 .-]), countries never GB (USD feed = the US only; other countries only from the network's product countries or the shop's own delivery page, never guessed), language only when the names are not English. 'noLine' = imported without a new line (the UK default, or a Linkwise line that is already in the site). Part A (Priority A, English or Greek feeds) of 28 Nov 2026; part B follows. The other rows of A wait (tools/massive/wave-c-1128.txt says why). 'waitingLines' = ready lines that wait for an engine step of chat 4 (the reason in 'waits').",
+ "part": "A",
+ "lines": [
+  {
+   "row": 108,
+   "site": "agw",
+   "retailer": "KSP Performance US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7686542,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 112,
+   "site": "agw",
+   "retailer": "Nilight US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7897821,
+   "evidence": "CJ (Nilight Led Light): currency of the feed (USD); the Awin programme 84293 is stale (15 May 2026, L238)"
+  },
+  {
+   "row": 113,
+   "site": "agw",
+   "retailer": "OEDRO US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7455332,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 104,
+   "site": "bgw",
+   "retailer": "FRP Moto US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7954971,
+   "evidence": "CJ (FRP Moto Affiliate): currency of the feed (USD)"
+  },
+  {
+   "row": 72,
+   "site": "ggw",
+   "retailer": "Serwall US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 107462,
+   "evidence": "Awin: programme region US, feeds 117641 and 118590 refreshed 2026-11-25"
+  },
+  {
+   "row": 107,
+   "site": "hgw",
+   "retailer": "HOROW US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 8041662,
+   "evidence": "CJ (HOROW NA): currency of the feed (USD)"
+  },
+  {
+   "row": 46,
+   "site": "mgw",
+   "retailer": "HottPerfume US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87957,
+   "evidence": "Awin: programme region US (men's cologne on MGW)"
+  },
+  {
+   "row": 62,
+   "site": "mgw",
+   "retailer": "OGStreetwear US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 131731,
+   "evidence": "Awin: programme region US, feed 119031 refreshed 2026-11-02 (imported only while 30 days or newer, L238)"
+  },
+  {
+   "row": 124,
+   "site": "mgw",
+   "retailer": "VY Jewelry US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7455697,
+   "evidence": "CJ: currency of the feed (USD) (men's rings and bracelets on MGW)"
+  },
+  {
+   "row": 142,
+   "site": "mgw",
+   "retailer": "Bellroy US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 43345,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 144,
+   "site": "mgw",
+   "retailer": "ECCO US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 39558,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 97,
+   "site": "sgw",
+   "retailer": "Alpenhaus US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7973154,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 115,
+   "site": "sgw",
+   "retailer": "Play Baseball US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 4671299,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 143,
+   "site": "sgw",
+   "retailer": "Currex US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 50525,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 147,
+   "site": "sgw",
+   "retailer": "JD Sports US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 43953,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 68,
+   "site": "tgw",
+   "retailer": "Revopoint US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 73435,
+   "evidence": "Awin: programme region US, feeds 119162 and 119163 refreshed 2026-11-08"
+  },
+  {
+   "row": 98,
+   "site": "tgw",
+   "retailer": "Aurzen US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7895424,
+   "evidence": "CJ: currency of the feed (USD); the Awin programme 105387 is stale (15 May 2026, L238)"
+  },
+  {
+   "row": 114,
+   "site": "tgw",
+   "retailer": "OtterBox US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 2393553,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 119,
+   "site": "tgw",
+   "retailer": "Soundcore US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7382109,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 120,
+   "site": "tgw",
+   "retailer": "TORRAS US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7951347,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 122,
+   "site": "tgw",
+   "retailer": "VAIO US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 6642205,
+   "evidence": "CJ (VAIO US): currency of the feed (USD)"
+  },
+  {
+   "row": 123,
+   "site": "tgw",
+   "retailer": "VIVIDSTORM US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 6242886,
+   "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 148,
+   "site": "tgw",
+   "retailer": "Mac of All Trades US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 39536,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "row": 116,
+   "site": "zgw",
+   "retailer": "Raw Paws Pet Food US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7127091,
+   "evidence": "CJ: currency of the feed (USD)"
+  }
+ ],
+ "noLine": [
+  {
+   "row": 110,
+   "site": "wgw",
+   "retailer": "MelodySusie UK",
+   "network": "cj",
+   "id": 5619253,
+   "why": "CJ: currency GBP = the UK, the site default; no line"
+  },
+  {
+   "row": 111,
+   "site": "hgw",
+   "retailer": "Nilfisk UK",
+   "network": "cj",
+   "id": 6723006,
+   "why": "CJ: currency GBP = the UK, the site default; no line"
+  },
+  {
+   "row": 137,
+   "site": "wgw",
+   "retailer": "LYmola GR",
+   "network": "linkwise",
+   "id": 12987,
+   "why": "line already in sites/wgw/linkwise-gr.js; only if the new download has products in stock (27 Nov 2026: all 26 sold out)"
+  },
+  {
+   "row": 138,
+   "site": "mgw",
+   "retailer": "Monsterville GR",
+   "network": "linkwise",
+   "id": 12134,
+   "why": "line already in sites/mgw/linkwise-gr.js; only if Linkwise now gives the feed with a name column (it did not on 22-27 Nov 2026)"
+  },
+  {
+   "row": 111,
+   "site": "ggw",
+   "retailer": "Nilfisk UK",
+   "network": "cj",
+   "id": 6723006,
+   "why": "CJ: currency GBP = the UK, the site default; no line (pressure washers)"
+  }
+ ],
+ "waitingLines": [
+  {
+   "row": 21,
+   "site": "wgw",
+   "retailer": "Chiko Shoes US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 82497,
+   "evidence": "Awin: programme region US, feed 105562 refreshed 2026-11-26",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 46,
+   "site": "wgw",
+   "retailer": "HottPerfume US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87957,
+   "evidence": "Awin: programme region US, feed 117854 refreshed 2026-11-25",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 89,
+   "site": "wgw",
+   "retailer": "VOOGME US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87163,
+   "evidence": "Awin: programme region US, only feed 115654 (refreshed 2026-11-19; feed 115652 of 31 May stays out, L238)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 124,
+   "site": "wgw",
+   "retailer": "VY Jewelry US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7455697,
+   "evidence": "CJ: currency of the feed (USD)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 125,
+   "site": "wgw",
+   "retailer": "WOWANGEL US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 6786518,
+   "evidence": "CJ: currency of the feed (USD)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 141,
+   "site": "wgw",
+   "retailer": "Anine Bing US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 46089,
+   "evidence": "Rakuten: currency of the feed (USD)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  },
+  {
+   "row": 144,
+   "site": "wgw",
+   "retailer": "ECCO US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 39558,
+   "evidence": "Rakuten: currency of the feed (USD) (women's shoes on WGW)",
+   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
+  }
+ ],
+ "partB": {
+  "_comment": "Priority B of «Λείπουν 28-11» (rows 154-255 and Robell of row 130, non-English feeds), chat 3, 28 Nov 2026 ~21:45. 'lines' = ready lines for the import of Tue 1 Dec 2026 (rules and section maps per language first; then ALL UPDATES, then the import, L194): retailer exactly as the import will write it, countries from the network (Awin programme region, Daisycon product countries or programme country; never GB), language only for a feed that is not English (L165), feedProducts = rows of the fresh feeds before the site's limits. 'waitingLines' = WGW lines that wait for chat 4's «one hidden list per statement» (L193). 'waiting' = shops that wait, with the reason and the next step. 'out' = shops that stay out (L238 old feed, not products, a duplicate, or an 11th view group: limit 10, L199). tests/worker/wave-c-b-list.test.mjs checks the countries, the languages and the view groups. Updated 29 Nov 2026 with the overnight downloads and chat 3's dry runs (lessons L248): Pergolux, Kelz0r, Lotana, leguano, HTVRont, TroniTechnik, Invicta Watch Europe BE and Ubisoft INT out (reasons below); Prydligt EU on Men's; Dr. Martens DE and NL, Trail NL and Creality US now lines.",
+  "lines": [
+   {
+    "row": 154,
+    "site": "sgw",
+    "retailer": "365Rider DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 30677,
+    "evidence": "Awin region DE, German, refresh 25-26/11; 3 feeds (17.640 / 22.958 / 2.571)",
+    "feedProducts": 43169
+   },
+   {
+    "row": 155,
+    "site": "tgw",
+    "retailer": "Akku.net DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 22871,
+    "evidence": "Awin region DE, German, refresh 26/11",
+    "feedProducts": 7345
+   },
+   {
+    "row": 156,
+    "site": "tgw",
+    "retailer": "AV Access US",
+    "countries": [
+     "US"
+    ],
+    "network": "awin",
+    "id": 73121,
+    "evidence": "only the English feed 118430 (region US, refresh 20/11); the German feed 118867 stays out",
+    "feedProducts": 128
+   },
+   {
+    "row": 158,
+    "site": "tgw",
+    "retailer": "BlazeVideo DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 25962,
+    "evidence": "only feed 62725 (refresh 26/11, 22 products); feed 88951 is of 15/05 (L238)",
+    "feedProducts": 22
+   },
+   {
+    "row": 160,
+    "site": "tgw",
+    "retailer": "Coolblue BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "nl",
+    "network": "awin",
+    "id": 85165,
+    "evidence": "Awin region BE, the Dutch feeds only (the French ones stay out), refresh 26/11",
+    "feedProducts": 38365
+   },
+   {
+    "row": 161,
+    "site": "tgw",
+    "retailer": "Coolblue NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "awin",
+    "id": 85161,
+    "evidence": "Awin region NL, Dutch, refresh 25-26/11",
+    "feedProducts": 63197
+   },
+   {
+    "row": 164,
+    "site": "tgw",
+    "retailer": "GSMnet DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 127701,
+    "evidence": "Awin region DE, German, refresh 25/11",
+    "feedProducts": 26805
+   },
+   {
+    "row": 164,
+    "site": "tgw",
+    "retailer": "GSMnet FR",
+    "countries": [
+     "FR"
+    ],
+    "language": "fr",
+    "network": "awin",
+    "id": 127705,
+    "evidence": "Awin region FR, French, refresh 25/11",
+    "feedProducts": 35885
+   },
+   {
+    "row": 164,
+    "site": "tgw",
+    "retailer": "GSMnet NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "awin",
+    "id": 127703,
+    "evidence": "Awin region NL, Dutch, refresh 25/11",
+    "feedProducts": 35885
+   },
+   {
+    "row": 165,
+    "site": "tgw",
+    "retailer": "HIFI-REGLER DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 13776,
+    "evidence": "Awin region DE, German, refresh 26/11",
+    "feedProducts": 5210
+   },
+   {
+    "row": 166,
+    "site": "tgw",
+    "retailer": "hm-sat.de DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 14698,
+    "evidence": "Awin region DE, German, refresh 25/11",
+    "feedProducts": 1398
+   },
+   {
+    "row": 169,
+    "site": "vgw",
+    "retailer": "Koffer.de DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 13771,
+    "evidence": "Awin region DE, German, refresh 26/11 (luggage)",
+    "feedProducts": 15446
+   },
+   {
+    "row": 171,
+    "site": "sgw",
+    "retailer": "Merrell PL",
+    "countries": [
+     "PL"
+    ],
+    "language": "pl",
+    "network": "awin",
+    "id": 24986,
+    "evidence": "Awin region PL, Polish, refresh 26/11",
+    "feedProducts": 172
+   },
+   {
+    "row": 172,
+    "site": "kgw",
+    "retailer": "Modellbau-Universe DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 17471,
+    "evidence": "Awin region DE, German, refresh 25/11; 49.497 products, at most 400 a subcategory",
+    "feedProducts": 49497
+   },
+   {
+    "row": 175,
+    "site": "mgw",
+    "retailer": "Timeshop24 DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 14609,
+    "evidence": "Awin region DE, German, refresh 26/11 (watches)",
+    "feedProducts": 8349
+   },
+   {
+    "row": 176,
+    "site": "agw",
+    "retailer": "Tirendo BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "nl",
+    "network": "awin",
+    "id": 8700,
+    "evidence": "Awin region BE, Dutch, refresh 25/11 (tyres, tyreNames L198)",
+    "feedProducts": 33941
+   },
+   {
+    "row": 177,
+    "site": "agw",
+    "retailer": "Tirendo ES",
+    "countries": [
+     "ES"
+    ],
+    "language": "es",
+    "network": "awin",
+    "id": 10726,
+    "evidence": "Awin region ES, Spanish, refresh 26/11 (tyres)",
+    "feedProducts": 43918
+   },
+   {
+    "row": 180,
+    "site": "tgw",
+    "retailer": "Creality US",
+    "countries": [
+     "US"
+    ],
+    "network": "cj",
+    "id": 8023201,
+    "evidence": "the CJ download of 28-29 Nov 2026 (CJ_8023201, 9,095 rows in several currencies): only its US-dollar rows, so the US only (L247)",
+    "feedProducts": 9095
+   },
+   {
+    "row": 182,
+    "site": "tgw",
+    "retailer": "Acculaders.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 12933,
+    "evidence": "Daisycon NL, Dutch, newest change 21/11",
+    "feedProducts": 4442
+   },
+   {
+    "row": 183,
+    "site": "mgw",
+    "retailer": "Bamboo Basics BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 16649,
+    "evidence": "Daisycon product countries BE, Dutch, 20/11",
+    "feedProducts": 980
+   },
+   {
+    "row": 188,
+    "site": "hgw",
+    "retailer": "Colchones Aznar ES",
+    "countries": [
+     "ES"
+    ],
+    "language": "es",
+    "network": "daisycon",
+    "id": 21353,
+    "evidence": "Daisycon: the download takes the Spanish feed (ES); Portugal stays out",
+    "feedProducts": 4461
+   },
+   {
+    "row": 189,
+    "site": "hgw",
+    "retailer": "Decoprof NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 21797,
+    "evidence": "Daisycon NL, Dutch, 22/11",
+    "feedProducts": 10481
+   },
+   {
+    "row": 191,
+    "site": "sgw",
+    "retailer": "Donnay.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 14372,
+    "evidence": "Daisycon NL, Dutch, 21/11",
+    "feedProducts": 2874
+   },
+   {
+    "row": 192,
+    "site": "mgw",
+    "retailer": "Dr. Martens DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 15138,
+    "evidence": "the download of 28-29 Nov 2026 took the programme's feed per country (DAISYCON_15138_DE, German names); the men's and unisex products",
+    "feedProducts": 3780
+   },
+   {
+    "row": 192,
+    "site": "mgw",
+    "retailer": "Dr. Martens NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 15138,
+    "evidence": "the download of 28-29 Nov 2026 took the programme's feed per country (DAISYCON_15138_NL, Dutch names); the men's and unisex products",
+    "feedProducts": 3780
+   },
+   {
+    "row": 195,
+    "site": "sgw",
+    "retailer": "Fietsparadijs.com NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 12168,
+    "evidence": "bicycles: Sporty Gear World (cycling), not Biker (BGW leaves bicycles out); Daisycon NL, 21/11",
+    "feedProducts": 4211
+   },
+   {
+    "row": 196,
+    "site": "sgw",
+    "retailer": "Fietstas.com NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 12934,
+    "evidence": "bicycle bags: Sporty Gear World (cycling); Daisycon NL, 20/11",
+    "feedProducts": 3299
+   },
+   {
+    "row": 198,
+    "site": "ggw",
+    "retailer": "Gabiona DE",
+    "countries": [
+     "AT",
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 19568,
+    "evidence": "Daisycon: the download takes the German feed (DE, AT of its countries)",
+    "feedProducts": 3962
+   },
+   {
+    "row": 199,
+    "site": "cgw",
+    "retailer": "Gereedschapspecialist NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 13231,
+    "evidence": "Daisycon NL, Dutch, 22/11",
+    "feedProducts": 7517
+   },
+   {
+    "row": 201,
+    "site": "hgw",
+    "retailer": "Guzzini EU",
+    "countries": [
+     "DE",
+     "FR",
+     "IT"
+    ],
+    "network": "daisycon",
+    "id": 21196,
+    "evidence": "Daisycon product countries (GB too, left out), English names",
+    "feedProducts": 1457
+   },
+   {
+    "row": 203,
+    "site": "tgw",
+    "retailer": "iRepairshop BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 19060,
+    "evidence": "Daisycon BE, Dutch, 22/11",
+    "feedProducts": 7598
+   },
+   {
+    "row": 206,
+    "site": "hgw",
+    "retailer": "LTT Versand EU",
+    "countries": [
+     "DE",
+     "ES",
+     "FR"
+    ],
+    "network": "daisycon",
+    "id": 21936,
+    "evidence": "Daisycon product countries (XX left out), English names; 31.694 products, at most 400 a subcategory",
+    "feedProducts": 31694
+   },
+   {
+    "row": 208,
+    "site": "zgw",
+    "retailer": "MaJa Koi NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 15904,
+    "evidence": "Daisycon NL, Dutch; first download (feed 4346)",
+    "feedProducts": 0
+   },
+   {
+    "row": 209,
+    "site": "kgw",
+    "retailer": "Mein kleines Baby DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 16824,
+    "evidence": "Daisycon DE, German, 21/11",
+    "feedProducts": 22097
+   },
+   {
+    "row": 212,
+    "site": "kgw",
+    "retailer": "Mijn Hummeltje NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 16616,
+    "evidence": "Daisycon NL, Dutch, 20/11",
+    "feedProducts": 23484
+   },
+   {
+    "row": 213,
+    "site": "bgw",
+    "retailer": "MKC Moto DE",
+    "countries": [
+     "AT",
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 19448,
+    "evidence": "Daisycon: the download takes the German feed (DE, AT of its countries)",
+    "feedProducts": 29400
+   },
+   {
+    "row": 216,
+    "site": "kgw",
+    "retailer": "Moj-Maly-Slodziak PL",
+    "countries": [
+     "PL"
+    ],
+    "language": "pl",
+    "network": "daisycon",
+    "id": 19184,
+    "evidence": "Polish names: Poland (the Daisycon product country NL is wrong for a Polish feed)",
+    "feedProducts": 22119
+   },
+   {
+    "row": 218,
+    "site": "kgw",
+    "retailer": "Petit Bateau FR",
+    "countries": [
+     "FR"
+    ],
+    "language": "fr",
+    "network": "daisycon",
+    "id": 23319,
+    "evidence": "Daisycon: the download takes the French feed (FR)",
+    "feedProducts": 10760
+   },
+   {
+    "row": 219,
+    "site": "tgw",
+    "retailer": "Phonecases 3D EU",
+    "countries": [
+     "ES",
+     "FI",
+     "FR",
+     "PT"
+    ],
+    "network": "daisycon",
+    "id": 19662,
+    "evidence": "Daisycon product countries (XX left out), English names",
+    "feedProducts": 32522
+   },
+   {
+    "row": 221,
+    "site": "zgw",
+    "retailer": "Plein.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 3366,
+    "evidence": "Daisycon NL, Dutch, 22/11",
+    "feedProducts": 41378
+   },
+   {
+    "row": 222,
+    "site": "mgw",
+    "retailer": "Prydligt EU",
+    "countries": [
+     "DK",
+     "SE"
+    ],
+    "network": "daisycon",
+    "id": 18476,
+    "evidence": "the English feed 18476 (DK, SE), English names; a watch and jewellery shop: Men's Gear World (its men's watches and bracelets), not Home",
+    "feedProducts": 1829
+   },
+   {
+    "row": 223,
+    "site": "sgw",
+    "retailer": "PUMA ES",
+    "countries": [
+     "ES"
+    ],
+    "language": "es",
+    "network": "daisycon",
+    "id": 17002,
+    "evidence": "Daisycon: the download takes the Spanish feed (ES); 67.105 products, at most 400 a subcategory",
+    "feedProducts": 67105
+   },
+   {
+    "row": 224,
+    "site": "kgw",
+    "retailer": "Go Puzzle DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 21471,
+    "evidence": "Daisycon programme Go Puzzle (DE), German feed, 22/11",
+    "feedProducts": 122
+   },
+   {
+    "row": 224,
+    "site": "kgw",
+    "retailer": "Go Puzzle FR",
+    "countries": [
+     "FR"
+    ],
+    "language": "fr",
+    "network": "daisycon",
+    "id": 20851,
+    "evidence": "Daisycon programme Go Puzzle (FR), French feed, 22/11",
+    "feedProducts": 122
+   },
+   {
+    "row": 224,
+    "site": "kgw",
+    "retailer": "Puzzle BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "fr",
+    "network": "daisycon",
+    "id": 21043,
+    "evidence": "Daisycon programme Puzzle (BE), French feed, 21/11",
+    "feedProducts": 5670
+   },
+   {
+    "row": 224,
+    "site": "kgw",
+    "retailer": "Puzzle DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 21636,
+    "evidence": "Daisycon programme Puzzle (DE), German feed, 21/11",
+    "feedProducts": 5486
+   },
+   {
+    "row": 224,
+    "site": "kgw",
+    "retailer": "Puzzle FR",
+    "countries": [
+     "FR"
+    ],
+    "language": "fr",
+    "network": "daisycon",
+    "id": 21638,
+    "evidence": "Daisycon programme Puzzle (FR), French feed, 21/11",
+    "feedProducts": 5670
+   },
+   {
+    "row": 225,
+    "site": "tgw",
+    "retailer": "Quadcopter-shop NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 18088,
+    "evidence": "Daisycon NL, Dutch; first download (feed 5685)",
+    "feedProducts": 0
+   },
+   {
+    "row": 226,
+    "site": "pgw",
+    "retailer": "Razer EU",
+    "countries": [
+     "DE",
+     "NL"
+    ],
+    "network": "daisycon",
+    "id": 13299,
+    "evidence": "Daisycon product countries DE, NL (XX left out), English names",
+    "feedProducts": 649
+   },
+   {
+    "row": 227,
+    "site": "tgw",
+    "retailer": "Remarkt NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 9711,
+    "evidence": "Daisycon NL, Dutch, 22/11",
+    "feedProducts": 6078
+   },
+   {
+    "row": 230,
+    "site": "mgw",
+    "retailer": "Shoes4Gentlemen DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 20915,
+    "evidence": "Daisycon DE, German, 22/11",
+    "feedProducts": 524
+   },
+   {
+    "row": 232,
+    "site": "sgw",
+    "retailer": "Sinner NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 1281,
+    "evidence": "Daisycon NL, Dutch, 20/11",
+    "feedProducts": 2830
+   },
+   {
+    "row": 233,
+    "site": "kgw",
+    "retailer": "Spelhuis BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 15618,
+    "evidence": "Daisycon product countries BE, Dutch; first download (feed 7123)",
+    "feedProducts": 0
+   },
+   {
+    "row": 234,
+    "site": "sgw",
+    "retailer": "Sportsprofi DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 20822,
+    "evidence": "Daisycon DE, German, 22/11",
+    "feedProducts": 14419
+   },
+   {
+    "row": 238,
+    "site": "tgw",
+    "retailer": "Teufel NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 15574,
+    "evidence": "Daisycon NL, Dutch, 21/11",
+    "feedProducts": 314
+   },
+   {
+    "row": 239,
+    "site": "sgw",
+    "retailer": "Topoutdoorshop.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 13076,
+    "evidence": "Daisycon NL, Dutch, 19/11",
+    "feedProducts": 86
+   },
+   {
+    "row": 240,
+    "site": "sgw",
+    "retailer": "Topsnowshop.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 5857,
+    "evidence": "Daisycon NL, Dutch, 21/11",
+    "feedProducts": 242
+   },
+   {
+    "row": 241,
+    "site": "sgw",
+    "retailer": "Trail NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 18704,
+    "evidence": "the download of 28-29 Nov 2026 with -Country NL took the Dutch feed (DAISYCON_18704_NL, 3,984 rows); running shoes and gear",
+    "feedProducts": 3984
+   },
+   {
+    "row": 242,
+    "site": "sgw",
+    "retailer": "TT Shop DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 22409,
+    "evidence": "Daisycon DE, German, 22/11",
+    "feedProducts": 1882
+   },
+   {
+    "row": 243,
+    "site": "pgw",
+    "retailer": "Ubisoft DE",
+    "countries": [
+     "AT",
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 14378,
+    "evidence": "Daisycon: German feed, DE/AT programme, 13/11",
+    "feedProducts": 749
+   },
+   {
+    "row": 244,
+    "site": "pgw",
+    "retailer": "Ubisoft ES",
+    "countries": [
+     "ES"
+    ],
+    "language": "es",
+    "network": "daisycon",
+    "id": 14538,
+    "evidence": "Daisycon: Spanish feed, ES programme, 13/11",
+    "feedProducts": 780
+   },
+   {
+    "row": 245,
+    "site": "pgw",
+    "retailer": "Ubisoft FR",
+    "countries": [
+     "FR"
+    ],
+    "language": "fr",
+    "network": "daisycon",
+    "id": 18282,
+    "evidence": "Daisycon: French feed, FR programme, 18/11",
+    "feedProducts": 776
+   },
+   {
+    "row": 247,
+    "site": "pgw",
+    "retailer": "Ubisoft IT",
+    "countries": [
+     "IT"
+    ],
+    "language": "it",
+    "network": "daisycon",
+    "id": 14537,
+    "evidence": "Daisycon: Italian feed, IT programme, 13/11",
+    "feedProducts": 780
+   },
+   {
+    "row": 248,
+    "site": "pgw",
+    "retailer": "Ubisoft NL",
+    "countries": [
+     "BE",
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 12734,
+    "evidence": "Daisycon: Dutch feed, NL/BE/LU programme (Luxembourg left out), 13/11",
+    "feedProducts": 780
+   },
+   {
+    "row": 250,
+    "site": "mgw",
+    "retailer": "Van Arendonk NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 11852,
+    "evidence": "Daisycon NL, Dutch, 22/11",
+    "feedProducts": 21173
+   },
+   {
+    "row": 252,
+    "site": "cgw",
+    "retailer": "Verfuitverkoop.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 21219,
+    "evidence": "Daisycon NL, Dutch, 17/11",
+    "feedProducts": 6095
+   },
+   {
+    "row": 252,
+    "site": "cgw",
+    "retailer": "Wixx Coatings DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 21467,
+    "evidence": "Daisycon: German feed (DE), 13/11",
+    "feedProducts": 3357
+   },
+   {
+    "row": 253,
+    "site": "sgw",
+    "retailer": "Tafeltennistafel.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 18008,
+    "evidence": "Daisycon NL, Dutch, 22/11",
+    "feedProducts": 96
+   },
+   {
+    "row": 253,
+    "site": "sgw",
+    "retailer": "Voetbaltafel.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 18007,
+    "evidence": "Daisycon NL, Dutch, 19/11",
+    "feedProducts": 52
+   },
+   {
+    "row": 255,
+    "site": "sgw",
+    "retailer": "Zwemshop.com BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 14485,
+    "evidence": "Daisycon product countries BE, Dutch; first download (feed 3501)",
+    "feedProducts": 0
+   }
+  ],
+  "waitingLines": [
+   {
+    "row": 130,
+    "site": "wgw",
+    "retailer": "Robell DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 17900,
+    "evidence": "row of A, but the feed is German: Daisycon DE, 21/11",
+    "feedProducts": 909,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 159,
+    "site": "wgw",
+    "retailer": "BrillenPlatz DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 13850,
+    "evidence": "Awin region DE, German, refresh 26/11 (glasses)",
+    "feedProducts": 12301,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 163,
+    "site": "wgw",
+    "retailer": "Goettgen.de DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 17453,
+    "evidence": "Awin region DE, German, refresh 10/11",
+    "feedProducts": 8745,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 179,
+    "site": "wgw",
+    "retailer": "Ventis NL",
+    "countries": [
+     "NL"
+    ],
+    "network": "awin",
+    "id": 80046,
+    "evidence": "only the English feeds 93349 and 96398 (programme region NL, refresh 26/11)",
+    "feedProducts": 29314,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 193,
+    "site": "wgw",
+    "retailer": "Esdemarca EU",
+    "countries": [
+     "AT",
+     "BE",
+     "DE",
+     "DK",
+     "ES",
+     "FI",
+     "FR",
+     "IE",
+     "IT",
+     "NL",
+     "PL",
+     "PT",
+     "SE"
+    ],
+    "network": "daisycon",
+    "id": 22083,
+    "evidence": "Daisycon product countries (GB too, left out of the line), English names; 65.234 products, at most 400 a subcategory",
+    "feedProducts": 65234,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 197,
+    "site": "wgw",
+    "retailer": "Fred de la Bretoniere NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 14363,
+    "evidence": "Daisycon NL, Dutch, 21/11",
+    "feedProducts": 2702,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 211,
+    "site": "wgw",
+    "retailer": "Mexx DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 15549,
+    "evidence": "Daisycon: the download takes the German feed (DE)",
+    "feedProducts": 5096,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 228,
+    "site": "wgw",
+    "retailer": "Salontopper.nl NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 12554,
+    "evidence": "Daisycon NL, Dutch, newest change 02/11 (only with a fresh download of 30 days or newer, L238)",
+    "feedProducts": 28533,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 235,
+    "site": "wgw",
+    "retailer": "Stilettoschuhe.com DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 20162,
+    "evidence": "Daisycon DE, German, 21/11",
+    "feedProducts": 8069,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   },
+   {
+    "row": 236,
+    "site": "wgw",
+    "retailer": "Stylevana EU",
+    "countries": [
+     "DE",
+     "ES",
+     "FR",
+     "NL"
+    ],
+    "network": "daisycon",
+    "id": 21316,
+    "evidence": "Daisycon product countries (XX left out), English names",
+    "feedProducts": 23953,
+    "waits": "WGW's UK view would hide more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, measured on 28 Nov 2026 with these lines); the line comes with chat 4's «one hidden list per statement», like the 7 WGW lines of part A"
+   }
+  ],
+  "waiting": [
+   {
+    "row": 157,
+    "site": "wgw",
+    "retailer": "Avocadostore DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 19075,
+    "waits": "543.811 products: needs a filter first (L234)"
+   },
+   {
+    "row": 200,
+    "site": "wgw",
+    "retailer": "Giglio",
+    "countries": [
+     "DE",
+     "FR",
+     "IT"
+    ],
+    "network": "daisycon",
+    "id": 19810,
+    "waits": "258.484 products: needs a filter first"
+   },
+   {
+    "row": 210,
+    "site": "hgw",
+    "retailer": "meubelo.nl",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 21258,
+    "waits": "1.435.736 products: needs a filter first"
+   },
+   {
+    "row": 214,
+    "site": "hgw",
+    "retailer": "moebel.de",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 20557,
+    "waits": "736.806 products: needs a filter first"
+   },
+   {
+    "row": 220,
+    "site": "zgw",
+    "retailer": "Plein.be",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 14720,
+    "waits": "the same products as Plein.nl; Daisycon says NL for a .be shop: its delivery page first"
+   },
+   {
+    "row": 249,
+    "site": "mgw",
+    "retailer": "Van Arendonk BE",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 12502,
+    "waits": "the same products as Van Arendonk NL; Daisycon says NL for the BE programme: its delivery page first"
+   }
+  ],
+  "out": [
+   {
+    "row": 162,
+    "site": "tgw",
+    "retailer": "Creality",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 32419,
+    "why": "Awin feeds of 15/05/2026 (L238)"
+   },
+   {
+    "row": 164,
+    "site": "tgw",
+    "retailer": "GSMnet IT",
+    "countries": [
+     "IT"
+    ],
+    "language": "it",
+    "network": "awin",
+    "id": 127707,
+    "why": "Italy: an 11th view group on TGW (limit 10, L199); GSMnet DE, NL and FR come in"
+   },
+   {
+    "row": 167,
+    "site": "hgw",
+    "retailer": "HTVRont US",
+    "countries": [
+     "US"
+    ],
+    "network": "awin",
+    "id": 68106,
+    "feedProducts": 1777,
+    "why": "craft vinyl and heat-press machines, not home products of Home Gear World"
+   },
+   {
+    "row": 168,
+    "site": "ggw",
+    "retailer": "InterGard",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 24966,
+    "why": "Awin refresh 11/06/2026 (L238)"
+   },
+   {
+    "row": 170,
+    "site": "sgw",
+    "retailer": "leguano DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 15155,
+    "feedProducts": 1271,
+    "why": "barefoot everyday shoes, not sport (2 of 1,271 rows placed on Sporty)"
+   },
+   {
+    "row": 173,
+    "site": "ggw",
+    "retailer": "Orchideen Klusmann",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 23139,
+    "why": "Awin refresh 20/09/2026 (L238)"
+   },
+   {
+    "row": 174,
+    "site": "tgw",
+    "retailer": "Systemtreff",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 29783,
+    "why": "Awin feed of 15/05/2026 (L238)"
+   },
+   {
+    "row": 178,
+    "site": "tgw",
+    "retailer": "TroniTechnik DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "awin",
+    "id": 16584,
+    "feedProducts": 292,
+    "why": "a mixed shop (camping beds, SUP paddles, dog beds, trolleys): 9 of 294 rows are tech"
+   },
+   {
+    "row": 181,
+    "site": "wgw",
+    "retailer": "Stylevana CJ",
+    "network": "cj",
+    "id": 7819130,
+    "why": "the same shop on Daisycon 21316 (row 236) comes in instead"
+   },
+   {
+    "row": 184,
+    "site": "hgw",
+    "retailer": "Bioethanol-haard BE",
+    "countries": [
+     "BE"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 20106,
+    "why": "newest change 11/08/2026 (L238)"
+   },
+   {
+    "row": 185,
+    "site": "hgw",
+    "retailer": "Bioethanol-Kamin-Shop DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 15516,
+    "why": "newest change 14/08/2026 (L238)"
+   },
+   {
+    "row": 186,
+    "site": "hgw",
+    "retailer": "Bioethanolhaard-Shop NL",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 15518,
+    "why": "newest change 07/07/2026 (L238)"
+   },
+   {
+    "row": 187,
+    "site": "hgw",
+    "retailer": "Biokominek-Shop PL",
+    "countries": [
+     "PL"
+    ],
+    "language": "pl",
+    "network": "daisycon",
+    "id": 15520,
+    "why": "newest change 20/08/2026 (L238)"
+   },
+   {
+    "row": 190,
+    "site": "hgw",
+    "retailer": "DirectWonen.nl",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 15320,
+    "why": "rooms to rent, not products (L234)"
+   },
+   {
+    "row": 194,
+    "site": "hgw",
+    "retailer": "Ethanolkamin-shop AT",
+    "countries": [
+     "AT"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 20105,
+    "why": "newest change 24/09/2025 (L238)"
+   },
+   {
+    "row": 202,
+    "site": "mgw",
+    "retailer": "Invicta Watch Europe BE",
+    "countries": [
+     "BE"
+    ],
+    "network": "daisycon",
+    "id": 18836,
+    "feedProducts": 2644,
+    "why": "already on Men's and Women's Gear World as «Invicta Stores» (round 3, 15 Nov 2026, L147), Belgium included: a second name would show the same watches twice"
+   },
+   {
+    "row": 204,
+    "site": "pgw",
+    "retailer": "Kelz0r DK",
+    "countries": [
+     "DK"
+    ],
+    "language": "da",
+    "network": "daisycon",
+    "id": 17407,
+    "feedProducts": 13231,
+    "why": "prices in Danish kroner (no site shows DKK) and trading-card and board-game accessories, not video gaming"
+   },
+   {
+    "row": 205,
+    "site": "pgw",
+    "retailer": "Lotana NL BE",
+    "countries": [
+     "BE",
+     "NL"
+    ],
+    "network": "daisycon",
+    "id": 17333,
+    "feedProducts": 2746,
+    "why": "board games and jigsaw puzzles, not video gaming (0 of 2,761 rows placed on Gaming); Kids' Gear World would need its own line"
+   },
+   {
+    "row": 207,
+    "site": "wgw",
+    "retailer": "Magic Body Fashion",
+    "countries": [
+     "NL"
+    ],
+    "language": "nl",
+    "network": "daisycon",
+    "id": 19829,
+    "why": "newest change 07/10/2026 (L238)"
+   },
+   {
+    "row": 215,
+    "site": "hgw",
+    "retailer": "moebel24.at",
+    "countries": [
+     "AT"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 21256,
+    "why": "newest change 31/10 (L238) and 211.491 products"
+   },
+   {
+    "row": 217,
+    "site": "ggw",
+    "retailer": "Pergolux DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 23474,
+    "feedProducts": 0,
+    "why": "the German feed is broken (the downloads of 28-29 Nov 2026 gave no products) and its UK feed has no photos"
+   },
+   {
+    "row": 224,
+    "site": "kgw",
+    "retailer": "Puzzle AT",
+    "countries": [
+     "AT"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 21637,
+    "why": "Austria in German: an 11th view group on KGW (limit 10, L199); Puzzle DE comes in"
+   },
+   {
+    "row": 229,
+    "site": "hgw",
+    "retailer": "Sanifun - Salledebain-Online.be",
+    "countries": [
+     "BE"
+    ],
+    "language": "fr",
+    "network": "daisycon",
+    "id": 14259,
+    "why": "Belgium in French: an 11th view group on HGW (limit 10, L199)"
+   },
+   {
+    "row": 231,
+    "site": "sgw",
+    "retailer": "Shokz DE",
+    "countries": [
+     "DE"
+    ],
+    "language": "de",
+    "network": "daisycon",
+    "id": 21925,
+    "why": "newest change 25/08/2026 (L238)"
+   },
+   {
+    "row": 237,
+    "site": "mgw",
+    "retailer": "Superdry",
+    "countries": [
+     "DK"
+    ],
+    "language": "da",
+    "network": "daisycon",
+    "id": 14965,
+    "why": "newest change 19/10/2026 (L238)"
+   },
+   {
+    "row": 246,
+    "site": "pgw",
+    "retailer": "Ubisoft INT",
+    "network": "daisycon",
+    "id": 18993,
+    "why": "no product feed in the programme (the download of 28-29 Nov 2026 found none)"
+   },
+   {
+    "row": 251,
+    "site": "wgw",
+    "retailer": "Vanilla Copenhagen",
+    "countries": [
+     "DK"
+    ],
+    "language": "da",
+    "network": "daisycon",
+    "id": 17415,
+    "why": "newest change 19/09/2024 (L238)"
+   },
+   {
+    "row": 254,
+    "site": "wgw",
+    "retailer": "Zadig and Voltaire FR",
+    "countries": [
+     "FR"
+    ],
+    "language": "fr",
+    "network": "daisycon",
+    "id": 15679,
+    "why": "one French feed only: an 11th view group on WGW once its waiting lines come in (limit 10, L199)"
+   }
+  ]
+ }
+}

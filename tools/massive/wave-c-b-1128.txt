@@ -1,0 +1,38 @@
+# Priority B of «Λείπουν 28-11» on the older sites (chat 7 and the owner, 28 Nov 2026: «να μπουν Α και Β»; chat 3, 29 Nov
+# 2026, lessons L165, L248). One shop:site pair per line, imported by ONE tools/legacy-import-batch.ps1 run with the
+# phrase «ΕΓΚΡΙΝΩ ALL IMPORTS» (each import still takes its own restore point, L136), together with the new-engine shops
+# of B (-Sites). The lines of these shops are in sites/_shared/wave-c.js (WAVE_C_B): the import waits until that version
+# is live (ALL UPDATES, L165, L156). The rules files are tools/import-rules/wb-*.mjs (feeds of 28-29 Nov 2026).
+# Women's Gear World's B shops wait for chat 4 (L193, wave-c-1128.json waitingLines); the shops that wait or stay out are
+# in tools/massive/wave-c-1128.txt with the reason.
+# CGW
+wb-gereedschapspecialist-nl:cgw
+wb-verfuitverkoop-nl:cgw
+wb-wixx-de:cgw
+# GGW
+wb-gabiona-de:ggw
+# HGW
+wb-aznar-es:hgw
+wb-decoprof-nl:hgw
+wb-guzzini-eu:hgw
+wb-lttversand-eu:hgw
+# KGW
+wb-gopuzzle-de:kgw
+wb-gopuzzle-fr:kgw
+wb-meinkleinesbaby-de:kgw
+wb-mijnhummeltje-nl:kgw
+wb-modellbau-de:kgw
+wb-mojmalyslodziak-pl:kgw
+wb-petitbateau-fr:kgw
+wb-puzzle-be:kgw
+wb-puzzle-de:kgw
+wb-puzzle-fr:kgw
+wb-spelhuis-be:kgw
+# MGW
+wb-bamboobasics-be:mgw
+wb-drmartens-de:mgw
+wb-drmartens-nl:mgw
+wb-prydligt-eu:mgw
+wb-shoes4gentlemen-de:mgw
+wb-timeshop24-de:mgw
+wb-vanarendonk-nl:mgw

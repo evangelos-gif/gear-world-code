@@ -21,6 +21,7 @@ import { aliexpressSection } from './import-rules/lib/aliexpress-sections.mjs';
 import { aliexpressUkSection } from './import-rules/lib/aliexpress-uk-sections.mjs';
 import { bolSection, bolEan, bolStamp, bolTooOld, oldFileMessage } from './import-rules/lib/bol-nl.mjs';
 import { linkwiseSection } from './import-rules/lib/linkwise-sections.mjs';
+import { euSection } from './import-rules/lib/eu-sections.mjs';
 import { NETWORKS } from './network-links.mjs';
 import { extraImages, encodeImages, EXTRA_IMAGE_COLUMNS } from '../src/lib/photos.js';
 
@@ -885,7 +886,11 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         // category of the row, or of the file, routes it; the GS1 path and the name place it); its name without the size.
         // "sections": "linkwise-gr" (lessons L209): a Greek Linkwise shop, placed by its category path and Greek name
         // (tools/import-rules/lib/linkwise-sections.mjs), with an English subcategory.
-        const cls = source.sections === 'linkwise-gr' ? linkwiseSection(label, name, merchantCategory || awinCategory, source)
+        // "sections": "eu" (Priority B of 28 Nov 2026, lessons L248): a shop in German, Dutch, French, Spanish, Italian, Polish
+        // or Danish ("language"), placed by the site's own rules on its name and folders with the English words for what the
+        // product is (tools/import-rules/lib/eu-sections.mjs); the name stays as the shop wrote it.
+        const cls = source.sections === 'eu' ? euSection(classify, name, `${merchantCategory || awinCategory} ${merchantCategory ? awinCategory : ''}`.trim(), categoryPaths, source)
+          : source.sections === 'linkwise-gr' ? linkwiseSection(label, name, merchantCategory || awinCategory, source)
           : source.sections === 'aliexpress-pl' ? aliexpressSection(label, name, merchantCategory)
           : source.sections === 'aliexpress-uk' ? aliexpressUkSection(label, name, merchantCategory, brand)
           : source.sections === 'bol-nl' ? bolSection(label, name, { categoryId: pick(rec, map.bolCategory) || String(source.advertiserId), gpc: pick(rec, map.bolGpc) || awinCategory, search: source.bolSearch || '' })
@@ -915,7 +920,9 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         const currency = detectCurrency(rec, map, source);
         // US dollars only from a shop whose currency is USD (the US-only shops of wave 3, L169): a stray dollar row in a UK
         // shop's feed stays out, as before.
-        if (!currencies.includes(currency) || (currency === 'USD' && source.currency !== 'USD')) { reject(`currency ${currency || 'unknown'}`, short); continue; }
+        // And the other way round (28 Nov 2026, lessons L247): a shop in US dollars has a US-only line, so its rows in another
+        // currency (TORRAS on CJ: GBP, EUR, SGD, CAD copies of the same products) stay out, as on the older sites (RULES.currency).
+        if (!currencies.includes(currency) || (currency === 'USD' && source.currency !== 'USD') || (source.currency === 'USD' && currency !== 'USD')) { reject(`currency ${currency || 'unknown'}`, short); continue; }
         const quantity = pick(rec, map.stockQuantity);
         const stock = rowStock(source, pick(rec, map.inStock), quantity);
         if (QUALITY.requireInStock && stock === false) {

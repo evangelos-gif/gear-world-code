@@ -22,6 +22,8 @@
 // - row: the row of «Λείπουν 25-11»; source: who gave the facts and when.
 // No line for a shop that is not going to be imported (tests/worker/wave-a.test.mjs).
 
+import { WAVE_C, WAVE_C_B } from './wave-c.js';
+
 export const WAVE_A_SITES = Object.freeze(['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']);
 // The older sites, whose import (tools/legacy-import.ps1) accepts only these letters in a shop's name.
 export const LEGACY_SITES = Object.freeze(['cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'wgw']);
@@ -110,11 +112,12 @@ export const WAVE_A = Object.freeze([
   { site: 'wgw', retailer: 'Sachin and Babi US', countries: ['US'], row: 223, source: SRC },
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));
 
-// { retailers, languages } of one site, spread into its deliversTo.
+// { retailers, languages } of one site, spread into its deliversTo: the lines of Priority A here and of «Λείπουν 28-11»
+// (./wave-c.js: its Priority A, lessons L247, and its Priority B, L248).
 export function waveDelivery(code) {
   const retailers = {};
   const languages = {};
-  for (const e of WAVE_A) {
+  for (const e of [...WAVE_A, ...WAVE_C, ...WAVE_C_B]) {
     if (e.site !== code) continue;
     retailers[e.retailer] = [...e.countries];
     if (e.language) languages[e.retailer] = e.language;

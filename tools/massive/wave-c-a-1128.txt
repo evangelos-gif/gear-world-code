@@ -1,0 +1,22 @@
+# Priority A of «Λείπουν 28-11» on the six older sites (chat 7 and the owner, 28 Nov 2026; chat 3, lessons L234, L238, L247).
+# One shop:site pair per line. The lines of the shops outside the UK are in sites/_shared/wave-c.js (chat 4): the import of
+# those pairs waits until that version is live (ALL UPDATES, L165, L156). The UK shops (MelodySusie UK, Nilfisk UK) and the
+# Greek Linkwise shops already have their place (the UK default, sites/<site>/linkwise-gr.js).
+# The other rows of A wait, with the reason in tools/massive/wave-c-1128.txt (feeds last refreshed by Awin in May 2026, L238;
+# countries to check; AUD; samples; no photos ...).
+wc-hottperfume-us:mgw
+wc-vyjewelry-us:mgw
+wc-ecco-us:mgw
+wc-ogstreetwear-us:mgw
+wc-bellroy-us:mgw
+wc-horow-us:hgw
+wc-serwall-us:ggw
+# WGW waits (chat 4, L193): wc-chiko-us:wgw wc-hottperfume-us:wgw wc-voogme-us:wgw wc-vyjewelry-us:wgw wc-wowangel-us:wgw
+#   wc-aninebing-us:wgw wc-ecco-us:wgw: 7 more names hidden in WGW's UK view would make the walk of «Gifts for Her» longer than
+#   D1 takes; they come with chat 4's «one hidden list per statement» (wave-c-1128.json, waitingLines).
+# No new line needed (the UK; Linkwise lines already in the sites):
+wc-melodysusie-uk:wgw
+wc-nilfisk-uk:hgw
+wc-nilfisk-uk:ggw
+lw-12987:wgw
+lw-12134:mgw

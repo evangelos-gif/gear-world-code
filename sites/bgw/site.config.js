@@ -62,7 +62,8 @@ export default {
   // Linkwise (Greece and Cyprus, lessons L209): ./linkwise-gr.js.
   deliversTo: { default: ['GB'], retailers: { ...LINKWISE_GR.retailers, 'AliExpress PL': ['PL'], VEVOR: ['EU', 'IS', 'LI', 'NO'], ...BOL.retailers, ...WAVE_A.retailers }, languages: { ...LINKWISE_GR.languages, ...BOL.languages, ...WAVE_A.languages } },
 
-  foreignCurrencies: ['PLN'],
+  // US dollars too (28 Nov 2026, lessons L247): the US-only shops of «Λείπουν 28-11» (sites/_shared/wave-c.js, US view only).
+  foreignCurrencies: ['USD', 'PLN'],
   displayCurrencies: ['GBP', 'EUR', 'PLN', 'ALL', 'RON', 'RUB'],
   cart: { name: 'Saved list', maxItems: 30 },
   voiceSearch: true,
