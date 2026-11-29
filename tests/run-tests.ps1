@@ -35,6 +35,8 @@ $env:GW_GUARD_TEST_LIVE = '*=none'
 $env:GW_GUARD_TEST_COMPARE = 'ahead'
 # L245: the free-space rule is 30 GB; the CI disk may have less, so every test that is not about the rule sets it to 0.
 $env:GW_GUARD_TEST_MIN_FREE_GB = '0'
+# L250: no sound and no Windows notification from gw-run during the tests (one test below reads the notice from a file).
+$env:GW_NO_NOTIFY = '1'
 if ($env:CI -eq 'true' -and $isWin) {
     Check ($PSVersionTable.PSVersion.Major -eq 5) 'CI runs on Windows PowerShell 5.1'
 }
@@ -313,6 +315,20 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
     $badText = (& $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisy -OutDir $dcOut -NoClipboard -Chat '9 · Retailers & Feeds B' | Out-String)
     Check ($LASTEXITCODE -eq 2) 'feed profile: an unknown -Network stops with exit code 2 (never an empty report)'
     Check ($badText.Contains('Retailers & Feeds B')) 'gw-run -Chat: names the chat after a stop too'
+    # L250 (owner, 29 Nov 2026): a sound and a Windows notification at the end of every command; -NoNotify on the earlier
+    # steps of a paste tells only once, but a step that STOPS always tells.
+    $noticeFile = Join-Path $work 'notice.txt'
+    $env:GW_NOTIFY_TEST_FILE = $noticeFile
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisycon -OutDir (Join-Path $work 'fp-notice-1') -NoClipboard -Chat '1 · Gear World Manager' | Out-Null
+    $n1 = ''; if (Test-Path -LiteralPath $noticeFile) { $n1 = [System.IO.File]::ReadAllText($noticeFile, [System.Text.Encoding]::UTF8) }
+    Check ($n1.Contains('ΤΕΛΕΙΩΣΕ - ΕΝΤΑΞΕΙ') -and $n1.Contains('feed-profile') -and $n1.Contains('1 · Gear World Manager')) 'gw-run (L250): notice ΕΝΤΑΞΕΙ with the tool and the chat at the end'
+    Remove-Item -LiteralPath $noticeFile -Force -ErrorAction SilentlyContinue
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisycon -OutDir (Join-Path $work 'fp-notice-2') -NoClipboard -NoNotify -Chat '1 · Gear World Manager' | Out-Null
+    Check ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $noticeFile)) 'gw-run (L250): -NoNotify (not the last step) gives no notice when it went well, and is not passed to the tool'
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisy -OutDir (Join-Path $work 'fp-notice-3') -NoClipboard -NoNotify -Chat '1 · Gear World Manager' | Out-Null
+    $n3 = ''; if (Test-Path -LiteralPath $noticeFile) { $n3 = [System.IO.File]::ReadAllText($noticeFile, [System.Text.Encoding]::UTF8) }
+    Check ($n3.Contains('ΣΤΑΜΑΤΗΣΕ - ΠΡΟΒΛΗΜΑ') -and $n3.Contains('κωδικός 2')) 'gw-run (L250): a stopped step always gives the ΠΡΟΒΛΗΜΑ notice, even with -NoNotify'
+    Remove-Item Env:\GW_NOTIFY_TEST_FILE -ErrorAction SilentlyContinue
     $travelOut = Join-Path $work 'travel-scan-run'
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool travel-feed-scan -Archive $arch -OutDir $travelOut -KeyFile (Join-Path $work 'no-key.dat') -NoClipboard | Out-Null
     Check ($LASTEXITCODE -eq 0) 'travel feed scan: exit code 0 through gw-run, without a saved key'
