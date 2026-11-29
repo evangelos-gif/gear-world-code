@@ -1,4 +1,4 @@
-// Texts of version 1.0.2 in the 11 Hub languages (25/11/2026): price alerts for saved products and the delivery
+// Texts of version 1.0.2 in the 11 Hub languages and Polish (25/11/2026): price alerts for saved products and the delivery
 // country. Like the 1.0.1 texts, the retailer is named by its own name ({retailer}), never "shop" or "partner", and
 // a price alert says only the new price and the day it was checked: never "discount", "%", "sale" or "price drop"
 // (lessons L107, Manager 24/11/2026). Idea 17 Α of chat 8 (owner 25/11/2026): a greeting for the time of day, a
@@ -313,5 +313,32 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     megaText: "Крупные продавцы вашей страны в одном месте.",
     megaCta: "Перейти в Mega Stores",
     megaStores: 'Продавцы'
+  },
+  'pl-PL': {
+    alertOn: "Powiadomienie o cenie włączone",
+    alertOff: "Powiadom mnie o niższej cenie",
+    alertHint: "Telefon sprawdza ten zapisany produkt i powiadamia Cię, gdy cena u sprzedawcy jest niższa. Bez konta, Twoja lista zostaje w telefonie.",
+    alertTitle: "Nowa cena w {retailer}",
+    alertBody: "{name}: {price}. Cena sprawdzona {date}, może się zmienić.",
+    alertsOff: "Powiadomienia Gear World są wyłączone na tym telefonie.",
+    openSettings: "Otwórz ustawienia telefonu",
+    alertChannel: "Powiadomienia o cenach",
+    alertTag: "Powiadomienie o cenie",
+    deliverTitle: "Kraj dostawy",
+    deliverAuto: "Automatycznie (tam, gdzie jesteś)",
+    deliverHint: "Pokazuje produkty, które sprzedawcy dostarczają do tego kraju.",
+    greetMorning: "Dzień dobry!",
+    greetAfternoon: "Dzień dobry!",
+    greetEvening: "Dobry wieczór!",
+    noResultsHelp: "Spróbuj wpisać mniej słów lub inne słowa albo sprawdź pisownię. Możesz też szukać głosem albo zdjęciem.",
+    noResultsCountry: "Kraj dostawy: {country}. Możesz go zmienić w Ustawieniach.",
+    howWeSell: "Niczego nie sprzedajemy. Znajdujemy sprzedawcę, a Ty kupujesz bezpośrednio na jego własnej stronie internetowej.",
+    appearanceTitle: "Wygląd",
+    themeDark: "Ciemny",
+    themeLight: "Jasny",
+    themeSystem: "Jak w telefonie",
+    megaText: "Duzi sprzedawcy z Twojego kraju w jednym miejscu.",
+    megaCta: "Wejdź do Mega Stores",
+    megaStores: "Sprzedawcy"
   }
 };

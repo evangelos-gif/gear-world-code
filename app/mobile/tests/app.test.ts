@@ -1,10 +1,10 @@
-// Plain Node tests (no React): language choice, texts in all 11 languages, Hub/site API parsing.
+// Plain Node tests (no React): language choice, texts in all 12 languages, Hub/site API parsing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { LOCALES, pickLocale, fill, lookup } from '../src/i18n/core.ts';
+import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../src/i18n/core.ts';
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
@@ -44,9 +44,20 @@ test('language: phone language picks the right one, unknown falls back to Englis
   assert.equal(pickLocale(['ja-JP', 'pt-BR']), 'pt-PT');
   assert.equal(pickLocale(['ja-JP']), 'en-GB');
   assert.equal(pickLocale([null, undefined]), 'en-GB');
+  // Polish, the 12th language (Manager and owner, 29/11/2026): a Polish phone opens the app in Polish.
+  assert.equal(LOCALES.length, 12);
+  assert.equal(LOCALES[11].code, 'pl-PL');
+  assert.equal(LOCALES[11].name, 'Polski');
+  assert.equal(pickLocale(['pl-PL']), 'pl-PL');
+  assert.equal(pickLocale(['pl']), 'pl-PL');
+  assert.equal(pickLocale(['en-US', 'pl-PL']), 'en-GB', 'the first language of the phone wins');
+  // The Hub has 11 languages: its newsletter gets English for Polish, and every other language as it is.
+  assert.equal(HUB_LOCALES.length, 11);
+  for (const l of LOCALES) assert.equal(hubLocale(l.code), l.code === 'pl-PL' ? 'en-GB' : l.code, l.code);
+  assert.match(readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8'), /locale: hubLocale\(locale\)/);
 });
 
-test('texts: every app text exists and is filled in all 11 languages', () => {
+test('texts: every app text exists and is filled in all 12 languages', () => {
   for (const l of LOCALES) {
     const dict = APP_STRINGS[l.code];
     assert.ok(dict, l.code);
@@ -58,7 +69,7 @@ test('texts: every app text exists and is filled in all 11 languages', () => {
   }
 });
 
-test('texts: Hub texts (worlds, steps, newsletter) exist in all 11 languages', () => {
+test('texts: Hub texts (worlds, steps, newsletter) exist in all 12 languages', () => {
   for (const l of LOCALES) {
     const h = HUB[l.code];
     assert.ok(h, l.code);
@@ -142,12 +153,14 @@ test('voice: what was heard becomes a clean search, errors become a clear messag
   assert.equal(voiceErrorMessage(undefined), 'voiceFailed');
   const o = voiceOptions('el-GR');
   assert.equal(o.lang, 'el-GR');
+  assert.equal(voiceOptions('pl-PL').lang, 'pl-PL', 'voice search listens in Polish when the app is in Polish');
+  assert.match(readFileSync(new URL('../src/components/search-box.tsx', import.meta.url), 'utf8'), /lang: locale/);
   assert.equal(o.continuous, false);
   assert.equal(o.interimResults, true);
   for (const k of ['voiceDenied', 'voiceBlocked', 'voiceNoSpeech', 'voiceLanguage', 'voiceUnavailable', 'voiceFailed']) {
     assert.ok(APP_KEYS.includes(k as never), `${k} is an app text`);
   }
-  for (const l of LOCALES) assert.ok(!/keyboard|πληκτρολόγιο|Tastatur|clavier|tastiera|teclado|toetsenbord|tastierë|tastatură|клавиатур/i.test(APP_STRINGS[l.code].voiceTip), `${l.code}.voiceTip points to the app's own microphone`);
+  for (const l of LOCALES) assert.ok(!/keyboard|πληκτρολόγιο|Tastatur|clavier|tastiera|teclado|toetsenbord|tastierë|tastatură|клавиатур|klawiatur/i.test(APP_STRINGS[l.code].voiceTip), `${l.code}.voiceTip points to the app's own microphone`);
 });
 
 test('voice: the app asks for the microphone with a clear reason, and nothing else', () => {
@@ -350,7 +363,7 @@ test('seasons: nothing switches on by its dates alone, like the Hub (lessons L10
   assert.deepEqual(parseSeasonsOn({ seasons_on: ['x'] }), SEASONS_ON_DEFAULT);
 });
 
-test('seasons: every campaign text exists in all 11 languages, with the same placeholders', () => {
+test('seasons: every campaign text exists in all 12 languages, with the same placeholders', () => {
   const keys = new Set<string>();
   for (const c of [...CAMPAIGNS, FALLBACK_CAMPAIGN]) [c.eyebrow, c.title, c.text, c.cta].forEach(k => keys.add(k));
   for (const s2 of seasonsOf(2026)) [s2.name, s2.title].forEach(k => keys.add(k));
@@ -524,7 +537,7 @@ test('saved: kept on the phone, newest first, refreshed per world, broken data d
   assert.equal(many.length, MAX_SAVED);
 });
 
-test('texts: the 1.0.1 texts exist in all 11 languages, with the same placeholders', () => {
+test('texts: the 1.0.1 texts exist in all 12 languages, with the same placeholders', () => {
   for (const l of LOCALES) {
     for (const k of FEATURE_KEYS) {
       const v = FEATURE_STRINGS[l.code]?.[k];
@@ -535,11 +548,11 @@ test('texts: the 1.0.1 texts exist in all 11 languages, with the same placeholde
   }
 });
 
-test('texts: no shop, partner, cart or "our retailers" words in any of the 11 languages (lessons L101-L103)', () => {
+test('texts: no shop, partner, cart or "our retailers" words in any of the 12 languages (lessons L101-L103)', () => {
   const SEASONS = JSON.parse(readFileSync(new URL('../src/i18n/season-strings.json', import.meta.url), 'utf8'));
   // The words the Hub and the sites removed (tests/worker/ads-cleanup.test.mjs), in every language. "партнёрские ссылки"
   // is the Russian term for affiliate links, as the Hub keeps "партнёрская сеть" for affiliate network.
-  const BAD = /\bshops?\b|shopping|\bpartners?\b|partnership|sponsor|\bcart\b|basket|checkout|our retailers|Gear World retailers|trusted|Boxing Day and January sales|price drop|\bSave \d|Partnerhändler|vertrauenswürdig|einkaufen|unsere Händler|Warenkorb|συνεργαζόμεν|αξιόπιστ|Αγορές ανά|καλάθι|καταστήματά μας|tiendas? asociadas?|de confianza|Compra por|nuestras tiendas|carrito|partenaires?|de confiance|Acheter par|nos marchands|boutique|paniers?|negozi? partner|affidabil|Acquista per|nostri negozi|carrello|partnerwinkels?|betrouwba|Winkelen|onze winkels|winkelwagen|lojas? parceiras?|de confiança|Compre por|nossas lojas|carrinho|partener|de încredere|Cumpără pe|magazinele noastre|магазин(ов)?-партн|надёжн|Покупки по категориям|наши магазины|корзин|dyqane? partner|partnerëve|besueshm|Bli sipas|dyqanet tona|shport/i;
+  const BAD = /\bshops?\b|shopping|\bpartners?\b|partnership|sponsor|\bcart\b|basket|checkout|our retailers|Gear World retailers|trusted|Boxing Day and January sales|price drop|\bSave \d|Partnerhändler|vertrauenswürdig|einkaufen|unsere Händler|Warenkorb|συνεργαζόμεν|αξιόπιστ|Αγορές ανά|καλάθι|καταστήματά μας|tiendas? asociadas?|de confianza|Compra por|nuestras tiendas|carrito|partenaires?|de confiance|Acheter par|nos marchands|boutique|paniers?|negozi? partner|affidabil|Acquista per|nostri negozi|carrello|partnerwinkels?|betrouwba|Winkelen|onze winkels|winkelwagen|lojas? parceiras?|de confiança|Compre por|nossas lojas|carrinho|partener|de încredere|Cumpără pe|magazinele noastre|магазин(ов)?-партн|надёжн|Покупки по категориям|наши магазины|корзин|dyqane? partner|partnerëve|besueshm|Bli sipas|dyqanet tona|shport|partnersk|nasze sklepy|naszych sklep|koszyk|zaufan|Kupuj według|Zakupy według|do kasy/i;
   for (const [name, dicts] of [['app', APP_STRINGS], ['features', FEATURE_STRINGS], ['hub', HUB], ['seasons', SEASONS]] as const) {
     for (const l of LOCALES) {
       for (const [k, v] of Object.entries((dicts as Record<string, Record<string, unknown>>)[l.code] ?? {})) {
@@ -659,8 +672,8 @@ test('alerts: only a lower, fresh, real price is told, once, and never a discoun
   assert.ok(MAX_ALERTS <= MAX_SAVED);
 });
 
-test('texts: the 1.0.2 texts exist in all 11 languages, same placeholders, no shop or discount words', () => {
-  const BAD = /\bshops?\b|shopping|\bpartners?\b|sponsor|\bcart\b|basket|trusted|price drop|discount|\bsale\b|%|έκπτωσ|προσφορ|Rabatt|Angebot|réduction|promo|soldes|sconto|offerta|descuento|oferta|desconto|korting|aanbieding|zbritje|ofert|reducere|скидк|акци/i;
+test('texts: the 1.0.2 texts exist in all 12 languages, same placeholders, no shop or discount words', () => {
+  const BAD = /\bshops?\b|shopping|\bpartners?\b|sponsor|\bcart\b|basket|trusted|price drop|discount|\bsale\b|%|έκπτωσ|προσφορ|Rabatt|Angebot|réduction|promo|soldes|sconto|offerta|descuento|oferta|desconto|korting|aanbieding|zbritje|ofert|reducere|скидк|акци|rabat|zniżk|promocj|wyprzedaż|obniżk/i;
   for (const l of LOCALES) {
     for (const k of RELEASE_KEYS) {
       const v = RELEASE_STRINGS[l.code]?.[k];

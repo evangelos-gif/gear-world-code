@@ -1,4 +1,4 @@
-"""Store screenshots of the Gear World app (Google Play 1080x1920, App Store iPhone 1206x2622), English and Greek.
+"""Store screenshots of the Gear World app (Google Play 1080x1920, App Store iPhone 1206x2622), English, Greek, Polish.
 
 Renders the web build of the app (built with EXPO_PUBLIC_STORE_SHOTS=1, so the photo and voice buttons are drawn as on
 a phone) at iPhone size, with live data read from gearworldhub.com and the Gear World sites. Every outside request is a
@@ -6,7 +6,7 @@ plain GET with the Gear World QA user agent; product /out/ and /go/ links are ne
 Then each screen is put on the navy background with its headline (white and gold, never red/green: lessons L35).
 
     npx expo export --platform web --output-dir <web>   (in app/mobile, with EXPO_PUBLIC_STORE_SHOTS=1)
-    python store_shots.py <web> <app/brand/store>
+    python store_shots.py <web> <app/brand/store> [languages, e.g. pl-PL; default: all]
 
 Needs: Playwright for Python with Chromium, Pillow, curl.
 """
@@ -37,9 +37,18 @@ HEADLINES = {
     'el-GR': [('1-home', 'Μία αναζήτηση,', 'όλα τα Gear Worlds'), ('2-search', 'Συγκρίνετε τιμές', 'από πολλά καταστήματα'),
               ('3-product', 'Ποιος το πουλά,', 'με μια ματιά'), ('4-saved', 'Αποθηκευμένα,', 'και χωρίς internet'),
               ('5-world', 'Κάθε Gear World', 'ξεχωριστά'), ('6-settings', '11 γλώσσες,', 'χωρίς λογαριασμό')],
+    # Polish (29/11/2026): the 12th language. Only true claims: saved products open without internet (not "the app").
+    'pl-PL': [('1-home', 'Jedno wyszukiwanie,', 'każdy Gear World'), ('2-search', 'Porównuj ceny', 'wielu sprzedawców'),
+              ('3-product', 'Kto sprzedaje,', 'widać od razu'), ('4-saved', 'Zapisane produkty', 'otworzysz bez internetu'),
+              ('5-world', 'Każdy Gear World', 'osobno'), ('6-settings', '12 języków,', 'bez zakładania konta')],
 }
-SEARCH = {'en-GB': 'cordless drill', 'el-GR': 'cordless drill'}
+SEARCH = {'en-GB': 'cordless drill', 'el-GR': 'cordless drill', 'pl-PL': 'wiertarka akumulatorowa'}
+SHORT = {'en-GB': 'en', 'el-GR': 'el', 'pl-PL': 'pl'}
 SAVED_QUERIES = ['backpack', 'headphones', 'garden hose']
+# Polish: delivery country Poland, as a Polish user sees the app (products delivered to Poland, prices in PLN/EUR,
+# Polish product names, so Polish words find them). Plain products only, no film or comic characters.
+COUNTRY = {'pl-PL': 'PL'}
+SAVED_BY_LANG = {'pl-PL': ['power bank', 'lampa', 'kurtka']}
 
 
 def curl(url, binary=True):
@@ -58,12 +67,13 @@ def curl(url, binary=True):
         os.unlink(path)
 
 
-def saved_items():
+def saved_items(lang='en-GB'):
     """Three real products from the Hub search, stored as the app stores its Saved list."""
     items = []
     today = date.today().isoformat()
-    for q in SAVED_QUERIES:
-        _, _, body = curl('https://gearworldhub.com/api/search?q=' + urllib.parse.quote(q))
+    country = COUNTRY.get(lang, '')
+    for q in SAVED_BY_LANG.get(lang, SAVED_QUERIES):
+        _, _, body = curl('https://gearworldhub.com/api/search?q=' + urllib.parse.quote(q) + (f'&country={country}' if country else ''))
         for r in (json.loads(body or b'{}').get('results') or []):
             if not r.get('image_url') or not r.get('price'):
                 continue
@@ -137,19 +147,23 @@ def frame(shot, top, bottom, size):
     return canvas
 
 
-def main(web, out):
-    items = saved_items()
-    if len(items) < 2:
-        sys.exit('Not enough products for the Saved screen')
+def main(web, out, langs=None):
     srv = serve(web)
     base = f'http://127.0.0.1:{srv.server_address[1]}'
     raw = tempfile.mkdtemp(prefix='gw-shots-')
     with sync_playwright() as p:
         browser = p.chromium.launch()
         for lang, heads in HEADLINES.items():
+            if langs and lang not in langs:
+                continue
+            items = saved_items(lang)
+            if len(items) < 2:
+                sys.exit('Not enough products for the Saved screen')
+            country = COUNTRY.get(lang, '')
             ctx = browser.new_context(viewport={'width': VIEW[0], 'height': VIEW[1]}, device_scale_factor=3, locale=lang)
             ctx.add_init_script('localStorage.setItem("gw-language", %s); localStorage.setItem("gw-saved-v1", %s);'
-                                % (json.dumps(lang), json.dumps(json.dumps(items))))
+                                % (json.dumps(lang), json.dumps(json.dumps(items)))
+                                + ('localStorage.setItem("gw-delivery-country", %s);' % json.dumps(country) if country else ''))
 
             def route(r):
                 url = r.request.url
@@ -183,7 +197,7 @@ def main(web, out):
             snap('5-world', '/world/TGW')
             snap('6-settings', '/settings')
             ctx.close()
-            short = 'en' if lang.startswith('en') else 'el'
+            short = SHORT[lang]
             for name, top, bottom in heads:
                 shot = shots[name]
                 frame(shot, top, bottom, (1206, 2622)).save(os.path.join(out, 'ios-screenshots', f'gear-world-ios-{short}-{name}.jpg'), quality=92)
@@ -194,4 +208,4 @@ def main(web, out):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1], sys.argv[2], sys.argv[3].split(',') if len(sys.argv) > 3 else None)

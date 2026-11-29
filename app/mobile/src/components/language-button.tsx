@@ -10,7 +10,7 @@ import { PALETTES, R, S, themed, ThemeContext, useColors } from '@/theme';
 
 /**
  * The language choice in the top bar, like the language menu of gearworldhub.com: the button shows the language in
- * use ("🌐 Ελληνικά ▾"), and the 11 languages open in a list (owner, 4/11/2026: a gear icon did not say what it is).
+ * use ("🌐 Ελληνικά ▾"), and the 12 languages open in a list (owner, 4/11/2026: a gear icon did not say what it is).
  */
 export function LanguageButton() {
   const s = useS();

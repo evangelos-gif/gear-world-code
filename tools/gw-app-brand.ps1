@@ -14,6 +14,10 @@
     3. The preview picture opens so you can see the logo.
   It never touches the Hub, the sites, their logos, Cloudflare or any D1.
 
+  -Store <language> (for example -Store pl, 29/11/2026): after the copy it lists that language's store page files
+  (Google Play and App Store texts, screenshots) and opens the screenshots folder instead of the logo preview, so the
+  screenshots can be dragged into Play Console. Same phrase; nothing is sent to Google Play or the App Store.
+
   Report: <home>\gear-world-reports\GW_APP_BRAND_<time>.txt (also copied to the clipboard)
 #>
 param(
@@ -21,6 +25,7 @@ param(
     [string]$Approve = '',
     [string]$Target = '',
     [string]$OutDir = '',
+    [string]$Store = '',
     [switch]$NoClipboard,
     [switch]$NoOpen
 )
@@ -47,7 +52,7 @@ function Finish([int]$code) {
     if (-not $NoClipboard) { try { Set-Clipboard -Value $text } catch { } }
     Write-Host ''
     Write-Host ('Η αναφορά γράφτηκε: {0}' -f $file)
-    if (-not $NoClipboard) { Write-Host 'Αντιγράφηκε στο πρόχειρο. Πήγαινε στη συζήτηση με το Claude και πάτα Ctrl+V.' -ForegroundColor Green }
+    if (-not $NoClipboard) { Write-Host 'Αντιγράφηκε στο πρόχειρο. Πήγαινε στη συζήτηση με το Claude «5 · Εφαρμογή» και πάτα Ctrl+V.' -ForegroundColor Green }
     exit $code
 }
 
@@ -84,6 +89,8 @@ function Get-RelFiles([string]$dir) {
 Say ''
 Say ('Gear World app - πακέτο λογότυπου και εικονιδίων ({0})' -f $(if ($Apply) { 'ΕΦΑΡΜΟΓΗ' } else { 'ΜΟΝΟ ΕΛΕΓΧΟΣ, δεν αλλάζει τίποτα' })) 'Cyan'
 Say ('Ημερομηνία: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
+
+if ($Store -and $Store -notmatch '^[a-z]{2}$') { Say ('Λάθος γλώσσα για -Store: {0} (π.χ. pl).' -f $Store) 'Red'; Finish 2 }
 
 # 1. The pack in this repo version
 if (-not (Test-Path -LiteralPath $source)) { Say ('Δεν βρήκα το πακέτο στην έκδοση του κώδικα: {0}' -f $source) 'Red'; Finish 2 }
@@ -153,7 +160,25 @@ Say 'Επαναφορά (αν τη χρειαστείς):'
 Say ('  Remove-Item -LiteralPath "{0}" -Recurse -Force' -f $Target)
 if ($backup) { Say ('  Move-Item -LiteralPath "{0}" -Destination "{1}"' -f $backup, $Target) }
 
-if (-not $NoOpen) {
+# 7. The store page files of one language (-Store pl): where they are, and the screenshots folder opens
+$shotDir = Join-Path (Join-Path $Target 'store') 'screenshots'
+if ($Store) {
+    $storeDir = Join-Path $Target 'store'
+    $texts = @(Get-ChildItem -LiteralPath $storeDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like ('*-' + $Store + '-*.md') } | Sort-Object Name)
+    $shots = @(Get-ChildItem -LiteralPath $shotDir -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like ('gear-world-' + $Store + '-*.jpg') } | Sort-Object Name)
+    $ios = @(Get-ChildItem -LiteralPath (Join-Path $storeDir 'ios-screenshots') -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like ('gear-world-ios-' + $Store + '-*.jpg') } | Sort-Object Name)
+    Say ''
+    Say ('Σελίδα store, γλώσσα {0}:' -f $Store) 'Cyan'
+    foreach ($t in $texts) { Say ('  Κείμενα: {0}' -f $t.FullName) }
+    Say ('  Google Play: {0} screenshots στο {1}' -f $shots.Count, $shotDir)
+    foreach ($f in $shots) { Say ('    - {0}' -f $f.Name) }
+    Say ('  App Store (iPhone): {0} screenshots στο {1}' -f $ios.Count, (Join-Path $storeDir 'ios-screenshots'))
+    if ($shots.Count -lt 2) { Say ('Δεν βρήκα screenshots για τη γλώσσα {0}.' -f $Store) 'Red'; Finish 6 }
+}
+
+if ($Store -and -not $NoOpen) {
+    try { Start-Process -FilePath $shotDir } catch { }
+} elseif (-not $NoOpen) {
     $preview = Join-Path (Join-Path $Target 'preview') 'preview-large.png'
     if (Test-Path -LiteralPath $preview) { try { Start-Process -FilePath $preview } catch { } }
     try { Start-Process -FilePath $Target } catch { }

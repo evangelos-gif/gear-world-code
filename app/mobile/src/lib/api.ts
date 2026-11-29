@@ -1,6 +1,7 @@
 // Everything the app reads comes from gearworldhub.com and the Gear World sites' public APIs.
 // Nothing here writes to a site, except the newsletter sign-up (the same endpoint the Hub page uses).
 import { clientHeaders, deliveryCountry, isShown, parseAppConfig, type AppConfig } from './client.ts';
+import { hubLocale } from '../i18n/core.ts';
 
 export const HUB_URL = 'https://gearworldhub.com';
 export const LEGAL = {
@@ -349,7 +350,8 @@ export async function subscribe(email: string, locale: string): Promise<void> {
   const data = await fetchJson<{ ok: boolean; error?: string }>(`${HUB_URL}/api/subscribe`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: email.trim().toLowerCase(), locale, consent: true, website: '' })
+    // The Hub's newsletter knows its own 11 languages; Polish sign-ups go in as English until the Hub has Polish.
+    body: JSON.stringify({ email: email.trim().toLowerCase(), locale: hubLocale(locale), consent: true, website: '' })
   });
   if (!data.ok) throw new ApiError(data.error || 'subscribe_failed');
 }

@@ -1,4 +1,4 @@
-// Texts of the app's own features in the 11 Hub languages (version 1.0.1, 10/11/2026): the tab bar, saved products
+// Texts of the app's own features in the 11 Hub languages and Polish (version 1.0.1, 10/11/2026): the tab bar, saved products
 // and the honest product lines of lessons L101-L107 (RRP, check day, who sells, stock at).
 // The words follow the sites: "retailer" in each language as the Hub says it, never "shop", "partner" or "cart".
 export const FEATURE_KEYS = [
@@ -218,5 +218,27 @@ export const FEATURE_STRINGS: Record<string, Record<FeatureKey, string>> = {
     stockAt: 'Наличие у {retailer}',
     checkRetailer: 'Проверьте цену и наличие на сайте продавца',
     share: 'Поделиться'
+  },
+  'pl-PL': {
+    tabHome: "Start",
+    tabSaved: "Zapisane",
+    searchByPhoto: "Szukaj zdjęciem",
+    searchByVoice: "Szukaj głosem",
+    savedTitle: "Zapisane produkty",
+    savedEmpty: "Nic jeszcze nie zapisano. Dotknij „Zapisz” przy produkcie, aby go tu zachować. Zapisane produkty otwierają się także bez internetu.",
+    savedOffline: "Brak internetu: widzisz ceny z ostatniego sprawdzenia.",
+    savedPull: "Przeciągnij w dół, aby ponownie sprawdzić ceny.",
+    savedOn: "Zapisano {date}",
+    saveBtn: "Zapisz",
+    savedBtn: "Zapisano",
+    saveHint: "Zachowuje ten produkt w telefonie, także bez internetu",
+    removeBtn: "Usuń",
+    notListed: "Nie ma go już na {site}",
+    priceChecked: "Cena sprawdzona {date}, może się zmienić",
+    rrp: "Sugerowana cena {price}",
+    soldBy: "Sprzedaje {retailer} (nie Gear World)",
+    stockAt: "Dostępność w {retailer}",
+    checkRetailer: "Sprawdź cenę i dostępność u sprzedawcy",
+    share: "Udostępnij"
   }
 };

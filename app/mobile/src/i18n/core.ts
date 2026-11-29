@@ -11,10 +11,20 @@ export const LOCALES = [
   { code: 'nl-NL', name: 'Nederlands' },
   { code: 'sq-AL', name: 'Shqip' },
   { code: 'ro-RO', name: 'Română' },
-  { code: 'ru-RU', name: 'Русский' }
+  { code: 'ru-RU', name: 'Русский' },
+  // Polish, the 12th language (Manager and owner, 29/11/2026: the app is live in Poland). The Hub has the other 11.
+  { code: 'pl-PL', name: 'Polski' }
 ] as const;
 
 export type LocaleCode = (typeof LOCALES)[number]['code'];
+
+/** The 11 languages of gearworldhub.com. The Hub's own endpoints (the newsletter) get one of these. */
+export const HUB_LOCALES: readonly string[] = ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU'];
+
+/** The app's language as the Hub knows it: the same, or English for a language the Hub does not have yet (Polish). */
+export function hubLocale(code: string): string {
+  return HUB_LOCALES.includes(code) ? code : DEFAULT_LOCALE;
+}
 export const DEFAULT_LOCALE: LocaleCode = 'en-GB';
 
 export function isLocale(value: unknown): value is LocaleCode {

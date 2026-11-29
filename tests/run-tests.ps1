@@ -453,6 +453,13 @@ Check ($sampleSrc -eq $sampleDst) 'brand: copied files are identical'
 $brandBackups = @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $work 'gear-world-app') 'backups') -Directory -ErrorAction SilentlyContinue)
 Check ($LASTEXITCODE -eq 0 -and $brandBackups.Count -eq 1) 'brand: existing folder moved to backup first'
 Check (@(Get-ChildItem -LiteralPath $brandOut -Filter 'GW_APP_BRAND_*.txt').Count -ge 1) 'brand: report written'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $brandTool -Target $brandTarget -OutDir $brandOut -NoClipboard -NoOpen -Apply -Approve 'ΕΓΚΡΙΝΩ GEAR WORLD APP LOGO' -Store pl
+$brandReport = Get-ChildItem -LiteralPath $brandOut -Filter 'GW_APP_BRAND_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1
+$brandText = [System.IO.File]::ReadAllText($brandReport.FullName)
+Check ($LASTEXITCODE -eq 0 -and $brandText.Contains('gear-world-pl-1-home.jpg') -and $brandText.Contains('listing-pl-PL.md') -and $brandText.Contains('appstore-pl-PL.md')) 'brand -Store pl: lists the Polish store texts and screenshots'
+Check ($brandText.Contains('Google Play: 6 screenshots') -and $brandText.Contains('App Store (iPhone): 6 screenshots')) 'brand -Store pl: 6 Play and 6 iPhone screenshots'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $brandTool -Target $brandTarget -OutDir $brandOut -NoClipboard -NoOpen -Store 'p;l'
+Check ($LASTEXITCODE -eq 2) 'brand -Store: a wrong language stops before anything'
 
 # 8. gwh-legal-pages.ps1 with a fake hub folder and a fake wrangler (Windows only: runs .cmd files)
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
