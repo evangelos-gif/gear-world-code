@@ -321,13 +321,13 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
     $env:GW_NOTIFY_TEST_FILE = $noticeFile
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisycon -OutDir (Join-Path $work 'fp-notice-1') -NoClipboard -Chat '1 · Gear World Manager' | Out-Null
     $n1 = ''; if (Test-Path -LiteralPath $noticeFile) { $n1 = [System.IO.File]::ReadAllText($noticeFile, [System.Text.Encoding]::UTF8) }
-    Check ($n1.Contains('ΤΕΛΕΙΩΣΕ - ΕΝΤΑΞΕΙ') -and $n1.Contains('feed-profile') -and $n1.Contains('1 · Gear World Manager')) 'gw-run (L250): notice ΕΝΤΑΞΕΙ with the tool and the chat at the end'
+    Check ($n1.Contains('Gear World – feed-profile: ΕΤΟΙΜΟ') -and $n1.Contains('Command finished') -and $n1.Contains('1 · Gear World Manager')) 'gw-run (L250): notice «Gear World – <tool>: ΕΤΟΙΜΟ», the voice line and the chat at the end (rule of 27 Nov 2026)'
     Remove-Item -LiteralPath $noticeFile -Force -ErrorAction SilentlyContinue
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisycon -OutDir (Join-Path $work 'fp-notice-2') -NoClipboard -NoNotify -Chat '1 · Gear World Manager' | Out-Null
     Check ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $noticeFile)) 'gw-run (L250): -NoNotify (not the last step) gives no notice when it went well, and is not passed to the tool'
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisy -OutDir (Join-Path $work 'fp-notice-3') -NoClipboard -NoNotify -Chat '1 · Gear World Manager' | Out-Null
     $n3 = ''; if (Test-Path -LiteralPath $noticeFile) { $n3 = [System.IO.File]::ReadAllText($noticeFile, [System.Text.Encoding]::UTF8) }
-    Check ($n3.Contains('ΣΤΑΜΑΤΗΣΕ - ΠΡΟΒΛΗΜΑ') -and $n3.Contains('κωδικός 2')) 'gw-run (L250): a stopped step always gives the ΠΡΟΒΛΗΜΑ notice, even with -NoNotify'
+    Check ($n3.Contains(': ΣΦΑΛΜΑ') -and $n3.Contains('κωδικός 2') -and $n3.Contains('Command stopped')) 'gw-run (L250): a stopped step always gives the ΣΦΑΛΜΑ notice, even with -NoNotify'
     Remove-Item Env:\GW_NOTIFY_TEST_FILE -ErrorAction SilentlyContinue
     $travelOut = Join-Path $work 'travel-scan-run'
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool travel-feed-scan -Archive $arch -OutDir $travelOut -KeyFile (Join-Path $work 'no-key.dat') -NoClipboard | Out-Null

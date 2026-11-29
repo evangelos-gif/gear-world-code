@@ -10,8 +10,8 @@
   -Chat '<chat name>': after the tool, one line says which Claude chat the report on the clipboard goes to
   (owner, 11 Nov 2026: every command ends with that line; chat 9 on 16 Nov 2026). Without -Chat nothing changes.
   Lessons L250 (owner, 29 Nov 2026, for all chats: "why does it not tell me when PowerShell finishes?"): after the tool,
-  a SOUND and a Windows notification (bottom right) say whether it finished (ΕΝΤΑΞΕΙ, a high beep) or stopped (ΠΡΟΒΛΗΜΑ,
-  two low beeps), with the chat's name. -NoNotify (not passed to the tool) is for every gw-run of a paste except the
+  the owner's rule of 27 Nov 2026 is built in: 3 beeps (high when it finished, low when it stopped), a voice «Gear World.
+  Command finished.» (or «… stopped.») and a Windows notification «Gear World – <tool>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ», with the chat. -NoNotify (not passed to the tool) is for every gw-run of a paste except the
   LAST one, so the owner is told once, when everything is done; a step that STOPS always tells, even with -NoNotify.
   Tests only: GW_NO_NOTIFY (no sound, no notification), GW_NOTIFY_TEST_FILE (the notice is written to that file).
   When codeload.github.com cannot be reached (the owner's PC, 21 Nov 2026: its IPv4-only address does not answer there,
@@ -194,39 +194,47 @@ for ($i = 0; $i -lt $all.Count; $i++) {
     $rest.Add($all[$i])
 }
 
-# Lessons L250: the sound and the Windows notification at the end of a command (the owner has dyschromatopsia, so the
-# two outcomes differ by WORDS and by the beep's pitch, never by colour). Never stops the command if Windows refuses.
+# Lessons L250: the sound, the voice and the Windows notification at the end of a command (the owner has dyschromatopsia,
+# so the two outcomes differ by WORDS, voice and the beeps' pitch, never by colour). Never stops the command if Windows refuses.
 # The Windows types are named as strings ([type]'...'), so a PowerShell without them (tests on Linux) never fails here.
 function Show-GwNotice([bool]$Ok, [string]$ToolName, [int]$Code, [string]$ChatName) {
+    # The owner's rule of 27 Nov 2026 (all chats): 3 beeps, a voice «Gear World. Command finished.» and a notification
+    # «Gear World – <command>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ».
     if ($Ok) {
-        $title = 'Gear World: ΤΕΛΕΙΩΣΕ - ΕΝΤΑΞΕΙ'
-        $text = ('Το {0} τελείωσε.' -f $ToolName)
+        $title = ('Gear World – {0}: ΕΤΟΙΜΟ' -f $ToolName)
+        $text = 'Τελείωσε.'
+        $say = 'Gear World. Command finished.'
+        $hz = 988
     } else {
-        $title = 'Gear World: ΣΤΑΜΑΤΗΣΕ - ΠΡΟΒΛΗΜΑ'
-        $text = ('Το {0} σταμάτησε (κωδικός {1}).' -f $ToolName, $Code)
+        $title = ('Gear World – {0}: ΣΦΑΛΜΑ' -f $ToolName)
+        $text = ('Σταμάτησε (κωδικός {0}).' -f $Code)
+        $say = 'Gear World. Command stopped.'
+        $hz = 392
     }
     if ($ChatName) { $text = $text + (' Πήγαινε στη συζήτηση «{0}» και πάτα Ctrl+V.' -f $ChatName) }
+    if ($title.Length -gt 60) { $title = $title.Substring(0, 60) }
     if ($text.Length -gt 250) { $text = $text.Substring(0, 250) }
     if ($env:GW_NOTIFY_TEST_FILE) {
-        [System.IO.File]::AppendAllText([string]$env:GW_NOTIFY_TEST_FILE, ($title + ' | ' + $text + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
+        [System.IO.File]::AppendAllText([string]$env:GW_NOTIFY_TEST_FILE, ($title + ' | ' + $text + ' | ' + $say + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
         return
     }
     if ($env:GW_NO_NOTIFY) { return }
     Write-Host ''
     Write-Host ('Ειδοποίηση: {0}' -f $title)
     try {
-        if ($Ok) {
-            ([type]'System.Media.SystemSounds')::Asterisk.Play()
-            [Console]::Beep(988, 350)
-        } else {
-            ([type]'System.Media.SystemSounds')::Hand.Play()
-            [Console]::Beep(392, 350); Start-Sleep -Milliseconds 150; [Console]::Beep(392, 350)
-        }
+        if ($Ok) { ([type]'System.Media.SystemSounds')::Asterisk.Play() } else { ([type]'System.Media.SystemSounds')::Hand.Play() }
+    } catch { }
+    try { for ($b = 0; $b -lt 3; $b++) { [Console]::Beep($hz, 300); Start-Sleep -Milliseconds 120 } } catch { }
+    try {
+        Add-Type -AssemblyName System.Speech -ErrorAction Stop
+        $voice = New-Object -TypeName 'System.Speech.Synthesis.SpeechSynthesizer'
+        $voice.Speak($say)
+        $voice.Dispose()
     } catch { }
     try {
         Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
         Add-Type -AssemblyName System.Drawing -ErrorAction Stop
-        $icon = New-Object System.Windows.Forms.NotifyIcon
+        $icon = New-Object -TypeName 'System.Windows.Forms.NotifyIcon'
         if ($Ok) {
             $icon.Icon = ([type]'System.Drawing.SystemIcons')::Information
             $icon.BalloonTipIcon = 'Info'
