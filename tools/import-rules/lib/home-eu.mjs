@@ -18,7 +18,8 @@ const WORD = list => new RegExp('(?<![\\p{L}\\d])(?:' + list.join('|') + ')(?![\
 const HD = 'Home Decor', BB = 'Bedding & Bath', FU = 'Furniture', LI = 'Lighting', ST = 'Storage & Organisation', KD = 'Kitchen & Dining', HO = 'Home Office';
 
 // Christmas is the start of a word in every language ("Kerstboomversiering", "Weihnachtskugel", "Décorations de Noël").
-const CHRISTMAS = /(?<![\p{L}\d])(?:kerst|weihnacht|advent|noël|noel(?![\p{L}]))/iu;
+// L249: "advent" but not "Adventure" (a children's drinking bottle and a lunch box were put in Christmas).
+const CHRISTMAS = /(?<![\p{L}\d])(?:kerst|weihnacht|advent(?!ur)|noël|noel(?![\p{L}]))/iu;
 
 const LISTS = {
   nl: {
