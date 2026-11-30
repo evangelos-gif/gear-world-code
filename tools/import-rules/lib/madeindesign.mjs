@@ -23,7 +23,7 @@ const DE = [
   [LI, 'Chandelier', ['kronleuchter', 'lüster']],
   [LI, 'Lampshade', ['lampenschirm']],
   [LI, 'Light Bulb', ['glühbirne', 'led-glühbirne', 'leuchtmittel', 'glühlampe', 'led-lampe', 'led-birne', 'e27', 'e14', 'gu10']],
-  [LI, 'Lighting Accessories', ['kabel', 'textilkabel', 'fassung', 'baldachin', 'deckenbaldachin']],
+  [LI, 'Lighting Accessories', ['kabel', 'textilkabel', 'fassung', 'baldachin', 'deckenbaldachin', 'lichterkette']],
   [FU, 'Side Table', ['beistelltisch', 'satz-tische', 'satztisch', 'satztische', 'nachttisch-beistelltisch']],
   [FU, 'Coffee Table', ['couchtisch', 'sofatisch']],
   [FU, 'Dining Table', ['esstisch', 'tisch', 'klapptisch', 'stehtisch']],
@@ -110,7 +110,7 @@ const EN = [
   [LI, 'Chandelier', ['chandelier']],
   [LI, 'Lampshade', ['lampshade', 'lamp shade']],
   [LI, 'Light Bulb', ['bulb', 'light bulb', 'led bulb', 'filament bulb']],
-  [LI, 'Lighting Accessories', ['rosace', 'ceiling rose', 'ceiling cup', 'electrical cable', 'electrical cord', 'cord set', 'electrical system', 'cable', 'lamp holder']],
+  [LI, 'Lighting Accessories', ['rosace', 'ceiling rose', 'ceiling cup', 'electrical cable', 'electrical cord', 'cord set', 'electrical system', 'cable', 'lamp holder', 'luminous garland', 'light garland', 'string lights']],
   [FU, 'Coffee Table', ['coffee table', 'low table']],
   [FU, 'Side Table', ['end table', 'side table', 'small table', 'nested tables', 'nesting tables', 'nested table', 'occasional table', 'pedestal table']],
   [FU, 'Bedside Table', ['bedside table', 'night stand', 'nightstand', 'bedside']],
@@ -149,7 +149,7 @@ const EN = [
   [HD, 'Cushion', ['cushion', 'floor cushion', 'seat cushion', 'cushion cover', 'seat pad', 'chair pad', 'chair cushion', 'bench cushion']],
   [HD, 'Throw', ['plaid', 'throw', 'blanket']],
   [HD, 'Rug', ['rug', 'runner', 'hallway runner', 'doormat', 'door mat', 'play mat', 'carpet']],
-  [HD, 'Clock', ['clock', 'wall clock', 'alarm clock', 'table clock']],
+  [HD, 'Clock', ['clock', 'wall clock', 'alarm clock', 'table clock', 'desk clock']],
   [HD, 'Wall Art', ['poster', 'framed print', 'framed', 'print', 'photo frame', 'frame', 'wall decoration', 'canvas']],
   [HD, 'Home Fragrance', ['candle', 'scented candle', 'block candle', 'pillar candle', 'diffuser', 'home fragrance', 'room spray']],
   [HD, 'Ornament', ['candlestick', 'candle holder', 'candelabra', 'tealight holder', 'lantern', 'tray', 'catch-all', 'catch-all tray', 'catch all', 'catchall',
@@ -202,7 +202,8 @@ const FR = [
   [LI, 'Chandelier', ['lustre']],
   [LI, 'Lampshade', ['abat-jour']],
   [LI, 'Light Bulb', ['ampoule', 'ampoules']],
-  [LI, 'Lighting Accessories', ['rosace', 'cordon électrique', 'câble électrique']],
+  [LI, 'Lighting Accessories', ['rosace', 'cordon électrique', 'câble électrique', 'guirlande lumineuse']],
+  [KD, 'Food Storage', ['distributeur de capsules', 'distributeur de capsules de café']],
   [FU, 'Coffee Table', ['table basse']],
   [FU, 'Side Table', ['table d\'appoint', 'bout de canapé', 'guéridon', 'tables gigognes', 'sellette']],
   [FU, 'Bedside Table', ['table de chevet', 'chevet']],
@@ -281,8 +282,8 @@ const FR = [
 // Words at the START of a word ("Outdoor-Hocker", "Außenteppich", "Gartensofa"), so a model called "Skygarden" stays in.
 const OUT = {
   de: /(?<![\p{L}])(?:outdoor|außen|aussen|garten|im freien|sonnenschirm|sonnenliege|hängematte|liegestuhl(?!.*baby)|solar|terrasse|balkon)/iu,
-  en: /(?<![\p{L}])(?:outdoor|garden|parasol|sun ?lounger|sunlounger|hammock|deckchair|deck chair|patio|solar|balcony|exterior)(?![\p{L}])/iu,
-  fr: /(?<![\p{L}])(?:extérieur|exterieur|d'extérieur|jardin|parasol|transat|hamac|bain de soleil|solaire|terrasse|balcon)(?![\p{L}])/iu
+  en: /(?<![\p{L}])(?:outdoor|garden|parasol|sun ?lounger|sunlounger|hammock|deckchair|deck chair|patio|solar|balcony|exterior|al fresco)(?![\p{L}])/iu,
+  fr: /(?<![\p{L}])(?:outdoor|extérieur|exterieur|d'extérieur|jardin|parasol|transat|hamac|bain de soleil|solaire|terrasse|balcon|balcony|al fresco)(?![\p{L}])/iu
 };
 // Brands that make garden furniture and outdoor lamps: their products go to Garden Gear World, not HGW, even when the
 // name does not say "outdoor" ("Fermob - Table ronde Bistro").
@@ -345,6 +346,8 @@ export function midPlace({ name, feedCategory = '', lang }) {
   const folder = String(feedCategory || '').replace(/home\s*(?:&|and)\s*garden|maison\s+et\s+jardin|haus\s*(?:&|und)\s*garten|huis\s+en\s+tuin/gi, '');
   if (OUT[lang] && (OUT[lang].test(type) || OUT[lang].test(folder))) return { reject: 'outdoor (Garden Gear World)' };
   if (OUTDOOR_BRAND.test(n)) return { reject: 'a garden furniture brand (Garden Gear World)' };
+  // "Outdoor" anywhere in the name, also in the material ("Tissu outdoor", "Outdoor fabric"), lessons L257.
+  if (/(?<![\p{L}])outdoor(?![\p{L}])/iu.test(n)) return { reject: 'outdoor (Garden Gear World)' };
   if (ACCESSORY.test(type)) {
     return LIGHT_FOLDER.test(feedCategory) ? { siteCategory: LI, subcategory: 'Lighting Accessories' }
       : { reject: 'accessory or spare part of another product (Zubehör, Accessory)' };

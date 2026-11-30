@@ -57,3 +57,23 @@ test('Tyres UK: on Car Gear World as UK tyres (the Neumaticos.es feed layout), n
   assert.deepEqual(src.feedIds, [93988]);
   assert.equal(readFileSync(new URL('../../sites/agw/site.config.js', import.meta.url), 'utf8').includes("'Tyres UK'"), false);
 });
+
+import * as MID_UK2 from '../../tools/import-rules/wd-madeindesign-uk.mjs';
+import * as MID_FR2 from '../../tools/import-rules/wd-madeindesign-fr.mjs';
+import * as WF2 from '../../tools/import-rules/wd-weirdfish-uk.mjs';
+
+test('Plans of 30 Nov 2026 (L257): the small misplacements found in the import report', () => {
+  const at = (rules, name, feedCategory = '') => { const c = rules.classify({ name, feedCategory }); return c.reject ? `REJECT: ${c.reject}` : `${c.siteCategory} > ${c.subcategory}`; };
+  assert.equal(at(MID_UK2, 'Kartell - Desk clock Tic & Tac - Black - ABS - Designer Philippe STARCK with Eugeni QUITLLET'), 'Home Decor > Clock');
+  assert.equal(at(MID_UK2, 'STUDIO ABOUT - Luminous garland Flex - Red - Silicone - Designer Mikkel Lang Mikkelsen', 'Home & Garden|Lighting'), 'Lighting > Lighting Accessories');
+  assert.match(at(MID_UK2, 'BUSINESS & PLEASURE - Round table Al Fresco - White - Steel'), /^REJECT: outdoor/);
+  assert.match(at(MID_FR2, 'Kartell - Chauffeuse convertible Trix - Beige - Tissu outdoor - Designer Piero Lissoni'), /^REJECT: outdoor/);
+  assert.match(at(MID_FR2, "Hay - Table d'appoint pliante OUTDOOR MARKET - Bois naturel - Hêtre certifié FSC - Designer Jasper Morrison"), /^REJECT: outdoor/);
+  assert.equal(at(MID_FR2, 'Alessi - Distributeur de capsules de café Plissé - Noir - Résine thermoplastique - Designer Michele de Lucchi'), 'Kitchen & Dining > Food Storage');
+  assert.equal(at(WF2, 'Weird Fish Newark 1/4 Zip Grid Fleece Ecru Size 2XL', 'men men all-mens men fleeces'), 'Clothing > Sweatshirts');
+  assert.equal(at(GLOW, '2PK Blob Lava Lamp Bulbs 25W G9', 'Lava Lamps'), 'Lighting > Light Bulb');
+  assert.equal(at(GLOW, 'Long Hot Water Bottle with Sherpa Cover 2L', 'Living'), 'Home Decor > Throw');
+  for (const n of ['2PK Vehicle Roller Blinds - Keeps Your Car Cool and Comfortable', 'White LED Umbrella Key Holder', 'Giant 50cm Glow Chandelier Sticker', 'Mirrorball Mains Motor up to 3kg 151.611', 'Kindling Wood Carrier (FF499)']) {
+    assert.match(at(GLOW, n, 'Decorations'), /^REJECT/, n);
+  }
+});

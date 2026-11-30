@@ -5,7 +5,7 @@
 // stay out (the folder or the name says so). The UK default: no delivery line.
 import { hgwEnShop, shopOf, W } from './lib/wave-a.mjs';
 
-const OUT = /\b(?:toys? for children|toys?|baby|toddler|socks?|glow for pets|pets?|dogs? toys?|batter(?:y|ies)(?: pack)?|cr\d{4}|party hats?|party bags?|arts? and crafts|colour (?:&|and) customise|stocking fillers|easter gifts|glow sticks?|glow camping|bangles?|bracelets?|necklaces?|incense|therapy pods?|sensory|tuff tables?|light tables?|warmies|crayons?|make-?up|balloons?|juggling|unicorns?|clamp on|tents?)\b/i;
+const OUT = /\b(?:toys? for children|toys?|baby|toddler|socks?|glow for pets|pets?|dogs? toys?|batter(?:y|ies)(?: pack)?|cr\d{4}|party hats?|party bags?|arts? and crafts|colour (?:&|and) customise|stocking fillers|easter gifts|glow sticks?|glow camping|bangles?|bracelets?|necklaces?|incense|therapy pods?|sensory|tuff tables?|light tables?|warmies|crayons?|make-?up|balloons?|juggling|unicorns?|clamp on|vehicle|car seat|key holder|stickers?|activity wall panels?|motor|kindling|sequin wall|tents?)\b/i;
 const S = hgwEnShop({
   key: 'wd-glowcompany-uk', advertiserId: 3564, retailer: 'The Glow Company UK', currency: 'GBP',
   shop: shopOf('glow.co.uk'), minPrice: 4, maxPrice: 600,
@@ -16,6 +16,8 @@ const S = hgwEnShop({
     ['Lighting', 'Garden Light', W(['solar(?: powered)?', 'garden stake lights?', 'path lights?'])],
     ['Lighting', 'Party & Projector Lights', W(['disco(?: lights?)?', 'projectors?', 'mirror balls?', 'party lights?', 'strobe', 'par cans?', 'uv lights?'])],
     ['Lighting', 'LED Strip Lights', W(['led strip lights?', 'strip lights?'])],
+    ['Lighting', 'Light Bulb', W(['bulbs?'])],
+    ['Home Decor', 'Throw', W(['hot water bottles?'])],
     ['Lighting', 'Table Lamp', W(['lava lamps?', 'bubble lamps?', 'mood lamps?', 'motion lamps?', 'plasma balls?', 'table lamps?'])],
     ['Lighting', 'Lighting Accessories', W(['fairy lights?', 'string lights?', 'tree lights?', 'flame lights?', 'cluster lights?', 'curtain lights?', 'waterfall', 'icicle lights?', 'night ?lights?', 'tea lights?', 'led candles?', 'flameless candles?', 'mood lights?', 'colou?r chang(?:e|ing)', 'treebrights', 'festoon(?: lights?| transformer)?', 'water ball'])],
   ],
