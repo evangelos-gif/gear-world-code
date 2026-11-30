@@ -11,7 +11,7 @@ import { useClock } from '../../src/lib/visibility.js';
 import {
   YADORE_FROM, YADORE_STORES, YADORE_CAPS, useYadoreStores, storeKey, neverStore, storeAllowed, readOffers,
   dedupe, pickOffers, capsFor, yadoreMarket, categoryWords, placementId, linkKey, signLink, readLink, yadoreClick, L107_WORDS,
-  CLICK_PREFIX, storeLabel
+  CLICK_PREFIX, storeLabel, YADORE_MARKETS
 } from '../../src/lib/yadore.js';
 import { YADORE_WORDS } from '../../src/lib/yadore-words.js';
 import { yadoreSection } from '../../src/pages/listing.js';
@@ -210,6 +210,22 @@ test('L235: words exactly for the Manager\'s list (25 Nov): CGW, Pets, Gaming, B
     }
   }
   for (const s of ['mgw', 'wgw']) for (const c of config[s].categories) assert.deepEqual(categoryWords(config[s], c, 'gr'), [], `${s}/${c.slug}`);
+});
+
+test('L235 (30 Nov 2026): the UK words are the same categories as the Greek ones, in English, and no UK box before the owner chooses the stores', () => {
+  assert.deepEqual(Object.keys(YADORE_WORDS.uk).sort(), Object.keys(YADORE_WORDS.gr).sort());
+  for (const s of Object.keys(YADORE_WORDS.gr)) {
+    assert.deepEqual(Object.keys(YADORE_WORDS.uk[s]).sort(), Object.keys(YADORE_WORDS.gr[s]).sort(), s);
+    for (const c of config[s].categories) {
+      const w = categoryWords(config[s], c, 'uk');
+      if (!YADORE_WORDS.gr[s][c.slug]) { assert.deepEqual(w, [], `${s}/${c.slug}`); continue; }
+      assert.ok(w.length >= 1 && w.length <= 2, `${s}/${c.slug}`);
+      for (const x of w) assert.ok(/^[a-z0-9 ]+$/.test(x) && !L107_WORDS.test(x) && x.length <= 60, `${s}/${c.slug}: ${x}`);
+    }
+  }
+  // The stores and the country stay Greek until the owner chooses UK stores (a new line of YADORE_STORES and GB).
+  assert.deepEqual(Object.keys(YADORE_MARKETS), ['GR']);
+  assert.deepEqual(Object.keys(YADORE_STORES), ['gr']);
 });
 
 test('L235: links are signed with a key made from the API key and the site, carry only a Yadore address, and fail when changed', async () => {

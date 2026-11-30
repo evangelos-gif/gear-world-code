@@ -30,6 +30,11 @@
                  word, no store that is never allowed). Never a /out/ or /out/y/ link.
   -Step report   READ-ONLY. Clicks and sales per store (Conversion API) and per day (Report API) from -From to -To
                  (default 2 Dec 2026 to two days ago): the 300-click rule and the 1% conversion target.
+  -Market gr|uk  the Yadore market of -Step plan and -Step report (default gr). uk: the owner's decision of 30 Nov 2026
+                 ("Greece, Cyprus and the UK at the start"): the plan reads the UK stores for the English words of the same
+                 categories (src/lib/yadore-words.js), marks with * a store that is already our own retailer on that site
+                 (sites/<code>/sources.json) and proposes at most 2 stores per site. Nothing is shown in the UK before the
+                 owner chooses the stores (YADORE_STORES.uk in src/lib/yadore.js).
   Report: <home>\gear-world-reports\YADORE_<STEP>_<time>.txt (also copied to the clipboard).
 #>
 param(
@@ -42,6 +47,8 @@ param(
     [string]$From = '',
     [string]$To = '',
     [string]$Sites = '',
+    [ValidateSet('gr', 'uk')]
+    [string]$Market = 'gr',
     [string]$PcHome = '',
     [string]$WorkDir = '',
     [string]$OutDir = '',
@@ -347,14 +354,14 @@ if ($Step -eq 'plan' -or $Step -eq 'report') {
     } elseif ($k.from -eq 'file') { Say ('Κλειδί: από το κρυπτογραφημένο αρχείο {0}' -f $SecretFile) }
     if ($Step -eq 'plan') {
         Say 'Διαβάζω τα καταστήματα και δοκιμάζω τις λέξεις των κατηγοριών (περίπου 200 κλήσεις, 1-3 λεπτά, κανένα κλικ)...'
-        $na = @('plan', '--market', 'gr')
+        $na = @('plan', '--market', $Market)
         if ($siteList.Count -gt 0) { $na += @('--sites', ($siteList -join ',')) }
         $R = Invoke-YadoreApi $na $k.key
     } else {
         if (-not $From) { $From = '2026-12-02' }
         if (-not $To) { $To = (Get-Date).ToUniversalTime().AddDays(-2).ToString('yyyy-MM-dd') }
         if ($To -lt $From) { $To = $From }
-        $R = Invoke-YadoreApi @('report', '--market', 'gr', '--from', $From, '--to', $To) $k.key
+        $R = Invoke-YadoreApi @('report', '--market', $Market, '--from', $From, '--to', $To) $k.key
     }
     if ($null -eq $R) { Say 'Το Yadore δεν έδωσε απάντηση. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; Finish 5 }
     Say-Lines $R

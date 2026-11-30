@@ -106,5 +106,109 @@ export const YADORE_WORDS = Object.freeze({
       birds: ['κλουβί πουλιών', 'τροφή πουλιών'],
       horse: ['σέλα αλόγου', 'ιππασία']
     }
+  }),
+  // UK market (uk), the owner's decision of 30 Nov 2026 ("Greece, Cyprus and the UK at the start, then every open market if
+  // it goes well"): the same categories as the Greek market, in English, for the read-only plan of tools/yadore.ps1
+  // -Market uk. No UK box before YADORE_STORES has a uk list and YADORE_MARKETS has GB (the owner's choice of stores).
+  uk: Object.freeze({
+    cgw: {
+      'power-tools': ['cordless drill', 'angle grinder'],
+      'hand-tools': ['tool set', 'screwdriver set'],
+      'safety-footwear': ['safety boots'],
+      workwear: ['work trousers', 'work jacket'],
+      ppe: ['work gloves', 'safety glasses'],
+      'site-equipment': ['aluminium ladder', 'sack truck']
+    },
+    ggw: {
+      'power-garden-tools': ['lawn mower', 'hedge trimmer'],
+      'garden-furniture-outdoor-living': ['garden furniture set', 'sun lounger'],
+      'garden-buildings-fencing-storage': ['garden shed', 'garden storage box']
+    },
+    hgw: {
+      'smart-home': ['smart bulb', 'wifi security camera']
+    },
+    kgw: {
+      'kids-tech': ['kids smartwatch', 'kids tablet']
+    },
+    agw: {
+      'garage-tools-equipment': ['trolley jack', 'air compressor'],
+      'diagnostics-battery': ['car battery charger', 'obd2 scanner'],
+      'parts-maintenance': ['engine oil', 'wiper blades'],
+      'car-care-detailing': ['car wax', 'car shampoo'],
+      'car-electronics': ['dash cam', 'car phone holder'],
+      'interior-comfort': ['car mats', 'car seat covers'],
+      'roof-towing-exterior': ['roof box', 'roof bars'],
+      'ev-charging': ['ev charger'],
+      'safety-winter': ['snow chains', 'warning triangle']
+    },
+    bgw: {
+      helmets: ['motorcycle helmet'],
+      'jackets-trousers': ['motorcycle jacket'],
+      'boots-gloves': ['motorcycle gloves', 'motorcycle boots'],
+      'parts-maintenance': ['motorcycle oil', 'motorcycle battery'],
+      'luggage-security': ['motorcycle top box', 'disc lock'],
+      electronics: ['helmet intercom', 'motorcycle phone mount'],
+      'electric-scooters': ['electric scooter'],
+      'kick-scooters': ['kick scooter'],
+      'electric-motorbikes': ['electric moped', 'electric motorcycle'],
+      protection: ['motorcycle armour', 'hi vis vest']
+    },
+    tgw: {
+      'laptops-computing': ['laptop', 'mini pc'],
+      'phones-smartwatches': ['smartphone', 'smartwatch'],
+      audio: ['bluetooth headphones', 'bluetooth speaker'],
+      gaming: ['playstation 5', 'nintendo switch'],
+      'cameras-drones': ['drone', 'action camera'],
+      'tv-home-cinema': ['55 inch tv', 'soundbar'],
+      'smart-home-wifi': ['wifi router', 'smart plug'],
+      'accessories-storage': ['external hard drive', 'power bank']
+    },
+    vgw: {
+      'luggage-suitcases': ['cabin suitcase', 'suitcase'],
+      'travel-bags-backpacks': ['travel backpack', 'holdall'],
+      'travel-accessories': ['travel adapter', 'travel pillow'],
+      'comfort-sleep': ['neck pillow', 'sleep mask'],
+      'documents-security': ['passport holder', 'luggage lock'],
+      'travel-tech': ['luggage scale', 'power bank'],
+      'camping-outdoor': ['camping tent', 'sleeping bag'],
+      'beach-holiday': ['beach towel', 'beach umbrella']
+    },
+    sgw: {
+      'fitness-gym': ['dumbbells', 'treadmill'],
+      running: ['running shoes'],
+      cycling: ['bike', 'bike helmet'],
+      'football-team-sports': ['football', 'football boots'],
+      'racket-sports': ['tennis racket', 'padel racket'],
+      'water-sports': ['snorkel mask', 'swimsuit'],
+      'hiking-climbing-winter': ['hiking boots', 'walking poles'],
+      'nutrition-hydration': ['whey protein', 'water bottle'],
+      'sportswear-shoes-bags': ['trainers', 'gym bag'],
+      'golf-skate-more': ['skateboard', 'golf balls']
+    },
+    pgw: {
+      'games-cards': ['ps5 game', 'nintendo switch game'],
+      controllers: ['ps5 controller', 'racing wheel'],
+      consoles: ['games console', 'playstation 5'],
+      'pcs-laptops': ['gaming laptop', 'gaming pc'],
+      monitors: ['gaming monitor', '144hz monitor'],
+      'mice-keyboards': ['gaming mouse', 'gaming keyboard'],
+      headsets: ['gaming headset'],
+      'chairs-desks': ['gaming chair', 'gaming desk'],
+      streaming: ['webcam', 'usb microphone'],
+      components: ['graphics card', 'nvme ssd']
+    },
+    zgw: {
+      'beds-crates': ['dog bed', 'dog crate'],
+      walking: ['dog lead', 'dog collar'],
+      toys: ['dog toy', 'cat toy'],
+      food: ['dog food', 'cat food'],
+      cats: ['cat scratching post', 'cat litter'],
+      grooming: ['dog brush', 'dog shampoo'],
+      feeding: ['dog bowl', 'automatic pet feeder'],
+      travel: ['dog carrier', 'cat carrier'],
+      'small-pets': ['aquarium', 'rabbit hutch'],
+      birds: ['bird cage', 'bird seed'],
+      horse: ['horse saddle', 'horse rug']
+    }
   })
 });

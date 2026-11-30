@@ -2,7 +2,7 @@
 // category words, the report (300-click rule, 1% conversion) and the live check of the pages. Fake answers, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { testKey, plan, report, readBox, siteCheck, RULE_CLICKS, SUGGEST, QA_UA } from '../../tools/yadore-api.mjs';
+import { testKey, plan, report, readBox, siteCheck, RULE_CLICKS, SUGGEST, QA_UA, retailerKey, retailerMarket, ownRetailers } from '../../tools/yadore-api.mjs';
 import { yadoreSection } from '../../src/pages/listing.js';
 import { toString as htmlText } from '../../src/lib/html.js';
 import { useYadoreStores } from '../../src/lib/yadore.js';
@@ -74,6 +74,48 @@ test('L235 helper: the plan lists the stores of the market and proposes a few, n
   const closed = await plan(fakeApi({ '/v2/markets': { markets: [{ id: 'uk' }] } }), KEY, { market: 'gr', wait: 0 });
   assert.equal(closed.ok, false);
   assert.equal(closed.error, 'market');
+});
+
+test('L235 helper (30 Nov 2026, Greece, Cyprus and the UK at the start): the UK plan reads the uk market, marks our own retailers with * and proposes at most 2 stores per site, never ours', async t => {
+  useYadoreStores({ uk: [] });
+  t.after(() => useYadoreStores(null));
+  // Our own retailers, by market: a name with a country word belongs to that market, without one to the UK.
+  assert.equal(retailerKey('Tooled Up'), retailerKey('tooledup.com'));
+  assert.equal(retailerKey('Autodoc GR'), retailerKey('autodoc.gr'));
+  assert.equal(retailerKey('Joybuy UK'), retailerKey('joybuy.co.uk'));
+  assert.equal(retailerMarket('Autodoc GR'), 'gr');
+  assert.equal(retailerMarket('Tooled Up'), 'uk');
+  assert.equal(retailerMarket('Joybuy UK'), 'uk');
+  assert.ok(ownRetailers('agw', 'gr').has(retailerKey('autodoc.gr')), 'Autodoc GR is ours on Car in Greece (27 Nov 2026)');
+  assert.ok(!ownRetailers('agw', 'uk').has(retailerKey('autodoc.co.uk')), 'not in the UK');
+  assert.ok(ownRetailers('cgw', 'uk').has(retailerKey('tooledup.com')));
+  const merchants = [
+    { name: 'tooledup.com', offerCount: 900, trafficTypes: [{ type: 'seo', permission: 'allowed' }] },
+    { name: 'delta.co.uk', offerCount: 500, trafficTypes: [{ type: 'seo', permission: 'allowed' }] },
+    { name: 'epsilon.co.uk', offerCount: 400 }, { name: 'zeta.co.uk', offerCount: 300 }, { name: 'amazon.co.uk', offerCount: 9000 }
+  ];
+  const api = fakeApi({
+    '/v2/markets': { markets: [{ id: 'gr' }, { id: 'uk' }] },
+    '/v2/merchant': { total: merchants.length, merchants },
+    '/v2/offer': () => ({ offers: [offer('tooledup.com', 1), offer('tooledup.com', 2), offer('delta.co.uk', 3), offer('epsilon.co.uk', 4), offer('zeta.co.uk', 5), offer('amazon.co.uk', 6)] })
+  });
+  const r = await plan(api, KEY, { market: 'uk', sites: ['cgw'], wait: 0 });
+  assert.equal(r.ok, true);
+  assert.equal(r.categories, Object.keys(YADORE_WORDS.uk.cgw).length);
+  for (const c of api.calls.filter(c => c.u.pathname === '/v2/offer')) {
+    assert.equal(c.u.searchParams.get('market'), 'uk');
+    assert.ok(Object.values(YADORE_WORDS.uk.cgw).flat().includes(c.u.searchParams.get('keyword')), 'the English words');
+  }
+  assert.ok(!r.suggest.includes('tooledup.com'), 'our own retailer on Construction is never proposed there');
+  assert.ok(!r.suggest.includes('amazon.co.uk'));
+  assert.ok(r.perSite.cgw.length <= 2 && r.perSite.cgw.length >= 1);
+  assert.ok(!r.perSite.cgw.includes('tooledup.com'));
+  assert.ok(!r.perSite.cgw.includes('amazon.co.uk'));
+  const text = r.lines.join('\n');
+  assert.match(text, /tooledup\.com\* \d/, 'marked * in the category lines');
+  assert.match(text, /\* = δικό μας κατάστημα/);
+  assert.match(text, /Πρόταση ανά site/);
+  assert.ok(!text.includes(KEY));
 });
 
 test('L235 helper: the report applies the 300-click rule and the 1% target per store, and gives our 70% of the revenue', async () => {

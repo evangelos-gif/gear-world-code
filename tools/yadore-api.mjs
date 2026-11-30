@@ -18,7 +18,7 @@
 //                                                          /out/ or /out/y/ link
 import { pathToFileURL } from 'node:url';
 import { YADORE_WORDS } from '../src/lib/yadore-words.js';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { readOffers, neverStore, storeKey, L107_WORDS, storesOf, YADORE_ASK } from '../src/lib/yadore.js';
 
 export const API = 'https://api.yadore.com';
@@ -28,6 +28,41 @@ export const SUGGEST = 8; // "few stores at the start"
 const SHARE = 0.7; // our share of Yadore's revenue (the estimated CPC and the reports are 100% Yadore, docs FAQ 7)
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// Our own retailers of a site in a market (sites/<code>/sources.json, the feeds we import): a Yadore store that is one of
+// them is marked "*" in the plan and never proposed for that site (the same product twice; Autodoc GR on Car, 27 Nov
+// 2026). The names compare without the country word, the domain ending and anything but letters and digits:
+// "Tooled Up" = "tooledup.com", "Autodoc GR" = "autodoc.gr", "Back to the Office IE" = "backtotheoffice.ie". A retailer
+// with a country word belongs to that market ("Autodoc GR": gr); without one, to the UK (the sites' first country).
+const COUNTRY_WORDS = new Set(['uk', 'gb', 'gr', 'ie', 'de', 'at', 'nl', 'be', 'fr', 'it', 'es', 'pt', 'pl', 'us', 'eu', 'cy']);
+export function retailerKey(name) {
+  let k = storeKey(name).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+  k = k.replace(/\.(co\.uk|org\.uk|com|co|net|org|shop|store|eu|uk|gr|ie|de|at|nl|be|fr|it|es|pt|pl|us|cy)$/g, '');
+  k = k.replace(/\.(co\.uk|com|co|net|org|eu|uk|gr|ie|de|at|nl|be|fr|it|es|pt|pl|us|cy)$/g, '');
+  const parts = k.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  while (parts.length > 1 && COUNTRY_WORDS.has(parts[parts.length - 1])) parts.pop();
+  return parts.join('');
+}
+const OWN_CACHE = new Map();
+export function retailerMarket(name) {
+  const parts = storeKey(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const last = parts.length > 1 ? parts[parts.length - 1] : '';
+  if (!COUNTRY_WORDS.has(last)) return 'uk';
+  return last === 'gb' ? 'uk' : last;
+}
+export function ownRetailers(code, market = 'uk', root = new URL('..', import.meta.url)) {
+  const k = `${root}|${code}|${market}`;
+  if (OWN_CACHE.has(k)) return OWN_CACHE.get(k);
+  let set = new Set();
+  try {
+    const file = new URL(`sites/${code}/sources.json`, root);
+    const j = JSON.parse(readFileSync(file, 'utf8'));
+    const names = (Array.isArray(j.sources) ? j.sources : []).map(x => String((x && x.retailer) || '')).filter(Boolean);
+    set = new Set(names.filter(n => retailerMarket(n) === market).map(retailerKey).filter(Boolean));
+  } catch { set = new Set(); }
+  OWN_CACHE.set(k, set);
+  return set;
+}
 
 export async function call(fetchFn, key, path, params = {}) {
   const u = new URL(path, API);
@@ -98,6 +133,11 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
       cats.push({ site: code, slug, words: list, shown, failed, stores: [...stores.entries()].sort((a, b) => b[1] - a[1]) });
     }
   }
+  // A store that is our own retailer on a site counts nowhere on that site (marked "*", never proposed there).
+  const ours = (code, store) => ownRetailers(code, market).has(retailerKey(store));
+  for (const s of byStore.values()) {
+    s.categories = new Set([...s.categories].filter(c => !ours(c.split('/')[0], s.name)));
+  }
   // A store that does not allow SEO traffic (ours, as registered with Yadore) is never proposed.
   const seoOf = s => ((s.traffic || '').match(/\bseo:(\S+)/i) || [])[1] || '';
   const usable = [...byStore.values()].filter(s => !s.never && !s.l107 && seoOf(s) !== 'not_allowed');
@@ -111,17 +151,32 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
   }
   lines.push('', `Πρόταση: ${suggest.length} καταστήματα με τις περισσότερες κατηγορίες μας (ποτέ τα 5 της Linkwise, Amazon, Aliexpress, Panora, ονόματα με λέξη L107):`);
   for (const s of suggest) lines.push(`  ${pad(storeKey(s.name), 32)} κατηγορίες ${pad(s.categories.size, 3)} προϊόντα στις λέξεις ${pad(s.hits, 4)} στο Yadore ${s.offers || '?'}${s.traffic ? ` · ${s.traffic}` : ''}`);
+  // Per site: the (at most) 2 stores with the most offers in its categories, never our own retailers there, never the
+  // never ones; the owner chooses from this, as for Greece on 27 Nov 2026.
+  const usableKeys = new Set(usable.map(s => storeKey(s.name)));
+  const perSite = {};
+  lines.push('', 'Πρόταση ανά site (έως 2 καταστήματα με τα περισσότερα προϊόντα στις κατηγορίες του, ποτέ δικό μας κατάστημα εκεί):');
+  for (const code of codes) {
+    const hits = new Map();
+    for (const c of cats.filter(x => x.site === code)) {
+      for (const [n, k] of c.stores) if (usableKeys.has(n) && !ours(code, n)) hits.set(n, (hits.get(n) || 0) + k);
+    }
+    const top = [...hits.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 2);
+    perSite[code] = top.map(([n]) => n);
+    lines.push(`  ${pad(code, 4)} ${top.length ? top.map(([n, k]) => `${n} (${k})`).join(', ') : 'κανένα'}`);
+  }
   lines.push('', 'Ανά site και κατηγορία (προϊόντα που θα έδειχνε το πλαίσιο πριν από τα όρια, και τα 3 πρώτα καταστήματα):');
   let empty = 0;
   for (const c of cats) {
     if (!c.shown) empty++;
-    const top = c.stores.slice(0, 3).map(([n, k]) => `${n} ${k}`).join(', ');
+    const top = c.stores.slice(0, 3).map(([n, k]) => `${n}${ours(c.site, n) ? '*' : ''} ${k}`).join(', ');
     lines.push(`  ${pad(`${c.site}/${c.slug}`, 46)} ${pad(c.shown, 3)} ${c.failed ? `(ΛΑΘΟΣ σε ${c.failed} λέξη) ` : ''}[${c.words.join(' | ')}] ${top}`);
   }
+  if (cats.some(c => c.stores.some(([n]) => ours(c.site, n)))) lines.push('  * = δικό μας κατάστημα σε αυτό το site (feed στο sources.json): δεν προτείνεται εκεί.');
   lines.push('', `Κατηγορίες: ${cats.length}, χωρίς κανένα προϊόν: ${empty}. Κλήσεις στο Yadore: ${calls + 2} (μόνο ανάγνωση, κανένα κλικ).`);
   const never = merchants.filter(x => x.never).map(x => storeKey(x.name));
   if (never.length) lines.push(`Εκτός πάντα (ήταν στην αγορά): ${never.slice(0, 20).join(', ')}${never.length > 20 ? ' …' : ''}`);
-  return { ok: true, market, merchants: merchants.length, categories: cats.length, empty, suggest: suggest.map(s => storeKey(s.name)), lines };
+  return { ok: true, market, merchants: merchants.length, categories: cats.length, empty, suggest: suggest.map(s => storeKey(s.name)), perSite, lines };
 }
 
 const isDay = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || ''));
