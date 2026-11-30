@@ -7020,6 +7020,61 @@ Check (-not (Test-Path -LiteralPath (Join-Path $dcLogs 'wrangler-old.log')) -and
 & $exe @dcArgs | Out-Null
 Check ($LASTEXITCODE -eq 0 -and (Dc-Report).Contains('Δεν υπάρχει τίποτα για σβήσιμο')) 'disk cleanup again: nothing left to delete'
 
+# 21a. reports-archive.ps1 (30 Nov 2026: 8,176 entries in gear-world-reports, more than the 8,000 a folder listing through
+#      the Claude app shows, lessons L257): read-only by default, one phrase, MOVES (never deletes) reports older than
+#      -Days into _archive\<time>, keeps the newest of each kind, backups and _ names, and -Restore moves them back.
+Write-Host 'reports-archive.ps1'
+$ra = Join-Path $work 'reports-archive'
+$raOut = Join-Path $ra 'gear-world-reports'
+function Ra-Old([string]$p, [int]$days) { (Get-Item -LiteralPath $p -Force).LastWriteTime = (Get-Date).AddDays(-1 * $days) }
+Write-Utf8 (Join-Path $raOut 'DISK_CLEANUP_20261101_100000.txt') 'old disk report'
+Write-Utf8 (Join-Path $raOut 'DISK_CLEANUP_20261129_100000.txt') 'new disk report'
+Write-Utf8 (Join-Path $raOut 'D1_NATIVE_INDEX_VERIFY_20261031_100000.txt') 'the only one of its kind'
+Write-Utf8 (Join-Path $raOut 'IMPORT_PLAN_luxe_20261101\report.txt') 'old plan'
+Write-Utf8 (Join-Path $raOut 'IMPORT_PLAN_luxe_20261105\report.txt') 'newest old plan'
+Write-Utf8 (Join-Path $raOut 'GW_BACKUP_HGW\db.sql') 'a backup'
+Write-Utf8 (Join-Path $raOut 'hgw-restore-point-20261101.txt') 'a restore point note'
+Write-Utf8 (Join-Path $raOut 'REPORTS_20261101_100000.txt') 'old joined'
+Write-Utf8 (Join-Path $raOut 'REPORTS_20261102_100000.txt') 'newer joined'
+Ra-Old (Join-Path $raOut 'DISK_CLEANUP_20261101_100000.txt') 29
+Ra-Old (Join-Path $raOut 'D1_NATIVE_INDEX_VERIFY_20261031_100000.txt') 30
+Ra-Old (Join-Path $raOut 'IMPORT_PLAN_luxe_20261101') 29
+Ra-Old (Join-Path $raOut 'IMPORT_PLAN_luxe_20261105') 25
+Ra-Old (Join-Path $raOut 'GW_BACKUP_HGW') 50
+Ra-Old (Join-Path $raOut 'hgw-restore-point-20261101.txt') 29
+Ra-Old (Join-Path $raOut 'REPORTS_20261101_100000.txt') 29
+Ra-Old (Join-Path $raOut 'REPORTS_20261102_100000.txt') 28
+$raArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repo 'tools\reports-archive.ps1'), '-OutDir', $raOut, '-NoClipboard')
+function Ra-Report {
+    $f = @(Get-ChildItem -LiteralPath $raOut -Filter 'ARCHIVE_REPORTS_*.txt' | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+    if ($f.Count -eq 0) { return '' }
+    $t = [System.IO.File]::ReadAllText($f[0].FullName)
+    Remove-Item -LiteralPath $f[0].FullName -Force
+    return $t
+}
+$raBefore = Get-TreeHash $ra
+& $exe @raArgs | Out-Null
+Check ($LASTEXITCODE -eq 0) 'reports archive read-only: exit 0'
+$r = Ra-Report
+Check ($r.Contains('Θα μετακινηθούν στο _archive: 3 ') -and $r.Contains('ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ ΑΝΑΦΟΡΩΝ') -and $r.Contains('Μόνο ανάγνωση') -and $r.Contains('Στοιχεία στην κορυφή του φακέλου τώρα: 9 ')) 'reports archive read-only: 3 of 9 listed with the phrase'
+Check ((Get-TreeHash $ra) -eq $raBefore) 'reports archive read-only: nothing moved'
+& $exe @raArgs -Apply -Approve 'ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ' | Out-Null
+Check ($LASTEXITCODE -eq 1) 'reports archive with a wrong phrase: exit 1'
+[void](Ra-Report)
+Check ((Get-TreeHash $ra) -eq $raBefore) 'reports archive with a wrong phrase: nothing moved'
+& $exe @raArgs -Apply -Approve 'ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ ΑΝΑΦΟΡΩΝ' | Out-Null
+Check ($LASTEXITCODE -eq 0) 'reports archive with the phrase: exit 0'
+$r = Ra-Report
+$raDirs = @(Get-ChildItem -LiteralPath (Join-Path $raOut '_archive') -Directory -ErrorAction SilentlyContinue)
+Check ($r.Contains('ΕΤΟΙΜΟ: μετακινήθηκαν 3 από 3') -and $raDirs.Count -eq 1 -and $raDirs[0].Name -match '^\d{8}_\d{6}$') 'reports archive with the phrase: 3 of 3 moved into one dated folder'
+$raA = $raDirs[0].FullName
+Check ((Test-Path -LiteralPath (Join-Path $raA 'DISK_CLEANUP_20261101_100000.txt')) -and (Test-Path -LiteralPath (Join-Path $raA 'IMPORT_PLAN_luxe_20261101\report.txt')) -and (Test-Path -LiteralPath (Join-Path $raA 'REPORTS_20261101_100000.txt')) -and ([System.IO.File]::ReadAllText((Join-Path $raA 'MOVED.txt'))).Contains('IMPORT_PLAN_luxe_20261101')) 'reports archive: the old reports and the list of what moved are in the archive'
+Check ((Test-Path -LiteralPath (Join-Path $raOut 'DISK_CLEANUP_20261129_100000.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'D1_NATIVE_INDEX_VERIFY_20261031_100000.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'IMPORT_PLAN_luxe_20261105\report.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'GW_BACKUP_HGW\db.sql')) -and (Test-Path -LiteralPath (Join-Path $raOut 'hgw-restore-point-20261101.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'REPORTS_20261102_100000.txt'))) 'reports archive: new reports, the newest of each kind, backups and restore notes stay'
+& $exe @raArgs -Restore $raDirs[0].Name -Apply -Approve 'ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ ΑΝΑΦΟΡΩΝ' | Out-Null
+Check ($LASTEXITCODE -eq 0) 'reports archive restore: exit 0'
+$r = Ra-Report
+Check ($r.Contains('ΕΤΟΙΜΟ: γύρισαν πίσω 3 από 3') -and (Test-Path -LiteralPath (Join-Path $raOut 'IMPORT_PLAN_luxe_20261101\report.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'DISK_CLEANUP_20261101_100000.txt')) -and -not (Test-Path -LiteralPath $raA)) 'reports archive restore: everything is back at the top'
+
 # 21b. prices-setup.ps1 (the daily price log, lessons L100) with a fake wrangler (Windows only: runs .cmd files)
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'prices-setup.ps1 (fake wrangler)'
