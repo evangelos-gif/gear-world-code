@@ -26,13 +26,17 @@ assets/logos/sephora-gr.png
 assets/logos/e-shop-gr.jpg
 assets/logos/ab-gr.png
 # Our own photos of the Gear Worlds (the Hub's, sites/gwh/public/hub-<code>.jpg) for the Amazon page.
+assets/worlds/agw.jpg
+assets/worlds/bgw.jpg
 assets/worlds/cgw.jpg
+assets/worlds/ggw.jpg
 assets/worlds/hgw.jpg
 assets/worlds/kgw.jpg
 assets/worlds/mgw.jpg
 assets/worlds/pgw.jpg
 assets/worlds/sgw.jpg
 assets/worlds/tgw.jpg
+assets/worlds/vgw.jpg
 assets/worlds/wgw.jpg
 assets/worlds/zgw.jpg
 # Google's own "Get it on Google Play" badges, unchanged, one per language (lessons L218).
