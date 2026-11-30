@@ -263,11 +263,11 @@ test('camera script: every text exists in all 11 languages and is translated', (
   vm.runInNewContext(code, { window, document, console });
   // Copied out of the script's own context, so the arrays compare like normal arrays.
   const { locales, strings } = JSON.parse(JSON.stringify(window.GearWorldPhotoSearch));
-  assert.deepEqual(locales, ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU']);
+  assert.deepEqual(locales, ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU', 'pl-PL']);
   const translations = readFileSync(new URL('public/translations.js', ROOT), 'utf8');
   for (const l of locales) assert.ok(translations.includes(`"${l}"`), `the Hub has ${l}`);
   for (const [key, list] of Object.entries(strings)) {
-    assert.equal(list.length, 11, key);
+    assert.equal(list.length, 12, key);
     list.forEach((text, i) => assert.ok(typeof text === 'string' && text.trim().length > 1, `${key} ${locales[i]}`));
     const english = list[0];
     for (let i = 1; i < list.length; i++) {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
 const PUB = 'sites/gwh/public';
-const LANGS = ['el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU'];
+const LANGS = ['el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU', 'pl-PL'];
 const PAGES = ['privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact', 'about'];
 const read = f => readFileSync(`${PUB}/${f}`, 'utf8');
 const tags = s => (s.match(/<[^>]+>/g) || []).sort();
@@ -111,7 +111,7 @@ test('L176: every block of the legal pages is in the dictionaries (page to dicti
 // (17/11/2026) the disclosure, privacy, cookies and /about/ pages named it in every language. Sovrn turned the Hub down
 // on 23/11/2026 and the card went (L222): the pages say again, in every language, that the Hub itself has no affiliate
 // links (the words of before L176), and no text names Sovrn or the card.
-const NO_LINKS = /Hub[^.]{0,30}(δεν έχει affiliate|keine Affiliate-Links|n'a pas de liens d'affiliation|non ha link di affiliazione|no tiene enlaces de afiliación|não tem links de afiliados|geen affiliatelinks|nuk ka lidhje afiliimi|nu are linkuri de afiliere|нет партнёрских ссылок)/;
+const NO_LINKS = /Hub[^.]{0,30}(δεν έχει affiliate|keine Affiliate-Links|n'a pas de liens d'affiliation|non ha link di affiliazione|no tiene enlaces de afiliación|não tem links de afiliados|geen affiliatelinks|nuk ka lidhje afiliimi|nu are linkuri de afiliere|нет партнёрских ссылок|nie zawiera linków afiliacyjnych)/;
 test('L222: no Sovrn and no "Featured pick" in any language; the Hub has no affiliate links, said in every language', () => {
   const CARD_WORDS = /Sovrn|Featured pick|Προτεινόμενο προϊόν|Empfohlenes Produkt|Produit à la une|Prodotto in evidenza|Producto destacado|Produto em destaque|Uitgelicht product|Produkt i zgjedhur|Produs recomandat|Рекомендуемый товар/;
   for (const p of PAGES) assert.ok(!/sovrn|Featured pick/i.test(read(`${p}/index.html`)), `${p}: no Sovrn`);
@@ -127,5 +127,5 @@ test('L222: no Sovrn and no "Featured pick" in any language; the Hub has no affi
   for (const p of ['affiliate-disclosure', 'privacy', 'cookies']) assert.match(read(`${p}/index.html`), /<p class="lg-updated">Last updated: 24 November 2026<\/p>/, p);
   const about = read('about/about.js');
   assert.ok(!CARD_WORDS.test(about), 'the /about/ lead no longer names Sovrn');
-  assert.equal((about.match(/Awin/g) || []).length, 11, 'the /about/ lead still names Awin (and CJ) in the 11 languages');
+  assert.equal((about.match(/Awin/g) || []).length, 12, 'the /about/ lead still names Awin (and CJ) in the 12 languages (Polish since L255)');
 });

@@ -38,7 +38,7 @@ export async function siteDomains() {
 // The campaign name of a sale in the Hub's other languages (the check of 17/11/2026: "Household & Cleaning" stayed in
 // English on a Greek Hub): the words of the dictionary of the deal's first site, as that site shows them. A language whose
 // dictionary has no such text is left out, and the Hub shows the name as it is.
-export const HUB_LANGUAGES = ['el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU'];
+export const HUB_LANGUAGES = ['el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU', 'pl-PL'];
 export function siteCampaignNames(code, text) {
   const out = {};
   if (!/^[A-Z]{3}$/.test(code || '') || !text) return out;

@@ -3,11 +3,11 @@
 // Owner's decision, 7/11/2026: "Run by Evangelos Kalogerakis, United Kingdom" and the email, no address.
 (function () {
   "use strict";
-  var LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU"];
+  var LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU", "pl-PL"];
   var T = {
-    home: ["Home", "Αρχική", "Startseite", "Accueil", "Home", "Inicio", "Início", "Home", "Kreu", "Acasă", "Главная"],
-    crumb: ["About", "Σχετικά", "Über uns", "À propos", "Chi siamo", "Acerca de", "Sobre", "Over ons", "Rreth nesh", "Despre", "О нас"],
-    title: ["About Gear World", "Σχετικά με το Gear World", "Über Gear World", "À propos de Gear World", "Chi è Gear World", "Acerca de Gear World", "Sobre a Gear World", "Over Gear World", "Rreth Gear World", "Despre Gear World", "О Gear World"],
+    home: ["Home", "Αρχική", "Startseite", "Accueil", "Home", "Inicio", "Início", "Home", "Kreu", "Acasă", "Главная", "Strona główna"],
+    crumb: ["About", "Σχετικά", "Über uns", "À propos", "Chi siamo", "Acerca de", "Sobre", "Over ons", "Rreth nesh", "Despre", "О нас", "O nas"],
+    title: ["About Gear World", "Σχετικά με το Gear World", "Über Gear World", "À propos de Gear World", "Chi è Gear World", "Acerca de Gear World", "Sobre a Gear World", "Over Gear World", "Rreth Gear World", "Despre Gear World", "О Gear World", "O Gear World"],
     lead: [
       "Gear World is a network of independent product search and price-comparison sites from the same publisher. We do not sell products, take payments or handle deliveries. Every product links to the retailer that sells it, and we may earn a commission through the Awin and CJ affiliate networks.",
       "Το Gear World είναι ένα δίκτυο ανεξάρτητων sites αναζήτησης προϊόντων και σύγκρισης τιμών του ίδιου εκδότη. Δεν πουλάμε προϊόντα, δεν δεχόμαστε πληρωμές και δεν κάνουμε παραδόσεις. Κάθε προϊόν οδηγεί στο κατάστημα που το πουλά, και μπορεί να κερδίσουμε προμήθεια μέσω των δικτύων affiliate Awin και CJ.",
@@ -19,10 +19,11 @@
       "Gear World is een netwerk van onafhankelijke sites voor productzoeken en prijsvergelijking van dezelfde uitgever. We verkopen geen producten, nemen geen betalingen aan en leveren niets. Elk product linkt naar de winkel die het verkoopt, en we kunnen een commissie verdienen via de affiliatenetwerken Awin en CJ.",
       "Gear World është një rrjet faqesh të pavarura për kërkimin e produkteve dhe krahasimin e çmimeve, nga i njëjti botues. Nuk shesim produkte, nuk marrim pagesa dhe nuk bëjmë dërgesa. Çdo produkt të çon te dyqani që e shet, dhe mund të fitojmë një komision përmes rrjeteve të afiliimit Awin dhe CJ.",
       "Gear World este o rețea de site-uri independente de căutare de produse și comparare a prețurilor, ale aceluiași editor. Nu vindem produse, nu încasăm plăți și nu facem livrări. Fiecare produs duce la magazinul care îl vinde, iar noi putem primi un comision prin rețelele de afiliere Awin și CJ.",
-      "Gear World — сеть независимых сайтов поиска товаров и сравнения цен одного издателя. Мы не продаём товары, не принимаем платежи и не занимаемся доставкой. Каждый товар ведёт на сайт магазина, который его продаёт, и мы можем получать комиссию через партнёрские сети Awin и CJ."
+      "Gear World — сеть независимых сайтов поиска товаров и сравнения цен одного издателя. Мы не продаём товары, не принимаем платежи и не занимаемся доставкой. Каждый товар ведёт на сайт магазина, который его продаёт, и мы можем получать комиссию через партнёрские сети Awin и CJ.",
+      "Gear World to sieć niezależnych wyszukiwarek produktów i porównywarek cen tego samego wydawcy. Nie sprzedajemy produktów, nie przyjmujemy płatności i nie zajmujemy się dostawami. Każdy produkt prowadzi do sprzedawcy, który go oferuje, a my możemy otrzymać prowizję za pośrednictwem sieci afiliacyjnych Awin i CJ."
     ],
-    run: ["Run by Evangelos Kalogerakis, United Kingdom", "Διαχείριση: Evangelos Kalogerakis, Ηνωμένο Βασίλειο", "Betrieben von Evangelos Kalogerakis, Vereinigtes Königreich", "Géré par Evangelos Kalogerakis, Royaume-Uni", "Gestito da Evangelos Kalogerakis, Regno Unito", "Gestionado por Evangelos Kalogerakis, Reino Unido", "Gerido por Evangelos Kalogerakis, Reino Unido", "Gerund door Evangelos Kalogerakis, Verenigd Koninkrijk", "Drejtohet nga Evangelos Kalogerakis, Mbretëria e Bashkuar", "Administrat de Evangelos Kalogerakis, Regatul Unit", "Управляет Evangelos Kalogerakis, Великобритания"],
-    contact: ["Contact:", "Επικοινωνία:", "Kontakt:", "Contact :", "Contatti:", "Contacto:", "Contacto:", "Contact:", "Kontakt:", "Contact:", "Контакт:"]
+    run: ["Run by Evangelos Kalogerakis, United Kingdom", "Διαχείριση: Evangelos Kalogerakis, Ηνωμένο Βασίλειο", "Betrieben von Evangelos Kalogerakis, Vereinigtes Königreich", "Géré par Evangelos Kalogerakis, Royaume-Uni", "Gestito da Evangelos Kalogerakis, Regno Unito", "Gestionado por Evangelos Kalogerakis, Reino Unido", "Gerido por Evangelos Kalogerakis, Reino Unido", "Gerund door Evangelos Kalogerakis, Verenigd Koninkrijk", "Drejtohet nga Evangelos Kalogerakis, Mbretëria e Bashkuar", "Administrat de Evangelos Kalogerakis, Regatul Unit", "Управляет Evangelos Kalogerakis, Великобритания", "Prowadzi Evangelos Kalogerakis, Wielka Brytania"],
+    contact: ["Contact:", "Επικοινωνία:", "Kontakt:", "Contact :", "Contatti:", "Contacto:", "Contacto:", "Contact:", "Kontakt:", "Contact:", "Контакт:", "Kontakt:"]
   };
   // The visitor's own choice, then the language of their country (L175, <html data-country-lang> from the Worker),
   // then English; a saved English counts as a choice only with the mark of the menu (see translations.js).

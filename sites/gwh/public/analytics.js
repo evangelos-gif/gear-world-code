@@ -72,6 +72,11 @@
       text: "Мы используем необязательные файлы cookie Google для статистики и чтобы видеть, какая наша реклама приводит посетителей на Gear World Hub. Они устанавливаются, только если вы это разрешите.",
       accept: "Разрешить",
       reject: "Отклонить"
+    },
+    "pl-PL": {
+      text: "Używamy opcjonalnych plików cookie Google do statystyk i do sprawdzania, które z naszych reklam sprowadzają odwiedzających do Gear World Hub. Są zapisywane tylko wtedy, gdy na to pozwolisz.",
+      accept: "Zezwól",
+      reject: "Odrzuć"
     }
   };
 

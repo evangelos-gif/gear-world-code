@@ -140,7 +140,7 @@ test('L166: an expired code, sale or banner is hidden by retailers.js (UK day), 
   assert.match(css, /\[data-end\]\[hidden\][^{]*\{ display: none !important; \}/, 'hidden wins over the grid of .gd-item');
 });
 
-test('L166: the home page has the Stores card after the 13 worlds, in 11 languages, and the 13 world cards stay 13', () => {
+test('L166: the home page has the Stores card after the 13 worlds, in 12 languages, and the 13 world cards stay 13', () => {
   const index = readFileSync(`${PUB}/index.html`, 'utf8');
   assert.equal((index.match(/class="gwh-quick-world gwh-image-world"/g) || []).length, 13);
   assert.equal((index.match(/data-world="STORES"/g) || []).length, 1);
@@ -149,11 +149,11 @@ test('L166: the home page has the Stores card after the 13 worlds, in 11 languag
   assert.match(index, /src="\/hub-stores\.jpg"/);
   assert.ok(!/gwh-image-world-(title|cta|description)[^>]*data-gwh2="stores/.test(index), 'own classes: the world cards are counted by class');
   assert.match(index, /\/hub-v2\.css\?v=(20261116-stores|20261120-popup|20261123-mega|20261123-app)\d+/);
-  assert.match(index, /\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1)/); // L174, L188, L192: the Featured pick, the language of the links, the Black Friday link, the Mega Stores bar
+  assert.match(index, /\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1)/); // L174, L188, L192: the Featured pick, the language of the links, the Black Friday link, the Mega Stores bar
   const hjs = readFileSync(`${PUB}/hub-v2.js`, 'utf8');
   for (const key of ['storesTitle', 'storesDesc', 'storesCta']) {
     const arr = JSON.parse(hjs.match(new RegExp(`${key}: (\\[[^\\]]+\\])`))[1]);
-    assert.equal(arr.length, 11, key);
+    assert.equal(arr.length, 12, key);
     assert.ok(arr.every(s => s.trim().length > 0 && !/\bshops?\b|partner|sponsor/i.test(s)), key);
     if (key === 'storesDesc') assert.ok(arr.every(s => s.startsWith('Joybuy, Tooled Up, PCHUB.UK') && !/AliExpress/.test(s)), 'the card names UK retailers only');
   }

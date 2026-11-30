@@ -42,6 +42,7 @@ legal/i18n/nl-NL.json
 legal/i18n/sq-AL.json
 legal/i18n/ro-RO.json
 legal/i18n/ru-RU.json
+legal/i18n/pl-PL.json
 privacy/index.html
 robots.txt
 seasonal/black-friday.jpg

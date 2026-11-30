@@ -220,6 +220,26 @@
       checkFailed: "Проверка безопасности не пройдена. Обновите страницу и попробуйте ещё раз.",
       full: "На сегодня запись закрыта. Попробуйте ещё раз завтра.",
       close: "Закрыть"
+    },
+
+    "pl-PL": {
+      eyebrow: "COTYGODNIOWE OKAZJE",
+      title: "Najlepsze okazje ze wszystkich Gear World.",
+      description: "Mniej więcej jeden e-mail w tygodniu z kodami rabatowymi publikowanymi przez sprzedawców i nowościami ze stron Gear World. Bez spamu.",
+      emailLabel: "Adres e-mail",
+      emailPlaceholder: "Twój adres e-mail",
+      button: "Zapisz się",
+      consent: "Zgadzam się na otrzymywanie e-maili z okazjami od Gear World (mniej więcej raz w tygodniu) oraz na to, by Gear World widział, czy je otwieram i klikam. Mogę wypisać się w każdej chwili.",
+      sending: "Zapisywanie...",
+      success: "Dziękujemy. Zapisano cię na e-maile z okazjami od Gear World.",
+      invalid: "Wpisz prawidłowy adres e-mail.",
+      consentRequired: "Zaznacz pole, aby zgodzić się na otrzymywanie e-maili z okazjami od Gear World.",
+      error: "Nie udało się dokończyć zapisu. Spróbuj ponownie.",
+      tooMany: "Zbyt wiele prób. Spróbuj ponownie za godzinę.",
+      waitCheck: "Poczekaj na zakończenie kontroli bezpieczeństwa i spróbuj ponownie.",
+      checkFailed: "Kontrola bezpieczeństwa nie powiodła się. Odśwież stronę i spróbuj ponownie.",
+      full: "Limit zapisów na dziś został wyczerpany. Spróbuj ponownie jutro.",
+      close: "Zamknij"
     }
   };
 

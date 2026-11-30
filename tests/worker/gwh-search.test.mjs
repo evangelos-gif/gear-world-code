@@ -253,7 +253,7 @@ test('home page: the bar "We\'re adding retailers for your country" outside the 
   const line = js.match(/\n    countryBar: (\[[^\n]*\]),\n/);
   assert.ok(line, 'countryBar in hub-v2.js');
   const list = JSON.parse(line[1]);
-  assert.equal(list.length, 11);
+  assert.equal(list.length, 12);
   assert.equal(list[0], "We're adding retailers for your country. Most retailers below deliver to the UK only. Check delivery before you buy.");
   const css = js && (await import('node:fs')).readFileSync('sites/gwh/public/hub-v2.css', 'utf8');
   assert.match(css, /\.gwh2-country-bar\{background:var\(--card\);color:var\(--text\);border-bottom:3px solid var\(--accent\)\}/);
@@ -392,7 +392,7 @@ test('L153: the Hub asks with badges=1 and passes on where each retailer deliver
     const m = tr.match(new RegExp(`\\n    ${key}: (\\[[^\\n]+\\]),\\n`));
     assert.ok(m, key);
     const list = JSON.parse(m[1]);
-    assert.equal(list.length, 11, `${key}: 11 languages`);
+    assert.equal(list.length, 12, `${key}: 12 languages`);
     if (key === 'deliversTo') assert.ok(list.every(s => s.includes('{retailer}')), 'every language names the retailer');
   }
   // The helper itself, in a page-like sandbox: the retailer untranslated and escaped, 3 names then +n, worldwide.
@@ -414,7 +414,7 @@ test('L153: the Hub asks with badges=1 and passes on where each retailer deliver
 // visitor's country on <html>; translations.js uses it only without a choice of the visitor's own, and never saves it.
 test('home page and /about/: the language of the visitor\'s country on <html>, added per answer; English and crawlers unchanged (L175)', async () => {
   for (const [cc, code] of Object.entries(COUNTRY_LANGUAGES)) assert.equal(countryLanguage(cc), HUB_LOCALES.includes(code) ? code : '', cc);
-  assert.equal(countryLanguage('PL'), '', 'no Polish on the Hub (the sites have it)');
+  assert.equal(countryLanguage('PL'), 'pl-PL', 'Polish on the Hub since L255 (1/12/2026), like the sites');
   assert.equal(countryLanguage('GR'), 'el-GR');
   assert.equal(countryLanguage('cy'), 'el-GR');
   assert.equal(countryLanguage('BR'), 'pt-PT');
@@ -446,7 +446,7 @@ test('home page and /about/: the language of the visitor\'s country on <html>, a
   assert.equal(cleaned, gbHtml);
   assert.ok(!gbHtml.includes('data-country-lang'), 'never for the UK');
   assert.match(await (await home('BE', { 'Accept-Language': 'nl-BE' })).text(), /data-country-lang="nl-NL"/);
-  assert.ok(!(await (await home('PL')).text()).includes('data-country-lang'), 'Poland: no Polish on the Hub');
+  assert.match(await (await home('PL')).text(), /data-country-lang="pl-PL"/, 'Poland: Polish on the Hub since L255');
   assert.ok(!(await (await home('GR', { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' })).text()).includes('data-country-lang'), 'Google reads English');
   assert.match(await (await home('GR', {}, '/about/')).text(), /data-country-lang="el-GR"/, '/about/ too, which reviewers read');
   assert.ok(!(await (await home('GR', {}, '/stores/')).text()).includes('data-country-lang'), 'not the English-only pages');
@@ -468,7 +468,7 @@ test('home page and /about/: the language of the visitor\'s country on <html>, a
   const about = (await import('node:fs')).readFileSync('sites/gwh/public/about/about.js', 'utf8');
   assert.match(about, /document\.documentElement\.getAttribute\("data-country-lang"\)/, '/about/ follows the same order');
   assert.match(about, /lang === "en-GB" && !chosen/);
-  assert.deepEqual(HUB_LOCALES, JSON.parse(js.match(/const LOCALES = (\[[^\]]+\])/)[1].replace(/\s+/g, '')), 'the same 11 languages as translations.js');
+  assert.deepEqual(HUB_LOCALES, JSON.parse(js.match(/const LOCALES = (\[[^\]]+\])/)[1].replace(/\s+/g, '')), 'the same 12 languages as translations.js');
 });
 
 // GWH-RANKING-V3 (lessons L177, 17/11/2026): what the product IS (its subcategory, category or the retailer's path)

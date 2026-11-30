@@ -897,7 +897,8 @@ const hubCore = {
           "nl-NL",
           "sq-AL",
           "ro-RO",
-          "ru-RU"
+          "ru-RU",
+          "pl-PL"
         ]);
 
         const safeLocale =
@@ -1600,10 +1601,11 @@ export async function withCountryBar(request, response) {
 // the Hub and the sites in English from Greece): a visitor who has not chosen a language gets the home page and /about/ in the
 // language of their country. The Worker names it on <html data-country-lang="el-GR">, on each answer and never on a
 // stored copy; translations.js uses it only when the visitor has no language of their own, and does not save it. The
-// same countries as the sites (src/engine.js COUNTRY_LANGUAGES), in the 11 languages of the Hub (no Polish on the Hub).
+// same countries as the sites (src/engine.js COUNTRY_LANGUAGES), in the 12 languages of the Hub (Polish since L255,
+// 1/12/2026).
 // Belgium, Switzerland and Luxembourg take the first language of the browser that is one of theirs (English first keeps
 // English). Google's crawlers read English, as before.
-export const HUB_LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU"];
+export const HUB_LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU", "pl-PL"];
 export const COUNTRY_LANGUAGES = {
   PL: "pl-PL",
   GR: "el-GR", CY: "el-GR",

@@ -50,7 +50,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.equal((body.match(/<a /g) || []).length, 1, 'one link');
   assert.ok(!/\/(out|go)\//.test(body), 'not a product link');
   assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=20261123-app1">/);
-  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
+  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
 });
 
 test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, described by the Hub tool', () => {
@@ -84,9 +84,11 @@ test('L218: the texts of the row in the 11 languages of the Hub (the badge text 
     assert.equal(list.length, h.locales.length, key);
     assert.ok(list.every(s => s.trim()), key);
     // Albanian shows Google's English badge, so its label is the badge's own English words (label in name, WCAG 2.5.3).
-    const sq = h.locales.indexOf('sq-AL');
-    if (key === 'appBadge') assert.equal(list[sq], list[0], 'sq: the English badge\'s words');
-    assert.equal(new Set(list.slice(1).filter((s, i) => !(key === 'appBadge' && i + 1 === sq))).has(list[0]), false, `${key}: translated`);
+    // Polish too (L255): play/ has no Polish file of Google's, so the English badge and its English words.
+    const english = ['sq-AL', 'pl-PL'].map(l => h.locales.indexOf(l));
+    assert.ok(english.every(i => i > 0));
+    if (key === 'appBadge') for (const i of english) assert.equal(list[i], list[0], `${h.locales[i]}: the English badge's words`);
+    assert.equal(new Set(list.slice(1).filter((s, i) => !(key === 'appBadge' && english.includes(i + 1)))).has(list[0]), false, `${key}: translated`);
     assert.ok(list.every(s => !L107.test(s)), `${key}: no L107 word`);
   }
   assert.equal(h.strings.appLine[0], 'Search every Gear World from your phone.');

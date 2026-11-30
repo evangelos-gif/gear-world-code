@@ -9,7 +9,7 @@ import vm from 'node:vm';
 
 const ROOT = new URL('../../sites/gwh/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
-const LOCALES = ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU'];
+const LOCALES = ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU', 'pl-PL'];
 
 // The label function exactly as the page runs it, taken out of public/app.js.
 function siteShortName() {
@@ -64,7 +64,7 @@ test('search labels: the waiting text names no list of sites, in all 11 language
 test('search labels: the page loads the new app.js and translations.js (new ?v=, lessons L31)', () => {
   const html = read('public/index.html');
   assert.match(html, /<script src="\/app\.js\?v=(20261026-labels1|20261114-badges\d+|20261120-search\d+)"><\/script>/);
-  assert.match(html, /<script src="\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+)"><\/script>/);
+  assert.match(html, /<script src="\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+)"><\/script>/);
   assert.ok(!html.includes('app.js?v=20261005-mobile3') && !html.includes('translations.js?v=20261005-search-gr-final'), 'old ?v= gone');
 });
 

@@ -294,7 +294,7 @@ test('the Hub deals slides speak of the retailers\' codes only while one runs, o
   // The winter slide is named after the season, like the others ("... across 13 Gear Worlds"), never "sales".
   assert.equal(h.strings.salesTitle[0], 'After Christmas across 13 Gear Worlds');
   for (const k of ['salesTitle', 'salesEyebrow']) {
-    assert.equal(h.strings[k].length, 11);
+    assert.equal(h.strings[k].length, 12);
     for (const t of h.strings[k]) assert.ok(!/sale|soldes|saldi|rebajas|saldos|uitverkoop|ulje|reduceri|распродаж|εκπτώσ|Schlussverkauf/i.test(t), `${k}: ${t}`);
   }
   // The button of the seasonal video follows the same rule.
@@ -309,7 +309,7 @@ test('the Hub: styles.css (not loaded by the page) keeps no rule of the sponsore
   assert.ok(!/gwh-business|sponsor|shop/i.test(css));
   const index = readFileSync(`${PUB}/index.html`, 'utf8');
   assert.ok(!/\/styles\.css/.test(index), 'the page does not load styles.css');
-  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+)/.test(index), 'translations.js (a later version since L153, L175, L180)');
+  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+)/.test(index), 'translations.js (a later version since L153, L175, L180)');
   assert.ok(/\/hub-v2\.css\?v=(20261108-cleanup1|20261109-compliance\d+|20261116-stores\d+|20261120-popup\d+|20261123-mega\d+|20261123-app\d+)/.test(index), 'hub-v2.css (a later version since L107; L166 the Stores card; L218 the Google Play row)');
   assert.ok(!/partner/i.test(index));
 });

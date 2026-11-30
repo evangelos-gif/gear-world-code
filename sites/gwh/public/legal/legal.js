@@ -7,7 +7,7 @@
 // without a translation stays in English; without JavaScript, or if the file does not load, the page is English.
 (function () {
   "use strict";
-  var LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU"];
+  var LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU", "pl-PL"];
   var VERSION = "20261124-legal1";
   var NOTE = "This is a translation. If it differs from the English text, the English text applies.";
   var BLOCKS = ".lg-crumbs a, .lg-crumbs > span:last-child, .lg-prose h1, .lg-prose h2, .lg-prose p, .lg-prose li, " +

@@ -56,13 +56,13 @@ test('L188, L254: after Cyber Monday the home page links to /christmas-delivery/
   assert.ok(!home.includes('data-gwh2="bfLink"'), 'the Black Friday line left the home page after Cyber Monday (L254)');
   assert.ok(home.includes('<span data-gwh2="xdLead">Christmas delivery:</span>'));
   assert.ok(home.includes('<a href="/christmas-delivery/" data-gwh2="xdLink">last order dates by country</a>'));
-  assert.ok(/\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1)/.test(home)); // L192: a later version (the Mega Stores bar)
+  assert.ok(/\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1)/.test(home)); // L192: a later version (the Mega Stores bar)
   const js = read('public/hub-v2.js');
   for (const key of ['bfLead', 'bfLink', 'xdLead', 'xdLink']) {
     const m = js.match(new RegExp(`\\n\\s+${key}: (\\[[^\\n]+\\]),`));
     assert.ok(m, key);
     const list = JSON.parse(m[1]);
-    assert.equal(list.length, 11, key);
+    assert.equal(list.length, 12, key);
     assert.ok(list.every(t => t && !/%|\bsale\b|\bdeals?\b/i.test(t)), key);
   }
   assert.ok((await sitemapBody('new')).includes('<loc>https://gearworldhub.com/black-friday/</loc>'));

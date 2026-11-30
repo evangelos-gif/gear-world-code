@@ -10,7 +10,7 @@ import { buildDeals, dealsJson, siteDomains, hubScriptWithSeasons, siteCampaignN
 
 const ROOT = new URL('../../sites/gwh/', import.meta.url);
 const read = (path) => readFileSync(new URL(path, ROOT), 'utf8');
-const LOCALES = ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU'];
+const LOCALES = ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU', 'pl-PL'];
 
 // seasons: other season switches than the real ones (lessons L107: the real ones keep Black Friday off). ALL_SEASONS
 // tests the calendar itself; the real switches are tested in seasons.test.mjs and below.
@@ -26,7 +26,7 @@ function hub(locationLike, seasons = null) {
 const ALL_SEASONS = { halloween: true, 'black-friday': true, christmas: true, 'winter-sales': true, 'new-year-fitness': true, 'valentines-day': true };
 const at = day => Date.parse(`${day}T12:00:00Z`);
 
-test('hub v2: every text in the 11 languages of the Hub, translated, with the same {placeholders}', () => {
+test('hub v2: every text in the 12 languages of the Hub, translated, with the same {placeholders}', () => {
   const h = hub();
   assert.deepEqual([...h.locales], LOCALES);
   const translations = read('public/translations.js');
@@ -35,7 +35,7 @@ test('hub v2: every text in the 11 languages of the Hub, translated, with the sa
   assert.ok(keys.length >= 30, `about 30 new texts or more (${keys.length})`);
   for (const key of keys) {
     const list = h.strings[key];
-    assert.equal(list.length, 11, key);
+    assert.equal(list.length, 12, key);
     const same = (h.sameAsEnglish[key] || []);
     list.forEach((text, i) => {
       assert.ok(typeof text === 'string' && text.trim().length > 0, `${key} ${LOCALES[i]}`);
@@ -162,8 +162,9 @@ test('hub v2: the page keeps every id and class the other scripts need, and load
   // A new ?v= with every change of the script (L31): 9/11/2026 the season switches (L107), 14/11/2026 the delivery line
   // on the gift cards (L153), 16/11/2026 the texts of the Stores card (L166), 17/11/2026 the Featured pick and the
   // language of the links to the sites (L174), 18/11/2026 the Black Friday link (L188), the Mega Stores bar (L192), the
-  // Google Play row (L218), 24/11/2026 the texts of the Featured pick gone (L222), 30/11/2026 the Christmas delivery link (L254).
-  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd)\d+" defer><\/script>/);
+  // Google Play row (L218), 24/11/2026 the texts of the Featured pick gone (L222), 30/11/2026 the Christmas delivery link (L254),
+  // 1/12/2026 Polish, the 12th language (L255).
+  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl)\d+" defer><\/script>/);
   assert.ok(html.indexOf('/gear-world-camera.js?v=') < html.indexOf('/hub-v2.js?v='), 'hub-v2.js after the camera script');
   assert.ok(!html.includes('/styles.css'), 'the old styles.css is not loaded');
   assert.ok(!html.includes('gwh-hero.png'), 'the 2.8 MB picture is gone from the page');
@@ -350,7 +351,7 @@ test('home page: no Sovrn Commerce link, no «Featured pick» card and none of i
   const h = hub();
   assert.deepEqual(Object.keys(h.strings).filter(k => /^featured/.test(k)), [], 'the featured* texts are gone from hub-v2.js');
   // Every text key on the page still has its 11 languages in hub-v2.js (none left in English only).
-  for (const m of html.matchAll(/data-gwh2="([A-Za-z]+)"/g)) assert.equal((h.strings[m[1]] || []).length, 11, m[1]);
+  for (const m of html.matchAll(/data-gwh2="([A-Za-z]+)"/g)) assert.equal((h.strings[m[1]] || []).length, 12, m[1]);
   for (const f of ['worker.js', 'photo-search.js', 'security.js', 'public/hub-v2.js', 'public/app.js', 'public/translations.js']) {
     assert.ok(!/sovrn|viglink/i.test(read(f)), `${f}: no Sovrn code`);
   }
@@ -370,7 +371,8 @@ test('hub v2: a link to a Gear World site carries the language chosen on the Hub
   assert.equal(h.withLanguage('https://kidsgearworld.com/', 'el-GR', false), 'https://kidsgearworld.com/', 'not chosen (country or default): nothing, the site finds it itself');
   assert.equal(h.withLanguage('https://kidsgearworld.com/', 'en-GB', false), 'https://kidsgearworld.com/');
   assert.equal(h.withLanguage('https://kidsgearworld.com/?lang=el-GR', 'el-GR'), 'https://kidsgearworld.com/?lang=el-GR', 'already there');
-  assert.equal(h.withLanguage('https://kidsgearworld.com/', 'pl-PL'), 'https://kidsgearworld.com/', 'a language the Hub does not have adds nothing');
+  assert.equal(h.withLanguage('https://kidsgearworld.com/', 'pl-PL'), 'https://kidsgearworld.com/?lang=pl-PL', 'Polish since L255: the 13 sites have it too');
+  assert.equal(h.withLanguage('https://kidsgearworld.com/', 'cs-CZ'), 'https://kidsgearworld.com/', 'a language the Hub does not have adds nothing');
   for (const href of ['https://cargearworld.com/out/123', 'https://cargearworld.com/go/abc', 'https://sovrn.co/o4ablp8', '/stores/', '/affiliate-disclosure/', 'https://gearworldhub.com/', 'https://evilgearworld.com/', 'http://homegearworld.com/', 'mailto:evangelos@gearworldgroup.com', '#deals']) {
     assert.equal(h.withLanguage(href, 'el-GR'), href, href);
   }

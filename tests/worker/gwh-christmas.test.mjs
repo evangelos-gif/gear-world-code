@@ -114,16 +114,16 @@ test('L254: the Hub Worker opens the visitor\'s own country; the UK, a crawler a
   assert.equal(await bot.text(), file, 'Google reads the UK page');
 });
 
-test('L254: the home page links to the page in 11 languages, and the sitemap has it', async () => {
+test('L254: the home page links to the page in 12 languages (Polish since L255), and the sitemap has it', async () => {
   const home = read('public/index.html');
   assert.ok(home.includes('<a href="/christmas-delivery/" data-gwh2="xdLink">last order dates by country</a>'));
-  assert.ok(home.includes('<script src="/hub-v2.js?v=20261130-xd1" defer></script>'));
+  assert.ok(/<script src="\/hub-v2\.js\?v=(20261130-xd1|20261201-pl1)" defer><\/script>/.test(home));
   const js = read('public/hub-v2.js');
   for (const key of ['xdLead', 'xdLink']) {
     const m = js.match(new RegExp(`\\n\\s+${key}: (\\[[^\\n]+\\]),`));
     assert.ok(m, key);
     const list = JSON.parse(m[1]);
-    assert.equal(list.length, 11, key);
+    assert.equal(list.length, 12, key);
     assert.ok(list.every(t => t && !/%|\bsale\b|\bdeals?\b|προσφορ|έκπτωσ|κατάστημ/i.test(t)), key);
   }
   assert.ok((await sitemapBody('new')).includes('<loc>https://gearworldhub.com/christmas-delivery/</loc>'));

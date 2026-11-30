@@ -12,14 +12,14 @@
   const VERSION = "photo-v1";
   const MAX_SIDE = 1024;
   const MAX_BYTES = 1024 * 1024;
-  const LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU"];
+  const LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU", "pl-PL"];
 
   // One line per text, in the order of LOCALES (the same order as translations.js).
   const S = {
     button: [
       "Search with a photo", "Αναζήτηση με φωτογραφία", "Mit einem Foto suchen", "Rechercher avec une photo",
       "Cerca con una foto", "Buscar con una foto", "Pesquisar com uma fotografia", "Zoeken met een foto",
-      "Kërko me një foto", "Caută cu o fotografie", "Поиск по фото"
+      "Kërko me një foto", "Caută cu o fotografie", "Поиск по фото", "Szukaj zdjęciem"
     ],
     note: [
       "Your photo is only used to find products and is not saved",
@@ -32,37 +32,40 @@
       "Je foto wordt alleen gebruikt om producten te vinden en wordt niet opgeslagen",
       "Fotoja juaj përdoret vetëm për të gjetur produkte dhe nuk ruhet",
       "Fotografia dvs. este folosită doar pentru a găsi produse și nu este salvată",
-      "Ваше фото используется только для поиска товаров и не сохраняется"
+      "Ваше фото используется только для поиска товаров и не сохраняется",
+      "Twoje zdjęcie służy tylko do znalezienia produktów i nie jest zapisywane"
     ],
     gallery: [
       "or choose a photo from your gallery", "ή επιλέξτε φωτογραφία από τη συλλογή σας", "oder ein Foto aus Ihrer Galerie wählen",
       "ou choisissez une photo dans votre galerie", "oppure scegli una foto dalla galleria", "o elige una foto de tu galería",
       "ou escolha uma fotografia da sua galeria", "of kies een foto uit je galerij", "ose zgjidhni një foto nga galeria juaj",
-      "sau alegeți o fotografie din galerie", "или выберите фото из галереи"
+      "sau alegeți o fotografie din galerie", "или выберите фото из галереи", "albo wybierz zdjęcie z galerii"
     ],
     looking: [
       "Looking at your photo…", "Εξετάζουμε τη φωτογραφία σας…", "Wir sehen uns Ihr Foto an…", "Analyse de votre photo…",
       "Stiamo guardando la tua foto…", "Estamos mirando tu foto…", "A analisar a sua fotografia…", "We bekijken je foto…",
-      "Po e shohim foton tuaj…", "Analizăm fotografia dvs.…", "Смотрим на ваше фото…"
+      "Po e shohim foton tuaj…", "Analizăm fotografia dvs.…", "Смотрим на ваше фото…", "Analizujemy twoje zdjęcie…"
     ],
     found: [
       "We found: {words}", "Βρήκαμε: {words}", "Erkannt: {words}", "Nous avons trouvé : {words}", "Abbiamo trovato: {words}",
       "Hemos encontrado: {words}", "Encontrámos: {words}", "We vonden: {words}", "Gjetëm: {words}", "Am găsit: {words}",
-      "Мы нашли: {words}"
+      "Мы нашли: {words}",
+      "Znaleźliśmy: {words}"
     ],
     brand: [
       "Brand: {brand}", "Μάρκα: {brand}", "Marke: {brand}", "Marque : {brand}", "Marca: {brand}", "Marca: {brand}",
-      "Marca: {brand}", "Merk: {brand}", "Marka: {brand}", "Marcă: {brand}", "Бренд: {brand}"
+      "Marca: {brand}", "Merk: {brand}", "Marka: {brand}", "Marcă: {brand}", "Бренд: {brand}", "Marka: {brand}"
     ],
     best: [
       "Best match", "Ταιριάζει περισσότερο", "Beste Übereinstimmung", "Meilleure correspondance", "Corrispondenza migliore",
       "Mejor coincidencia", "Melhor correspondência", "Beste match", "Përputhja më e mirë", "Cea mai bună potrivire",
-      "Лучшее совпадение"
+      "Лучшее совпадение",
+      "Najlepsze dopasowanie"
     ],
     bestMatch: [
       "Best match: {world}", "Ταιριάζει περισσότερο: {world}", "Passt am besten: {world}", "Meilleure correspondance : {world}",
       "Corrispondenza migliore: {world}", "Mejor coincidencia: {world}", "Melhor correspondência: {world}",
-      "Beste match: {world}", "Përputhja më e mirë: {world}", "Cea mai bună potrivire: {world}", "Лучшее совпадение: {world}"
+      "Beste match: {world}", "Përputhja më e mirë: {world}", "Cea mai bună potrivire: {world}", "Лучшее совпадение: {world}", "Najlepsze dopasowanie: {world}"
     ],
     editHint: [
       "Not right? Change the words in the search box and search again.",
@@ -75,7 +78,8 @@
       "Klopt het niet? Pas de woorden in het zoekvak aan en zoek opnieuw.",
       "Nuk është e saktë? Ndryshoni fjalët në kutinë e kërkimit dhe kërkoni përsëri.",
       "Nu este corect? Schimbați cuvintele din caseta de căutare și căutați din nou.",
-      "Не то? Измените слова в поле поиска и выполните поиск снова."
+      "Не то? Измените слова в поле поиска и выполните поиск снова.",
+      "Nie to? Zmień słowa w polu wyszukiwania i szukaj ponownie."
     ],
     noProduct: [
       "We could not see a product in this photo. Try a closer photo of just the product.",
@@ -88,7 +92,8 @@
       "We zagen geen product op deze foto. Probeer een foto van dichterbij van alleen het product.",
       "Nuk pamë asnjë produkt në këtë foto. Provoni një foto më nga afër vetëm të produktit.",
       "Nu am văzut niciun produs în această fotografie. Încercați o fotografie mai de aproape doar cu produsul.",
-      "Мы не нашли товар на этом фото. Попробуйте снять только товар крупным планом."
+      "Мы не нашли товар на этом фото. Попробуйте снять только товар крупным планом.",
+      "Nie widzimy produktu na tym zdjęciu. Zrób zdjęcie z bliska, na którym jest tylko produkt."
     ],
     limitHour: [
       "You have done many photo searches in the last hour. Please try again later or type your search.",
@@ -101,7 +106,8 @@
       "Je hebt het afgelopen uur veel fotozoekopdrachten gedaan. Probeer het later opnieuw of typ je zoekopdracht.",
       "Keni bërë shumë kërkime me foto në orën e fundit. Provoni përsëri më vonë ose shkruani kërkimin tuaj.",
       "Ați făcut multe căutări cu fotografii în ultima oră. Încercați din nou mai târziu sau scrieți căutarea.",
-      "За последний час вы выполнили много поисков по фото. Попробуйте позже или введите запрос текстом."
+      "За последний час вы выполнили много поисков по фото. Попробуйте позже или введите запрос текстом.",
+      "W ostatniej godzinie wykonano wiele wyszukiwań zdjęciem. Spróbuj później albo wpisz wyszukiwanie."
     ],
     limitDay: [
       "Photo search has reached today's limit. Please try again tomorrow or type your search.",
@@ -114,7 +120,8 @@
       "Zoeken met een foto heeft de limiet van vandaag bereikt. Probeer het morgen opnieuw of typ je zoekopdracht.",
       "Kërkimi me foto arriti kufirin e sotëm. Provoni përsëri nesër ose shkruani kërkimin tuaj.",
       "Căutarea cu fotografii a atins limita de azi. Încercați din nou mâine sau scrieți căutarea.",
-      "Поиск по фото достиг дневного лимита. Попробуйте завтра или введите запрос текстом."
+      "Поиск по фото достиг дневного лимита. Попробуйте завтра или введите запрос текстом.",
+      "Wyszukiwanie zdjęciem osiągnęło dzisiejszy limit. Spróbuj jutro albo wpisz wyszukiwanie."
     ],
     tooBig: [
       "This photo is too large. Please try another photo.", "Η φωτογραφία είναι πολύ μεγάλη. Δοκιμάστε μια άλλη φωτογραφία.",
@@ -122,7 +129,8 @@
       "Questa foto è troppo grande. Prova con un'altra foto.", "Esta foto es demasiado grande. Prueba con otra foto.",
       "Esta fotografia é demasiado grande. Experimente outra fotografia.", "Deze foto is te groot. Probeer een andere foto.",
       "Kjo foto është shumë e madhe. Provoni një foto tjetër.", "Această fotografie este prea mare. Încercați altă fotografie.",
-      "Это фото слишком большое. Попробуйте другое фото."
+      "Это фото слишком большое. Попробуйте другое фото.",
+      "To zdjęcie jest za duże. Wybierz inne zdjęcie."
     ],
     notPhoto: [
       "We could not read this file. Please use a JPG or PNG photo.",
@@ -135,7 +143,8 @@
       "We konden dit bestand niet lezen. Gebruik een JPG- of PNG-foto.",
       "Nuk mundëm ta lexojmë këtë skedar. Përdorni një foto JPG ose PNG.",
       "Nu am putut citi acest fișier. Folosiți o fotografie JPG sau PNG.",
-      "Не удалось прочитать этот файл. Используйте фото в формате JPG или PNG."
+      "Не удалось прочитать этот файл. Используйте фото в формате JPG или PNG.",
+      "Nie możemy odczytać tego pliku. Użyj zdjęcia JPG lub PNG."
     ],
     unavailable: [
       "Photo search is not available right now. Please type your search.",
@@ -148,16 +157,18 @@
       "Zoeken met een foto is nu niet beschikbaar. Typ je zoekopdracht.",
       "Kërkimi me foto nuk është i disponueshëm tani. Shkruani kërkimin tuaj.",
       "Căutarea cu fotografii nu este disponibilă acum. Scrieți căutarea.",
-      "Поиск по фото сейчас недоступен. Введите запрос текстом."
+      "Поиск по фото сейчас недоступен. Введите запрос текстом.",
+      "Wyszukiwanie zdjęciem jest teraz niedostępne. Wpisz wyszukiwanie."
     ],
     seeAll: [
       "See all on {site}", "Δείτε όλα στο {site}", "Alle auf {site} ansehen", "Tout voir sur {site}", "Vedi tutti su {site}",
       "Ver todo en {site}", "Ver tudo em {site}", "Alles bekijken op {site}", "Shikoni të gjitha në {site}", "Vezi tot pe {site}",
-      "Смотреть всё на {site}"
+      "Смотреть всё на {site}",
+      "Zobacz wszystko na {site}"
     ]
   };
 
-  // For the automatic checks (every text in all 11 languages) and for support.
+  // For the automatic checks (every text in all 12 languages) and for support.
   window.GearWorldPhotoSearch = { version: VERSION, locales: LOCALES.slice(), strings: S };
 
   function locale() {
@@ -174,7 +185,7 @@
     return value;
   }
 
-  // Texts the Hub already has in its 11 languages (translations.js).
+  // Texts the Hub already has in its 12 languages (translations.js).
   function hubText(key, vars, fallback) {
     if (typeof window.GWH_t === "function") {
       const value = window.GWH_t(key, vars || {});

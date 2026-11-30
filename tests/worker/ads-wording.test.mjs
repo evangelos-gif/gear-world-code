@@ -89,7 +89,7 @@ test('the seasonal banner of the 13 sites never promises offers: gifts at Christ
   assert.match(readFileSync('src/pages/listing.js', 'utf8'), /seasonBanner\(site, 'deals-list', now, result\.products\.length\)/);
 });
 
-test('the Hub: product search and price comparison in all 11 languages, no shops, no sponsored-card styles', () => {
+test('the Hub: product search and price comparison in all 12 languages, no shops, no sponsored-card styles', () => {
   const pub = 'sites/gwh/public';
   const index = readFileSync(`${pub}/index.html`, 'utf8');
   const tjs = readFileSync(`${pub}/translations.js`, 'utf8');
@@ -98,12 +98,12 @@ test('the Hub: product search and price comparison in all 11 languages, no shops
   const row = key => JSON.parse(tjs.match(new RegExp(`\\n    ${key}: (\\[[^\\n]*\\]),\\n`))[1]);
   const title = row('aboutTitle');
   const desc = row('aboutDesc');
-  assert.equal(title.length, 11);
-  assert.equal(desc.length, 11);
+  assert.equal(title.length, 12);
+  assert.equal(desc.length, 12);
   assert.equal(title[0], 'Independent product search and price comparison.');
   assert.ok(index.includes(`<h2>${title[0]}</h2>`), 'the page starts in English with the same title');
   assert.ok(index.includes(desc[0]), 'and the same text');
-  assert.ok(new Set(title).size === 11 && new Set(desc).size === 11, 'translated in every language');
+  assert.ok(new Set(title).size === 12 && new Set(desc).size === 12, 'translated in every language');
   // Words of a shop, in the page, the scripts and the legal pages (the script texts are read by Google too).
   const SHOP = /shopping ecosystem|specialist shopping|specialist shops|shopping sites|shopping worlds|Shopping Discovery|Shop by Interest|Shop sport|Shop →|Einkaufen →|our retailers|Gear World retailers|shopping directory|one complete shop/i;
   const files = ['index.html', 'translations.js', 'hub-v2.js', 'about/index.html', 'about/about.js', 'privacy/index.html', 'terms/index.html',
@@ -116,12 +116,12 @@ test('the Hub: product search and price comparison in all 11 languages, no shops
   assert.equal(hrow('allTitle')[0], '13 price-comparison sites, one search');
   assert.equal(hrow('halloweenTitle')[0], 'Halloween across 13 Gear Worlds');
   assert.equal(hrow('halloweenText')[0], 'Discount codes from retailers listed on Gear World, each with its end date.');
-  for (const k of ['allTitle', 'halloweenTitle', 'halloweenText', 'fitnessCta']) assert.equal(hrow(k).length, 11, k);
+  for (const k of ['allTitle', 'halloweenTitle', 'halloweenText', 'fitnessCta']) assert.equal(hrow(k).length, 12, k);
   assert.ok(!/Halloween offers|Christmas offers/.test(hjs));
   // The sponsored card left on 7/11/2026 (L101); its styles go too.
   assert.ok(!/gwh-business|gwh-sponsored|sponsored card/i.test(css));
   // New ?v= for the 3 changed files (L31; -wording1 for L102, -cleanup1 for L103).
-  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+)/.test(index), 'translations.js (a later version since L153, L175, L180)');
+  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+)/.test(index), 'translations.js (a later version since L153, L175, L180)');
   assert.ok(/\/hub-v2\.css\?v=(20261108-cleanup1|20261109-compliance\d+|20261116-stores\d+|20261120-popup\d+|20261123-mega\d+|20261123-app\d+)/.test(index), 'hub-v2.css (a later version since L107; L166 the Stores card; L218 the Google Play row)');
 });
 

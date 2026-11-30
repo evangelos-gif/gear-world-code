@@ -41,7 +41,7 @@ const ML_TIMEOUT_MS = 15000;
 
 // Where a sign-up came from: the Hub form, the app, or one of the 13 Gear World sites (for their sign-up box).
 export const SOURCES = new Set(["hub", "app", "agw", "bgw", "cgw", "ggw", "hgw", "kgw", "mgw", "pgw", "sgw", "tgw", "vgw", "wgw", "zgw"]);
-const LOCALES = new Set(["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU"]);
+const LOCALES = new Set(["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU", "pl-PL"]);
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",

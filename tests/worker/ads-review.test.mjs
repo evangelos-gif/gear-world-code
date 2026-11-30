@@ -144,7 +144,7 @@ test('the Hub: /about/, "About" in the menu opens it, the footer line on every p
   const tjs = readFileSync(`${pub}/translations.js`, 'utf8');
   assert.ok(!/sponsoredDesc|sellBusiness|sponsoredPartner|sellingBusiness|sponsoredAria/.test(tjs));
   const rights = JSON.parse(tjs.match(/footerRights: (\[[^\n]*\]),/)[1]);
-  assert.equal(rights.length, 11);
+  assert.equal(rights.length, 12);
   for (const r of rights) assert.ok(r.startsWith('Gear World · ') && r.includes('Evangelos Kalogerakis') && !/England|Αγγλία|Inglaterra|Angleterre|Inghilterra|Engeland|Anglia|Англи|Angli\b/.test(r), r);
   const about = readFileSync(`${pub}/about/index.html`, 'utf8');
   assert.match(about, /<p data-about="run">Run by Evangelos Kalogerakis, United Kingdom<\/p>/);
@@ -154,7 +154,7 @@ test('the Hub: /about/, "About" in the menu opens it, the footer line on every p
   const ajs = readFileSync(`${pub}/about/about.js`, 'utf8');
   for (const key of ['home', 'crumb', 'title', 'lead', 'run', 'contact']) {
     const row = ajs.match(new RegExp(`\\b${key}: \\[([\\s\\S]*?)\\]`))[1];
-    assert.equal((row.match(/"(?:[^"\\]|\\.)*"/g) || []).length, 11, key);
+    assert.equal((row.match(/"(?:[^"\\]|\\.)*"/g) || []).length, 12, key);
   }
   const allow = readFileSync('sites/gwh/public-allowlist.txt', 'utf8').split('\n').map(s => s.trim());
   for (const f of ['about/index.html', 'about/about.js']) assert.ok(allow.includes(f), f);
@@ -178,7 +178,7 @@ test('the Hub: the deals come "From retailers listed on Gear World", the Christm
   const js = readFileSync(`${pub}/hub-v2.js`, 'utf8');
   assert.ok(!/Gear World retailers|Christmas offers in the Gear Worlds|xmasDealsTitle/.test(js));
   const row = JSON.parse(js.match(/    dealsSub: (\[[^\n]*\]),\n/)[1]);
-  assert.equal(row.length, 11);
+  assert.equal(row.length, 12);
   assert.equal(row[0], 'From retailers listed on Gear World, each with its end date.');
   assert.match(js, /file: "christmas", name: "xmasEyebrow", title: "xmasTitle", mirror: true, gifts: true \}/);
 });
