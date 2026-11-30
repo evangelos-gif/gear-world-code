@@ -3,8 +3,11 @@
 // Approvals row 1573. Feed of 30 Nov 2026: 10,353 rows with German names and English Google folders: designer furniture, lighting and decoration.
 // Its link's "dl" is another tracking link: the shop page is its "murl" (daisyconMurlField). Outdoor furniture (Garden
 // Gear World) and parts stay out. Germany only, in German (sites/_shared/wave-d.js).
+// The place comes from the TYPE in the name, not from the model, material or designer ("Lampes Gras" is a lamp, not
+// artificial grass): lib/madeindesign.mjs (lessons L254, the categories of the import of 30 Nov 2026).
 import { daisyconEuShop } from './lib/wave-a.mjs';
 import { daisyconMurlField } from './lib/daisycon-home.mjs';
+import { midPlace } from './lib/madeindesign.mjs';
 
 const S = daisyconEuShop({
   key: 'wd-madeindesign-de', advertiserId: 19885, retailer: 'Made in Design DE', language: 'de',
@@ -15,4 +18,13 @@ export const RULES = S.RULES;
 export const field = daisyconMurlField('https://www.madeindesign.de/', 19885);
 export const productKey = S.productKey;
 export const displayName = S.displayName;
-export const classify = S.classify;
+const NOT_PATH = /Outdoor|Extérieur|Exterieur|d'extérieur|Außen|Aussen|Gartenmöbel/i;
+export function classify({ name, feedCategory = '' }) {
+  const n = S.displayName(name);
+  if (!n) return { reject: 'no name' };
+  if (NOT_PATH.test(feedCategory)) return { reject: 'outdoor furniture (Garden Gear World)' };
+  if (/gutschein|geschenkkarte|carte cadeau|gift card/i.test(n)) return { reject: 'gift card' };
+  const p = midPlace({ name: n, feedCategory, lang: 'de' });
+  if (p.reject) return p;
+  return { site: 'hgw', siteCategory: p.siteCategory, subcategory: p.subcategory, name: n };
+}
