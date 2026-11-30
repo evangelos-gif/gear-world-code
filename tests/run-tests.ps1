@@ -7649,7 +7649,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((Run-YD @('-Step', 'keys', '-Sites', 'tgw,pgw', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ')) -eq 0 -and (YDCount 'key') -eq 2) 'yadore keys -Sites: only those sites'
         Check ((Run-YD @('-Step', 'keys', '-Sites', 'xyz')) -eq 2) 'yadore: unknown site letters refused'
         $ydKeysBefore = YDCount 'key'
-        Check ((Run-YD @('-Step', 'plan', '-Market', 'de')) -ne 0 -and (YDCount 'key') -eq $ydKeysBefore) 'yadore -Market: only gr or uk (30 Nov 2026), another market is refused before anything runs'
+        Check ((Run-YD @('-Step', 'plan', '-Market', 'de')) -eq 2 -and (YDCount 'key') -eq $ydKeysBefore) 'yadore -Market: only gr or uk (30 Nov 2026), another market is refused before anything runs'
         $env:GW_T_YADORE_API_KEY = ''
         Check ((Run-YD @('-Step', 'report')) -eq 1) 'yadore report without a key on this PC: stops (exit 1), asks for -Step plan first'
         Check ((Run-YD @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ')) -eq 1) 'yadore keys without a key on this PC: nothing changes'

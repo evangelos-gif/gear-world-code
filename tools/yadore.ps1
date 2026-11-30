@@ -47,7 +47,6 @@ param(
     [string]$From = '',
     [string]$To = '',
     [string]$Sites = '',
-    [ValidateSet('gr', 'uk')]
     [string]$Market = 'gr',
     [string]$PcHome = '',
     [string]$WorkDir = '',
@@ -60,6 +59,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# -Market: only the markets of the owner's decisions (gr; uk from 30 Nov 2026). Checked here, before anything runs, so
+# that another one stops with exit 2 (a ValidateSet error of powershell -File does not always give a non-zero code).
+$Market = ([string]$Market).Trim().ToLowerInvariant()
+if (@('gr', 'uk') -notcontains $Market) { Write-Host ('-Market: μόνο gr ή uk, όχι «{0}». Δεν έτρεξε τίποτα.' -f $Market) -ForegroundColor Red; exit 2 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $repo = Split-Path -Parent $PSScriptRoot
 $Phrases = @{ keys = 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ'; off = 'ΕΓΚΡΙΝΩ YADORE OFF'; pause = 'ΕΓΚΡΙΝΩ YADORE ΠΑΥΣΗ' }
