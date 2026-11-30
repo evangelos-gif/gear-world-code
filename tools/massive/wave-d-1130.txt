@@ -31,3 +31,7 @@ wd-ecovacs-uk:hgw
 wd-planetpuzzles-de:kgw
 wd-dsbo24-de:kgw
 wd-mymaker-uk:kgw
+# Third group (approvals rows 1585-1596, chat 7 at 30 Nov 2026 ~12:30; dry runs of 30 Nov 2026).
+wd-weirdfish-uk:mgw
+wd-slf24-uk:hgw
+wd-playpress-uk:kgw

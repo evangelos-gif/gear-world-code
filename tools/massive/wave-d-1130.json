@@ -568,6 +568,33 @@
    "feedRows": 83,
    "wouldImport": 43,
    "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1515, pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Weird Fish UK",
+   "network": "awin",
+   "id": 6069,
+   "feedRows": 6573,
+   "wouldImport": 259,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): pounds: the UK default; only its men's clothing (the women's waits for chat 4, L193)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "SLF24 UK",
+   "network": "awin",
+   "id": 130421,
+   "feedRows": 26868,
+   "wouldImport": 582,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): pounds: the UK default; one card per sofa or chair, not per colour"
+  },
+  {
+   "site": "kgw",
+   "retailer": "PlayPress Toys UK",
+   "network": "awin",
+   "id": 101445,
+   "feedRows": 41,
+   "wouldImport": 41,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): pounds: the UK default"
   }
  ],
  "out": [
@@ -816,6 +843,30 @@
    "network": "awin",
    "id": 38960,
    "why": "group 2 (approvals of 29-30 Nov 2026): kids e-scooters and hoverboards: \"not tech\" on Technology Gear World (dry run 0 of 140)"
+  },
+  {
+   "retailer": "sportplus DE",
+   "network": "awin",
+   "id": 26121,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): its 4 feeds are mostly spare parts of fitness machines (\"#15 Computer\", \"Endkappe\")"
+  },
+  {
+   "retailer": "Vooglam",
+   "network": "awin",
+   "id": 90179,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): Awin has not refreshed its feed since 12/08 (L238)"
+  },
+  {
+   "retailer": "liGo UK",
+   "network": "awin",
+   "id": 1246,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): a mixed shop (outdoor, office headsets, binoculars): only 68 of 2,946 are sport in the SGW dry run; next wave with its own folder filter"
+  },
+  {
+   "retailer": "Dundle",
+   "network": "daisycon",
+   "id": 0,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): paused programme: checked read-only on 30 Nov 2026, never live on any site (nothing to hide)"
   }
  ],
  "waiting": [
@@ -930,6 +981,48 @@
    "id": 123260,
    "site": "mgw",
    "waits": "group 2 (approvals of 29-30 Nov 2026): Awin has not refreshed its feed since 15/05 (L238)"
+  },
+  {
+   "retailer": "Gigasport AT/DE",
+   "network": "awin",
+   "id": 14464,
+   "site": "sgw",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): both feeds are for Austria (Awin region AT): Austria would be the 11th view group of SGW (L199)"
+  },
+  {
+   "retailer": "Kaiia the Label",
+   "network": "awin",
+   "id": 25820,
+   "site": "wgw",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): women's fashion: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Players Couture, GQ Box, Vivi Bike Company, ROCKBROS US",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no feed downloaded yet (joined after the download of 30 Nov 12:07): the next Awin download"
+  },
+  {
+   "retailer": "Starlight Beds, The Foam People, Norvexa, NOIRGAZE, Bad Shirt Club, Sophelia",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no feed in Awin yet (30 Nov 12:07): the next Awin download"
+  },
+  {
+   "retailer": "Ombrio, Place des Tendances, Sandro, Henderson, Glasfoto, Hochzeitsspiele1, Productpine",
+   "network": "daisycon",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no Daisycon feed on 30 Nov 12:11 (Productpine not downloaded yet): the next Daisycon download"
+  },
+  {
+   "retailer": "webePartners: 24 shops of Poland (Songea, Aluramy, ... Tanie Gadżety)",
+   "network": "webepartners",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no download tool yet and the key goes into DPAPI: Tue 1 Dec 2026 18:00 (scyzoryki.net knives and MACROVITA.pl supplements to be checked then)"
   }
  ]
 }
