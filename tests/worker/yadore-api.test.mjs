@@ -156,21 +156,31 @@ test('L235 helper: the live check reads the box as the site writes it, and every
   assert.ok(broken.problems.includes('κατάστημα που απαγορεύεται: amazon.de'));
 });
 
-test('L235 helper: the live check asks every category from Greece with the QA header and one page from the UK, never /out/', async () => {
+test('L235 helper (30 Nov 2026): the live check asks every category from Greece and from the UK with the QA header, and one page from Cyprus, never /out/', async t => {
+  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] } });
+  t.after(() => useYadoreStores(null));
   const seen = [];
-  const yd = { market: 'gr', checked: '2026-12-03', offers: [{ title: 'T', store: 'alpha.gr', price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` }] };
-  const withBox = `<html><head><meta name="robots" content="noindex,follow"></head><body>${htmlText(yadoreSection(tgw, yd))}</body></html>`;
+  const card = store => ({ title: 'T', store, price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` });
+  const page = (market, store) => `<html><head><meta name="robots" content="noindex,follow"></head><body>${htmlText(yadoreSection(tgw, { market, checked: '2026-12-03', offers: [card(store)] }))}</body></html>`;
   const fetchFn = async (url, init) => {
-    seen.push({ url, cc: init.headers['X-GW-QA-Country'], ua: init.headers['User-Agent'] });
+    const cc = init.headers['X-GW-QA-Country'];
+    seen.push({ url, cc, ua: init.headers['User-Agent'] });
     if (url.endsWith('/api/version')) return new Response('{"commit":"' + 'e'.repeat(40) + '"}');
-    return new Response(init.headers['X-GW-QA-Country'] === 'GR' ? withBox : '<html></html>');
+    return new Response(cc === 'GR' ? page('gr', 'alpha.gr') : cc === 'GB' ? page('uk', 'zeta.co.uk') : '<html></html>');
   };
   const r = await siteCheck(fetchFn, { sites: ['tgw'], wait: 0 });
   assert.equal(r.ok, true, r.lines.join('\n'));
-  assert.equal(r.pages, Object.keys(YADORE_WORDS.gr.tgw).length);
+  assert.equal(r.pages, Object.keys(YADORE_WORDS.gr.tgw).length + Object.keys(YADORE_WORDS.uk.tgw).length);
   assert.equal(r.shown, r.pages);
   assert.ok(seen.every(s => s.ua === QA_UA && !/\/out\//.test(s.url)));
-  assert.equal(seen.filter(s => s.cc === 'GB' && /\/category\//.test(s.url)).length, 1);
-  const leak = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : withBox), { sites: ['tgw'], wait: 0 });
-  assert.equal(leak.ok, false, 'the box in the UK is a problem');
+  assert.equal(seen.filter(s => s.cc === 'CY' && /\/category\//.test(s.url)).length, 1);
+  // A box in Cyprus, a Greek store in the UK box, or a box on a site with no stores in that market: problems.
+  const cyprus = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : page('gr', 'alpha.gr').replace('alpha.gr', init.headers['X-GW-QA-Country'] === 'GB' ? 'zeta.co.uk' : 'alpha.gr')), { sites: ['tgw'], wait: 0 });
+  assert.equal(cyprus.ok, false, 'the box in Cyprus is a problem');
+  const mixed = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : init.headers['X-GW-QA-Country'] === 'CY' ? '<html></html>' : page('gr', 'alpha.gr')), { sites: ['tgw'], wait: 0 });
+  assert.equal(mixed.ok, false, 'a Greek store in the UK box is a problem');
+  assert.match(mixed.lines.join('\n'), /κατάστημα εκτός λίστας: alpha\.gr/);
+  useYadoreStores({ gr: { tgw: ['alpha.gr'] } });
+  const noUk = await siteCheck(fetchFn, { sites: ['tgw'], wait: 0 });
+  assert.equal(noUk.ok, false, 'a box on a site with no stores in that market is a problem');
 });

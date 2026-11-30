@@ -109,7 +109,7 @@ export const YADORE_WORDS = Object.freeze({
   }),
   // UK market (uk), the owner's decision of 30 Nov 2026 ("Greece, Cyprus and the UK at the start, then every open market if
   // it goes well"): the same categories as the Greek market, in English, for the read-only plan of tools/yadore.ps1
-  // -Market uk. No UK box before YADORE_STORES has a uk list and YADORE_MARKETS has GB (the owner's choice of stores).
+  // -Market uk. Live from Wed 2 Dec 2026 18:00 with the UK stores of YADORE_STORES.uk (the owner, 30 Nov 2026).
   uk: Object.freeze({
     cgw: {
       'power-tools': ['cordless drill', 'angle grinder'],

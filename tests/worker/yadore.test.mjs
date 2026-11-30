@@ -97,8 +97,15 @@ const box = text => {
   return i < 0 ? '' : text.slice(i, text.indexOf('</section>', i) + 10);
 };
 
-test('L235: the live code ships with the Greek stores per site of the owner (27 Nov 2026), and the daily caps', () => {
-  assert.deepEqual(Object.keys(YADORE_STORES), ['gr']);
+test('L235: the live code ships with the Greek stores per site of the owner (27 Nov 2026), the UK ones (30 Nov 2026), and the daily caps', () => {
+  assert.deepEqual(Object.keys(YADORE_STORES), ['gr', 'uk']);
+  const uk = Object.fromEntries(Object.entries(YADORE_STORES.uk).map(([k, v]) => [k, [...v]]));
+  assert.deepEqual(uk, {
+    agw: ['onbuy.com', 'autodoc.co.uk'], bgw: ['onbuy.com', 'autodoc.co.uk'], cgw: ['onbuy.com', 'autodoc.co.uk'],
+    ggw: ['onbuy.com', 'gardenfurniturecentre.co.uk'], hgw: ['onbuy.com'], kgw: ['onbuy.com'], pgw: ['onbuy.com', 'awd-it.co.uk'],
+    sgw: ['onbuy.com', 'miinto.co.uk'], tgw: ['onbuy.com', 'wexphotovideo.com'], vgw: ['onbuy.com', 'miinto.co.uk'], zgw: ['onbuy.com']
+  }, '«Yadore UK σε 11 sites» (owner, 30 Nov 2026): no box on Men\'s and Women\'s');
+  for (const list of Object.values(uk)) for (const s of list) assert.equal(neverStore(s), false, s);
   const per = Object.fromEntries(Object.entries(YADORE_STORES.gr).map(([k, v]) => [k, [...v]]));
   assert.deepEqual(per, {
     bgw: ['autodoc.gr'], cgw: ['autodoc.gr'], ggw: ['autodoc.gr'], pgw: ['drele.com'],
@@ -212,7 +219,7 @@ test('L235: words exactly for the Manager\'s list (25 Nov): CGW, Pets, Gaming, B
   for (const s of ['mgw', 'wgw']) for (const c of config[s].categories) assert.deepEqual(categoryWords(config[s], c, 'gr'), [], `${s}/${c.slug}`);
 });
 
-test('L235 (30 Nov 2026): the UK words are the same categories as the Greek ones, in English, and no UK box before the owner chooses the stores', () => {
+test('L235 (30 Nov 2026): the UK words are the same categories as the Greek ones, in English; the UK is a market, Cyprus not yet', () => {
   assert.deepEqual(Object.keys(YADORE_WORDS.uk).sort(), Object.keys(YADORE_WORDS.gr).sort());
   for (const s of Object.keys(YADORE_WORDS.gr)) {
     assert.deepEqual(Object.keys(YADORE_WORDS.uk[s]).sort(), Object.keys(YADORE_WORDS.gr[s]).sort(), s);
@@ -223,9 +230,9 @@ test('L235 (30 Nov 2026): the UK words are the same categories as the Greek ones
       for (const x of w) assert.ok(/^[a-z0-9 ]+$/.test(x) && !L107_WORDS.test(x) && x.length <= 60, `${s}/${c.slug}: ${x}`);
     }
   }
-  // The stores and the country stay Greek until the owner chooses UK stores (a new line of YADORE_STORES and GB).
-  assert.deepEqual(Object.keys(YADORE_MARKETS), ['GR']);
-  assert.deepEqual(Object.keys(YADORE_STORES), ['gr']);
+  // GB: the UK market (owner, 30 Nov 2026). Cyprus waits for Yadore's answer (no Cyprus market).
+  assert.deepEqual({ ...YADORE_MARKETS }, { GR: 'gr', GB: 'uk' });
+  assert.equal(YADORE_MARKETS.CY, undefined);
 });
 
 test('L235: links are signed with a key made from the API key and the site, carry only a Yadore address, and fail when changed', async () => {
@@ -298,7 +305,7 @@ test('L235: a Greek visitor on an empty TGW category gets the box: 2 per store, 
   assert.ok(!text.includes(KEY), 'never on the page');
 });
 
-test('L235: no box for the UK, Cyprus, Google, the Group\'s ?for=GR browsing, before the start, without a key, on page 2 or with filters', async () => {
+test('L235: no box for the UK without UK stores in the list, Cyprus, Google, the Group\'s ?for=GR browsing, before the start, without a key, on page 2 or with filters', async () => {
   const api = yadoreApi(fullAnswer);
   const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: api, FX_FETCH: async () => { throw new Error('offline'); } };
   const path = '/category/laptops-computing/';
@@ -315,6 +322,41 @@ test('L235: no box for the UK, Cyprus, Google, the Group\'s ?for=GR browsing, be
   assert.equal(api.calls.length, 0);
   // The network's own read-only check sees the Greek page (L158), with the box.
   assert.ok(box((await get(tgw, env, path, { country: 'US', ua: QA, headers: { 'X-GW-QA-Country': 'GR' } })).text));
+});
+
+test('L235 (owner, 30 Nov 2026): a UK visitor gets the box of the UK market, with the English words and UK stores; Cyprus, a bot and Greece-only stores never', async () => {
+  N = 0;
+  useYadoreStores({ ...STORES, uk: { tgw: ['zeta.co.uk'] } });
+  try {
+    const ukAnswer = () => ({ count: 4, total: 4, offers: [
+      offer('zeta.co.uk', { price: { amount: '499.00', currency: 'GBP' } }), offer('zeta.co.uk', { price: { amount: '549.00', currency: 'GBP' } }),
+      offer('alpha.gr'), offer('amazon.co.uk')
+    ] });
+    const api = yadoreApi(ukAnswer);
+    const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: api, CLICK_LOG: '', FX_FETCH: async () => { throw new Error('offline'); } };
+    const path = '/category/laptops-computing/';
+    const b = box((await get(tgw, env, path, { country: 'GB' })).text);
+    assert.ok(b, 'the UK box');
+    assert.match(b, /data-yadore="uk"/);
+    const names = [...b.matchAll(/<span class="retailer" translate="no">([^<]+)<\/span>/g)].map(m => storeKey(m[1]));
+    assert.deepEqual(names, ['zeta.co.uk', 'zeta.co.uk'], 'only the UK list of the site: no Greek store, never Amazon');
+    assert.match(b, /£/, 'the prices in pounds as Yadore gives them');
+    assert.ok(api.calls.length >= 1);
+    for (const c of api.calls) {
+      assert.equal(c.url.searchParams.get('market'), 'uk');
+      assert.equal(c.url.searchParams.get('placementId'), 'tgw-uk-laptops-computing');
+      assert.ok(YADORE_WORDS.uk.tgw['laptops-computing'].includes(c.url.searchParams.get('keyword')), 'the English words');
+    }
+    const before = api.calls.length;
+    for (const cc of ['CY', 'US', 'DE']) assert.equal(box((await get(tgw, env, path, { country: cc })).text), '', cc);
+    assert.equal(box((await get(tgw, env, path, { country: 'GB', ua: GOOGLEBOT })).text), '', 'Google: never');
+    assert.equal(api.calls.length, before, 'Yadore not asked for them');
+    // The Greek page keeps its own Greek box and copy.
+    const gr = box((await get(tgw, { ...env, YADORE_FETCH: yadoreApi(fullAnswer) }, path)).text);
+    assert.match(gr, /data-yadore="gr"/);
+  } finally {
+    useYadoreStores(STORES);
+  }
 });
 
 test('L235: with our own products on the page the box goes above our list, apart from it, and our list keeps its order', async () => {
@@ -766,6 +808,20 @@ test('L235: a store shows only on its sites (owner, 27 Nov 2026), and a site wit
     }
     const sgwSlug = Object.keys(YADORE_WORDS.gr.sgw)[0];
     assert.equal(yadoreMarket({ code: 'sgw' }, env, { slug: sgwSlug }, 'GR', DAY), 'gr', 'Sporty: the box');
+    // The UK (owner, 30 Nov 2026): 11 sites, never Men's or Women's, never Cyprus yet; a UK store never in Greece.
+    assert.equal(storeAllowed(env, 'uk', 'OnBuy.com', 'zgw'), true);
+    assert.equal(storeAllowed(env, 'uk', 'autodoc.co.uk', 'agw'), true, 'Car in the UK: Autodoc UK is not ours');
+    assert.equal(storeAllowed(env, 'uk', 'miinto.co.uk', 'cgw'), false, 'no fashion on workwear');
+    assert.equal(storeAllowed(env, 'uk', 'gameseal.com', 'tgw'), false, 'no game codes');
+    assert.equal(storeAllowed(env, 'gr', 'onbuy.com', 'tgw'), false, 'per market');
+    assert.equal(storeAllowed(env, 'uk', 'lovesexshop.co.uk', 'tgw'), false, 'never');
+    for (const code of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw']) {
+      const slug = Object.keys(YADORE_WORDS.uk[code])[0];
+      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', DAY), 'uk', `${code}: the UK box`);
+      assert.equal(yadoreMarket({ code }, env, { slug }, 'CY', DAY), '', `${code}: not Cyprus yet`);
+      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', YADORE_FROM - 1), '', `${code}: not before 2 Dec 18:00`);
+    }
+    for (const code of ['mgw', 'wgw']) for (const c of config[code].categories) assert.equal(yadoreMarket({ code }, env, c, 'GB', DAY), '', `${code}: no box`);
   } finally {
     useYadoreStores(STORES);
   }

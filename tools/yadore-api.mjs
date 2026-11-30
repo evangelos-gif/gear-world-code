@@ -232,8 +232,9 @@ export async function report(fetchFn, key, { market = 'gr', from, to, wait = 250
 }
 
 // The live pages as the network's own read-only check sees them (lessons L158). Per site: /api/version, every category
-// of the Yadore words from Greece (box or not, how many offers, which stores, the marks it must have) and one page from
-// the UK (no box).
+// of the Yadore words from Greece and from the UK (owner, 30 Nov 2026): box or not, how many offers, which stores, the
+// marks it must have, only stores of that market's list for that site, no box on a site without stores there; and one
+// page from Cyprus (no box until Yadore says its clicks count).
 export const QA_UA = 'GearWorldQA-bot/1.0 (+read-only check)';
 export function readBox(html) {
   const i = html.indexOf('<section class="yd-box"');
@@ -253,9 +254,9 @@ export function readBox(html) {
   for (const s of stores) if (neverStore(s)) problems.push(`κατάστημα που απαγορεύεται: ${s}`);
   return { cards, stores, problems };
 }
+export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ']];
 export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 } = {}) {
-  const lines = ['Έλεγχος μόνο ανάγνωσης: σελίδες κατηγοριών από την Ελλάδα (GearWorldQA-bot, X-GW-QA-Country: GR) και μία από το ΗΒ. Κανένα link /out/.'];
-  const words = YADORE_WORDS.gr;
+  const lines = ['Έλεγχος μόνο ανάγνωσης: σελίδες κατηγοριών από την Ελλάδα και το ΗΒ (GearWorldQA-bot, X-GW-QA-Country) και μία από την Κύπρο. Κανένα link /out/.'];
   let shown = 0;
   let bad = 0;
   let pages = 0;
@@ -265,7 +266,8 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 
       return { status: r.status, text: r.status === 200 ? await r.text() : '' };
     } catch { return { status: 0, text: '' }; }
   };
-  for (const code of Object.keys(words).filter(c => !sites || sites.includes(c))) {
+  const codes = [...new Set(CHECK_MARKETS.flatMap(([, m]) => Object.keys(YADORE_WORDS[m] || {})))].filter(c => !sites || sites.includes(c));
+  for (const code of codes) {
     const cfg = `${root}/sites/${code}/site.config.js`;
     if (!existsSync(cfg)) continue;
     const site = (await import(pathToFileURL(cfg).href)).default;
@@ -274,21 +276,35 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 
     let commit = '';
     try { commit = JSON.parse(v.text).commit || ''; } catch { commit = ''; }
     lines.push('', `${code.toUpperCase()} ${site.domain} · έκδοση ${commit ? commit.slice(0, 12) : '?'}`);
-    for (const slug of Object.keys(words[code])) {
-      await sleep(wait);
-      pages++;
-      const r = await get(`${origin}/category/${slug}/`, 'GR');
-      if (r.status !== 200) { bad++; lines.push(`  ${pad(slug, 36)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status}`); continue; }
-      const b = readBox(r.text);
-      if (!b) { lines.push(`  ${pad(slug, 36)} χωρίς πλαίσιο (πριν από 2/12 18:00, χωρίς κλειδί, χωρίς κατάστημα της λίστας ή όρια ημέρας)`); continue; }
-      shown++;
-      if (b.problems.length) bad++;
-      lines.push(`  ${pad(slug, 36)} ${b.problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards} · ${[...new Set(b.stores)].join(', ')}${b.problems.length ? ' · ' + b.problems.join(' · ') : ''}`);
+    for (const [cc, market, label] of CHECK_MARKETS) {
+      const words = (YADORE_WORDS[market] || {})[code] || {};
+      const list = storesOf(market, code);
+      for (const slug of Object.keys(words)) {
+        await sleep(wait);
+        pages++;
+        const name = `${label} ${slug}`;
+        const r = await get(`${origin}/category/${slug}/`, cc);
+        if (r.status !== 200) { bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status}`); continue; }
+        const b = readBox(r.text);
+        if (!b) {
+          lines.push(`  ${pad(name, 42)} χωρίς πλαίσιο (${list.length ? 'πριν από 2/12 18:00, χωρίς κλειδί, χωρίς προσφορά καταστήματος της λίστας ή όρια ημέρας' : 'κανένα κατάστημα σε αυτό το site: σωστό'})`);
+          continue;
+        }
+        shown++;
+        const problems = [...b.problems];
+        if (!list.length) problems.push(`πλαίσιο χωρίς κατάστημα στη λίστα (${market})`);
+        for (const st of new Set(b.stores)) if (list.length && !list.includes(st)) problems.push(`κατάστημα εκτός λίστας: ${st}`);
+        if (problems.length) bad++;
+        lines.push(`  ${pad(name, 42)} ${problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards} · ${[...new Set(b.stores)].join(', ')}${problems.length ? ' · ' + problems.join(' · ') : ''}`);
+      }
     }
-    const first = Object.keys(words[code])[0];
-    const uk = await get(`${origin}/category/${first}/`, 'GB');
-    if (uk.status === 200 && readBox(uk.text)) { bad++; lines.push(`  ΗΒ ${first}: 🔴 ΠΡΟΒΛΗΜΑ: το πλαίσιο φαίνεται και στο ΗΒ`); }
-    else lines.push(`  ΗΒ ${first}: ${uk.status === 200 ? '🟢 ΕΝΤΑΞΕΙ χωρίς πλαίσιο' : `απάντηση ${uk.status}`}`);
+    // Cyprus: no Yadore market; no box until the owner adds it after Yadore's answer.
+    const first = Object.keys((YADORE_WORDS.gr || {})[code] || (YADORE_WORDS.uk || {})[code] || {})[0];
+    if (first) {
+      const cy = await get(`${origin}/category/${first}/`, 'CY');
+      if (cy.status === 200 && readBox(cy.text)) { bad++; lines.push(`  Κύπρος ${first}: 🔴 ΠΡΟΒΛΗΜΑ: το πλαίσιο φαίνεται στην Κύπρο`); }
+      else lines.push(`  Κύπρος ${first}: ${cy.status === 200 ? '🟢 ΕΝΤΑΞΕΙ χωρίς πλαίσιο' : `απάντηση ${cy.status}`}`);
+    }
   }
   lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown}, με πρόβλημα: ${bad}.`);
   return { ok: bad === 0, pages, shown, bad, lines };

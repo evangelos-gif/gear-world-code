@@ -1,6 +1,8 @@
 // Yadore (pay per click, lessons L235). Yadore GmbH (Munich) pays for every click on an offer of one of its stores
 // (70% to us). Manager's order of 25 Nov 2026 (rules of Anna Andrews, Yadore, 20 Nov 2026):
-//   - first the Greek market (gr) in the categories that are empty in the Greek view, then the UK;
+//   - first the Greek market (gr) in the categories that are empty in the Greek view, then the UK; the owner's decision
+//     of 30 Nov 2026: "Greece, Cyprus and the UK at the start, then every open market if it goes well" (the UK with
+//     the same categories, Cyprus when Yadore says its clicks count: Yadore has no Cyprus market);
 //   - few stores at the start, few and steady clicks every day, raised step by step (Yadore is told before a rise of
 //     20% or more, contract); live on Wed 2 Dec 2026 18:00 (UK), never in the Black Friday week ("no peaks");
 //   - clicks and sales per store from the Report and Conversion APIs; a store with 300 clicks and no sale is paused;
@@ -18,7 +20,9 @@ import { YADORE_WORDS } from './yadore-words.js';
 export const YADORE_API = 'https://api.yadore.com/v2/offer';
 export const YADORE_NAME = 'Yadore';
 // The visitor's own country (request.cf.country, never the Group's ?for= browsing) and the Yadore market for it.
-export const YADORE_MARKETS = Object.freeze({ GR: 'gr' });
+// GB: the UK market from Wed 2 Dec 2026 too (owner, 30 Nov 2026). No CY yet: Yadore has no Cyprus market, and whether a
+// click from Cyprus on the Greek market counts is asked first (chat 7, 30 Nov 2026); then CY: 'gr' is one line here.
+export const YADORE_MARKETS = Object.freeze({ GR: 'gr', GB: 'uk' });
 // Not before Wed 2 Dec 2026 18:00 UK time (= UTC in December): the Manager's date, after Black Friday and Cyber Monday.
 export const YADORE_FROM = Date.parse('2026-12-02T18:00:00Z');
 // The box shows on page 1 of a category without filters, in the categories of src/lib/yadore-words.js ("the empty
@@ -42,6 +46,11 @@ export const YADORE_CAPS = Object.freeze([
 // Construction, Garden and Biker (not Car: Autodoc GR is ours there through Linkwise); no box on Pets, Home, Kids, Car,
 // Men's, Women's; never lovesexshop.gr (an adult shop). A store that reaches 300 clicks without a sale is taken out (or
 // paused at once with the secret YADORE_PAUSE). A list (not per site) applies to every site: the tests use that.
+// The UK, the owner's decision of 30 Nov 2026 («Yadore UK σε 11 sites», from the read-only plan -Market uk of that day,
+// none of them our own retailer on its site): onbuy.com on all 11 sites, and one store of the site's own kind beside it:
+// autodoc.co.uk on Construction, Biker and Car, gardenfurniturecentre.co.uk on Garden, wexphotovideo.com on Technology
+// (not gameseal.com: game codes), awd-it.co.uk on Gaming, miinto.co.uk on Sporty and Travel (not on workwear: fashion);
+// Men's and Women's no box; never lovesexshop.co.uk.
 export const YADORE_STORES = Object.freeze({
   gr: Object.freeze({
     bgw: Object.freeze(['autodoc.gr']),
@@ -51,6 +60,19 @@ export const YADORE_STORES = Object.freeze({
     sgw: Object.freeze(['intersport.gr']),
     tgw: Object.freeze(['drele.com']),
     vgw: Object.freeze(['intersport.gr'])
+  }),
+  uk: Object.freeze({
+    agw: Object.freeze(['onbuy.com', 'autodoc.co.uk']),
+    bgw: Object.freeze(['onbuy.com', 'autodoc.co.uk']),
+    cgw: Object.freeze(['onbuy.com', 'autodoc.co.uk']),
+    ggw: Object.freeze(['onbuy.com', 'gardenfurniturecentre.co.uk']),
+    hgw: Object.freeze(['onbuy.com']),
+    kgw: Object.freeze(['onbuy.com']),
+    pgw: Object.freeze(['onbuy.com', 'awd-it.co.uk']),
+    sgw: Object.freeze(['onbuy.com', 'miinto.co.uk']),
+    tgw: Object.freeze(['onbuy.com', 'wexphotovideo.com']),
+    vgw: Object.freeze(['onbuy.com', 'miinto.co.uk']),
+    zgw: Object.freeze(['onbuy.com'])
   })
 });
 // The tests set other lists (like useClock of src/lib/visibility.js); the live Worker never calls this.
