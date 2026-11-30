@@ -801,6 +801,17 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
     }
     for (const found of files) {
       const real = found.name;
+      // GW_FEED_MAX_AGE_HOURS (set by tools/legacy-import-batch.ps1 -FreshHours, lessons L236, L253): as the older sites, a
+      // new-engine import reads only feed files downloaded in the last N hours. An older copy (its download failed) would
+      // write today's «Price checked» on old prices: that file is not read, its shop is not counted as read (so nothing of it
+      // is hidden by 9999-finish.sql), and the report says why.
+      const maxAgeHours = Number(process.env.GW_FEED_MAX_AGE_HOURS || 0);
+      if (maxAgeHours > 0 && now.getTime() - found.mtime > maxAgeHours * 3600e3) {
+        feedInfo.push(`${real}: downloaded ${new Date(found.mtime).toISOString().slice(0, 16).replace('T', ' ')} UTC, more than ${maxAgeHours} hours ago: not read, nothing of it imported (L236)`);
+        stats.staleFiles = (stats.staleFiles || 0) + 1;
+        missing++;
+        continue;
+      }
       let header = null, map = null, rows = 0, adapter = null;
       // bol.com (lessons L204): the oldest download time of the file's rows; a file older than 12 hours is refused.
       let bolOldest = '';

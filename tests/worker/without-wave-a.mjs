@@ -3,9 +3,10 @@
 // tests/worker/wave-a.test.mjs checks the lines themselves on the real configs.
 import { WAVE_A } from '../../sites/_shared/wave-a.js';
 import { WAVE_C, WAVE_C_B } from '../../sites/_shared/wave-c.js';
+import { WAVE_D } from '../../sites/_shared/wave-d.js';
 
 export function withoutWaveA(code, site) {
-  const names = new Set([...WAVE_A, ...WAVE_C, ...WAVE_C_B].filter(e => e.site === code).map(e => e.retailer));
+  const names = new Set([...WAVE_A, ...WAVE_C, ...WAVE_C_B, ...WAVE_D].filter(e => e.site === code).map(e => e.retailer));
   if (!names.size || !site.deliversTo) return site;
   const keep = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !names.has(k)));
   const d = site.deliversTo;

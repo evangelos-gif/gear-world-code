@@ -174,13 +174,17 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Priority B of «Λείπουν 28-11» (L248): sport shops in German, Dutch, Spanish and Polish ("sections": "eu"), each seen only
     // in its countries where its language is spoken (sites/_shared/wave-c.js WAVE_C_B).
     '365Rider DE', 'Merrell PL', 'Donnay.nl NL', 'Fietsparadijs.com NL', 'Fietstas.com NL', 'PUMA ES', 'Sinner NL', 'Sportsprofi DE', 'Topoutdoorshop.nl NL',
-    'Topsnowshop.nl NL', 'TT Shop DE', 'Tafeltennistafel.nl NL', 'Voetbaltafel.nl NL', 'Zwemshop.com BE', 'Trail NL']);
+    'Topsnowshop.nl NL', 'TT Shop DE', 'Tafeltennistafel.nl NL', 'Voetbaltafel.nl NL', 'Zwemshop.com BE', 'Trail NL',
+    // Approvals row 1458 (chat 7, 29 Nov 2026) and «Αχρησιμοποίητα 29-11» (L253): Boogie Bounce (UK), AktivWinter in German
+    // (DE only), Herqua Sports in Dutch (NL only), Born Active (UK), AtmosferaSport in French (FR only).
+    'Boogie Bounce', 'AktivWinter DE', 'Herqua Sports NL', 'Born Active UK', 'AtmosferaSport FR', 'Wanderschuhe DE', 'Raddiscount DE']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.
   // Sport and Leisure UK and aZengear (8 Nov 2026): sport shops whose whole feed is sport or fitness; the DENY rules keep
   // their trampolines, kids' cars and pool covers out.
-  for (const s of src.filter(x => x.approved && !x.rulesFrom && !x.sections && !x.network && !['Beyond Shakers', 'Bern Helmets', 'Fitness Options', 'Sport and Leisure UK', 'aZengear', 'TENWAYS'].includes(x.retailer))) assert.ok(s.allowPaths && s.allowPaths.length, s.retailer);
+  // Boogie Bounce (approvals row 1458, L253): fitness rebounders only, its whole feed is fitness (defaultSlug fitness-gym).
+  for (const s of src.filter(x => x.approved && !x.rulesFrom && !x.sections && !x.network && !['Beyond Shakers', 'Bern Helmets', 'Fitness Options', 'Sport and Leisure UK', 'aZengear', 'TENWAYS', 'Boogie Bounce'].includes(x.retailer))) assert.ok(s.allowPaths && s.allowPaths.length, s.retailer);
   // AliExpress PL (L157 round 2): placed by its own sections (tools/import-rules/lib/aliexpress-sections.mjs), not by paths.
   assert.equal(src.find(s => s.retailer === 'AliExpress PL').sections, 'aliexpress-pl');
   // Olight UK (9 Nov 2026): only its torch sections; weapon lights, sights, rail mounts, pens and promotions out.

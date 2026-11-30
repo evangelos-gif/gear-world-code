@@ -1,0 +1,1028 @@
+{
+ "_comment": "«Αχρησιμοποίητα 29-11» (the owner, 29 Nov 2026 ~23:00: «Δες και πόσα feeds έχουμε αχρησιμοποίητα στον υπολογιστή και κάνε ένα μεγάλο import αύριο στις 22:00 με μια εντολή»; chat 3, 30 Nov 2026, lessons L253). The unused feeds of the PC (GW_AWIN_BULK_ARCHIVE files with no source or rules in the code on 29 Nov 2026: 543 programmes) that chat 3 checked with the dry runs of 30 Nov 2026 on staged copies (feeds of 14-29 Nov 2026). 'lines' = the delivery lines of sites/_shared/wave-d.js (WAVE_D), with the network's evidence for the countries; 'noLine' = imported with the UK default or a line the site already has; 'out' = checked and left out, with the reason; 'waiting' = ready to check later, with what it waits for. feedRows and wouldImport: the dry runs of 30 Nov 2026 (the import of 22:00 reads fresh downloads, so its numbers differ a little). The rest of the 543 (old Awin feeds, L238; the big marketplaces and fashion feeds) are in the sheet tab «Αχρησιμοποίητα 29-11» with the reason.",
+ "lines": [
+  {
+   "site": "agw",
+   "retailer": "Eiretyres IE",
+   "countries": [
+    "IE"
+   ],
+   "network": "awin",
+   "id": 10562,
+   "feedRows": 36907,
+   "wouldImport": 24760,
+   "evidence": "Awin region IE, euros, the Irish site of Delticom (eiretyres.com, Country=RDIE in the link)"
+  },
+  {
+   "site": "agw",
+   "retailer": "AutoPartsToys US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 90763,
+   "feedRows": 26767,
+   "wouldImport": 15000,
+   "evidence": "Awin: currency of the feed (USD)"
+  },
+  {
+   "site": "bgw",
+   "retailer": "Chromeburner NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 20100,
+   "feedRows": 91010,
+   "wouldImport": 15000,
+   "evidence": "Daisycon programme Chromeburner (NL), Dutch names and folders"
+  },
+  {
+   "site": "bgw",
+   "retailer": "Alpinestars DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 21017,
+   "feedRows": 13508,
+   "wouldImport": 5346,
+   "evidence": "Daisycon programme Alpinestars (DE), German names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Verlichting.nl NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 17528,
+   "feedRows": 64583,
+   "wouldImport": 14852,
+   "evidence": "Daisycon programme VerlichtingNL (NL), Dutch names and folders"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Bioetanol-chimeneas ES",
+   "countries": [
+    "ES"
+   ],
+   "language": "es",
+   "network": "daisycon",
+   "id": 20104,
+   "feedRows": 2039,
+   "wouldImport": 844,
+   "evidence": "Daisycon programme Bioetanol Chimeneas (ES), Spanish names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Camino Bioetanolo IT",
+   "countries": [
+    "IT"
+   ],
+   "language": "it",
+   "network": "daisycon",
+   "id": 20103,
+   "feedRows": 1944,
+   "wouldImport": 850,
+   "evidence": "Daisycon programme Camino Bioetanolo (IT), Italian names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Bio-Cheminee FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "daisycon",
+   "id": 15521,
+   "feedRows": 1847,
+   "wouldImport": 830,
+   "evidence": "Daisycon programme Bio-Cheminée (FR), French names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Sanifun - Online-Sanitair FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "daisycon",
+   "id": 14263,
+   "feedRows": 4580,
+   "wouldImport": 2910,
+   "evidence": "Daisycon programme Sanifun - Online-Sanitair (FR), French names and folders"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Decorative Ceiling Tiles US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 88083,
+   "feedRows": 3908,
+   "wouldImport": 2085,
+   "evidence": "Awin: currency of the feed (USD)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Waterdrop US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 53950,
+   "feedRows": 284,
+   "wouldImport": 108,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "site": "kgw",
+   "retailer": "4kidsonly NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "awin",
+   "id": 83599,
+   "feedRows": 7393,
+   "wouldImport": 1645,
+   "evidence": "Awin region NL, Dutch names (4kidsonly.eu)"
+  },
+  {
+   "site": "pgw",
+   "retailer": "Valhalla Board Games NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16834,
+   "feedRows": 3539,
+   "wouldImport": 1005,
+   "evidence": "Daisycon programme Valhallaboardgames.nl"
+  },
+  {
+   "site": "pgw",
+   "retailer": "Wakkap ES",
+   "countries": [
+    "ES"
+   ],
+   "language": "es",
+   "network": "awin",
+   "id": 17091,
+   "feedRows": 8134,
+   "wouldImport": 325,
+   "evidence": "Awin region ES, Spanish folders and titles"
+  },
+  {
+   "site": "sgw",
+   "retailer": "AktivWinter DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "awin",
+   "id": 25879,
+   "feedRows": 22812,
+   "wouldImport": 4010,
+   "evidence": "Awin region DE, German names"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Herqua Sports NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16868,
+   "feedRows": 14081,
+   "wouldImport": 6866,
+   "evidence": "Daisycon programme Herqua Sports (NL), Dutch names and folders"
+  },
+  {
+   "site": "sgw",
+   "retailer": "AtmosferaSport FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "awin",
+   "id": 114822,
+   "feedRows": 73953,
+   "wouldImport": 15000,
+   "evidence": "Awin region FR (AtmosferaSport_FR), French names"
+  },
+  {
+   "site": "tgw",
+   "retailer": "ESR DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 128639,
+   "feedRows": 3785,
+   "wouldImport": 3103,
+   "evidence": "Awin region DE (ESR EU), the English feed 117590 in euros"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Alternate BE",
+   "countries": [
+    "BE"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 12698,
+   "feedRows": 10218,
+   "wouldImport": 3720,
+   "evidence": "Daisycon programme Alternate (BE), Dutch names"
+  },
+  {
+   "site": "tgw",
+   "retailer": "AmScope US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 43027,
+   "feedRows": 22458,
+   "wouldImport": 602,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "site": "vgw",
+   "retailer": "WITTCHEN DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 21367,
+   "feedRows": 3574,
+   "wouldImport": 313,
+   "evidence": "Daisycon programme WITTCHEN (DE), German names"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Petgamma NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 20686,
+   "feedRows": 10928,
+   "wouldImport": 9237,
+   "evidence": "Daisycon programme Petgamma.com, Dutch names and folders"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Paw.com US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 53633,
+   "feedRows": 177,
+   "wouldImport": 50,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Out at Home NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16934,
+   "feedRows": 691,
+   "wouldImport": 218,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1568, Daisycon programme Out at Home (NL), Dutch names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Made in Design DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 19885,
+   "feedRows": 10353,
+   "wouldImport": 2306,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1573, Daisycon programme Made in Design (DE), German names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Made in Design FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "daisycon",
+   "id": 19884,
+   "feedRows": 4351,
+   "wouldImport": 1492,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1573, Daisycon programme Made in Design (FR / BE), French names; Belgium would be the 11th view group (L199)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Furnidirect NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 18269,
+   "feedRows": 2689,
+   "wouldImport": 1237,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1563, Daisycon programme Furnidirect, Dutch names and folders (furnidirect.nl)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Isenvi NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16742,
+   "feedRows": 188,
+   "wouldImport": 129,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1569, Daisycon programme Isenvi.com, Dutch names and folders"
+  },
+  {
+   "site": "kgw",
+   "retailer": "Planet Puzzles DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20850,
+   "feedRows": 5866,
+   "wouldImport": 2000,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1553, Daisycon programme Planet Puzzles (DACH), German names; Austria and Switzerland would be new view groups (L199)"
+  },
+  {
+   "site": "kgw",
+   "retailer": "DSBO24 DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20858,
+   "feedRows": 1916,
+   "wouldImport": 967,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1551, Daisycon programme DSBO24 (DE), German names"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Wanderschuhe DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20885,
+   "feedRows": 3969,
+   "wouldImport": 612,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1547, Daisycon programme Wanderschuhe (DE), German names"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Raddiscount DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "awin",
+   "id": 14786,
+   "feedRows": 872,
+   "wouldImport": 589,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1499, Awin region DE, German names"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Hanako Koi DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20860,
+   "feedRows": 3331,
+   "wouldImport": 653,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1550, Daisycon programme Hanako Koi (DE), German names"
+  }
+ ],
+ "noLine": [
+  {
+   "site": "agw",
+   "retailer": "Pneus.be",
+   "network": "awin",
+   "id": 82533,
+   "feedRows": 42349,
+   "wouldImport": 31092,
+   "why": "its line 'Pneus.be': ['BE'] is already in sites/agw/site.config.js"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Xiaomi UK",
+   "network": "awin",
+   "id": 23680,
+   "feedRows": 1115,
+   "wouldImport": 255,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Zosi UK",
+   "network": "awin",
+   "id": 121146,
+   "feedRows": 251,
+   "wouldImport": 227,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Quzo UK",
+   "network": "awin",
+   "id": 19849,
+   "feedRows": 85334,
+   "wouldImport": 41505,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Tiny Lux UK",
+   "network": "awin",
+   "id": 127953,
+   "feedRows": 8262,
+   "wouldImport": 2458,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Born Active UK",
+   "network": "rakuten",
+   "id": 54206,
+   "feedRows": 33,
+   "wouldImport": 5,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Boogie Bounce",
+   "network": "awin",
+   "id": 38676,
+   "feedRows": 2,
+   "wouldImport": 2,
+   "why": "approvals row 1458, pounds: the UK default"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Petlibro UK",
+   "network": "awin",
+   "id": 77952,
+   "feedRows": 19,
+   "wouldImport": 16,
+   "why": "approvals row 1457, pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Geepas UK",
+   "network": "awin",
+   "id": 46851,
+   "feedRows": 611,
+   "wouldImport": 354,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Kuishi UK",
+   "network": "awin",
+   "id": 111020,
+   "feedRows": 1137,
+   "wouldImport": 92,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Yolenis GR",
+   "network": "linkwise",
+   "id": 10981,
+   "feedRows": 969,
+   "wouldImport": 7,
+   "why": "approvals row 1341: its line 'Yolenis GR': ['GR'] (Linkwise, sites/hgw/linkwise-gr.js)"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Garden Sanctuary UK",
+   "network": "awin",
+   "id": 57285,
+   "feedRows": 1516,
+   "wouldImport": 240,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Made in Design UK",
+   "network": "daisycon",
+   "id": 19887,
+   "feedRows": 9619,
+   "wouldImport": 4369,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1573, pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Unique Home Furniture UK",
+   "network": "daisycon",
+   "id": 20630,
+   "feedRows": 915,
+   "wouldImport": 755,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1557, pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Ecovacs UK",
+   "network": "awin",
+   "id": 30761,
+   "feedRows": 17,
+   "wouldImport": 17,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1501, pounds: the UK default"
+  },
+  {
+   "site": "kgw",
+   "retailer": "My Mini Maker UK",
+   "network": "awin",
+   "id": 68962,
+   "feedRows": 83,
+   "wouldImport": 43,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1515, pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Weird Fish UK",
+   "network": "awin",
+   "id": 6069,
+   "feedRows": 6573,
+   "wouldImport": 259,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): pounds: the UK default; only its men's clothing (the women's waits for chat 4, L193)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "SLF24 UK",
+   "network": "awin",
+   "id": 130421,
+   "feedRows": 26868,
+   "wouldImport": 582,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): pounds: the UK default; one card per sofa or chair, not per colour"
+  },
+  {
+   "site": "kgw",
+   "retailer": "PlayPress Toys UK",
+   "network": "awin",
+   "id": 101445,
+   "feedRows": 41,
+   "wouldImport": 41,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): pounds: the UK default"
+  }
+ ],
+ "out": [
+  {
+   "retailer": "Fußmatten-Welt DE",
+   "network": "awin",
+   "id": 23468,
+   "why": "door mats with numbered names (\"Fussmatte 4183\"), not car mats; no site"
+  },
+  {
+   "retailer": "SportsIntegrity.com US",
+   "network": "awin",
+   "id": 87789,
+   "why": "signed collectibles and lithographs, not sports gear"
+  },
+  {
+   "retailer": "Arrow UK",
+   "network": "awin",
+   "id": 23056,
+   "why": "films on Blu-ray and DVD: no site"
+  },
+  {
+   "retailer": "Momcozy US",
+   "network": "awin",
+   "id": 75884,
+   "why": "nursing bras and breast pumps: no site"
+  },
+  {
+   "retailer": "Salontopper.nl",
+   "network": "daisycon",
+   "id": 12554,
+   "why": "hair and beauty products: no site"
+  },
+  {
+   "retailer": "DirectWonen.nl",
+   "network": "daisycon",
+   "id": 15320,
+   "why": "homes to rent (a service)"
+  },
+  {
+   "retailer": "Maanval.nl",
+   "network": "daisycon",
+   "id": 17431,
+   "why": "books (never on the sites)"
+  },
+  {
+   "retailer": "Barlife DE",
+   "network": "daisycon",
+   "id": 17432,
+   "why": "mostly alcohol (never on the sites)"
+  },
+  {
+   "retailer": "Gasveerwinkel.nl",
+   "network": "daisycon",
+   "id": 20491,
+   "why": "replacement gas springs named only by part number (\"Vervanger voor Stabilus 4846DI\")"
+  },
+  {
+   "retailer": "Gasfedershop.de",
+   "network": "daisycon",
+   "id": 20492,
+   "why": "replacement gas springs named only by part number (\"Ersatz für Stabilus 2644NI\")"
+  },
+  {
+   "retailer": "Pergolux",
+   "network": "daisycon",
+   "id": 23474,
+   "why": "most rows broken (an \"encoded_shop_id\" instead of a name)"
+  },
+  {
+   "retailer": "Vevor ES",
+   "network": "daisycon",
+   "id": 19579,
+   "why": "VEVOR is already on the sites for the whole EU (another programme)"
+  },
+  {
+   "retailer": "Vevor PL",
+   "network": "daisycon",
+   "id": 19581,
+   "why": "VEVOR is already on the sites for the whole EU (another programme)"
+  },
+  {
+   "retailer": "Vevor Rest of Europe",
+   "network": "awin",
+   "id": 118431,
+   "why": "VEVOR is already on the sites for the whole EU (another programme)"
+  },
+  {
+   "retailer": "Hohem US",
+   "network": "cj",
+   "id": 6045815,
+   "why": "66 rows, all out of stock, last changed April 2025"
+  },
+  {
+   "retailer": "Premium Bandai US",
+   "network": "rakuten",
+   "id": 45848,
+   "why": "Gundam model kits: no place on Gaming Gear World (dry run 0 of 1,194)"
+  },
+  {
+   "retailer": "JanSport US",
+   "network": "rakuten",
+   "id": 42224,
+   "why": "school backpacks: not travel gear on Travel Gear World (dry run 0 of 822)"
+  },
+  {
+   "retailer": "Miscota NL",
+   "network": "daisycon",
+   "id": 22031,
+   "why": "no https photos (dry run 0 of 3,038)"
+  },
+  {
+   "retailer": "Edaxo PL",
+   "network": "daisycon",
+   "id": 21277,
+   "why": "Daisycon's link goes through a tracking server: no product page in the link"
+  },
+  {
+   "retailer": "Dille&Kamille BE",
+   "network": "daisycon",
+   "id": 7737,
+   "why": "would be the 11th view group of Home Gear World (L199)"
+  },
+  {
+   "retailer": "Sanifun - Salledebain-Online.be",
+   "network": "daisycon",
+   "id": 14259,
+   "why": "would be the 11th view group of Home Gear World (L199)"
+  },
+  {
+   "retailer": "Puzzle AT",
+   "network": "daisycon",
+   "id": 21637,
+   "why": "would be the 11th view group of Kids' Gear World (L199)"
+  },
+  {
+   "retailer": "Horse Shop DE",
+   "network": "awin",
+   "id": 21169,
+   "why": "no riding section on Sporty Gear World: its riding helmets went to cycling (dry run); needs its own rules"
+  },
+  {
+   "retailer": "Olight DE",
+   "network": "awin",
+   "id": 19759,
+   "why": "322 torches in German: small, no clear place"
+  },
+  {
+   "retailer": "Offgridconnection DE",
+   "network": "daisycon",
+   "id": 19272,
+   "why": "584 campervan modules and power stations: no clear place"
+  },
+  {
+   "retailer": "Eufy EU",
+   "network": "daisycon",
+   "id": 18489,
+   "why": "379 robot vacuum spare parts"
+  },
+  {
+   "retailer": "RaveFix",
+   "network": "awin",
+   "id": 97073,
+   "why": "group 2 (approvals of 29-30 Nov 2026): rave festival outfits and \"sexy\" Halloween costumes, not Technology; Awin feed of 15/05 (L238)"
+  },
+  {
+   "retailer": "Miralano DE",
+   "network": "daisycon",
+   "id": 22066,
+   "why": "group 2 (approvals of 29-30 Nov 2026): cosmetics and hair dye: no site"
+  },
+  {
+   "retailer": "MBNFit EU",
+   "network": "daisycon",
+   "id": 21605,
+   "why": "group 2 (approvals of 29-30 Nov 2026): supplements (31) and 38 leggings: supplements never on the sites"
+  },
+  {
+   "retailer": "Bismo NL",
+   "network": "daisycon",
+   "id": 21040,
+   "why": "group 2 (approvals of 29-30 Nov 2026): rollators and wheelchairs (mobility aids, health)"
+  },
+  {
+   "retailer": "Gravado DACH",
+   "network": "daisycon",
+   "id": 20844,
+   "why": "group 2 (approvals of 29-30 Nov 2026): personalised engraved gifts made to order"
+  },
+  {
+   "retailer": "Elliotti INT",
+   "network": "daisycon",
+   "id": 19248,
+   "why": "group 2 (approvals of 29-30 Nov 2026): organic cosmetics, essential oils and herbal infusions (health and beauty)"
+  },
+  {
+   "retailer": "Monsterzeug DE",
+   "network": "daisycon",
+   "id": 22018,
+   "why": "group 2 (approvals of 29-30 Nov 2026): novelty and personalised gifts: no clear site"
+  },
+  {
+   "retailer": "Waterfilterexpert NL",
+   "network": "daisycon",
+   "id": 18052,
+   "why": "group 2 (approvals of 29-30 Nov 2026): mostly replacement filters and parts for appliances (consumables)"
+  },
+  {
+   "retailer": "Neue-wasserfilter DE",
+   "network": "daisycon",
+   "id": 21901,
+   "why": "group 2 (approvals of 29-30 Nov 2026): mostly replacement filters and parts for appliances (consumables)"
+  },
+  {
+   "retailer": "Kokoso Baby",
+   "network": "awin",
+   "id": 49101,
+   "why": "group 2 (approvals of 29-30 Nov 2026): 26 baby skincare items and a disinfectant spray: no category"
+  },
+  {
+   "retailer": "Herbolist EU",
+   "network": "daisycon",
+   "id": 21273,
+   "why": "group 2 (approvals of 29-30 Nov 2026): herbs and supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "Herbafit",
+   "network": "daisycon",
+   "id": 21035,
+   "why": "group 2 (approvals of 29-30 Nov 2026): supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "Kräuterhaus Sanct Bernhard",
+   "network": "daisycon",
+   "id": 20984,
+   "why": "group 2 (approvals of 29-30 Nov 2026): herbal remedies and supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "Vital-Supply.com",
+   "network": "daisycon",
+   "id": 17328,
+   "why": "group 2 (approvals of 29-30 Nov 2026): supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "iScooter UK",
+   "network": "awin",
+   "id": 38960,
+   "why": "group 2 (approvals of 29-30 Nov 2026): kids e-scooters and hoverboards: \"not tech\" on Technology Gear World (dry run 0 of 140)"
+  },
+  {
+   "retailer": "sportplus DE",
+   "network": "awin",
+   "id": 26121,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): its 4 feeds are mostly spare parts of fitness machines (\"#15 Computer\", \"Endkappe\")"
+  },
+  {
+   "retailer": "Vooglam",
+   "network": "awin",
+   "id": 90179,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): Awin has not refreshed its feed since 12/08 (L238)"
+  },
+  {
+   "retailer": "liGo UK",
+   "network": "awin",
+   "id": 1246,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): a mixed shop (outdoor, office headsets, binoculars): only 68 of 2,946 are sport in the SGW dry run; next wave with its own folder filter"
+  },
+  {
+   "retailer": "Dundle",
+   "network": "daisycon",
+   "id": 0,
+   "why": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): paused programme: checked read-only on 30 Nov 2026, never live on any site (nothing to hide)"
+  }
+ ],
+ "waiting": [
+  {
+   "retailer": "Tyres.net GB",
+   "network": "adtraction",
+   "id": 1432917760,
+   "site": "agw",
+   "waits": "the new engine (AGW) has no Adtraction reader yet"
+  },
+  {
+   "retailer": "Lotana",
+   "network": "daisycon",
+   "id": 17333,
+   "site": "kgw",
+   "waits": "the Finnish shop Lautapelit.fi: its countries still to check"
+  },
+  {
+   "retailer": "Levi's EU",
+   "network": "daisycon",
+   "id": 19949,
+   "site": "mgw",
+   "waits": "its countries still to check"
+  },
+  {
+   "retailer": "Workout Brands EU",
+   "network": "daisycon",
+   "id": 19197,
+   "site": "mgw",
+   "waits": "its countries still to check"
+  },
+  {
+   "retailer": "Alpinestars EU",
+   "network": "daisycon",
+   "id": 20898,
+   "site": "bgw",
+   "waits": "its countries still to check"
+  },
+  {
+   "retailer": "Dream Pairs US",
+   "network": "awin",
+   "id": 76022,
+   "site": "wgw",
+   "waits": "mostly women's shoes: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Stattics UK",
+   "network": "awin",
+   "id": 61197,
+   "site": "mgw",
+   "waits": "men's jewellery: rules for Men's Gear World next wave"
+  },
+  {
+   "retailer": "Oxygen Clothing UK",
+   "network": "rakuten",
+   "id": 45460,
+   "site": "mgw",
+   "waits": "Rakuten rules for Men's Gear World next wave"
+  },
+  {
+   "retailer": "MDF Skirting World UK",
+   "network": "rakuten",
+   "id": 54182,
+   "site": "cgw",
+   "waits": "Rakuten rules for Construction Gear World next wave"
+  },
+  {
+   "retailer": "Wall Panels World UK",
+   "network": "rakuten",
+   "id": 54276,
+   "site": "cgw",
+   "waits": "Rakuten rules for Construction Gear World next wave"
+  },
+  {
+   "retailer": "Petness PT",
+   "network": "daisycon",
+   "id": 22032,
+   "site": "zgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Portuguese names: the eu section words of the new engine have no Portuguese list yet (dry run 0 of 3,336)"
+  },
+  {
+   "retailer": "Made in Design IT",
+   "network": "daisycon",
+   "id": 19886,
+   "site": "hgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Italian names: the HGW word lists have no Italian yet"
+  },
+  {
+   "retailer": "Cowboystiefel Shop DE",
+   "network": "daisycon",
+   "id": 20857,
+   "site": "mgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): German rules for Men's Gear World next wave"
+  },
+  {
+   "retailer": "Bail & Stone",
+   "network": "awin",
+   "id": 131964,
+   "site": "wgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): women's jewellery: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Murbes INT",
+   "network": "daisycon",
+   "id": 20828,
+   "site": "mgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Italian luxury fashion: Italy has no view group on MGW (L199)"
+  },
+  {
+   "retailer": "Brian Oak London",
+   "network": "awin",
+   "id": 123260,
+   "site": "mgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Awin has not refreshed its feed since 15/05 (L238)"
+  },
+  {
+   "retailer": "Gigasport AT/DE",
+   "network": "awin",
+   "id": 14464,
+   "site": "sgw",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): both feeds are for Austria (Awin region AT): Austria would be the 11th view group of SGW (L199)"
+  },
+  {
+   "retailer": "Kaiia the Label",
+   "network": "awin",
+   "id": 25820,
+   "site": "wgw",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): women's fashion: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Players Couture, GQ Box, Vivi Bike Company, ROCKBROS US",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no feed downloaded yet (joined after the download of 30 Nov 12:07): the next Awin download"
+  },
+  {
+   "retailer": "Starlight Beds, The Foam People, Norvexa, NOIRGAZE, Bad Shirt Club, Sophelia",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no feed in Awin yet (30 Nov 12:07): the next Awin download"
+  },
+  {
+   "retailer": "Ombrio, Place des Tendances, Sandro, Henderson, Glasfoto, Hochzeitsspiele1, Productpine",
+   "network": "daisycon",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no Daisycon feed on 30 Nov 12:11 (Productpine not downloaded yet): the next Daisycon download"
+  },
+  {
+   "retailer": "webePartners: 24 shops of Poland (Songea, Aluramy, ... Tanie Gadżety)",
+   "network": "webepartners",
+   "id": 0,
+   "site": "",
+   "waits": "group 3 (approvals of 29-30 Nov 2026, rows 1585-1596): no download tool yet and the key goes into DPAPI: Tue 1 Dec 2026 18:00 (scyzoryki.net knives and MACROVITA.pl supplements to be checked then)"
+  }
+ ]
+}
