@@ -25,7 +25,7 @@ import { esc, day, SITES, BAD_WORDS, londonToday, PUBLIC_DIR, head, FOOT, ASSETS
 const DATA_FILE = fileURLToPath(new URL('../sites/gwh/christmas/christmas-delivery.json', import.meta.url));
 export const PAGE = 'christmas-delivery/index.html';
 export const PATH = '/christmas-delivery/';
-export const SCRIPT = '/christmas-delivery/christmas.js?v=20261130-1';
+export const SCRIPT = '/christmas-delivery/christmas.js?v=20261130-2';
 export const CSS = '/christmas-delivery/christmas.css?v=20261130-1';
 const ORIGIN = 'https://gearworldhub.com';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
