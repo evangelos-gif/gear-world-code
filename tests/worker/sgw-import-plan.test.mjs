@@ -177,7 +177,7 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     'Topsnowshop.nl NL', 'TT Shop DE', 'Tafeltennistafel.nl NL', 'Voetbaltafel.nl NL', 'Zwemshop.com BE', 'Trail NL',
     // Approvals row 1458 (chat 7, 29 Nov 2026) and «Αχρησιμοποίητα 29-11» (L253): Boogie Bounce (UK), AktivWinter in German
     // (DE only), Herqua Sports in Dutch (NL only), Born Active (UK), AtmosferaSport in French (FR only).
-    'Boogie Bounce', 'AktivWinter DE', 'Herqua Sports NL', 'Born Active UK', 'AtmosferaSport FR']);
+    'Boogie Bounce', 'AktivWinter DE', 'Herqua Sports NL', 'Born Active UK', 'AtmosferaSport FR', 'Wanderschuhe DE', 'Raddiscount DE']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.

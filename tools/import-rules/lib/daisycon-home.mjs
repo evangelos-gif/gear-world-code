@@ -61,3 +61,21 @@ export function daisyconHomeRules(o) {
   }
   return { RULES, SHOP_URL: o.shopUrl, LANGUAGE: o.language, field: daisyconPageField(o.shopUrl, o.advertiserId), productKey: pageKey, displayName, classify };
 }
+
+// A Daisycon link whose "dl" is another tracking link with the shop page in "murl" (Made in Design, 30 Nov 2026:
+// dl=link?id=…&offerid=…&murl=https%3A%2F%2Fwww.madeindesign.de%2Fprod-…): the page is that "murl", only when it is on
+// the shop's own host. Otherwise as daisyconPageField. Without it every row of such a feed had the page "link", one card.
+export function daisyconMurlField(shopUrl, programmeId) {
+  const base = daisyconPageField(shopUrl, programmeId);
+  const host = new URL(shopUrl).host.replace(/^www\./, '');
+  return (c, column) => {
+    if (c === 'merchant_deep_link' && !column('merchant_deep_link')) {
+      try {
+        const dl = new URL(String(column('aw_deep_link') || '')).searchParams.get('dl') || '';
+        const murl = new URLSearchParams(dl.slice(dl.indexOf('?') + 1)).get('murl') || '';
+        if (murl && new URL(murl).host.replace(/^www\./, '') === host && programmeOf(column('aw_deep_link')) === String(programmeId)) return murl;
+      } catch { /* no page in the link */ }
+    }
+    return base(c, column);
+  };
+}

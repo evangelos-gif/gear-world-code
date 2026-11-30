@@ -19,3 +19,15 @@ wd-waterdrop-us:hgw
 lw-10981:hgw
 # KGW
 wd-4kidsonly-nl:kgw
+# Second group (the approvals of 29-30 Nov 2026, approvals rows 1497-1577; dry runs of 30 Nov 2026).
+wd-outathome-nl:ggw
+wd-madeindesign-uk:hgw
+wd-madeindesign-de:hgw
+wd-madeindesign-fr:hgw
+wd-uniquehome-uk:hgw
+wd-furnidirect-nl:hgw
+wd-isenvi-nl:hgw
+wd-ecovacs-uk:hgw
+wd-planetpuzzles-de:kgw
+wd-dsbo24-de:kgw
+wd-mymaker-uk:kgw

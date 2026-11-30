@@ -6,7 +6,8 @@
 // the older sites), its countries (a feed in US dollars = the US only; other countries only from the network's programme
 // country, never guessed; never GB or WORLD) and, for a feed whose names are not English, its language: the shop is then
 // seen only in its countries that speak it (src/lib/delivery.js FEED_LANGUAGES). The order never changes (L165, L194):
-// FIRST these lines live with ALL UPDATES, THEN the import. No line for a shop that is not imported, and with these lines
+// FIRST these lines live with ALL UPDATES, THEN the import. The second group (the approvals of 29-30 Nov 2026, approvals
+// rows 1497-1577, after their feeds came down with the import of 30 Nov morning) follows the same order. No line for a shop that is not imported, and with these lines
 // no site has more than 10 view groups (L199, tests/worker/wave-d-list.test.mjs).
 const SRC = 'chat 3, 30 Nov 2026 (tools/massive/wave-d-1130.json)';
 
@@ -17,6 +18,8 @@ export const WAVE_D = Object.freeze([
   // BGW
   { site: 'bgw', retailer: 'Chromeburner NL', countries: ['NL'], language: 'nl', source: SRC },
   { site: 'bgw', retailer: 'Alpinestars DE', countries: ['DE'], language: 'de', source: SRC },
+  // GGW (second group)
+  { site: 'ggw', retailer: 'Out at Home NL', countries: ['NL'], language: 'nl', source: SRC },
   // HGW
   { site: 'hgw', retailer: 'Verlichting.nl NL', countries: ['NL'], language: 'nl', source: SRC },
   { site: 'hgw', retailer: 'Bioetanol-chimeneas ES', countries: ['ES'], language: 'es', source: SRC },
@@ -25,8 +28,15 @@ export const WAVE_D = Object.freeze([
   { site: 'hgw', retailer: 'Sanifun - Online-Sanitair FR', countries: ['FR'], language: 'fr', source: SRC },
   { site: 'hgw', retailer: 'Decorative Ceiling Tiles US', countries: ['US'], source: SRC },
   { site: 'hgw', retailer: 'Waterdrop US', countries: ['US'], source: SRC },
+  // HGW (second group)
+  { site: 'hgw', retailer: 'Made in Design DE', countries: ['DE'], language: 'de', source: SRC },
+  { site: 'hgw', retailer: 'Made in Design FR', countries: ['FR'], language: 'fr', source: SRC },
+  { site: 'hgw', retailer: 'Furnidirect NL', countries: ['NL'], language: 'nl', source: SRC },
+  { site: 'hgw', retailer: 'Isenvi NL', countries: ['NL'], language: 'nl', source: SRC },
   // KGW
   { site: 'kgw', retailer: '4kidsonly NL', countries: ['NL'], language: 'nl', source: SRC },
+  { site: 'kgw', retailer: 'Planet Puzzles DE', countries: ['DE'], language: 'de', source: SRC },
+  { site: 'kgw', retailer: 'DSBO24 DE', countries: ['DE'], language: 'de', source: SRC },
   // PGW
   { site: 'pgw', retailer: 'Valhalla Board Games NL', countries: ['NL'], language: 'nl', source: SRC },
   { site: 'pgw', retailer: 'Wakkap ES', countries: ['ES'], language: 'es', source: SRC },
@@ -34,6 +44,8 @@ export const WAVE_D = Object.freeze([
   { site: 'sgw', retailer: 'AktivWinter DE', countries: ['DE'], language: 'de', source: SRC },
   { site: 'sgw', retailer: 'Herqua Sports NL', countries: ['NL'], language: 'nl', source: SRC },
   { site: 'sgw', retailer: 'AtmosferaSport FR', countries: ['FR'], language: 'fr', source: SRC },
+  { site: 'sgw', retailer: 'Wanderschuhe DE', countries: ['DE'], language: 'de', source: SRC },
+  { site: 'sgw', retailer: 'Raddiscount DE', countries: ['DE'], language: 'de', source: SRC },
   // TGW
   { site: 'tgw', retailer: 'ESR DE', countries: ['DE'], source: SRC },
   { site: 'tgw', retailer: 'Alternate BE', countries: ['BE'], language: 'nl', source: SRC },
@@ -43,4 +55,5 @@ export const WAVE_D = Object.freeze([
   // ZGW
   { site: 'zgw', retailer: 'Petgamma NL', countries: ['NL'], language: 'nl', source: SRC },
   { site: 'zgw', retailer: 'Paw.com US', countries: ['US'], source: SRC },
+  { site: 'zgw', retailer: 'Hanako Koi DE', countries: ['DE'], language: 'de', source: SRC },
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));

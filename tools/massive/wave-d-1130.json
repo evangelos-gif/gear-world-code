@@ -292,6 +292,136 @@
    "feedRows": 177,
    "wouldImport": 50,
    "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Out at Home NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16934,
+   "feedRows": 691,
+   "wouldImport": 218,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1568, Daisycon programme Out at Home (NL), Dutch names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Made in Design DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 19885,
+   "feedRows": 10353,
+   "wouldImport": 2306,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1573, Daisycon programme Made in Design (DE), German names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Made in Design FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "daisycon",
+   "id": 19884,
+   "feedRows": 4351,
+   "wouldImport": 1492,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1573, Daisycon programme Made in Design (FR / BE), French names; Belgium would be the 11th view group (L199)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Furnidirect NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 18269,
+   "feedRows": 2689,
+   "wouldImport": 1237,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1563, Daisycon programme Furnidirect, Dutch names and folders (furnidirect.nl)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Isenvi NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16742,
+   "feedRows": 188,
+   "wouldImport": 129,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1569, Daisycon programme Isenvi.com, Dutch names and folders"
+  },
+  {
+   "site": "kgw",
+   "retailer": "Planet Puzzles DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20850,
+   "feedRows": 5866,
+   "wouldImport": 2000,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1553, Daisycon programme Planet Puzzles (DACH), German names; Austria and Switzerland would be new view groups (L199)"
+  },
+  {
+   "site": "kgw",
+   "retailer": "DSBO24 DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20858,
+   "feedRows": 1916,
+   "wouldImport": 967,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1551, Daisycon programme DSBO24 (DE), German names"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Wanderschuhe DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20885,
+   "feedRows": 3969,
+   "wouldImport": 612,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1547, Daisycon programme Wanderschuhe (DE), German names"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Raddiscount DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "awin",
+   "id": 14786,
+   "feedRows": 872,
+   "wouldImport": 589,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1499, Awin region DE, German names"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Hanako Koi DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 20860,
+   "feedRows": 3331,
+   "wouldImport": 653,
+   "evidence": "group 2 (approvals of 29-30 Nov 2026): approvals row 1550, Daisycon programme Hanako Koi (DE), German names"
   }
  ],
  "noLine": [
@@ -402,6 +532,42 @@
    "feedRows": 1516,
    "wouldImport": 240,
    "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Made in Design UK",
+   "network": "daisycon",
+   "id": 19887,
+   "feedRows": 9619,
+   "wouldImport": 4369,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1573, pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Unique Home Furniture UK",
+   "network": "daisycon",
+   "id": 20630,
+   "feedRows": 915,
+   "wouldImport": 755,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1557, pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Ecovacs UK",
+   "network": "awin",
+   "id": 30761,
+   "feedRows": 17,
+   "wouldImport": 17,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1501, pounds: the UK default"
+  },
+  {
+   "site": "kgw",
+   "retailer": "My Mini Maker UK",
+   "network": "awin",
+   "id": 68962,
+   "feedRows": 83,
+   "wouldImport": 43,
+   "why": "group 2 (approvals of 29-30 Nov 2026): approvals row 1515, pounds: the UK default"
   }
  ],
  "out": [
@@ -560,6 +726,96 @@
    "network": "daisycon",
    "id": 18489,
    "why": "379 robot vacuum spare parts"
+  },
+  {
+   "retailer": "RaveFix",
+   "network": "awin",
+   "id": 97073,
+   "why": "group 2 (approvals of 29-30 Nov 2026): rave festival outfits and \"sexy\" Halloween costumes, not Technology; Awin feed of 15/05 (L238)"
+  },
+  {
+   "retailer": "Miralano DE",
+   "network": "daisycon",
+   "id": 22066,
+   "why": "group 2 (approvals of 29-30 Nov 2026): cosmetics and hair dye: no site"
+  },
+  {
+   "retailer": "MBNFit EU",
+   "network": "daisycon",
+   "id": 21605,
+   "why": "group 2 (approvals of 29-30 Nov 2026): supplements (31) and 38 leggings: supplements never on the sites"
+  },
+  {
+   "retailer": "Bismo NL",
+   "network": "daisycon",
+   "id": 21040,
+   "why": "group 2 (approvals of 29-30 Nov 2026): rollators and wheelchairs (mobility aids, health)"
+  },
+  {
+   "retailer": "Gravado DACH",
+   "network": "daisycon",
+   "id": 20844,
+   "why": "group 2 (approvals of 29-30 Nov 2026): personalised engraved gifts made to order"
+  },
+  {
+   "retailer": "Elliotti INT",
+   "network": "daisycon",
+   "id": 19248,
+   "why": "group 2 (approvals of 29-30 Nov 2026): organic cosmetics, essential oils and herbal infusions (health and beauty)"
+  },
+  {
+   "retailer": "Monsterzeug DE",
+   "network": "daisycon",
+   "id": 22018,
+   "why": "group 2 (approvals of 29-30 Nov 2026): novelty and personalised gifts: no clear site"
+  },
+  {
+   "retailer": "Waterfilterexpert NL",
+   "network": "daisycon",
+   "id": 18052,
+   "why": "group 2 (approvals of 29-30 Nov 2026): mostly replacement filters and parts for appliances (consumables)"
+  },
+  {
+   "retailer": "Neue-wasserfilter DE",
+   "network": "daisycon",
+   "id": 21901,
+   "why": "group 2 (approvals of 29-30 Nov 2026): mostly replacement filters and parts for appliances (consumables)"
+  },
+  {
+   "retailer": "Kokoso Baby",
+   "network": "awin",
+   "id": 49101,
+   "why": "group 2 (approvals of 29-30 Nov 2026): 26 baby skincare items and a disinfectant spray: no category"
+  },
+  {
+   "retailer": "Herbolist EU",
+   "network": "daisycon",
+   "id": 21273,
+   "why": "group 2 (approvals of 29-30 Nov 2026): herbs and supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "Herbafit",
+   "network": "daisycon",
+   "id": 21035,
+   "why": "group 2 (approvals of 29-30 Nov 2026): supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "Kräuterhaus Sanct Bernhard",
+   "network": "daisycon",
+   "id": 20984,
+   "why": "group 2 (approvals of 29-30 Nov 2026): herbal remedies and supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "Vital-Supply.com",
+   "network": "daisycon",
+   "id": 17328,
+   "why": "group 2 (approvals of 29-30 Nov 2026): supplements count as health (never on the sites)"
+  },
+  {
+   "retailer": "iScooter UK",
+   "network": "awin",
+   "id": 38960,
+   "why": "group 2 (approvals of 29-30 Nov 2026): kids e-scooters and hoverboards: \"not tech\" on Technology Gear World (dry run 0 of 140)"
   }
  ],
  "waiting": [
@@ -632,6 +888,48 @@
    "id": 54276,
    "site": "cgw",
    "waits": "Rakuten rules for Construction Gear World next wave"
+  },
+  {
+   "retailer": "Petness PT",
+   "network": "daisycon",
+   "id": 22032,
+   "site": "zgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Portuguese names: the eu section words of the new engine have no Portuguese list yet (dry run 0 of 3,336)"
+  },
+  {
+   "retailer": "Made in Design IT",
+   "network": "daisycon",
+   "id": 19886,
+   "site": "hgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Italian names: the HGW word lists have no Italian yet"
+  },
+  {
+   "retailer": "Cowboystiefel Shop DE",
+   "network": "daisycon",
+   "id": 20857,
+   "site": "mgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): German rules for Men's Gear World next wave"
+  },
+  {
+   "retailer": "Bail & Stone",
+   "network": "awin",
+   "id": 131964,
+   "site": "wgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): women's jewellery: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Murbes INT",
+   "network": "daisycon",
+   "id": 20828,
+   "site": "mgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Italian luxury fashion: Italy has no view group on MGW (L199)"
+  },
+  {
+   "retailer": "Brian Oak London",
+   "network": "awin",
+   "id": 123260,
+   "site": "mgw",
+   "waits": "group 2 (approvals of 29-30 Nov 2026): Awin has not refreshed its feed since 15/05 (L238)"
   }
  ]
 }
