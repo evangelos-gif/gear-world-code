@@ -180,7 +180,10 @@ test('every idea links to a category page of a Gear World site that exists in th
     const page = (await get(`/guides/${g.slug}/`, OFF)).text;
     assert.equal((page.match(/class="btn btn-gw"/g) || []).length, g.ideas.length, `${g.slug}: one Gear World button per idea, Amazon or not`);
   }
-  assert.equal(n, 80);
+  assert.equal(n, 120);
+  // L258 (owner, 30 Nov 2026: «gift ideas από όλους τους κόσμους, όχι από τους μισούς»): each of the 13 Gear World sites
+  // is the main world of a guide, so the Amazon page has ideas from all of them, with each one's own photo.
+  assert.deepEqual([...new Set(site.guides.map(g => guideImage(g)))].sort(), GEAR_WORLDS.map(w => `worlds/${w.code.toLowerCase()}.jpg`).sort(), 'a guide for every Gear World');
   assert.equal(new Set(site.guides.map(g => g.slug)).size, site.guides.length, 'unique guide addresses');
   assert.equal(gearWorldUrl('XYZ', 'audio'), '');
   assert.equal(gearWorldUrl('TGW', '../x'), '', 'only a plain category slug');

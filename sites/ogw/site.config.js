@@ -26,7 +26,7 @@ export default {
   operatorName: 'Evangelos Kalogerakis, United Kingdom',
   // An address that receives mail (the Hub's; megastoresgearworld.com has no email).
   contactEmail: 'contact@gearworldhub.com',
-  assetVersion: '2026-11-25-ogw-14',
+  assetVersion: '2026-12-01-ogw-15',
   // The name of the stores part on every page, never translated (owner, 21 Nov 2026, lessons L208).
   storesLabel: 'Mega Stores',
   // The 12 languages of the 13 Gear World sites, the same codes and the same order as their menu (lessons L162, L195).
@@ -530,6 +530,86 @@ export default {
         { name: 'Pet carrier', why: 'For trips to the vet. Check the size against the pet and how the door opens.', q: 'pet carrier', gw: 'ZGW', cat: 'travel' },
         { name: 'Cat toys set', why: 'Wands and balls keep indoor cats active.', q: 'cat toys set', gw: 'ZGW', cat: 'toys' },
         { name: 'Dog coat', why: 'For short-coated dogs in winter. Measure the back length.', q: 'dog coat winter', gw: 'ZGW', cat: 'walking' }
+      ]
+    },
+    {
+      slug: 'garden-gift-ideas',
+      title: 'Garden gift ideas',
+      teaser: 'Hand tools, garden lights, watering and growing indoors.',
+      intro: 'For people who love their garden, even in winter. Cordless tools of one brand share batteries, so check which battery system they already use.',
+      ideas: [
+        { name: 'Bypass secateurs', why: 'They cut live stems cleanly. Check the size of the grip.', q: 'bypass secateurs', gw: 'GGW', cat: 'garden-tools' },
+        { name: 'Thorn-proof gardening gloves', why: 'For roses and pruning. Check the size.', q: 'thorn proof gardening gloves', gw: 'GGW', cat: 'garden-tools' },
+        { name: 'Garden kneeler and seat', why: 'It turns over into a seat. Kind to knees and backs.', q: 'garden kneeler seat', gw: 'GGW', cat: 'garden-tools' },
+        { name: 'Solar garden lights', why: 'No cables to lay. Winter days are short, so check the hours of light.', q: 'solar garden lights', gw: 'GGW', cat: 'outdoor-lighting-garden-electrical' },
+        { name: 'Garden hose with reel', why: 'Check the length from the tap to the far end of the garden.', q: 'garden hose reel', gw: 'GGW', cat: 'watering-irrigation' },
+        { name: 'Cordless leaf blower', why: 'Check the battery system and whether a battery is included.', q: 'cordless leaf blower', gw: 'GGW', cat: 'power-garden-tools' },
+        { name: 'Herb growing kit', why: 'A windowsill kit to start growing indoors in winter.', q: 'herb growing kit', gw: 'GGW', cat: 'plants-growing-garden-care' },
+        { name: 'Barbecue tool set', why: 'Long handles keep hands away from the heat.', q: 'bbq tool set', gw: 'GGW', cat: 'bbq-outdoor-cooking' }
+      ]
+    },
+    {
+      slug: 'gift-ideas-for-drivers',
+      title: 'Gift ideas for drivers',
+      teaser: 'Dash cams, tyre inflators, car care and a warmer seat.',
+      intro: 'For people who drive a lot. Check that each product suits their car (socket, size and fittings) before you choose.',
+      ideas: [
+        { name: 'Dash cam', why: 'It records the road ahead. Check which memory card it needs.', q: 'dash cam front and rear', gw: 'AGW', cat: 'car-electronics' },
+        { name: 'Cordless tyre inflator', why: 'It fits in the boot. Check the pressure range for the car.', q: 'cordless tyre inflator', gw: 'AGW', cat: 'tyres-wheels' },
+        { name: 'Car vacuum cleaner', why: 'Small and cordless, for seats and footwells.', q: 'cordless car vacuum', gw: 'AGW', cat: 'car-care-detailing' },
+        { name: 'Car phone holder', why: 'Check that it fits the phone and the air vent or the dashboard.', q: 'car phone holder', gw: 'AGW', cat: 'car-electronics' },
+        { name: 'Heated seat cover', why: 'It plugs into the 12V socket. Warm in minutes on cold mornings.', q: 'heated car seat cover 12v', gw: 'AGW', cat: 'interior-comfort' },
+        { name: 'Boot organiser', why: 'It keeps bags and tools from sliding around.', q: 'car boot organiser', gw: 'AGW', cat: 'interior-comfort' },
+        { name: 'OBD2 code reader', why: 'It reads the engine warning codes. Check that it works with their car.', q: 'obd2 code reader', gw: 'AGW', cat: 'diagnostics-battery' },
+        { name: 'Microfibre drying towel', why: 'Dries the car after washing without scratches.', q: 'microfibre car drying towel', gw: 'AGW', cat: 'car-care-detailing' }
+      ]
+    },
+    {
+      slug: 'sport-and-fitness-gift-ideas',
+      title: 'Sport and fitness gift ideas',
+      teaser: 'Home workouts, running, cycling and the gym bag.',
+      intro: 'For people who train at home, run or ride. Check sizes and weights before you choose.',
+      ideas: [
+        { name: 'Resistance bands set', why: 'Several strengths for home workouts. Light to carry.', q: 'resistance bands set', gw: 'SGW', cat: 'fitness-gym' },
+        { name: 'Adjustable dumbbells', why: 'One pair for many weights. Check the top weight and the space at home.', q: 'adjustable dumbbells', gw: 'SGW', cat: 'fitness-gym' },
+        { name: 'Yoga mat', why: 'A thicker mat is kinder to knees. Check the length against their height.', q: 'yoga mat', gw: 'SGW', cat: 'fitness-gym' },
+        { name: 'Foam roller', why: 'For tired muscles after training.', q: 'foam roller', gw: 'SGW', cat: 'fitness-gym' },
+        { name: 'Running belt', why: 'It holds a phone and keys on a run. Check the waist size.', q: 'running belt phone', gw: 'SGW', cat: 'running' },
+        { name: 'Bike lights set', why: 'Front and rear, rechargeable, for dark winter evenings.', q: 'rechargeable bike lights set', gw: 'SGW', cat: 'cycling' },
+        { name: 'Insulated water bottle', why: 'It keeps drinks cold or hot for hours. Check that it fits the bag or the bike.', q: 'insulated water bottle', gw: 'SGW', cat: 'nutrition-hydration' },
+        { name: 'Gym bag with shoe pocket', why: 'Keeps shoes apart from clean clothes.', q: 'gym bag shoe compartment', gw: 'SGW', cat: 'sportswear-shoes-bags' }
+      ]
+    },
+    {
+      slug: 'gift-ideas-for-bikers-and-scooter-riders',
+      title: 'Gift ideas for bikers and scooter riders',
+      teaser: 'Winter gloves, intercoms, covers, locks and hi-vis.',
+      intro: 'For riders of motorbikes and scooters. Sizes differ between brands, so check each size chart before you choose.',
+      ideas: [
+        { name: 'Winter riding gloves', why: 'Waterproof and warm. Check the size chart of the brand.', q: 'winter motorcycle gloves waterproof', gw: 'BGW', cat: 'boots-gloves' },
+        { name: 'Helmet intercom', why: 'Calls and directions while riding. Check that it fits their helmet.', q: 'motorcycle helmet intercom', gw: 'BGW', cat: 'electronics' },
+        { name: 'Motorbike cover', why: 'It keeps rain and dust off a bike parked outside. Check the size of the bike.', q: 'waterproof motorcycle cover', gw: 'BGW', cat: 'luggage-security' },
+        { name: 'Disc lock with alarm', why: 'Small enough for a pocket. A reminder cable stops riding off with it on.', q: 'motorcycle disc lock alarm', gw: 'BGW', cat: 'luggage-security' },
+        { name: 'Handlebar phone mount', why: 'Check the size of the handlebar and the phone.', q: 'motorcycle phone mount', gw: 'BGW', cat: 'electronics' },
+        { name: 'Hi-vis vest', why: 'Easy to see in the dark and in the rain.', q: 'motorcycle hi vis vest', gw: 'BGW', cat: 'protection' },
+        { name: 'Scooter helmet', why: 'Check the head size and the safety mark on the helmet.', q: 'scooter helmet adult', gw: 'BGW', cat: 'helmets' },
+        { name: 'Waterproof riding trousers', why: 'They go over normal clothes for wet rides. Check the leg length.', q: 'waterproof motorcycle over trousers', gw: 'BGW', cat: 'jackets-trousers' }
+      ]
+    },
+    {
+      slug: 'travel-gift-ideas',
+      title: 'Travel gift ideas',
+      teaser: 'Cabin bags, packing cubes, travel tech and better sleep on the way.',
+      intro: 'For people who travel. Airlines set their own size and weight limits, so check them before you choose.',
+      ideas: [
+        { name: 'Cabin suitcase', why: 'Check the size limits of the airlines they fly with.', q: 'cabin suitcase', gw: 'VGW', cat: 'luggage-suitcases' },
+        { name: 'Cabin backpack', why: 'A backpack of cabin size with a laptop pocket.', q: 'cabin backpack laptop', gw: 'VGW', cat: 'travel-bags-backpacks' },
+        { name: 'Packing cubes', why: 'They keep clothes in order in the suitcase.', q: 'packing cubes', gw: 'VGW', cat: 'travel-accessories' },
+        { name: 'Luggage scale', why: 'Weighs the suitcase before the airport.', q: 'digital luggage scale', gw: 'VGW', cat: 'travel-accessories' },
+        { name: 'Universal travel adapter', why: 'One adapter for many countries. Check the countries they visit.', q: 'universal travel adapter', gw: 'VGW', cat: 'travel-tech' },
+        { name: 'Power bank', why: 'Charges a phone on the move. Airlines limit the size, so check the mAh.', q: 'power bank', gw: 'VGW', cat: 'travel-tech' },
+        { name: 'Travel neck pillow', why: 'For long flights and trains. Memory foam keeps its shape.', q: 'memory foam travel pillow', gw: 'VGW', cat: 'comfort-sleep' },
+        { name: 'Passport wallet', why: 'Keeps passport, cards and tickets together.', q: 'passport wallet', gw: 'VGW', cat: 'documents-security' }
       ]
     },
     {
