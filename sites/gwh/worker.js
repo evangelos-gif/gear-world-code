@@ -1877,9 +1877,21 @@ export function blackFridayHtml(text, country, hidden = MEGA_HIDDEN_NETWORKS) {
   out = out.replace(/(<p class="gd-checked">[\s\S]*?<\/p>)/, `$1\n    ${note}`);
   return out;
 }
+// GWH-CHRISTMAS-DELIVERY (idea of the week, 30 Nov 2026, owner's answer "A", lessons L254): /christmas-delivery/ opens
+// at the visitor's own country when the page has it (data-default and the selected option of the country list); the UK
+// for crawlers and for a country the page does not list, so the UK answer is the file itself (L119). Nothing else of
+// the page changes: every country stays in it, and the visitor can pick another one.
+export function christmasHtml(text, country) {
+  if (country === "GB" || !/^[A-Z]{2}$/.test(String(country || "")) || !text.includes(`data-country="${country}"`)) return text;
+  return text
+    .replace('<select id="xd-country" data-default="GB">', `<select id="xd-country" data-default="${country}">`)
+    .replace('<option value="GB" selected>', '<option value="GB">')
+    .replace(`<option value="${country}">`, `<option value="${country}" selected>`);
+}
 export const MEGA_COUNTRY_PAGES = {
   "/": megaBarHtml, "/index.html": megaBarHtml,
-  "/black-friday/": blackFridayHtml, "/black-friday/index.html": blackFridayHtml
+  "/black-friday/": blackFridayHtml, "/black-friday/index.html": blackFridayHtml,
+  "/christmas-delivery/": christmasHtml, "/christmas-delivery/index.html": christmasHtml
 };
 export async function withMegaCountry(request, response, hidden = MEGA_HIDDEN_NETWORKS) {
   if (request.method !== "GET" && request.method !== "HEAD") return response;
@@ -1979,7 +1991,8 @@ export default {
     // the full Content-Security-Policy in Report-Only mode. HSTS stays with the zone's own rule (F08).
     // GWH-SITE-VERIFICATION (L119): the Mitgo tag in the <head> of the home page when its secret is set.
     // GWH-COUNTRY-LANGUAGE (L175): the language of the visitor's country on <html> of the home page.
-    // GWH-MEGA-COUNTRY (L211): the Mega Stores bar and /black-friday/ for the visitor's country.
+    // GWH-MEGA-COUNTRY (L211): the Mega Stores bar and /black-friday/ for the visitor's country; /christmas-delivery/
+    // opens at the visitor's country (L254).
     // GWH-APP-COUNTRY (L218): the Google Play row of the home page only for a visitor from a country of the app.
     return withHubHeaders(await withSiteVerification(request, env, await withCountryLanguage(request, await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx)))))));
   },

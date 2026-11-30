@@ -15,7 +15,8 @@
 // ("Προσφορές & Εποχές"): only offers the owner approved there.
 //
 // Usage:
-//   node tools/gwh-black-friday.mjs build      writes sites/gwh/public/black-friday/index.html (nothing goes online)
+//   node tools/gwh-black-friday.mjs build      writes sites/gwh/public/black-friday/index.html for today, UK day (after
+//                                              Cyber Monday only what still runs, L254; nothing goes online)
 //   node tools/gwh-black-friday.mjs validate   OFFLINE: is the data still valid today (UK day)? Exit 20 when a code ended
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -34,10 +35,22 @@ const delivers = r => (Array.isArray(r.deliversTo) && r.deliversTo.length ? r.de
 
 export function loadData(file = DATA_FILE) { return JSON.parse(readFileSync(file, 'utf8')); }
 
+// After Cyber Monday (lessons L254) the page keeps only what still runs on that day (UK day): a retailer until its own
+// last day, a code until its end and while its retailer is on the page. The data keeps everything (megastoresgearworld.com
+// reads the same file for its own days), so a Hub release after the season is not refused for what ended, and the page
+// never names it. During the season nothing is left out: an ended entry is still refused, as before (L188).
+export function current(data, today = data.checked) {
+  if (!DATE.test(today || '') || today <= data.cyberMonday) return data;
+  const started = (data.started || []).filter(r => r.hide >= today);
+  const slugs = new Set(started.map(r => r.slug));
+  return { ...data, started, codes: (data.codes || []).filter(c => c.end >= today && slugs.has(c.slug)) };
+}
+
 // Everything the page may hold, checked before it is written: returns the problems (empty = fine).
 export function validate(data, today = data.checked) {
   const problems = [];
   if (data.checked && today < data.checked) today = data.checked;
+  data = current(data, today);
   if (!DATE.test(today || '')) problems.push('checked: a date like 2026-11-18');
   if (data.blackFriday !== '2026-11-27' || data.cyberMonday !== '2026-11-30') problems.push('the dates: Black Friday 2026-11-27, Cyber Monday 2026-11-30');
   for (const r of data.started || []) {
@@ -157,7 +170,7 @@ ${data.codes.map(c => codeItem(c, data)).join('\n')}
 export function build(data = loadData(), today = data.checked) {
   const problems = validate(data, today);
   if (problems.length) throw new Error('black-friday.json: ' + problems.join('; '));
-  return { [PAGE]: page(data) };
+  return { [PAGE]: page(current(data, today < data.checked ? data.checked : today)) };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -170,7 +183,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   } else if (cmd === 'build') {
     const problems = validate(data, londonToday());
     if (problems.length) { console.log(problems.join('\n')); process.exit(20); }
-    for (const [rel, html] of Object.entries(build(data))) {
+    for (const [rel, html] of Object.entries(build(data, londonToday()))) {
       mkdirSync(`${PUBLIC_DIR}${rel.replace(/[^/]+$/, '')}`, { recursive: true });
       writeFileSync(`${PUBLIC_DIR}${rel}`, html);
       console.log(`wrote sites/gwh/public/${rel}`);

@@ -327,16 +327,17 @@ test('the Hub sitemap has /about/ (owner, 7/11/2026); the tools ask this release
   // L166 Stores of 16/11/2026: HUB STORES (L153 HUB BADGES live 14/11/2026 19:53).
   // L173 search model of 17/11/2026: HUB AI (L166 HUB STORES live 16/11/2026 20:12).
   // L180 search typed as a sentence (Idea 9) of 20/11/2026: HUB SEARCH (L173-L177 HUB AI live 17/11/2026 18:39).
-  assert.ok(hubTool.includes("$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB SEARCH PREVIEW'") && hubTool.includes("$PhraseLive = 'ΕΓΚΡΙΝΩ HUB SEARCH LIVE'"));
-  assert.ok(!/\$Phrase(Preview|Live) = 'ΕΓΚΡΙΝΩ HUB (COMPLIANCE|SECURITY|ROBOTS|CLEANUP|WORDING|ADS|GUIDES|GUIDE PRICES|MITGO|SOVRN|IMPACT|BADGES|STORES|REGISTRY|AI) /.test(hubTool), 'no phrase of an earlier release');
+  // L254 "Will it arrive before Christmas?" of 30/11/2026: CHRISTMAS DELIVERY (HUB SEARCH: L180 to L252).
+  assert.ok(hubTool.includes("$PhrasePreview = 'ΕΓΚΡΙΝΩ CHRISTMAS DELIVERY PREVIEW'") && hubTool.includes("$PhraseLive = 'ΕΓΚΡΙΝΩ CHRISTMAS DELIVERY LIVE'"));
+  assert.ok(!/\$Phrase(Preview|Live) = 'ΕΓΚΡΙΝΩ HUB (COMPLIANCE|SECURITY|ROBOTS|CLEANUP|WORDING|ADS|GUIDES|GUIDE PRICES|MITGO|SOVRN|IMPACT|BADGES|STORES|REGISTRY|AI|SEARCH) /.test(hubTool), 'no phrase of an earlier release');
   assert.ok(hubTool.includes("$PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'"));
   const tests = readFileSync('tests/run-tests.ps1', 'utf8');
-  assert.ok(tests.includes("'egkrino hub search preview'") && tests.includes("'egkrino hub search live'") && !/HUB WORDING|hub wording|HUB CLEANUP|hub cleanup|HUB ROBOTS|hub robots|hub security (preview|live)|hub compliance (preview|live)|hub guide prices (preview|live)|hub mitgo (preview|live)|hub sovrn (preview|live)|hub impact (preview|live)|hub badges (preview|live)|hub stores (preview|live)|hub ai (preview|live)|HUB AI (PREVIEW|LIVE)/.test(tests));
+  assert.ok(tests.includes("'egkrino christmas delivery preview'") && tests.includes("'egkrino christmas delivery live'") && !/HUB WORDING|hub wording|HUB CLEANUP|hub cleanup|HUB ROBOTS|hub robots|hub security (preview|live)|hub compliance (preview|live)|hub guide prices (preview|live)|hub mitgo (preview|live)|hub sovrn (preview|live)|hub impact (preview|live)|hub badges (preview|live)|hub stores (preview|live)|hub ai (preview|live)|HUB AI (PREVIEW|LIVE)/.test(tests));
   const sitesTool = readFileSync('tools/ads-fixes-sites.ps1', 'utf8');
   assert.ok(sitesTool.includes("$Phrase = 'ΕΓΚΡΙΝΩ ADS FIXES'"));
   assert.ok(sitesTool.includes("'Browse by category'") && sitesTool.includes('data-i18n-keep="0"'), 'the live check looks for the L103 wording');
   // Colours the owner can tell apart (lessons L35): no red or green in the report.
   assert.ok(!/-ForegroundColor (Green|Red)|'(Green|Red)'/.test(sitesTool));
-  assert.ok(readFileSync('tools/gwh-sitemap.ps1', 'utf8').includes('13 σελίδες'));
+  assert.ok(readFileSync('tools/gwh-sitemap.ps1', 'utf8').includes('15 σελίδες')); // L254: the live sitemap had 14, the new one 15
   assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\n\| L103 \|/);
 });

@@ -3,6 +3,7 @@
 // 4/11/2026: the gift guides of the Hub (/guides/ and 5 guides, tools/gwh-guides.mjs) are in the list too.
 // 7/11/2026 (owner): /about/ too, the page that says who runs Gear World (Google Ads review, lessons L101, L103).
 // 18/11/2026 (owner, «ΕΓΚΡΙΝΩ SITEMAP BLACK FRIDAY»): /black-friday/, the Black Friday 2026 page of the Hub (lessons L188).
+// 30/11/2026 (owner, answer "A"): /christmas-delivery/, "Will it arrive before Christmas?" of the Hub (lessons L254).
 const PAGES = [
   "/", "/privacy/", "/terms/", "/cookies/", "/contact/", "/affiliate-disclosure/",
   "/about/",
@@ -12,7 +13,8 @@ const PAGES = [
   "/guides/christmas-gifts-for-kids/",
   "/guides/christmas-gifts-for-diy-lovers/",
   "/guides/christmas-gifts-for-travellers/",
-  "/black-friday/"
+  "/black-friday/",
+  "/christmas-delivery/"
 ];
 
 export default {

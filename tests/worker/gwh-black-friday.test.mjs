@@ -3,16 +3,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { loadData, validate, page, build, PAGE } from '../../tools/gwh-black-friday.mjs';
+import { loadData, validate, page, build, current, PAGE } from '../../tools/gwh-black-friday.mjs';
 import { BAD_WORDS } from '../../tools/gwh-stores.mjs';
 import { sitemapBody } from '../../tools/gwh-sitemap.mjs';
 
 const read = rel => readFileSync(new URL(`../../sites/gwh/${rel}`, import.meta.url), 'utf8');
 const data = loadData();
 
+// The day the page in the Hub was last built (node tools/gwh-black-friday.mjs build, UK day): 1 Dec 2026, the L254 release.
+const BUILT = '2026-12-01';
 test('L188: the data is valid on its day, and the page in the Hub is exactly the one the tool builds', () => {
   assert.deepEqual(validate(data), []);
-  assert.equal(read(`public/${PAGE}`), build(data)[PAGE], 'node tools/gwh-black-friday.mjs build was run');
+  assert.equal(read(`public/${PAGE}`), build(data, BUILT)[PAGE], 'node tools/gwh-black-friday.mjs build was run');
   assert.ok(read('public-allowlist.txt').split(/\r?\n/).includes('black-friday/index.html'));
 });
 
@@ -49,13 +51,14 @@ test('L188: validate refuses an ended code, a percentage and a retailer that is 
   assert.ok(validate(other).length > 0);
 });
 
-test('L188: the home page links to /black-friday/ in 11 languages, and the sitemap has the page', async () => {
+test('L188, L254: after Cyber Monday the home page links to /christmas-delivery/ in its place; the page and the sitemap keep /black-friday/', async () => {
   const home = read('public/index.html');
-  assert.ok(home.includes('<span data-gwh2="bfLead">Black Friday, 27 Nov:</span>'));
-  assert.ok(home.includes('<a href="/black-friday/" data-gwh2="bfLink">dates and discount codes</a>'));
-  assert.ok(/\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1)/.test(home)); // L192: a later version (the Mega Stores bar)
+  assert.ok(!home.includes('data-gwh2="bfLink"'), 'the Black Friday line left the home page after Cyber Monday (L254)');
+  assert.ok(home.includes('<span data-gwh2="xdLead">Christmas delivery:</span>'));
+  assert.ok(home.includes('<a href="/christmas-delivery/" data-gwh2="xdLink">last order dates by country</a>'));
+  assert.ok(/\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1)/.test(home)); // L192: a later version (the Mega Stores bar)
   const js = read('public/hub-v2.js');
-  for (const key of ['bfLead', 'bfLink']) {
+  for (const key of ['bfLead', 'bfLink', 'xdLead', 'xdLink']) {
     const m = js.match(new RegExp(`\\n\\s+${key}: (\\[[^\\n]+\\]),`));
     assert.ok(m, key);
     const list = JSON.parse(m[1]);
@@ -73,8 +76,18 @@ test('L188: every item with an end date inside a counted section is counted (no 
   }
 });
 
-test('L188: on 1 Dec 2026 the data is refused (the Joybuy coupons end on 30 Nov), so no Hub release ships an ended code', () => {
+test('L188, L254: after Cyber Monday the page keeps only what still runs (no refusal for what ended on 30 Nov); the data keeps everything for megastoresgearworld.com', () => {
   assert.ok(validate(data, '2026-11-22').length === 0, 'fine on 22 Nov 2026, the day of the L211 release');
-  assert.ok(validate(data, '2026-12-01').some(p => p.includes('Joybuy') && p.includes('2026-11-30')));
-  assert.throws(() => build(data, '2026-12-01'), /2026-11-30/);
+  assert.deepEqual(validate(data, '2026-12-01'), [], 'fine on 1 Dec 2026, the day of the L254 release');
+  const dec1 = current(data, '2026-12-01');
+  assert.deepEqual(dec1.started.map(r => r.slug), ['tooled-up', 'my-tool-shed', 'angel-barocco']);
+  assert.ok(!dec1.codes.some(c => c.slug === 'joybuy') && dec1.codes.length === 6);
+  assert.ok(data.started.some(r => r.slug === 'joybuy') && data.codes.some(c => c.slug === 'joybuy'), 'the file itself still has Joybuy');
+  const html = build(data, '2026-12-01')[PAGE];
+  for (const gone of ['SGS Engineering', 'Omlet', 'Joybuy']) assert.ok(!html.includes(gone), gone);
+  assert.ok(html.includes('CLAIMFIFTY') && html.includes('EIN15PCDD'));
+  // After 6 Dec the codes of Tooled Up and My Tool Shed leave with their retailers; on 31 Dec nothing is left.
+  assert.ok(!build(data, '2026-12-07')[PAGE].includes('CLAIMFIFTY'));
+  assert.deepEqual(current(data, '2026-12-31').started, []);
+  assert.equal(current(data, '2026-11-30'), data, 'during the season nothing is left out');
 });

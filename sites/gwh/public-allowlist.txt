@@ -73,6 +73,9 @@ stores/back-to-the-office/index.html
 stores/my-tool-shed/index.html
 stores/dhgate/index.html
 black-friday/index.html
+christmas-delivery/index.html
+christmas-delivery/christmas.js
+christmas-delivery/christmas.css
 mega/joybuy.png
 mega/tooled-up.png
 mega/my-tool-shed.png
