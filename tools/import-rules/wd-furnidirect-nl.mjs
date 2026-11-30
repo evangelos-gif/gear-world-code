@@ -6,7 +6,7 @@ import { daisyconEuShop } from './lib/wave-a.mjs';
 const S = daisyconEuShop({
   key: 'wd-furnidirect-nl', advertiserId: 18269, retailer: 'Furnidirect NL', language: 'nl',
   shopUrl: 'https://www.furnidirect.nl/', minPrice: 5, maxPrice: 4000,
-  // Its own words first (lessons L254: in the import of 30 Nov 2026 shoe cabinets were sofas, bar stools dining chairs,
+  // Its own words first (lessons L256: in the import of 30 Nov 2026 shoe cabinets were sofas, bar stools dining chairs,
   // mirrors, clothes hangers and valet stands "Ornament" from its folder "Decoratie").
   namePlaces: [
     [/schoenenkast|schoenenrek|schoenenbank|schoenkast/i, 'Storage & Organisation', 'Shoe Rack'],

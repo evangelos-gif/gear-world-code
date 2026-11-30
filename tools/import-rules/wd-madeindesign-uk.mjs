@@ -4,7 +4,7 @@
 // names and Google folders. Its link's "dl" is another tracking link: the shop page is its "murl" (daisyconMurlField).
 // Outdoor furniture (Garden Gear World), gift cards and parts stay out. The UK default: no delivery line.
 // The place comes from the TYPE in the name ("Hay - Stacking chair X-Line - White - Perforated steel sheet - ..." is a
-// chair, not bed linen): lib/madeindesign.mjs (lessons L254, the categories of the import of 30 Nov 2026).
+// chair, not bed linen): lib/madeindesign.mjs (lessons L256, the categories of the import of 30 Nov 2026).
 import { daisyconEuShop } from './lib/wave-a.mjs';
 import { daisyconMurlField } from './lib/daisycon-home.mjs';
 import { midPlace } from './lib/madeindesign.mjs';

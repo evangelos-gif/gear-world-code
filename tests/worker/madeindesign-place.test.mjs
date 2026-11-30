@@ -1,4 +1,4 @@
-// Lessons L254 (chat 3, 30 Nov 2026): after the import of the second and third group of the approvals of 29-30 Nov 2026,
+// Lessons L256 (chat 3, 30 Nov 2026): after the import of the second and third group of the approvals of 29-30 Nov 2026,
 // ~700 products sat in the wrong category, most of them Made in Design on Home Gear World, because the word lists read the
 // whole name and the model, the material or the designer decided ("Lampes Gras" by Bernard-Albin Gras = artificial
 // plants). These are the cases of that day, and the cases of the other shops fixed with them.

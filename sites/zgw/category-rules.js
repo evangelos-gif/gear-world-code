@@ -371,7 +371,7 @@ export function topCategory(feedCategory) {
 export function classify(name, feedCategory = '', paths = '', source = null) {
   // sources.json "fixedSlug": a shop that sells one kind of pet product (Hanako Koi DE: koi, pond and aquarium care) keeps
   // the place of every product it is allowed to list; only what the rules let in is listed. In the import of 30 Nov 2026
-  // its pond pumps, filter balls and a bag went to "Birds", "Toys", "Travel" and "Walking" (lessons L254).
+  // its pond pumps, filter balls and a bag went to "Birds", "Toys", "Travel" and "Walking" (lessons L256).
   if (source && source.fixedSlug) {
     const r = classify(name, feedCategory, paths, { ...source, fixedSlug: '' });
     return r && r.ok ? { ...r, slug: source.fixedSlug } : r;

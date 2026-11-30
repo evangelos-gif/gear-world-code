@@ -1,5 +1,5 @@
 // The place on Home Gear World of a Made in Design product (madeindesign.co.uk, .de and .com: Daisycon 19887, 19885, 19884).
-// Chat 3, 30 Nov 2026 (lessons L254). The shop names every product the same way in all three languages:
+// Chat 3, 30 Nov 2026 (lessons L256). The shop names every product the same way in all three languages:
 //   "<Brand> - <Type> <Model> - <Colour> - <Material> - Designer <Name>"
 // e.g. "DCW éditions - Drehbare Wandleuchte Lampes Gras - Schwarz - Stahl - Designer Bernard-Albin Gras".
 // The general word lists read the WHOLE name, so the model, the material and the designer decided the place in the import
