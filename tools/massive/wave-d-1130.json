@@ -1,0 +1,637 @@
+{
+ "_comment": "«Αχρησιμοποίητα 29-11» (the owner, 29 Nov 2026 ~23:00: «Δες και πόσα feeds έχουμε αχρησιμοποίητα στον υπολογιστή και κάνε ένα μεγάλο import αύριο στις 22:00 με μια εντολή»; chat 3, 30 Nov 2026, lessons L253). The unused feeds of the PC (GW_AWIN_BULK_ARCHIVE files with no source or rules in the code on 29 Nov 2026: 543 programmes) that chat 3 checked with the dry runs of 30 Nov 2026 on staged copies (feeds of 14-29 Nov 2026). 'lines' = the delivery lines of sites/_shared/wave-d.js (WAVE_D), with the network's evidence for the countries; 'noLine' = imported with the UK default or a line the site already has; 'out' = checked and left out, with the reason; 'waiting' = ready to check later, with what it waits for. feedRows and wouldImport: the dry runs of 30 Nov 2026 (the import of 22:00 reads fresh downloads, so its numbers differ a little). The rest of the 543 (old Awin feeds, L238; the big marketplaces and fashion feeds) are in the sheet tab «Αχρησιμοποίητα 29-11» with the reason.",
+ "lines": [
+  {
+   "site": "agw",
+   "retailer": "Eiretyres IE",
+   "countries": [
+    "IE"
+   ],
+   "network": "awin",
+   "id": 10562,
+   "feedRows": 36907,
+   "wouldImport": 24760,
+   "evidence": "Awin region IE, euros, the Irish site of Delticom (eiretyres.com, Country=RDIE in the link)"
+  },
+  {
+   "site": "agw",
+   "retailer": "AutoPartsToys US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 90763,
+   "feedRows": 26767,
+   "wouldImport": 15000,
+   "evidence": "Awin: currency of the feed (USD)"
+  },
+  {
+   "site": "bgw",
+   "retailer": "Chromeburner NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 20100,
+   "feedRows": 91010,
+   "wouldImport": 15000,
+   "evidence": "Daisycon programme Chromeburner (NL), Dutch names and folders"
+  },
+  {
+   "site": "bgw",
+   "retailer": "Alpinestars DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 21017,
+   "feedRows": 13508,
+   "wouldImport": 5346,
+   "evidence": "Daisycon programme Alpinestars (DE), German names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Verlichting.nl NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 17528,
+   "feedRows": 64583,
+   "wouldImport": 14852,
+   "evidence": "Daisycon programme VerlichtingNL (NL), Dutch names and folders"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Bioetanol-chimeneas ES",
+   "countries": [
+    "ES"
+   ],
+   "language": "es",
+   "network": "daisycon",
+   "id": 20104,
+   "feedRows": 2039,
+   "wouldImport": 844,
+   "evidence": "Daisycon programme Bioetanol Chimeneas (ES), Spanish names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Camino Bioetanolo IT",
+   "countries": [
+    "IT"
+   ],
+   "language": "it",
+   "network": "daisycon",
+   "id": 20103,
+   "feedRows": 1944,
+   "wouldImport": 850,
+   "evidence": "Daisycon programme Camino Bioetanolo (IT), Italian names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Bio-Cheminee FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "daisycon",
+   "id": 15521,
+   "feedRows": 1847,
+   "wouldImport": 830,
+   "evidence": "Daisycon programme Bio-Cheminée (FR), French names"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Sanifun - Online-Sanitair FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "daisycon",
+   "id": 14263,
+   "feedRows": 4580,
+   "wouldImport": 2910,
+   "evidence": "Daisycon programme Sanifun - Online-Sanitair (FR), French names and folders"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Decorative Ceiling Tiles US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 88083,
+   "feedRows": 3908,
+   "wouldImport": 2085,
+   "evidence": "Awin: currency of the feed (USD)"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Waterdrop US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 53950,
+   "feedRows": 284,
+   "wouldImport": 108,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "site": "kgw",
+   "retailer": "4kidsonly NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "awin",
+   "id": 83599,
+   "feedRows": 7393,
+   "wouldImport": 1645,
+   "evidence": "Awin region NL, Dutch names (4kidsonly.eu)"
+  },
+  {
+   "site": "pgw",
+   "retailer": "Valhalla Board Games NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16834,
+   "feedRows": 3539,
+   "wouldImport": 1005,
+   "evidence": "Daisycon programme Valhallaboardgames.nl"
+  },
+  {
+   "site": "pgw",
+   "retailer": "Wakkap ES",
+   "countries": [
+    "ES"
+   ],
+   "language": "es",
+   "network": "awin",
+   "id": 17091,
+   "feedRows": 8134,
+   "wouldImport": 325,
+   "evidence": "Awin region ES, Spanish folders and titles"
+  },
+  {
+   "site": "sgw",
+   "retailer": "AktivWinter DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "awin",
+   "id": 25879,
+   "feedRows": 22812,
+   "wouldImport": 4010,
+   "evidence": "Awin region DE, German names"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Herqua Sports NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 16868,
+   "feedRows": 14081,
+   "wouldImport": 6866,
+   "evidence": "Daisycon programme Herqua Sports (NL), Dutch names and folders"
+  },
+  {
+   "site": "sgw",
+   "retailer": "AtmosferaSport FR",
+   "countries": [
+    "FR"
+   ],
+   "language": "fr",
+   "network": "awin",
+   "id": 114822,
+   "feedRows": 73953,
+   "wouldImport": 15000,
+   "evidence": "Awin region FR (AtmosferaSport_FR), French names"
+  },
+  {
+   "site": "tgw",
+   "retailer": "ESR DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 128639,
+   "feedRows": 3785,
+   "wouldImport": 3103,
+   "evidence": "Awin region DE (ESR EU), the English feed 117590 in euros"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Alternate BE",
+   "countries": [
+    "BE"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 12698,
+   "feedRows": 10218,
+   "wouldImport": 3720,
+   "evidence": "Daisycon programme Alternate (BE), Dutch names"
+  },
+  {
+   "site": "tgw",
+   "retailer": "AmScope US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 43027,
+   "feedRows": 22458,
+   "wouldImport": 602,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  },
+  {
+   "site": "vgw",
+   "retailer": "WITTCHEN DE",
+   "countries": [
+    "DE"
+   ],
+   "language": "de",
+   "network": "daisycon",
+   "id": 21367,
+   "feedRows": 3574,
+   "wouldImport": 313,
+   "evidence": "Daisycon programme WITTCHEN (DE), German names"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Petgamma NL",
+   "countries": [
+    "NL"
+   ],
+   "language": "nl",
+   "network": "daisycon",
+   "id": 20686,
+   "feedRows": 10928,
+   "wouldImport": 9237,
+   "evidence": "Daisycon programme Petgamma.com, Dutch names and folders"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Paw.com US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 53633,
+   "feedRows": 177,
+   "wouldImport": 50,
+   "evidence": "Rakuten: currency of the feed (USD)"
+  }
+ ],
+ "noLine": [
+  {
+   "site": "agw",
+   "retailer": "Pneus.be",
+   "network": "awin",
+   "id": 82533,
+   "feedRows": 42349,
+   "wouldImport": 31092,
+   "why": "its line 'Pneus.be': ['BE'] is already in sites/agw/site.config.js"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Xiaomi UK",
+   "network": "awin",
+   "id": 23680,
+   "feedRows": 1115,
+   "wouldImport": 255,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Zosi UK",
+   "network": "awin",
+   "id": 121146,
+   "feedRows": 251,
+   "wouldImport": 227,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Quzo UK",
+   "network": "awin",
+   "id": 19849,
+   "feedRows": 85334,
+   "wouldImport": 41505,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Tiny Lux UK",
+   "network": "awin",
+   "id": 127953,
+   "feedRows": 8262,
+   "wouldImport": 2458,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Born Active UK",
+   "network": "rakuten",
+   "id": 54206,
+   "feedRows": 33,
+   "wouldImport": 5,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Boogie Bounce",
+   "network": "awin",
+   "id": 38676,
+   "feedRows": 2,
+   "wouldImport": 2,
+   "why": "approvals row 1458, pounds: the UK default"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Petlibro UK",
+   "network": "awin",
+   "id": 77952,
+   "feedRows": 19,
+   "wouldImport": 16,
+   "why": "approvals row 1457, pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Geepas UK",
+   "network": "awin",
+   "id": 46851,
+   "feedRows": 611,
+   "wouldImport": 354,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Kuishi UK",
+   "network": "awin",
+   "id": 111020,
+   "feedRows": 1137,
+   "wouldImport": 92,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Yolenis GR",
+   "network": "linkwise",
+   "id": 10981,
+   "feedRows": 969,
+   "wouldImport": 7,
+   "why": "approvals row 1341: its line 'Yolenis GR': ['GR'] (Linkwise, sites/hgw/linkwise-gr.js)"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Garden Sanctuary UK",
+   "network": "awin",
+   "id": 57285,
+   "feedRows": 1516,
+   "wouldImport": 240,
+   "why": "pounds: the UK default"
+  }
+ ],
+ "out": [
+  {
+   "retailer": "Fußmatten-Welt DE",
+   "network": "awin",
+   "id": 23468,
+   "why": "door mats with numbered names (\"Fussmatte 4183\"), not car mats; no site"
+  },
+  {
+   "retailer": "SportsIntegrity.com US",
+   "network": "awin",
+   "id": 87789,
+   "why": "signed collectibles and lithographs, not sports gear"
+  },
+  {
+   "retailer": "Arrow UK",
+   "network": "awin",
+   "id": 23056,
+   "why": "films on Blu-ray and DVD: no site"
+  },
+  {
+   "retailer": "Momcozy US",
+   "network": "awin",
+   "id": 75884,
+   "why": "nursing bras and breast pumps: no site"
+  },
+  {
+   "retailer": "Salontopper.nl",
+   "network": "daisycon",
+   "id": 12554,
+   "why": "hair and beauty products: no site"
+  },
+  {
+   "retailer": "DirectWonen.nl",
+   "network": "daisycon",
+   "id": 15320,
+   "why": "homes to rent (a service)"
+  },
+  {
+   "retailer": "Maanval.nl",
+   "network": "daisycon",
+   "id": 17431,
+   "why": "books (never on the sites)"
+  },
+  {
+   "retailer": "Barlife DE",
+   "network": "daisycon",
+   "id": 17432,
+   "why": "mostly alcohol (never on the sites)"
+  },
+  {
+   "retailer": "Gasveerwinkel.nl",
+   "network": "daisycon",
+   "id": 20491,
+   "why": "replacement gas springs named only by part number (\"Vervanger voor Stabilus 4846DI\")"
+  },
+  {
+   "retailer": "Gasfedershop.de",
+   "network": "daisycon",
+   "id": 20492,
+   "why": "replacement gas springs named only by part number (\"Ersatz für Stabilus 2644NI\")"
+  },
+  {
+   "retailer": "Pergolux",
+   "network": "daisycon",
+   "id": 23474,
+   "why": "most rows broken (an \"encoded_shop_id\" instead of a name)"
+  },
+  {
+   "retailer": "Vevor ES",
+   "network": "daisycon",
+   "id": 19579,
+   "why": "VEVOR is already on the sites for the whole EU (another programme)"
+  },
+  {
+   "retailer": "Vevor PL",
+   "network": "daisycon",
+   "id": 19581,
+   "why": "VEVOR is already on the sites for the whole EU (another programme)"
+  },
+  {
+   "retailer": "Vevor Rest of Europe",
+   "network": "awin",
+   "id": 118431,
+   "why": "VEVOR is already on the sites for the whole EU (another programme)"
+  },
+  {
+   "retailer": "Hohem US",
+   "network": "cj",
+   "id": 6045815,
+   "why": "66 rows, all out of stock, last changed April 2025"
+  },
+  {
+   "retailer": "Premium Bandai US",
+   "network": "rakuten",
+   "id": 45848,
+   "why": "Gundam model kits: no place on Gaming Gear World (dry run 0 of 1,194)"
+  },
+  {
+   "retailer": "JanSport US",
+   "network": "rakuten",
+   "id": 42224,
+   "why": "school backpacks: not travel gear on Travel Gear World (dry run 0 of 822)"
+  },
+  {
+   "retailer": "Miscota NL",
+   "network": "daisycon",
+   "id": 22031,
+   "why": "no https photos (dry run 0 of 3,038)"
+  },
+  {
+   "retailer": "Edaxo PL",
+   "network": "daisycon",
+   "id": 21277,
+   "why": "Daisycon's link goes through a tracking server: no product page in the link"
+  },
+  {
+   "retailer": "Dille&Kamille BE",
+   "network": "daisycon",
+   "id": 7737,
+   "why": "would be the 11th view group of Home Gear World (L199)"
+  },
+  {
+   "retailer": "Sanifun - Salledebain-Online.be",
+   "network": "daisycon",
+   "id": 14259,
+   "why": "would be the 11th view group of Home Gear World (L199)"
+  },
+  {
+   "retailer": "Puzzle AT",
+   "network": "daisycon",
+   "id": 21637,
+   "why": "would be the 11th view group of Kids' Gear World (L199)"
+  },
+  {
+   "retailer": "Horse Shop DE",
+   "network": "awin",
+   "id": 21169,
+   "why": "no riding section on Sporty Gear World: its riding helmets went to cycling (dry run); needs its own rules"
+  },
+  {
+   "retailer": "Olight DE",
+   "network": "awin",
+   "id": 19759,
+   "why": "322 torches in German: small, no clear place"
+  },
+  {
+   "retailer": "Offgridconnection DE",
+   "network": "daisycon",
+   "id": 19272,
+   "why": "584 campervan modules and power stations: no clear place"
+  },
+  {
+   "retailer": "Eufy EU",
+   "network": "daisycon",
+   "id": 18489,
+   "why": "379 robot vacuum spare parts"
+  }
+ ],
+ "waiting": [
+  {
+   "retailer": "Tyres.net GB",
+   "network": "adtraction",
+   "id": 1432917760,
+   "site": "agw",
+   "waits": "the new engine (AGW) has no Adtraction reader yet"
+  },
+  {
+   "retailer": "Lotana",
+   "network": "daisycon",
+   "id": 17333,
+   "site": "kgw",
+   "waits": "the Finnish shop Lautapelit.fi: its countries still to check"
+  },
+  {
+   "retailer": "Levi's EU",
+   "network": "daisycon",
+   "id": 19949,
+   "site": "mgw",
+   "waits": "its countries still to check"
+  },
+  {
+   "retailer": "Workout Brands EU",
+   "network": "daisycon",
+   "id": 19197,
+   "site": "mgw",
+   "waits": "its countries still to check"
+  },
+  {
+   "retailer": "Alpinestars EU",
+   "network": "daisycon",
+   "id": 20898,
+   "site": "bgw",
+   "waits": "its countries still to check"
+  },
+  {
+   "retailer": "Dream Pairs US",
+   "network": "awin",
+   "id": 76022,
+   "site": "wgw",
+   "waits": "mostly women's shoes: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Stattics UK",
+   "network": "awin",
+   "id": 61197,
+   "site": "mgw",
+   "waits": "men's jewellery: rules for Men's Gear World next wave"
+  },
+  {
+   "retailer": "Oxygen Clothing UK",
+   "network": "rakuten",
+   "id": 45460,
+   "site": "mgw",
+   "waits": "Rakuten rules for Men's Gear World next wave"
+  },
+  {
+   "retailer": "MDF Skirting World UK",
+   "network": "rakuten",
+   "id": 54182,
+   "site": "cgw",
+   "waits": "Rakuten rules for Construction Gear World next wave"
+  },
+  {
+   "retailer": "Wall Panels World UK",
+   "network": "rakuten",
+   "id": 54276,
+   "site": "cgw",
+   "waits": "Rakuten rules for Construction Gear World next wave"
+  }
+ ]
+}
