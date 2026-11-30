@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import site from '../../sites/ogw/site.config.js';
 import {
-  createGuidesWorker, editionAmazon, withEditionAmazon, amazonUrl, AMAZON_TAG, EDITIONS, editionStores, pagePaths, AMAZON_STATEMENT
+  createGuidesWorker, editionAmazon, withEditionAmazon, amazonUrl, marketQuery, AMAZON_TAG, EDITIONS, editionStores, pagePaths, AMAZON_STATEMENT
 } from '../../src/marketplace-guides.js';
 import gwh, { appConfig, APP_HIDDEN_RETAILERS, MEGA_BAR_STORES, megaStoresFor } from '../../sites/gwh/worker.js';
 
@@ -63,6 +63,9 @@ test('L252: the US has amazon.com with gearworldus-20 and the Netherlands amazon
   assert.equal(amazonUrl(withEditionAmazon(site, ed('US')), 'wireless earbuds', 'on'), 'https://www.amazon.com/s?k=wireless+earbuds&tag=gearworldus-20');
   assert.equal(amazonUrl(withEditionAmazon(site, ed('NL')), 'wireless earbuds', 'preview'), 'https://www.amazon.nl/s?k=wireless+earbuds');
   assert.equal(amazonUrl(site, 'wireless earbuds', 'on'), 'https://www.amazon.co.uk/s?k=wireless+earbuds&tag=gearworld04-21');
+  assert.equal(marketQuery('hair styler uk plug'), 'hair styler');
+  assert.equal(marketQuery('smart plug uk'), 'smart plug');
+  assert.equal(amazonUrl(site, 'smart plug uk', 'on'), 'https://www.amazon.co.uk/s?k=smart+plug+uk&tag=gearworld04-21', 'Amazon UK keeps its words');
 });
 
 for (const [cc, host, tag, lang] of [['US', 'www.amazon.com', 'gearworldus-20', 'en-US'], ['NL', 'www.amazon.nl', 'gearworldnl-21', 'nl-NL']]) {
@@ -78,6 +81,7 @@ for (const [cc, host, tag, lang] of [['US', 'www.amazon.com', 'gearworldus-20', 
       const out = links(text, host);
       assert.equal(out.filter(u => u.includes('/s?k=')).length, ideas, 'one search per idea');
       assert.ok(out.every(u => new URL(u).searchParams.get('tag') === tag), `every link with ${tag}`);
+      assert.ok(out.every(u => !/\buk\b/i.test(new URL(u).searchParams.get('k') || '')), 'no UK words in the searches ("hair styler uk plug")');
       assert.ok(!/amazon\.co\.uk|gearworld04-21/.test(text), 'nothing of Amazon UK');
       assert.ok(text.includes(`<span lang="en-GB" translate="no">${AMAZON_STATEMENT}</span>`), 'the statement in English');
       assert.ok(/rel="sponsored nofollow noopener"/.test(text));
@@ -137,6 +141,17 @@ test('L252: Amazon UK stays as it was; from the US or the Netherlands its page l
   assert.ok(!/amazon\.(com|nl|co\.uk)\/s\?/.test(guide.text), 'a guide from the US: no Amazon search');
   const gb = await get(`/guides/${site.guides[0].slug}/`, { cc: 'GB' });
   assert.ok(links(gb.text, 'www.amazon.co.uk').length >= site.guides[0].ideas.length, 'a guide from the UK: Amazon UK as before');
+});
+
+test('L252: the legal pages give a visitor from the US or the Netherlands the Amazon statement while the links are on', async () => {
+  for (const cc of ['US', 'NL']) {
+    const t = (await get('/how-we-make-money/', { cc })).text;
+    assert.ok(t.includes(AMAZON_STATEMENT) && t.includes('<h2 translate="no">Amazon</h2>'), `${cc}: the Amazon part`);
+    assert.ok((await get('/about/', { cc })).text.includes(AMAZON_STATEMENT), `${cc}: about`);
+    assert.ok(!/amazon/i.test((await get('/how-we-make-money/', { cc, env: OFF })).text), `${cc}: nothing with Amazon links off`);
+  }
+  for (const cc of ['DE', 'JP']) assert.ok(!(await get('/how-we-make-money/', { cc })).text.includes(AMAZON_STATEMENT), `${cc}: as before`);
+  assert.ok((await get('/how-we-make-money/', { cc: 'GB' })).text.includes(AMAZON_STATEMENT), 'the UK as before');
 });
 
 test('L252: the sitemap lists /us/stores/amazon/ and /nl/stores/amazon/ only while the Amazon links are live', () => {

@@ -339,9 +339,15 @@ export function amazonUrl(site, q, mode) {
   const a = site.amazon || {};
   if (!a.host || (mode === 'on' && !AMAZON_TAG.test(String(a.tag || '')))) return '';
   const u = new URL(`https://${a.host}/s`);
-  u.searchParams.set('k', String(q));
+  u.searchParams.set('k', a.host === 'www.amazon.co.uk' ? String(q) : marketQuery(q));
   if (mode === 'on') u.searchParams.set('tag', a.tag);
   return u.toString();
+}
+
+// The search words of an idea on another country's Amazon (L252): without the UK words of the UK searches ("hair styler
+// uk plug" is "hair styler" on amazon.com and amazon.nl, "smart plug uk" is "smart plug").
+export function marketQuery(q) {
+  return String(q).replace(/\buk plug\b/gi, ' ').replace(/\buk\b/gi, ' ').replace(/\s+/g, ' ').trim();
 }
 
 // One of Amazon's own pages (its Black Friday page, L195) as an Amazon Special Link: the Associates ID only with
@@ -505,7 +511,7 @@ ${languageMenu(c)}
   ${mode === 'on' || (c.market && c.market.mode === 'on') ? html`<p>${amazonStatement(c)} ${t(AMAZON_TRADEMARK)}</p>` : ''}
   ${c.amazonFooter ? html`<p class="foot-amz"><a href="https://${site.domain}/stores/amazon/">${t(AMAZON_FOOT)}</a></p>` : ''}
   <p>${t('This site sets no cookies of its own and does no tracking. Prices and stock are on the page each button opens.')}</p>
-  <p>&copy; ${year} ${keep(site.name)} · ${t('Run by {0}', operator(site, t))} · ${withMarkets(mode)
+  <p>&copy; ${year} ${keep(site.name)} · ${t('Run by {0}', operator(site, t))} · ${withMarkets(mode) || c.market
     ? t('We don\'t sell products: we link to marketplaces and to the Gear World sites, and may earn a commission.')
     : directStores(site, c.country, c.lw).length
       ? t('We don\'t sell products: we link to the Gear World sites, which link to retailers, and to a few stores through Linkwise, and may earn a commission.')
@@ -1974,7 +1980,7 @@ ${directNames(c)
 <li>${c.t('The pages of {0} show gift ideas of the store itself, each with a Linkwise link to its page on the store’s own site.', directNames(c))}</li>`
     : html`<li>${c.t('The store pages show product photos, names and brands from the Gear World sites, each with its Gear World product page.')}</li>`}
 </ul>
-${c.mode === 'on' ? html`<p>${amazonStatement(c)}</p>` : ''}`
+${c.mode === 'on' || c.amazonLegal === 'on' ? html`<p>${amazonStatement(c)}</p>` : ''}`
   }),
 
   '/how-we-make-money/': c => ({
@@ -1988,7 +1994,7 @@ ${withMarkets(c.mode)
   : directNames(c)
     ? html`<p>${c.t('The buttons of the gift guides open categories of the Gear World sites. Those sites link to retailers through affiliate networks and may earn a commission; you pay the same price.')}</p>`
     : html`<p>${c.t('At the moment this site has no affiliate links of its own: its buttons open categories of the Gear World sites. Those sites link to retailers through affiliate networks and may earn a commission; you pay the same price.')}</p>`}
-${c.mode === 'on' ? html`<h2 translate="no">Amazon</h2><p>${amazonStatement(c)}</p><p>${c.t(AMAZON_TRADEMARK)}</p>` : ''}
+${c.mode === 'on' || c.amazonLegal === 'on' ? html`<h2 translate="no">Amazon</h2><p>${amazonStatement(c)}</p><p>${c.t(AMAZON_TRADEMARK)}</p>` : ''}
 ${directNames(c) ? html`<h2 translate="no">Linkwise</h2><p>${c.t('The gift ideas on the pages of {0} are our own affiliate links through Linkwise, an affiliate network. If you buy after following one, the store may pay us a commission. You pay the same price as you would if you went to the store directly.', directNames(c))}</p>` : ''}
 <h2>${c.t('The Gear World sites')}</h2>
 <p>${directNames(c)
@@ -2392,7 +2398,14 @@ export function createGuidesWorker(site, deps = {}) {
         url.pathname = `${url.pathname}/`;
         return redirect(url.toString(), 301);
       }
-      if (LEGAL[url.pathname]) return page(legalPage(ctxFor(url.pathname), url.pathname));
+      if (LEGAL[url.pathname]) {
+        // L252: a visitor from a country whose edition has its own Amazon (the US, the Netherlands) reads the Amazon
+        // statement here too, while the site has Amazon links on.
+        const lc = ctxFor(url.pathname);
+        const le = EDITIONS.find(e => e.country === country);
+        lc.amazonLegal = le && editionOpen(site, le, lw) && editionAmazon(site, le) ? baseMode : '';
+        return page(legalPage(lc, url.pathname));
+      }
       if (env && env.ASSETS && url.pathname.startsWith('/assets/')) return env.ASSETS.fetch(request);
       return page(notFoundPage(ctxFor(url.pathname), url.pathname), 404);
     }
