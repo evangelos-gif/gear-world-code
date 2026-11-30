@@ -33,7 +33,8 @@ const slugsOf = text => [...text.matchAll(/data-store="([a-z0-9-]+)"/g)].map(m =
 const offerItems = html => (html.match(/<li class="[^"]*\brt-offer\b/g) || []).length;
 
 test('L211: the bar\'s stores are the stores of megastoresgearworld.com, Amazon UK first, each where it delivers', () => {
-  const fromOgw = [{ slug: 'amazon', name: 'Amazon', deliversTo: ogw.amazon.deliversTo }]
+  // Amazon: Amazon UK's countries and the editions with their own Amazon (L252, L258: US and NL).
+  const fromOgw = [{ slug: 'amazon', name: 'Amazon', deliversTo: [...ogw.amazon.deliversTo, ...Object.keys(ogw.amazonEditions || {})] }]
     .concat(ogw.stores.filter(s => !s.amazon && Array.isArray(s.sites) && s.sites.length).map(s => ({ slug: s.slug, ...(s.network ? { network: s.network } : {}), name: s.name, deliversTo: s.deliversTo || ['GB'] })));
   assert.deepEqual(MEGA_BAR_STORES, fromOgw, 'MEGA_BAR_STORES in sites/gwh/worker.js = sites/ogw/site.config.js (add a store to both)');
   assert.deepEqual(MEGA_HIDDEN_NETWORKS, ogw.hiddenNetworks || [], 'the same networks hidden on the Hub bar as on megastoresgearworld.com (L215)');
@@ -46,7 +47,7 @@ test('L211: the bar\'s stores are the stores of megastoresgearworld.com, Amazon 
   for (const cc of ['FI', 'JP', 'XX']) assert.deepEqual(megaStoresFor(cc), [], `${cc}: none`);
   // L232: the editions of Germany, Austria, the Netherlands, Belgium, the US, Poland and Ireland.
   // L252: and bol.com in the Netherlands and Belgium.
-  assert.deepEqual(['DE', 'AT', 'NL', 'BE', 'US', 'PL', 'IE'].map(cc => megaStoresFor(cc).length), [6, 5, 9, 7, 11, 5, 5]);
+  assert.deepEqual(['DE', 'AT', 'NL', 'BE', 'US', 'PL', 'IE'].map(cc => megaStoresFor(cc).length), [6, 5, 10, 7, 12, 5, 5]); // L258: Amazon for NL and US
   assert.ok(coversCountry(['WORLD'], 'JP') && coversCountry('GB GR', 'GR') && coversCountry('', 'GB') && !coversCountry('', 'GR'));
 });
 

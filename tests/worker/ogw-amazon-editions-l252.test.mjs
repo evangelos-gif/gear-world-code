@@ -182,8 +182,8 @@ test('L252: bol.com on /nl/ and /be/ (first after Amazon), its products read fro
   }
 });
 
-test('L252: the Hub bar lists bol.com for NL and BE, and /app-config.json gives the app its lists without Amazon', async () => {
-  assert.equal(megaStoresFor('NL')[0].slug, 'bol-com');
+test('L252, L258: the Hub bar lists Amazon then bol.com for NL, bol.com first for BE, and /app-config.json gives the app the same lists', async () => {
+  assert.deepEqual(megaStoresFor('NL').slice(0, 2).map(s => s.slug), ['amazon', 'bol-com'], 'L258: Amazon first, as on /nl/');
   assert.equal(megaStoresFor('BE')[0].slug, 'bol-com');
   assert.ok(!megaStoresFor('GB').some(s => s.slug === 'bol-com'));
   const cfg = appConfig();
@@ -192,8 +192,11 @@ test('L252: the Hub bar lists bol.com for NL and BE, and /app-config.json gives 
   for (const [cc, names] of Object.entries(cfg.mega_stores)) {
     assert.ok(/^[A-Z]{2}$/.test(cc));
     assert.ok(names.length > 0 && names.length <= 60 && names.every(n => typeof n === 'string' && n.length <= 60), cc);
-    assert.ok(!names.some(n => /amazon/i.test(n)), `${cc}: never Amazon (decision «Α»)`);
-    assert.deepEqual(names, megaStoresFor(cc).filter(s => s.slug !== 'amazon').map(s => s.name), `${cc}: the bar's list`);
+    // L258 (owner, 30 Nov 2026): the name Amazon only where its Mega Stores page has the Amazon card, never a link or a price.
+    assert.equal(names.includes('Amazon'), ['GB', 'US', 'NL'].includes(cc), `${cc}: Amazon only for GB, US and NL`);
+    assert.ok(!names.some(n => /amazon\./i.test(n)), `${cc}: a name, never an Amazon address`);
+    if (names.includes('Amazon')) assert.equal(names[0], 'Amazon', `${cc}: Amazon first`);
+    assert.deepEqual(names, megaStoresFor(cc).map(s => s.name), `${cc}: the bar's list`);
   }
   assert.deepEqual(Object.keys(cfg.mega_stores), [...new Set(MEGA_BAR_STORES.flatMap(s => s.deliversTo))].sort());
   assert.ok(cfg.mega_stores.GB.includes('AliExpress UK') && cfg.mega_stores.NL.includes('bol.com') && cfg.mega_stores.US.includes('TEMU'));

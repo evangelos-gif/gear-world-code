@@ -1679,7 +1679,10 @@ export async function withCountryLanguage(request, response) {
 export const QA_BOT = /^GearWorldQA-bot\//;
 export const QA_COUNTRY_HEADER = "X-GW-QA-Country";
 export const MEGA_BAR_STORES = [
-  { slug: "amazon", name: "Amazon", deliversTo: ["GB"] },
+  // Amazon (owner, 30 Nov 2026, lessons L258: «Amazon μέσα στο megastore με δικό του κατάστημα χωρίς τιμές»): first for
+  // the UK, the US and the Netherlands, the countries whose Mega Stores page has its Amazon card (Amazon UK, and the
+  // editions /us/ and /nl/ of L252). Text only, never a logo; the bar opens the Mega Stores page of the country.
+  { slug: "amazon", name: "Amazon", deliversTo: ["GB", "US", "NL"] },
   // AliExpress UK (owner, 28 Nov 2026, lessons L242): second, right after Amazon.
   { slug: "aliexpress-uk", name: "AliExpress UK", deliversTo: ["GB"] },
   { slug: "joybuy", name: "Joybuy", deliversTo: ["GB"] },
@@ -1761,8 +1764,11 @@ export function megaStoresFor(country, hidden = MEGA_HIDDEN_NETWORKS) {
 }
 // GWH-APP-CONFIG (lessons L252; the app's 28 Nov 2026 version reads it, app/mobile/src/lib/client.ts parseAppConfig): the
 // Hub's file for the Gear World app, /app-config.json, so the app changes these lists without a new version.
-//   mega_stores: the names on the app's Mega Stores card, by country: the same lists as this bar (MEGA_BAR_STORES), never
-//     Amazon (decision «Α», 25 Nov 2026: no Amazon in the app) and none of a hidden network (L215).
+//   mega_stores: the names on the app's Mega Stores card, by country: the same lists as this bar (MEGA_BAR_STORES), none of
+//     a hidden network (L215). With "Amazon" first for GB, US and NL (owner, 30 Nov 2026, lessons L258): a name on the
+//     card that opens the Mega Stores page of the country in the phone's browser, never an Amazon link or price in the
+//     app, which keeps its price alerts (Amazon Associates 6(y); decision «Α» of 25 Nov 2026 for the links). The app
+//     versions before L258 hide the name themselves (client.ts isShown).
 //   hidden_retailers: retailers the app never shows, besides its own rule (Amazon, the 5 big Linkwise stores): bol.com,
 //     whose terms allow no alerts or reminders of any kind (L204), and the app has price alerts.
 export const APP_HIDDEN_RETAILERS = ["bol.com"];
@@ -1770,7 +1776,7 @@ export function appConfig(hidden = MEGA_HIDDEN_NETWORKS) {
   const countries = [...new Set(MEGA_BAR_STORES.flatMap(s => s.deliversTo))].sort();
   const mega = {};
   for (const cc of countries) {
-    const names = megaStoresFor(cc, hidden).filter(s => s.slug !== "amazon").map(s => s.name);
+    const names = megaStoresFor(cc, hidden).map(s => s.name);
     if (names.length) mega[cc] = names;
   }
   return { hidden_retailers: APP_HIDDEN_RETAILERS.slice(), mega_stores: mega };
