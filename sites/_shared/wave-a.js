@@ -24,6 +24,7 @@
 
 import { WAVE_C, WAVE_C_B } from './wave-c.js';
 import { WAVE_D } from './wave-d.js';
+import { WAVE_E } from './wave-e.js';
 
 export const WAVE_A_SITES = Object.freeze(['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']);
 // The older sites, whose import (tools/legacy-import.ps1) accepts only these letters in a shop's name.
@@ -118,7 +119,7 @@ export const WAVE_A = Object.freeze([
 export function waveDelivery(code) {
   const retailers = {};
   const languages = {};
-  for (const e of [...WAVE_A, ...WAVE_C, ...WAVE_C_B, ...WAVE_D]) {
+  for (const e of [...WAVE_A, ...WAVE_C, ...WAVE_C_B, ...WAVE_D, ...WAVE_E]) {
     if (e.site !== code) continue;
     retailers[e.retailer] = [...e.countries];
     if (e.language) languages[e.retailer] = e.language;

@@ -1,0 +1,1268 @@
+{
+ "_comment": "«ΕΝΤΟΛΗ ΗΜΕΡΑΣ» of chat 7 (Tue 1 Dec 2026): «Βάλε ό,τι εγκεκριμένο ΔΕΝ έχει μπει μέχρι τώρα» — the 171 «Φρέσκο feed» rows of «Αχρησιμοποίητα 29-11» (rows 217-500 whose reason is a fresh feed not yet in a dry run) and the approvals rows 1585-1624 and 1674-1805 (🟢 and 🟡 only). Chat 3 read every feed on staged copies on 1 Dec 2026 (feed-profile, dry runs of the planners); lessons L259. The shops below go in with ONE «ΕΓΚΡΙΝΩ ALL IMPORTS» after their delivery lines are live (sites/_shared/wave-e.js, «ΕΓΚΡΙΝΩ ALL UPDATES»), each from a feed downloaded the same evening (-FreshHours 6, L236). The others are out or wait, each with its reason.",
+ "lines": [
+  {
+   "site": "agw",
+   "retailer": "pneucity.com PT",
+   "countries": [
+    "PT"
+   ],
+   "network": "awin",
+   "id": 10582,
+   "feedRows": 39501,
+   "wouldImport": 15000,
+   "evidence": "Awin region PT, euros, Portuguese tyre folders (Pneus de Verão / de Inverno / para todas as estações); 15,000 of its car tyres (maxProducts)",
+   "language": "pt"
+  },
+  {
+   "site": "agw",
+   "retailer": "EKR US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 74100,
+   "feedRows": 187,
+   "wouldImport": 183,
+   "evidence": "Awin region US, US dollars (ekrcover.com): custom-fit car seat covers"
+  },
+  {
+   "site": "bgw",
+   "retailer": "Kohl DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 16809,
+   "feedRows": 6011,
+   "wouldImport": 320,
+   "evidence": "Awin region DE, euros, German names (kohl-shop.de): BMW Motorrad clothing, luggage and parts, in stock",
+   "language": "de"
+  },
+  {
+   "site": "cgw",
+   "retailer": "NinGo US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 130241,
+   "feedRows": 54,
+   "wouldImport": 40,
+   "evidence": "Awin region US, US dollars (ningo.com): steel-toe work boots and slip-resistant work shoes"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Rasendoktor DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 26999,
+   "feedRows": 87,
+   "wouldImport": 54,
+   "evidence": "Awin region DE, euros, German names (rasendoktor.de): lawn feed, seed, spreaders",
+   "language": "de"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Vincasa FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "daisycon",
+   "id": 20838,
+   "feedRows": 131,
+   "wouldImport": 128,
+   "evidence": "Daisycon 20838 \"Vincasa (FR)\", euros, French names (etagere-a-vin.fr): wine racks, wine fridges, bar accessories",
+   "language": "fr"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Monbento DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 17531,
+   "feedRows": 178,
+   "wouldImport": 151,
+   "evidence": "Awin region DE, euros, German names (monbento.de): lunch boxes, bottles, lunch bags",
+   "language": "de"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Rollda US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 130239,
+   "feedRows": 39,
+   "wouldImport": 5,
+   "evidence": "Awin region US, US dollars (rollda.com): men's western boots"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Sportolino DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 14234,
+   "feedRows": 2513,
+   "wouldImport": 1741,
+   "evidence": "Awin region DE, euros, German names (sportolino.de): bike and ski helmets, goggles, backpacks",
+   "language": "de"
+  },
+  {
+   "site": "tgw",
+   "retailer": "TORRO US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 77838,
+   "feedRows": 436,
+   "wouldImport": 362,
+   "evidence": "Awin region US, US dollars (torrousa.com): leather phone and tablet cases"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Weofly US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 131070,
+   "feedRows": 44,
+   "wouldImport": 24,
+   "evidence": "Awin region US, US dollars (weofly.com): smartwatches, earbuds, speakers"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Miscota DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "daisycon",
+   "id": 22028,
+   "feedRows": 6088,
+   "wouldImport": 3871,
+   "evidence": "Daisycon 22028 \"Miscota (DE)\", euros, German names: pet food and supplies",
+   "language": "de"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Miscota FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "daisycon",
+   "id": 22027,
+   "feedRows": 6049,
+   "wouldImport": 3081,
+   "evidence": "Daisycon 22027 \"Miscota (FR)\", euros, French names: pet food and supplies",
+   "language": "fr"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Miscota ES",
+   "countries": [
+    "ES"
+   ],
+   "network": "daisycon",
+   "id": 22024,
+   "feedRows": 6285,
+   "wouldImport": 3717,
+   "evidence": "Daisycon 22024 \"Miscota (ES)\", euros, Spanish names: pet food and supplies",
+   "language": "es"
+  }
+ ],
+ "noLine": [
+  {
+   "site": "sgw",
+   "retailer": "liGo UK",
+   "network": "awin",
+   "id": 1246,
+   "feedRows": 2946,
+   "wouldImport": 52,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "liGo UK",
+   "network": "awin",
+   "id": 1246,
+   "feedRows": 2946,
+   "wouldImport": 58,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "vgw",
+   "retailer": "liGo UK",
+   "network": "awin",
+   "id": 1246,
+   "feedRows": 2946,
+   "wouldImport": 44,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Ugreen UK",
+   "network": "cj",
+   "id": 7918281,
+   "feedRows": 1829,
+   "wouldImport": 476,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "vgw",
+   "retailer": "Carl Friedrik UK",
+   "network": "cj",
+   "id": 6163383,
+   "feedRows": 359,
+   "wouldImport": 21,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Vista Expert UK",
+   "network": "adtraction",
+   "id": 1840836743,
+   "feedRows": 72416,
+   "wouldImport": 1500,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Otticanet UK",
+   "network": "adtraction",
+   "id": 2085248127,
+   "feedRows": 24722,
+   "wouldImport": 1500,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "kgw",
+   "retailer": "Lindex UK",
+   "network": "adtraction",
+   "id": 1672916221,
+   "feedRows": 14072,
+   "wouldImport": 1383,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "kgw",
+   "retailer": "North Trampoline UK",
+   "network": "adtraction",
+   "id": 2069610433,
+   "feedRows": 34,
+   "wouldImport": 4,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Agadon Designer Radiators UK",
+   "network": "adtraction",
+   "id": 2039704268,
+   "feedRows": 461,
+   "wouldImport": 436,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Norbreck Bathrooms UK",
+   "network": "adtraction",
+   "id": 2052357672,
+   "feedRows": 1472,
+   "wouldImport": 179,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Vincasa UK",
+   "network": "daisycon",
+   "id": 20839,
+   "feedRows": 126,
+   "wouldImport": 125,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Custom Splashbacks UK",
+   "network": "awin",
+   "id": 50893,
+   "feedRows": 413,
+   "wouldImport": 396,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Jowissa UK",
+   "network": "awin",
+   "id": 59933,
+   "feedRows": 818,
+   "wouldImport": 110,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Bare Kind UK",
+   "network": "awin",
+   "id": 30533,
+   "feedRows": 605,
+   "wouldImport": 145,
+   "why": "pounds: the UK default"
+  }
+ ],
+ "out": [
+  {
+   "retailer": "Kitchen Knives",
+   "network": "adtraction",
+   "id": 1734121041,
+   "why": "every row of the feed is marked out of stock (in_stock 0)"
+  },
+  {
+   "retailer": "7dayshop",
+   "network": "adtraction",
+   "id": 1801855385,
+   "why": "clearance mix of 343 unrelated items (printer boards, balloons, card covers): no site"
+  },
+  {
+   "retailer": "Reidl",
+   "network": "awin",
+   "id": 122822,
+   "why": "already on CGW (21,056 products); a refresh, not a new shop"
+  },
+  {
+   "retailer": "Pneushop CZ",
+   "network": "awin",
+   "id": 10352,
+   "why": "the feed says EUR but its prices are Czech crowns (a tyre at 6,105): wrong currency; and no Czech view (L199)"
+  },
+  {
+   "retailer": "Blitec DE",
+   "network": "awin",
+   "id": 15079,
+   "why": "office supplies (tape, toner, paper): no site"
+  },
+  {
+   "retailer": "dekkonline.com NO",
+   "network": "awin",
+   "id": 8965,
+   "why": "Norwegian crowns: no Norwegian view (L199)"
+  },
+  {
+   "retailer": "Wietholt DE",
+   "network": "awin",
+   "id": 116069,
+   "why": "office furniture, toner and some workwear in one feed: needs its own filter; CGW has the workwear of other shops"
+  },
+  {
+   "retailer": "Grube FR",
+   "network": "awin",
+   "id": 126345,
+   "why": "hunting gear (Chasse) mixed with workwear and tools: needs its own filter, and France is a new view on CGW/GGW"
+  },
+  {
+   "retailer": "GSMnet IT",
+   "network": "awin",
+   "id": 127707,
+   "why": "Italy is not a view of TGW, which has 10 view groups (L199)"
+  },
+  {
+   "retailer": "Bazta NL",
+   "network": "awin",
+   "id": 38874,
+   "why": "a Dutch variety store (cleaning, perfume, toys) in one feed: needs its own filter (Bazta UK/IE are live)"
+  },
+  {
+   "retailer": "Bazta BE",
+   "network": "awin",
+   "id": 38872,
+   "why": "a Belgian variety store in one feed: needs its own filter (Bazta UK/IE are live)"
+  },
+  {
+   "retailer": "Jeulia",
+   "network": "awin",
+   "id": 56483,
+   "why": "already live on MGW (230) and WGW (2,549)"
+  },
+  {
+   "retailer": "Waterdropfilter ES",
+   "network": "awin",
+   "id": 117653,
+   "why": "the same few filter systems hundreds of times under different names (1,503 rows, 433 names, mostly the G3P800): needs a filter per model"
+  },
+  {
+   "retailer": "HTVRont",
+   "network": "awin",
+   "id": 68106,
+   "why": "heat presses and vinyl for crafts: no site (as in wave B)"
+  },
+  {
+   "retailer": "Leguano DE",
+   "network": "awin",
+   "id": 15155,
+   "why": "barefoot shoes, not sport (as in wave B)"
+  },
+  {
+   "retailer": "Engaged Media LLC",
+   "network": "awin",
+   "id": 90087,
+   "why": "magazine subscriptions: never on the sites"
+  },
+  {
+   "retailer": "DB Journey NO",
+   "network": "awin",
+   "id": 109844,
+   "why": "Norwegian crowns: no Norwegian view (L199)"
+  },
+  {
+   "retailer": "Nadula (US)",
+   "network": "awin",
+   "id": 30009,
+   "why": "hair wigs (beauty): Women's Gear World waits"
+  },
+  {
+   "retailer": "TroniTechnik DE",
+   "network": "awin",
+   "id": 16584,
+   "why": "mixed small household items (as in wave B)"
+  },
+  {
+   "retailer": "Sunber Hair (US)",
+   "network": "awin",
+   "id": 30171,
+   "why": "hair wigs (beauty)"
+  },
+  {
+   "retailer": "EINSTAR",
+   "network": "awin",
+   "id": 105805,
+   "why": "29 rows: the same 3D scanners for three countries, all priced in US dollars"
+  },
+  {
+   "retailer": "Earkings NL",
+   "network": "awin",
+   "id": 114444,
+   "why": "137 mixed gadgets (key safes, massagers): no clear site"
+  },
+  {
+   "retailer": "WAKA (CA)",
+   "network": "awin",
+   "id": 109070,
+   "why": "vaping (tobacco): never on the sites"
+  },
+  {
+   "retailer": "Sector Seven Zone",
+   "network": "awin",
+   "id": 124540,
+   "why": "UTV (side-by-side) mirrors and mounts: no place on AGW"
+  },
+  {
+   "retailer": "Pininfarina Hybrid Watches",
+   "network": "awin",
+   "id": 110972,
+   "why": "79 rows, almost all chargers and straps"
+  },
+  {
+   "retailer": "Enjox Toys",
+   "network": "awin",
+   "id": 111786,
+   "why": "erotic products: never on the sites"
+  },
+  {
+   "retailer": "Kokoso Baby",
+   "network": "awin",
+   "id": 49101,
+   "why": "26 baby skin-care lotions: no site"
+  },
+  {
+   "retailer": "Asics CL",
+   "network": "awin",
+   "id": 86427,
+   "why": "Chile: no view"
+  },
+  {
+   "retailer": "LaboratoirelLaurent",
+   "network": "awin",
+   "id": 119897,
+   "why": "supplements (health): never on the sites"
+  },
+  {
+   "retailer": "Craftiosity",
+   "network": "awin",
+   "id": 25725,
+   "why": "craft-kit subscriptions (a service)"
+  },
+  {
+   "retailer": "Megawheels",
+   "network": "awin",
+   "id": 38072,
+   "why": "11 scooters, not placed by the BGW rules"
+  },
+  {
+   "retailer": "Boxed2me",
+   "network": "awin",
+   "id": 75674,
+   "why": "10 cables without a brand"
+  },
+  {
+   "retailer": "sportplus DE",
+   "network": "awin",
+   "id": 26121,
+   "why": "approvals row 1586: about 60 fitness machines, not placed by the SGW rules; the rest of its feed are spare parts"
+  },
+  {
+   "retailer": "Canada Pet Care",
+   "network": "cj",
+   "id": 4247933,
+   "why": "prescription pet medicines (health); feed unchanged since 8 Jun 2026"
+  },
+  {
+   "retailer": "Best Vet Care",
+   "network": "cj",
+   "id": 4247934,
+   "why": "prescription pet medicines (health); feed unchanged since 20 Mar 2026"
+  },
+  {
+   "retailer": "Rexing",
+   "network": "cj",
+   "id": 5357356,
+   "why": "already live on AGW as Rexing US (81)"
+  },
+  {
+   "retailer": "UNice",
+   "network": "cj",
+   "id": 5824323,
+   "why": "hair wigs (beauty)"
+  },
+  {
+   "retailer": "Answear.hr",
+   "network": "cj",
+   "id": 6174605,
+   "why": "Croatia: no view (L199)"
+  },
+  {
+   "retailer": "Answear.si",
+   "network": "cj",
+   "id": 6174607,
+   "why": "Slovenia: no view (L199)"
+  },
+  {
+   "retailer": "DORMITY ES",
+   "network": "cj",
+   "id": 6181451,
+   "why": "feed unchanged since 27 May 2025 (L147); its delivery page also still to check (chat 7)"
+  },
+  {
+   "retailer": "Bluetti Global",
+   "network": "cj",
+   "id": 6191107,
+   "why": "already live on TGW as BLUETTI US (49)"
+  },
+  {
+   "retailer": "Chow Sang Sang",
+   "network": "cj",
+   "id": 6536042,
+   "why": "gold ingots and jewellery from Hong Kong in US dollars: no site"
+  },
+  {
+   "retailer": "Aosom.ro",
+   "network": "cj",
+   "id": 6541074,
+   "why": "Romanian lei: no view"
+  },
+  {
+   "retailer": "URBANSTAR",
+   "network": "cj",
+   "id": 7022813,
+   "why": "an Italian sneaker and fashion shop: Italy is not a view of MGW (10 groups, L199)"
+  },
+  {
+   "retailer": "Sape.hr",
+   "network": "cj",
+   "id": 7294356,
+   "why": "Croatia: no view (L199)"
+  },
+  {
+   "retailer": "TikTok Shop US - Marketplaces",
+   "network": "cj",
+   "id": 7563286,
+   "why": "a marketplace: Mega Stores only (chat 1)"
+  },
+  {
+   "retailer": "RSE-ISEE HAIR",
+   "network": "cj",
+   "id": 7721121,
+   "why": "hair extensions (beauty)"
+  },
+  {
+   "retailer": "Watch Gang",
+   "network": "cj",
+   "id": 7884865,
+   "why": "watch subscription boxes (a service); most rows without a price"
+  },
+  {
+   "retailer": "Abracadabra NYC",
+   "network": "cj",
+   "id": 7889430,
+   "why": "costumes including adult items: never on the sites"
+  },
+  {
+   "retailer": "MUNICH sport",
+   "network": "cj",
+   "id": 8016052,
+   "why": "Spanish and Italian casual shoes: Spain and Italy are not views of MGW (10 groups, L199)"
+  },
+  {
+   "retailer": "TOPOAK Overland",
+   "network": "cj",
+   "id": 8048365,
+   "why": "feed unchanged since 16 Sep 2026 (L147)"
+  },
+  {
+   "retailer": "Mio Piccolo Tesoro (IT)",
+   "network": "daisycon",
+   "id": 19183,
+   "why": "Italy is not a view of KGW (10 groups, L199)"
+  },
+  {
+   "retailer": "Ubisoft (Nordics)",
+   "network": "daisycon",
+   "id": 18439,
+   "why": "Nordic countries: no view (L199); Ubisoft DE/ES/FR/IT/NL are live on PGW"
+  },
+  {
+   "retailer": "Paneli.nl",
+   "network": "daisycon",
+   "id": 20715,
+   "why": "wall panels and profiles: no section on CGW or HGW"
+  },
+  {
+   "retailer": "Pora&Co (NL)",
+   "network": "daisycon",
+   "id": 20875,
+   "why": "59 mixed items (cameras, frames)"
+  },
+  {
+   "retailer": "Bioloka (FR)",
+   "network": "daisycon",
+   "id": 10938,
+   "why": "feed unchanged since Jun 2025 (L147)"
+  },
+  {
+   "retailer": "Dealrunner.nl",
+   "network": "daisycon",
+   "id": 13293,
+   "why": "a deals mix without folders: no site"
+  },
+  {
+   "retailer": "Sanifun - Online-sanitair.com (BE)",
+   "network": "daisycon",
+   "id": 14262,
+   "why": "Belgium is not a view of HGW (10 groups, L199)"
+  },
+  {
+   "retailer": "Superdry (EU)",
+   "network": "daisycon",
+   "id": 14965,
+   "why": "feed unchanged since 19 Oct 2026 and in Danish crowns (L238)"
+  },
+  {
+   "retailer": "Giuseppe Zanotti (EU)",
+   "network": "daisycon",
+   "id": 15019,
+   "why": "women's shoes: Women's Gear World waits; Giuseppe Zanotti US is live"
+  },
+  {
+   "retailer": "HOME-TEX (NO)",
+   "network": "daisycon",
+   "id": 15499,
+   "why": "Norwegian crowns: no view"
+  },
+  {
+   "retailer": "HOME-TEX (SE)",
+   "network": "daisycon",
+   "id": 15500,
+   "why": "Swedish crowns: no view"
+  },
+  {
+   "retailer": "Biopejs-shop (DK)",
+   "network": "daisycon",
+   "id": 15507,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "El-Pejs (DK)",
+   "network": "daisycon",
+   "id": 15509,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Etanolkamin-Shop (SE)",
+   "network": "daisycon",
+   "id": 15510,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Elektrisk-Kamin (SE)",
+   "network": "daisycon",
+   "id": 15511,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Biopeiser-Shop (NO)",
+   "network": "daisycon",
+   "id": 15512,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Biotakka-Shop (FI)",
+   "network": "daisycon",
+   "id": 15513,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Biokominek-Shop (PL)",
+   "network": "daisycon",
+   "id": 15520,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Ethanolkamin-shop (AT)",
+   "network": "daisycon",
+   "id": 20105,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Bioethanol-haard (BE)",
+   "network": "daisycon",
+   "id": 20106,
+   "why": "fireplace shop with a feed unchanged since summer 2026 or in Nordic crowns (L238, the 9 fireplace feeds of wave B)"
+  },
+  {
+   "retailer": "Zadig&Voltaire (INT)",
+   "network": "daisycon",
+   "id": 15679,
+   "why": "France is not a view of WGW yet (L199, as in wave B)"
+  },
+  {
+   "retailer": "Supernerds (NO)",
+   "network": "daisycon",
+   "id": 17252,
+   "why": "Norwegian crowns: no view"
+  },
+  {
+   "retailer": "Kelz0r (EU)",
+   "network": "daisycon",
+   "id": 17407,
+   "why": "Danish crowns (as in wave B)"
+  },
+  {
+   "retailer": "Vanilla Copenhagen (DK)",
+   "network": "daisycon",
+   "id": 17415,
+   "why": "feed unchanged since 2024 (L238)"
+  },
+  {
+   "retailer": "Billigmarkedet (NO)",
+   "network": "daisycon",
+   "id": 17789,
+   "why": "Norwegian crowns: no view"
+  },
+  {
+   "retailer": "MEL Science (INT)",
+   "network": "daisycon",
+   "id": 18073,
+   "why": "feed unchanged since Jul 2026 (L147)"
+  },
+  {
+   "retailer": "Special-butikken (DK)",
+   "network": "daisycon",
+   "id": 18224,
+   "why": "Danish crowns: no view"
+  },
+  {
+   "retailer": "Prydligt (SE)",
+   "network": "daisycon",
+   "id": 18472,
+   "why": "Swedish crowns: no view"
+  },
+  {
+   "retailer": "Prydligt (FI)",
+   "network": "daisycon",
+   "id": 18473,
+   "why": "the same watches as Prydligt EU, already live on MGW (704)"
+  },
+  {
+   "retailer": "Prydligt (DE)",
+   "network": "daisycon",
+   "id": 18474,
+   "why": "the same watches as Prydligt EU, already live on MGW (704)"
+  },
+  {
+   "retailer": "Prydligt (NL)",
+   "network": "daisycon",
+   "id": 18475,
+   "why": "the same watches as Prydligt EU, already live on MGW (704)"
+  },
+  {
+   "retailer": "Weightworld (ES)",
+   "network": "daisycon",
+   "id": 19295,
+   "why": "supplements (health): never on the sites"
+  },
+  {
+   "retailer": "BuyBestGear (INT)",
+   "network": "daisycon",
+   "id": 19408,
+   "why": "feed unchanged since 12 Oct 2026 (L147)"
+  },
+  {
+   "retailer": "HOME-TEX (DE)",
+   "network": "daisycon",
+   "id": 19657,
+   "why": "feed unchanged since 17 Aug 2026 (L147)"
+  },
+  {
+   "retailer": "Magic Body Fashion",
+   "network": "daisycon",
+   "id": 19829,
+   "why": "feed unchanged since 7 Oct 2026 (L238, as in wave B)"
+  },
+  {
+   "retailer": "Naturelleshop.com (INT)",
+   "network": "daisycon",
+   "id": 20092,
+   "why": "cosmetics with product codes for names (SSH_9867...)"
+  },
+  {
+   "retailer": "Westwing (SE)",
+   "network": "daisycon",
+   "id": 20710,
+   "why": "Swedish crowns: no view"
+  },
+  {
+   "retailer": "Alpinestars (ES)",
+   "network": "daisycon",
+   "id": 21014,
+   "why": "Spain is not a view of BGW (10 groups, L199); Alpinestars and Alpinestars DE are live"
+  },
+  {
+   "retailer": "Alpinestars (FR)",
+   "network": "daisycon",
+   "id": 21018,
+   "why": "France is not a view of BGW (10 groups, L199)"
+  },
+  {
+   "retailer": "Alpinestars (IT)",
+   "network": "daisycon",
+   "id": 21021,
+   "why": "Italy is not a view of BGW (10 groups, L199)"
+  },
+  {
+   "retailer": "Bottger (NL)",
+   "network": "daisycon",
+   "id": 21072,
+   "why": "sewing fabrics by the metre: no site"
+  },
+  {
+   "retailer": "Wapshop.nl",
+   "network": "daisycon",
+   "id": 21099,
+   "why": "smoking accessories: never on the sites"
+  },
+  {
+   "retailer": "moebel24.ch (CH)",
+   "network": "daisycon",
+   "id": 21257,
+   "why": "Switzerland is not a view of HGW (10 groups, L199)"
+  },
+  {
+   "retailer": "Shokz (DE)",
+   "network": "daisycon",
+   "id": 21925,
+   "why": "feed unchanged since 25 Aug 2026 (L147)"
+  },
+  {
+   "retailer": "Miscota (PT)",
+   "network": "daisycon",
+   "id": 22025,
+   "why": "Pets Gear World reaches 10 view groups with Miscota DE, FR and ES (L199)"
+  },
+  {
+   "retailer": "Miscota (CH)",
+   "network": "daisycon",
+   "id": 22026,
+   "why": "Pets Gear World reaches 10 view groups with Miscota DE, FR and ES (L199)"
+  },
+  {
+   "retailer": "Miscota (AT)",
+   "network": "daisycon",
+   "id": 22029,
+   "why": "Pets Gear World reaches 10 view groups with Miscota DE, FR and ES (L199)"
+  },
+  {
+   "retailer": "Miscota (IT)",
+   "network": "daisycon",
+   "id": 22030,
+   "why": "Pets Gear World reaches 10 view groups with Miscota DE, FR and ES (L199)"
+  },
+  {
+   "retailer": "Spartoo (SK)",
+   "network": "daisycon",
+   "id": 22047,
+   "why": "Slovakia: no view"
+  },
+  {
+   "retailer": "Myapo (DE)",
+   "network": "daisycon",
+   "id": 22123,
+   "why": "pharmacy (health): never on the sites"
+  },
+  {
+   "retailer": "Carldenig.nl",
+   "network": "daisycon",
+   "id": 7268,
+   "why": "its photos are only on http (https gives 404): no image the sites can show"
+  },
+  {
+   "retailer": "Sharper Image",
+   "network": "rakuten",
+   "id": 815,
+   "why": "a mixed US gift store (posters, candles, shirts, shavers): needs its own filter"
+  },
+  {
+   "retailer": "LEGO MX",
+   "network": "rakuten",
+   "id": 49989,
+   "why": "Mexico: no view"
+  },
+  {
+   "retailer": "Anastasia of Beverly Hills",
+   "network": "rakuten",
+   "id": 52750,
+   "why": "cosmetics: Women's Gear World waits"
+  },
+  {
+   "retailer": "MicroPerfumes.com",
+   "network": "rakuten",
+   "id": 47418,
+   "why": "perfume samples (vials), not full products"
+  },
+  {
+   "retailer": "PowerStep",
+   "network": "rakuten",
+   "id": 49170,
+   "why": "orthotic insoles (foot health)"
+  },
+  {
+   "retailer": "BringIT (Rakuten 54340)",
+   "network": "rakuten",
+   "id": 54340,
+   "why": "Brazilian reais: no view"
+  },
+  {
+   "retailer": "Gigasport AT/DE",
+   "network": "awin",
+   "id": 14464,
+   "why": "approvals row 1594: both its feeds are Awin region AT; Austria is not a view of SGW (10 groups, L199)"
+  },
+  {
+   "retailer": "Vooglam",
+   "network": "awin",
+   "id": 90179,
+   "why": "approvals row 1592: feed last refreshed by Awin on 12 Aug 2026 (L238); women's eyewear"
+  },
+  {
+   "retailer": "Vivi Ebike (US)",
+   "network": "awin",
+   "id": 98557,
+   "why": "approvals row 1595: feed last refreshed by Awin on 15 May 2026 (L238)"
+  },
+  {
+   "retailer": "ROCKBROS US",
+   "network": "awin",
+   "id": 58007,
+   "why": "approvals row 1596: feed last refreshed by Awin on 15 May 2026 (L238)"
+  }
+ ],
+ "waiting": [
+  {
+   "retailer": "Phones Direct",
+   "network": "adtraction",
+   "id": 1698905140,
+   "site": "tgw",
+   "waits": "the new engine (TGW) has no Adtraction reader: Adtraction programme numbers (2,000,000,000+) do not fit its shop number (L259)"
+  },
+  {
+   "retailer": "Office Machines",
+   "network": "adtraction",
+   "id": 1820799389,
+   "site": "tgw",
+   "waits": "the new engine (TGW) has no Adtraction reader (L259)"
+  },
+  {
+   "retailer": "Shredding Machines",
+   "network": "adtraction",
+   "id": 1835530795,
+   "site": "tgw",
+   "waits": "the new engine (TGW) has no Adtraction reader (L259)"
+  },
+  {
+   "retailer": "Maidenhead Aquatics",
+   "network": "adtraction",
+   "id": 1745619494,
+   "site": "zgw",
+   "waits": "the new engine (ZGW) has no Adtraction reader (L259)"
+  },
+  {
+   "retailer": "Just Kampers",
+   "network": "adtraction",
+   "id": 1840992285,
+   "site": "agw",
+   "waits": "the new engine (AGW) has no Adtraction reader (L259)"
+  },
+  {
+   "retailer": "Bradfords",
+   "network": "adtraction",
+   "id": 2040572774,
+   "site": "cgw",
+   "waits": "a builders' merchant (drainage, plumbing fittings, bricks, roof tiles, boilers): CGW has no building-materials section; only its safety footwear and drill bits fit — needs its own rules (Thursday 3 Dec)"
+  },
+  {
+   "retailer": "MGM Timber",
+   "network": "adtraction",
+   "id": 2039701509,
+   "site": "ggw",
+   "waits": "timber, internal doors, flooring, sheds and garden buildings: only its garden buildings fit GGW — needs its own rules (Thursday 3 Dec)"
+  },
+  {
+   "retailer": "BrillenPlatz DE",
+   "network": "awin",
+   "id": 13850,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "goettgen.de",
+   "network": "awin",
+   "id": 17453,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Misciano Paris",
+   "network": "awin",
+   "id": 117185,
+   "site": "wgw",
+   "waits": "women's fashion: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "X-Sense",
+   "network": "cj",
+   "id": 7286313,
+   "site": "hgw",
+   "waits": "its countries: the delivery page of chat 7 (asked for Tue 1 Dec 17:00)"
+  },
+  {
+   "retailer": "Ugreen EU/US",
+   "network": "cj",
+   "id": 7918281,
+   "site": "tgw",
+   "waits": "its euro and dollar rows: the delivery page of chat 7 (asked for Tue 1 Dec 17:00); its pound rows go in tonight as Ugreen UK"
+  },
+  {
+   "retailer": "DUOTTS",
+   "network": "cj",
+   "id": 8060577,
+   "site": "sgw",
+   "waits": "its countries: the delivery page of chat 7 (asked for Tue 1 Dec 17:00)"
+  },
+  {
+   "retailer": "My Little Darling Shop (UK)",
+   "network": "daisycon",
+   "id": 19181,
+   "site": "kgw",
+   "waits": "a dropshipping mix (slippers, pyjamas, craft kits) in one folder: needs its own word list (Thursday 3 Dec)"
+  },
+  {
+   "retailer": "wunderwerk (DE/NL)",
+   "network": "daisycon",
+   "id": 16462,
+   "site": "mgw",
+   "waits": "men's and women's fashion in one feed without folders: needs its own filter (Thursday 3 Dec)"
+  },
+  {
+   "retailer": "Kambukka",
+   "network": "daisycon",
+   "id": 17815,
+   "site": "hgw",
+   "waits": "its countries still to check (international programme)"
+  },
+  {
+   "retailer": "Van Arendonk (BE)",
+   "network": "daisycon",
+   "id": 12502,
+   "site": "mgw",
+   "waits": "its countries: the delivery page of chat 7 (asked for Tue 1 Dec 17:00)"
+  },
+  {
+   "retailer": "Fred de la Bretoniere",
+   "network": "daisycon",
+   "id": 14363,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Plein.be",
+   "network": "daisycon",
+   "id": 14720,
+   "site": "zgw",
+   "waits": "its countries: the delivery page of chat 7 (asked for Tue 1 Dec 17:00)"
+  },
+  {
+   "retailer": "Mexx",
+   "network": "daisycon",
+   "id": 15549,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Robell",
+   "network": "daisycon",
+   "id": 17900,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Robell",
+   "network": "daisycon",
+   "id": 17901,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Robell",
+   "network": "daisycon",
+   "id": 17902,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Spartoo (PT)",
+   "network": "daisycon",
+   "id": 19559,
+   "site": "mgw",
+   "waits": "a big fashion shop (160,693 rows): Portugal is not a view of MGW or KGW; with the big shops (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "HOME-TEX (NL)",
+   "network": "daisycon",
+   "id": 19656,
+   "site": "hgw",
+   "waits": "HOME-TEX is live on HGW (5,312) from its international feed: the Dutch feed needs a check against it first (one feed per shop and country)"
+  },
+  {
+   "retailer": "Giglio (INT)",
+   "network": "daisycon",
+   "id": 19810,
+   "site": "mgw",
+   "waits": "a big fashion shop (250,415 rows): with the big shops (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "Stilettoschuhe.com (DE)",
+   "network": "daisycon",
+   "id": 20162,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Spartoo (PL)",
+   "network": "daisycon",
+   "id": 20476,
+   "site": "mgw",
+   "waits": "a big fashion shop (147,562 rows): with the big shops (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "moebel.de (DE)",
+   "network": "daisycon",
+   "id": 20557,
+   "site": "hgw",
+   "waits": "the big furniture shops need a filter (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "Tiny Library",
+   "network": "daisycon",
+   "id": 20567,
+   "site": "kgw",
+   "waits": "baby gear (prams, car seats) that may be rental: its pages to check first"
+  },
+  {
+   "retailer": "DressInn (INT)",
+   "network": "daisycon",
+   "id": 20602,
+   "site": "mgw",
+   "waits": "a big fashion shop (718,591 rows, pounds): with the big shops (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "BricoInn (INT)",
+   "network": "daisycon",
+   "id": 20604,
+   "site": "cgw",
+   "waits": "a big DIY shop (263,660 rows, pounds): with the big shops (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "moebel24.at (AT)",
+   "network": "daisycon",
+   "id": 21256,
+   "site": "hgw",
+   "waits": "the big furniture shops need a filter (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "meubelo.nl (NL)",
+   "network": "daisycon",
+   "id": 21258,
+   "site": "hgw",
+   "waits": "the big furniture shops need a filter (dry run Thu 3 Dec 19:00)"
+  },
+  {
+   "retailer": "meubles.fr (FR)",
+   "network": "daisycon",
+   "id": 21259,
+   "site": "hgw",
+   "waits": "its photos and pages go through the moebel.de tracking host: with the big furniture shops (Thu 3 Dec)"
+  },
+  {
+   "retailer": "Stylevana (INT)",
+   "network": "daisycon",
+   "id": 21316,
+   "site": "wgw",
+   "waits": "beauty: Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Sonni (DE)",
+   "network": "daisycon",
+   "id": 21546,
+   "site": "hgw",
+   "waits": "the shop's own web address is not in its feed (only Daisycon and Shopify hosts, L145): to find first"
+  },
+  {
+   "retailer": "Esdemarca (INT)",
+   "network": "daisycon",
+   "id": 22083,
+   "site": "wgw",
+   "waits": "Women's Gear World waits for chat 4 (L193)"
+  },
+  {
+   "retailer": "Ekster",
+   "network": "rakuten",
+   "id": 45176,
+   "site": "mgw",
+   "waits": "the same items as Ekster UK (live) in dollars: its feed needs a fresh Rakuten download, with the next Rakuten refresh"
+  }
+ ]
+}

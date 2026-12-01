@@ -66,7 +66,8 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // «Αχρησιμοποίητα 29-11» (L253, sites/_shared/wave-d.js): Chromeburner NL in Dutch splits the Netherlands from Belgium and
 // Alpinestars DE in German Germany from Austria on BGW (10), Valhalla Board Games NL the Netherlands from Belgium on PGW (10);
 // the other lines of the wave join groups that were there.
-const GROUPS = { CGW: 8, AGW: 9, BGW: 10, GGW: 8, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10 };
+// Wave E (1 Dec 2026, L259): AGW 10 with pneucity.com PT in Portuguese, GGW 9 with Rasendoktor DE (Germany apart from Austria).
+const GROUPS = { CGW: 8, AGW: 10, BGW: 10, GGW: 9, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10 };
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
 const WORDS = {
