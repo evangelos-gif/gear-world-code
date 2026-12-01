@@ -188,11 +188,12 @@ test('L162: the Worker names Polish on the page for a visitor from Poland only, 
   }
 });
 
-test('L162: the Group page says 12 languages for the sites (the Hub keeps its 11)', () => {
+test('L162: the Group page says 12 languages for the sites, and 12 for the Hub too since it is live in Polish (L255, 1 Dec 2026)', () => {
   const g = read('src/group.js');
   assert.ok(g.includes("'12 languages'") && g.includes('Pages in 12 languages,'));
   assert.ok(!/\b11 languages\b/.test(g));
-  assert.match(read('sites/group/site.config.js'), /search across every Gear World site, in 11 languages/, 'the Hub: 11');
+  assert.match(read('sites/group/site.config.js'), /search across every Gear World site, in 12 languages/, 'the Hub: 12');
+  assert.ok(!/\b11 languages\b/.test(read('sites/group/site.config.js')));
 });
 
 // Lessons L175 (owner, 17 Nov 2026, after Linkwise saw the Greek pages in English): every country whose language the
