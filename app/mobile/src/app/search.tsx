@@ -8,7 +8,7 @@ import { ProductCard } from '@/components/product-card';
 import { SearchBox } from '@/components/search-box';
 import { Dropdown, ErrorBox, Loading, Screen, TopBar, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { searchAll, type SearchResult } from '@/lib/api';
+import { errorKey, searchAll, type SearchResult } from '@/lib/api';
 import { COUNTRY_NAMES } from '@/lib/client';
 import { countByWorld, decodePhotoParam, encodePhotoParam, orderByBest, photoResults, photoWords } from '@/lib/photo';
 import { rememberProducts } from '@/lib/product-cache';
@@ -33,14 +33,14 @@ export default function SearchScreen() {
   const photo = useMemo(() => decodePhotoParam(photoParam), [photoParam]);
   const [used, setUsed] = useState(q);
   const [result, setResult] = useState<SearchResult | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'' | 'busyError' | 'loadError'>('');
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<string>('');
 
   const run = useCallback(async () => {
     if (q.length < 2) return;
     setLoading(true);
-    setError(false);
+    setError('');
     setFilter('');
     try {
       if (photo) {
@@ -65,9 +65,9 @@ export default function SearchScreen() {
         setUsed(q);
         setResult(r);
       }
-    } catch {
+    } catch (e) {
       setResult(null);
-      setError(true);
+      setError(errorKey(e));
     } finally {
       setLoading(false);
     }
@@ -90,7 +90,7 @@ export default function SearchScreen() {
         onSearch={v => router.setParams({ q: v, photo: '' })}
         onPhoto={a => router.setParams({ q: a.query, photo: encodePhotoParam(a) })} />
       {loading ? <Loading label={t('searchingAll', { query: q })} /> : null}
-      {error ? <ErrorBox message={t('loadError')} onRetry={run} /> : null}
+      {error ? <ErrorBox message={t(error)} onRetry={run} /> : null}
       {photo && result && !loading ? (
         <View style={s.photo} accessibilityLiveRegion="polite">
           <Txt style={s.photoFound}>{t('photoFound', { words: photoWords(photo, used) })}</Txt>

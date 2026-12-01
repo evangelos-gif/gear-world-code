@@ -8,7 +8,7 @@ import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../sr
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
-  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs
+  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey
 } from '../src/lib/api.ts';
 import {
   clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
@@ -749,7 +749,7 @@ test('busy sites: reads are asked again twice, after a growing wait and the Retr
   const saved = { waitMs: [...RETRY.waitMs], maxWaitMs: RETRY.maxWaitMs };
   RETRY.waitMs = [1, 1];
   RETRY.maxWaitMs = 1500;
-  const answers: (number | 'drop' | { status: number; retryAfter: string })[] = [];
+  const answers: (number | 'drop' | { status: number; retryAfter: string; body?: string })[] = [];
   let calls = 0;
   globalThis.fetch = (async () => {
     calls++;
@@ -757,7 +757,8 @@ test('busy sites: reads are asked again twice, after a growing wait and the Retr
     if (a === 'drop') throw new TypeError('Network request failed');
     const status = typeof a === 'number' ? a : a.status;
     const headers = typeof a === 'number' ? undefined : { 'Retry-After': a.retryAfter };
-    return new Response(status === 200 ? '{"ok":true}' : '<html>Something went wrong</html>', { status, headers });
+    const body = typeof a === 'object' && a.body ? a.body : status === 200 ? '{"ok":true}' : '<html>Something went wrong</html>';
+    return new Response(body, { status, headers });
   }) as typeof fetch;
   try {
     // A site answered 503 for a few seconds; the second or third try gets the products.
@@ -773,14 +774,32 @@ test('busy sites: reads are asked again twice, after a growing wait and the Retr
     answers.push({ status: 503, retryAfter: '1' });
     calls = 0;
     const t0 = Date.now();
-    assert.deepEqual(await fetchJson('https://example.com/api/products'), { ok: true });
+    assert.deepEqual(await fetchJson('https://one.example.org/api/products'), { ok: true });
     assert.equal(calls, 2);
     assert.ok(Date.now() - t0 >= 950, 'waited for Retry-After');
-    // The site asks for a longer wait than the app can keep a person waiting: not asked again.
-    answers.push({ status: 503, retryAfter: '30' });
+    // Chat 4, 1/12/2026: a busy site answers {"ok":false,"error":"busy"}, 503 and Retry-After: 60. The app does not
+    // keep the person waiting a minute: it says "busy, try again in a minute" and does not ask that site again until
+    // the minute has passed, not even when the person presses "Try again". Other sites are asked as usual.
+    answers.push({ status: 503, retryAfter: '60', body: '{"ok":false,"error":"busy"}' });
     calls = 0;
-    await assert.rejects(fetchJson('https://example.com/api/products'), (e: unknown) => e instanceof ApiError && e.status === 503 && e.retryAfterMs === 30000);
+    let first: unknown = null;
+    await assert.rejects(fetchJson('https://busy.example.net/api/products?category=x'), (e: unknown) => { first = e; return true; });
     assert.equal(calls, 1);
+    assert.ok(first instanceof ApiError && first.status === 503 && first.message === 'busy' && first.retryAfterMs === 60000);
+    assert.ok(isBusy(first));
+    assert.equal(errorKey(first), 'busyError');
+    let again: unknown = null;
+    await assert.rejects(fetchJson('https://busy.example.net/api/products?category=y'), (e: unknown) => { again = e; return true; });
+    assert.equal(calls, 1, 'the busy site is not asked again before Retry-After');
+    assert.ok(isBusy(again) && again instanceof ApiError && again.retryAfterMs > 55000 && again.retryAfterMs <= 60000);
+    assert.deepEqual(await fetchJson('https://other.example.net/api/products'), { ok: true });
+    assert.equal(calls, 2);
+    // A 502/503/504 is the site, not the person's internet; no internet or another error: the usual message.
+    assert.equal(errorKey(new ApiError('HTTP 503', 503)), 'busyError');
+    assert.equal(errorKey(new ApiError('network')), 'loadError');
+    assert.equal(errorKey(new ApiError('timeout')), 'loadError');
+    assert.equal(errorKey(new ApiError('HTTP 404', 404)), 'loadError');
+    assert.equal(errorKey(new Error('load')), 'loadError');
     // Still busy after 3 tries: the person sees "Could not load" and can try again.
     answers.push(503, 503, 503);
     calls = 0;

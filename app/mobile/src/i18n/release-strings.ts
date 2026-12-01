@@ -6,12 +6,14 @@
 // Version 1.0.3, Idea 17 Γ (owner 25/11/2026): the Appearance choice (Dark, Light, Same as the phone).
 // Mega Stores card on Home (owner 27/11/2026): it opens megastoresgearworld.com in the phone's browser («Α»). Since
 // 28/11/2026 the stores of the person's country pass by on it, like the Hub's banner ("megaStores": the same word as "megaText").
+// 1/12/2026 (chat 4): when a site's database is busy it answers 503 with Retry-After: 60; the app says so plainly
+// ("busyError") instead of asking the person to check their internet connection, and waits before asking that site again.
 export const RELEASE_KEYS = [
   'alertOn', 'alertOff', 'alertHint', 'alertTitle', 'alertBody', 'alertsOff', 'openSettings', 'alertChannel', 'alertTag',
   'deliverTitle', 'deliverAuto', 'deliverHint',
   'greetMorning', 'greetAfternoon', 'greetEvening', 'noResultsHelp', 'noResultsCountry', 'howWeSell',
   'appearanceTitle', 'themeDark', 'themeLight', 'themeSystem',
-  'megaText', 'megaCta', 'megaStores'
+  'megaText', 'megaCta', 'megaStores', 'busyError'
 ] as const;
 
 export type ReleaseKey = (typeof RELEASE_KEYS)[number];
@@ -42,7 +44,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Same as the phone",
     megaText: "The big retailers of your country in one place.",
     megaCta: "Enter Mega Stores",
-    megaStores: 'Retailers'
+    megaStores: 'Retailers',
+    busyError: 'Gear World is busy right now. Please try again in a minute.'
   },
   'el-GR': {
     alertOn: 'Ειδοποίηση τιμής: ενεργή',
@@ -69,7 +72,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Όπως το κινητό",
     megaText: "Τα μεγάλα καταστήματα της χώρας σας σε ένα σημείο.",
     megaCta: "Μπείτε στο Mega Stores",
-    megaStores: 'Καταστήματα'
+    megaStores: 'Καταστήματα',
+    busyError: 'Το Gear World είναι απασχολημένο αυτή τη στιγμή. Δοκιμάστε ξανά σε ένα λεπτό.'
   },
   'de-DE': {
     alertOn: 'Preisalarm an',
@@ -96,7 +100,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Wie das Handy",
     megaText: "Die großen Händler Ihres Landes an einem Ort.",
     megaCta: "Zu Mega Stores",
-    megaStores: 'Händler'
+    megaStores: 'Händler',
+    busyError: 'Gear World ist gerade ausgelastet. Bitte versuchen Sie es in einer Minute erneut.'
   },
   'fr-FR': {
     alertOn: 'Alerte prix activée',
@@ -123,7 +128,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Comme le téléphone",
     megaText: "Les grands marchands de votre pays, au même endroit.",
     megaCta: "Entrer dans Mega Stores",
-    megaStores: 'Marchands'
+    megaStores: 'Marchands',
+    busyError: 'Gear World est très sollicité en ce moment. Réessayez dans une minute.'
   },
   'it-IT': {
     alertOn: 'Avviso prezzo attivo',
@@ -150,7 +156,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Come il telefono",
     megaText: "I grandi rivenditori del tuo paese, in un unico posto.",
     megaCta: "Entra in Mega Stores",
-    megaStores: 'Rivenditori'
+    megaStores: 'Rivenditori',
+    busyError: 'Gear World è occupato in questo momento. Riprova tra un minuto.'
   },
   'es-ES': {
     alertOn: 'Aviso de precio activado',
@@ -177,7 +184,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Como el móvil",
     megaText: "Los grandes vendedores de tu país, en un solo lugar.",
     megaCta: "Entrar en Mega Stores",
-    megaStores: 'Vendedores'
+    megaStores: 'Vendedores',
+    busyError: 'Gear World está ocupado en este momento. Inténtalo de nuevo en un minuto.'
   },
   'pt-PT': {
     alertOn: 'Alerta de preço ativo',
@@ -204,7 +212,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Como o telemóvel",
     megaText: "Os grandes vendedores do seu país, num só lugar.",
     megaCta: "Entrar na Mega Stores",
-    megaStores: 'Vendedores'
+    megaStores: 'Vendedores',
+    busyError: 'O Gear World está ocupado neste momento. Tente novamente dentro de um minuto.'
   },
   'nl-NL': {
     alertOn: 'Prijsmelding aan',
@@ -231,7 +240,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Zoals de telefoon",
     megaText: "De grote verkopers van uw land op één plek.",
     megaCta: "Naar Mega Stores",
-    megaStores: 'Verkopers'
+    megaStores: 'Verkopers',
+    busyError: 'Gear World is op dit moment druk. Probeer het over een minuut opnieuw.'
   },
   'sq-AL': {
     alertOn: 'Njoftimi i çmimit aktiv',
@@ -258,7 +268,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Si telefoni",
     megaText: "Shitësit e mëdhenj të vendit tuaj në një vend.",
     megaCta: "Hyni në Mega Stores",
-    megaStores: 'Shitësit'
+    megaStores: 'Shitësit',
+    busyError: 'Gear World është i zënë tani. Provoni përsëri pas një minute.'
   },
   'ro-RO': {
     alertOn: 'Alertă de preț activă',
@@ -285,7 +296,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Ca telefonul",
     megaText: "Marii comercianți din țara ta, într-un singur loc.",
     megaCta: "Intră în Mega Stores",
-    megaStores: 'Comercianți'
+    megaStores: 'Comercianți',
+    busyError: 'Gear World este ocupat acum. Încercați din nou peste un minut.'
   },
   'ru-RU': {
     alertOn: 'Уведомление о цене включено',
@@ -312,7 +324,8 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Как на телефоне",
     megaText: "Крупные продавцы вашей страны в одном месте.",
     megaCta: "Перейти в Mega Stores",
-    megaStores: 'Продавцы'
+    megaStores: 'Продавцы',
+    busyError: 'Gear World сейчас перегружен. Повторите попытку через минуту.'
   },
   'pl-PL': {
     alertOn: "Powiadomienie o cenie włączone",
@@ -339,6 +352,7 @@ export const RELEASE_STRINGS: Record<string, Record<ReleaseKey, string>> = {
     themeSystem: "Jak w telefonie",
     megaText: "Duzi sprzedawcy z Twojego kraju w jednym miejscu.",
     megaCta: "Wejdź do Mega Stores",
-    megaStores: "Sprzedawcy"
+    megaStores: "Sprzedawcy",
+    busyError: "Gear World jest teraz zajęty. Spróbuj ponownie za minutę."
   }
 };

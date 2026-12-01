@@ -142,21 +142,48 @@ export function retryAfterMs(value: string | null | undefined, now = Date.now())
  * answered 503 to about one request in five: their database was busy (chat 1, 1/12/2026). Asking again at once only
  * adds to the load, so the app waits first: a few seconds, longer the second time, never less than the site's own
  * Retry-After, and a little more or less on each phone so that phones do not ask all together. If the site asks for a
- * longer wait than maxWaitMs, the person sees "Could not load" and can try again. Only reads (GET) are asked again,
- * twice at most; a timeout is never asked again (the slow request would run again on the busy database).
+ * longer wait than maxWaitMs, the person sees "busy, try again in a minute" (busyError). Only reads (GET) are asked
+ * again, twice at most; a timeout is never asked again (the slow request would run again on the busy database).
+ * Chat 4, 1/12/2026: a busy site answers 503 with {"ok":false,"error":"busy"} and Retry-After: 60. Until that time
+ * has passed the app does not ask that site again at all (also not when the person presses "Try again"): it answers
+ * "busy" at once, without loading the site.
  */
 export const RETRY = { waitMs: [2500, 6000], maxWaitMs: 10000 };
 const RETRY_STATUS = [502, 503, 504];
+/** Until when each site (host) asked not to be asked again; never longer than 5 minutes, whatever the site says. */
+const busyUntil = new Map<string, number>();
+const MAX_BUSY_MS = 5 * 60 * 1000;
+const hostOf = (url: string) => { try { return new URL(url).host; } catch { return ''; } };
+
+/**
+ * A site or the Hub answered busy (its database) or unavailable (502, 503, 504): not the person's internet, so the
+ * message does not ask them to check their connection.
+ */
+export function isBusy(e: unknown): boolean {
+  return e instanceof ApiError && (e.message === 'busy' || RETRY_STATUS.includes(e.status));
+}
+
+/** Which message the person sees when a list could not load. */
+export function errorKey(e: unknown): 'busyError' | 'loadError' {
+  return isBusy(e) ? 'busyError' : 'loadError';
+}
 
 export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12000): Promise<T> {
   const canRetry = !init.method || init.method.toUpperCase() === 'GET';
+  const host = hostOf(url);
+  const until = busyUntil.get(host) ?? 0;
+  if (canRetry && until > Date.now()) throw new ApiError('busy', 503, until - Date.now());
   for (let attempt = 0; ; attempt++) {
     try {
       return await fetchJsonOnce<T>(url, init, timeoutMs);
     } catch (e) {
-      const busy = e instanceof ApiError && (e.message === 'network' || RETRY_STATUS.includes(e.status));
-      if (!canRetry || !busy || attempt >= RETRY.waitMs.length) throw e;
-      const wait = Math.max(RETRY.waitMs[attempt] * (0.8 + Math.random() * 0.4), (e as ApiError).retryAfterMs);
+      const err = e instanceof ApiError ? e : null;
+      if (err && host && RETRY_STATUS.includes(err.status) && err.retryAfterMs > 0) {
+        busyUntil.set(host, Date.now() + Math.min(err.retryAfterMs, MAX_BUSY_MS));
+      }
+      const busy = err !== null && (err.message === 'network' || RETRY_STATUS.includes(err.status));
+      if (!canRetry || !err || !busy || attempt >= RETRY.waitMs.length) throw e;
+      const wait = Math.max(RETRY.waitMs[attempt] * (0.8 + Math.random() * 0.4), err.retryAfterMs);
       if (wait > RETRY.maxWaitMs) throw e;
       await new Promise(resolve => setTimeout(resolve, wait));
     }

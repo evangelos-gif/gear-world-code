@@ -10,7 +10,7 @@ import { ImageShade } from '@/components/image-shade';
 import { SearchBox } from '@/components/search-box';
 import { Button, Chip, Dropdown, ErrorBox, Loading, Screen, TopBar, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { worldProducts, type Product, type SortKey } from '@/lib/api';
+import { errorKey, worldProducts, type Product, type SortKey } from '@/lib/api';
 import { openInBrowser } from '@/lib/open';
 import { rememberProducts } from '@/lib/product-cache';
 import { useSettings } from '@/lib/settings-context';
@@ -48,14 +48,14 @@ export default function WorldScreen() {
   const [total, setTotal] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'' | 'busyError' | 'loadError'>('');
   const request = useRef(0);
 
   const load = useCallback(async (pageNo: number) => {
     if (!world) return;
     const id = ++request.current;
     setLoading(true);
-    setError(false);
+    setError('');
     try {
       // A home-screen link may use the Hub's name for a category: the site gets the name it understands.
       const r = await worldProducts(world, { search, category: apiSlug(world.key, category) ?? '', sort, page: pageNo, limit: 24 });
@@ -65,8 +65,8 @@ export default function WorldScreen() {
       setPage(pageNo);
       setTotal(r.total);
       setHasMore(r.hasMore);
-    } catch {
-      if (id === request.current) setError(true);
+    } catch (e) {
+      if (id === request.current) setError(errorKey(e));
     } finally {
       if (id === request.current) setLoading(false);
     }
@@ -113,7 +113,7 @@ export default function WorldScreen() {
       ) : null}
       <Dropdown label={t('sortLabel')} value={sort} options={SORTS.map(o => ({ value: o.key, label: t(o.label) }))} onChange={setSort} />
       {!loading || page > 1 ? <Txt v="small" accessibilityLiveRegion="polite">{t('worldProducts', { count: total })}</Txt> : null}
-      {error && items.length === 0 ? <ErrorBox message={t('loadError')} onRetry={() => load(1)} /> : null}
+      {error && items.length === 0 ? <ErrorBox message={t(error)} onRetry={() => load(1)} /> : null}
       {loading && page === 1 && items.length === 0 ? <Loading /> : null}
       {!loading && !error && items.length === 0 ? <Txt v="muted">{t('noProducts')}</Txt> : null}
     </View>
@@ -121,7 +121,7 @@ export default function WorldScreen() {
 
   const footer = hasMore && items.length > 0 ? (
     <View style={s.more}>
-      {error ? <Txt v="small" style={s.err}>{t('loadError')}</Txt> : null}
+      {error ? <Txt v="small" style={s.err}>{t(error)}</Txt> : null}
       <Button kind="secondary" label={t('loadMore')} busy={loading} onPress={() => load(page + 1)} />
     </View>
   ) : undefined;
