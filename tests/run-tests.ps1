@@ -3790,7 +3790,9 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
-# gw-backup.ps1 with a fake home, a fake drive folder and a fake wrangler (Windows only: runs .cmd files and robocopy)
+# gw-backup.ps1 with a fake home, a fake drive folder and a fake wrangler (Windows only: runs .cmd files and robocopy).
+# Lessons L113: no keys or customer e-mails on the drive, WITHOUT ROWID tables in pages, never a question, stops at once
+# when something is missing, a failing table does not stop the rest, the last line is ΤΕΛΟΣ BACKUP.
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'gw-backup.ps1 (fake home and wrangler)'
     $bTool = Join-Path (Join-Path $repo 'tools') 'gw-backup.ps1'
@@ -3799,32 +3801,109 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $bState = Join-Path $work 'bk-state'
     $bBin = Join-Path $work 'bk-bin'
     New-Item -ItemType Directory -Path $bState, $bBin -Force | Out-Null
-    Write-Utf8 (Join-Path $bHome 'gear-world-hub\worker.js') 'export default {}'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\worker.js') "export default {}`nconst CONTACT = 'contact@gearworldhub.com';`n"
     Write-Utf8 (Join-Path $bHome 'gear-world-hub\.dev.vars') 'X=1'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\.env.local') 'Y=2'
     Write-Utf8 (Join-Path $bHome 'gear-world-hub\node_modules\pkg\index.js') '// package'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\old-deploy.ps1') ("`$env:CLOUDFLARE_API_TOKEN = '" + $fakeSecret + "'`n")
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\registry-export.sql') "INSERT INTO hub_subscribers VALUES ('a1@shop-test.invalid');`nINSERT INTO hub_subscribers VALUES ('b2@shop-test.invalid');`nINSERT INTO hub_subscribers VALUES ('c3@shop-test.invalid');`n"
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\notes.sql') "SELECT 1; -- contact@gearworldhub.com, help@example.com`n"
+    Write-Utf8 (Join-Path $bHome 'gear-world-secrets\awin-feed-key.dat') 'encrypted for this Windows user'
     Write-Utf8 (Join-Path $bHome 'construction-gear-world-engine\backups\note.txt') 'bookmark'
     Write-Utf8 (Join-Path $bHome 'sporty-gear-world\wrangler.jsonc') '{}'
     Write-Utf8 (Join-Path $bHome 'Documents\private.txt') 'not gear world'
     Write-Utf8 (Join-Path $bHome 'Downloads\GW_AWIN_BULK_ARCHIVE\AWIN_1_2.csv.gz') 'feed'
     Write-Utf8 (Join-Path $bHome 'Downloads\48473-retail-en_GB.csv.gz') 'google feed'
     Write-Utf8 (Join-Path $bHome 'Downloads\holiday.jpg') 'photo'
+    # Review 10/11 (L113): a 5 MB export read in pieces, more key formats, a public sitekey, archives, many key files.
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\big-export.sql') ((('x' * 1023) + "`n") * 5120 + "INSERT INTO t VALUES ('d4@shop-test.invalid');`nINSERT INTO t VALUES ('e5@shop-test.invalid');`nINSERT INTO t VALUES ('f6@shop-test.invalid');`n")
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\feeds-list.txt') ('https://productdata.awin.com/datafeed/download/api' + 'key/' + ('ab12' * 8) + '/language/en/fid/1/')
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\push.cmd') ('set GH=' + 'gh' + 'p_' + ('A1b2' * 9))
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\remote.txt') ('https://user:' + ('pw12' * 3) + '@example.org/repo.git')
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\site.config.js') ("export default { turnstileSiteKey: '0x4AAAAAAA" + 'B1c2D3e4F5g6H7' + "' };`n")
+    # Cloudflare's published Turnstile test secret (always passes): not a key (lessons L118).
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\security.js') ('const TEST_SECRET_KEY = "1x' + ('0' * 31) + 'AA";' + "`n")
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\old.7z') 'not readable here'
+    $gzPath = Join-Path $bHome 'gear-world-hub\old-list.csv.gz'
+    $gzFile = [System.IO.File]::Create($gzPath)
+    $gz = New-Object System.IO.Compression.GZipStream($gzFile, [System.IO.Compression.CompressionMode]::Compress)
+    $gzBytes = [System.Text.Encoding]::UTF8.GetBytes("email`na7@shop-test.invalid`nb8@shop-test.invalid`nc9@shop-test.invalid`n")
+    $gz.Write($gzBytes, 0, $gzBytes.Length); $gz.Dispose(); $gzFile.Dispose()
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    Write-Utf8 (Join-Path $work 'bk-zipsrc\members.csv') "email`ng1@shop-test.invalid`nh2@shop-test.invalid`ni3@shop-test.invalid`n"
+    [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $work 'bk-zipsrc'), (Join-Path $bHome 'gear-world-hub\members-export.zip'))
+    for ($k = 1; $k -le 420; $k++) { Write-Utf8 (Join-Path $bHome ('gear-world-keys\deploy-key-script-{0:D3}.ps1' -f $k)) ("`$apiKey = '" + ('Zz9' * 8) + "'`n") }
+    Write-Utf8 (Join-Path $bHome 'gear-world-keys\readme.txt') 'how the old keys were made'
+    Write-Utf8 (Join-Path $bHome 'gear-world-keys\sub\deploy-key-script-001.ps1') "Write-Host 'no key here'`n"
+    # A warning before the JSON (L113), 3 databases: test-db (rowid, search, customer tables), prices-db (WITHOUT ROWID),
+    # broken-db (one table fails). "noauth" in the state folder = wrangler not logged in.
     $bNpx = @(
         '@echo off',
         'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'if exist "%GW_FAKE_STATE%\noauth" goto noauth',
+        'if exist "%GW_FAKE_STATE%\busyonce" goto checkbusy',
+        'if exist "%GW_FAKE_STATE%\oddonce" goto checkodd',
+        ':afterbusy',
         'echo %* | findstr /C:"d1 list" >nul && goto d1list',
+        'echo %* | findstr /C:"sqlite_master" >nul && echo %* | findstr /C:"prices-db" >nul && goto schemaprices',
+        'echo %* | findstr /C:"sqlite_master" >nul && echo %* | findstr /C:"broken-db" >nul && goto schemabroken',
         'echo %* | findstr /C:"sqlite_master" >nul && goto schema',
+        'echo %* | findstr /C:"FROM bad" >nul && goto fail',
         'echo %* | findstr /C:"MIN(rowid)" >nul && goto range',
+        'echo %* | findstr /C:"COUNT(" >nul && goto count',
+        'echo %* | findstr /C:"FROM grow" >nul && echo %* | findstr /C:"OFFSET" >nul && goto growpage',
+        'echo %* | findstr /C:"OFFSET 0" >nul && goto page1',
+        'echo %* | findstr /C:"OFFSET 3" >nul && goto page2',
+        'echo %* | findstr /C:"OFFSET" >nul && goto pageempty',
         'echo %* | findstr /C:"BETWEEN" >nul && goto rows',
         'echo unknown command 1>&2',
         'exit /b 1',
+        ':noauth',
+        'echo You are not authenticated. Please run wrangler login.',
+        'exit /b 1',
+        ':checkbusy',
+        'echo %* | findstr /C:"BETWEEN" >nul || goto afterbusy',
+        'del "%GW_FAKE_STATE%\busyonce"',
+        'echo D1_ERROR: D1 DB storage operation exceeded timeout which caused object to be reset. 1>&2',
+        'exit /b 1',
+        ':checkodd',
+        'echo %* | findstr /C:"BETWEEN" >nul || goto afterbusy',
+        'del "%GW_FAKE_STATE%\oddonce"',
+        'echo D1_ERROR: an unexpected answer 1>&2',
+        'exit /b 1',
+        ':fail',
+        'echo D1_ERROR no such table 1>&2',
+        'exit /b 1',
         ':d1list',
-        'echo [{"uuid":"x","name":"test-db"}]',
+        'echo [WARNING] a warning printed before the JSON',
+        'echo [{"name":"test-db","file_size":1000},{"name":"prices-db","file_size":1000},{"name":"broken-db","file_size":1000}]',
         'exit /b 0',
         ':schema',
-        'echo [{"results":[{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"}],"success":true}]',
+        'echo [{"results":[{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"},{"type":"table","name":"newsletter","tbl_name":"newsletter","sql":"CREATE TABLE newsletter (id INTEGER PRIMARY KEY, email TEXT)"},{"type":"table","name":"signups","tbl_name":"signups","sql":"CREATE TABLE signups (id INTEGER PRIMARY KEY, email TEXT NOT NULL)"}],"success":true}]',
+        'exit /b 0',
+        ':schemaprices',
+        'echo [{"results":[{"type":"table","name":"price_log","tbl_name":"price_log","sql":"CREATE TABLE price_log (site TEXT NOT NULL, pkey TEXT NOT NULL, day TEXT NOT NULL, price REAL NOT NULL, PRIMARY KEY (site, pkey, day)) WITHOUT ROWID"}],"success":true}]',
+        'exit /b 0',
+        ':schemabroken',
+        'echo [{"results":[{"type":"table","name":"bad","tbl_name":"bad","sql":"CREATE TABLE bad (id INTEGER PRIMARY KEY)"},{"type":"table","name":"items","tbl_name":"items","sql":"CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"grow","tbl_name":"grow","sql":"CREATE TABLE grow (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID"}],"success":true}]',
         'exit /b 0',
         ':range',
         'echo [{"results":[{"a":1,"b":5,"n":5}],"success":true}]',
+        'exit /b 0',
+        ':count',
+        'echo [{"results":[{"n":5}],"success":true}]',
+        'exit /b 0',
+        ':page1',
+        'echo [{"results":[{"site":"cgw","pkey":"a","day":"2026-11-01","price":1},{"site":"cgw","pkey":"b","day":"2026-11-01","price":2},{"site":"cgw","pkey":"c","day":"2026-11-01","price":3}],"success":true}]',
+        'exit /b 0',
+        ':page2',
+        'echo [{"results":[{"site":"cgw","pkey":"d","day":"2026-11-01","price":4},{"site":"cgw","pkey":"e","day":"2026-11-01","price":5}],"success":true}]',
+        'exit /b 0',
+        ':growpage',
+        'echo [{"results":[{"k":"a","v":"1"}],"success":true}]',
+        'exit /b 0',
+        ':pageempty',
+        'echo [{"results":[],"success":true}]',
         'exit /b 0',
         ':rows',
         'echo [{"results":[{"_rowid":1,"id":1,"name":"Drill"}],"success":true}]',
@@ -3834,36 +3913,350 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $oldPath = $env:PATH
     $env:PATH = $bBin + ';' + $oldPath
     $env:GW_FAKE_STATE = $bState
+    # Lessons L261: "now" for the bol.com minute is fixed (minute 40: no bol.com wait) unless a test sets another.
+    $env:GW_BACKUP_TEST_NOW = '2026-12-05T22:40:00Z'
     function Run-B([string[]]$a) {
-        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $bTool, '-Target', $bTarget, '-HomeDir', $bHome, '-AllowSystemDrive', '-SkipGitHub', '-PageRows', '3', '-NoClipboard') + $a
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $bTool, '-Target', $bTarget, '-HomeDir', $bHome, '-AllowSystemDrive', '-SkipGitHub', '-SkipNetworkCheck', '-PageRows', '3', '-NoClipboard') + $a
         & $exe @all | Out-Null
         return $LASTEXITCODE
     }
+    function Get-BReport {
+        $rep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
+        if ($rep.Count) { return [System.IO.File]::ReadAllText($rep[0].FullName) }
+        return ''
+    }
     try {
         $drive = ([string]$env:SystemDrive).TrimEnd(':').ToUpper()
-        Check ((Run-B @()) -eq 0 -and -not (Test-Path -LiteralPath $bTarget)) 'backup without -Apply: writes nothing'
-        $rep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Select-Object -Last 1)
-        $rt = $(if ($rep.Count) { [System.IO.File]::ReadAllText($rep[0].FullName) } else { '' })
-        Check ($rt.Contains('gear-world-hub') -and $rt.Contains('test-db') -and $rt.Contains('ΕΓΚΡΙΝΩ BACKUP ' + $drive) -and -not $rt.Contains('Documents')) 'backup plan: Gear World folders and databases, not other folders'
+        $ok = 'ΕΓΚΡΙΝΩ BACKUP ' + $drive
+        Check ((Run-B @()) -eq 0 -and -not (Test-Path -LiteralPath $bTarget)) 'backup check without -Apply: exit 0, writes nothing'
+        $rt = Get-BReport
+        Check ($rt.Contains('gear-world-hub') -and $rt.Contains('test-db') -and $rt.Contains($ok) -and -not $rt.Contains('Documents')) 'backup plan: Gear World folders and databases, not other folders'
+        Check ($rt.Contains('old-deploy.ps1') -and $rt.Contains('registry-export.sql') -and $rt.Contains('.dev.vars') -and $rt.Contains('.env.local') -and $rt.Contains('gear-world-secrets') -and -not $rt.Contains('notes.sql') -and -not $rt.Contains($fakeSecret) -and -not $rt.Contains('shop-test.invalid')) 'backup check: files with keys or customer e-mails listed as left out, by path only (L113)'
+        Check ($rt.Contains('Σύνδεση wrangler: ΕΝΤΑΞΕΙ') -and $rt.Contains('ΤΕΛΟΣ ΕΛΕΓΧΟΥ BACKUP')) 'backup check: wrangler login checked past a warning, last line written'
+        Check ($rt.Contains('big-export.sql  (έχει emails)') -and $rt.Contains('old-list.csv.gz  (έχει emails)') -and $rt.Contains('members-export.zip  (έχει emails)') -and $rt.Contains('old.7z  (αρχείο .7z')) 'backup check: e-mails found past the first 1 MB pieces, inside .gz and .zip; .7z left out (L113)'
+        Check ($rt.Contains('feeds-list.txt') -and $rt.Contains('push.cmd') -and $rt.Contains('remote.txt') -and -not $rt.Contains('site.config.js') -and -not $rt.Contains('security.js') -and -not $rt.Contains(('ab12' * 8))) 'backup check: Awin feed key, GitHub token and password in a link found; a public sitekey and the Turnstile test secret are not keys (L113, L118)'
+        Check ((Run-B @('-ScanMaxMB', '1')) -eq 0 -and (Get-BReport).Contains('big-export.sql  (πάνω από 1 MB')) 'backup check: a file over -ScanMaxMB stays out (L113)'
+        Check ($rt.Contains('ξύπνιος') -and $rt.Contains('κανονικό ύπνο')) 'backup check: the PC is kept awake in the check too, back to normal at the end (L115)'
+        Check ((Run-B @('-FileBudgetSec', '0')) -eq 0 -and (Get-BReport).Contains('big-export.sql  (δεν ελέγχθηκε εγκαίρως)')) 'backup check: a file that takes longer than -FileBudgetSec stays out as slow, the check goes on (L115)'
+        $po = (& $exe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $bTool, '-Target', $bTarget, '-HomeDir', $bHome, '-AllowSystemDrive', '-SkipGitHub', '-SkipNetworkCheck', '-SkipDatabases', '-NoClipboard', '-ProgressSec', '0') | Out-String)
+        Check ($LASTEXITCODE -eq 0 -and $po -match '\.\.\. 0 \S+, \d+ ') 'backup check: a progress line inside a folder (here for every file) does not break the check (L115)'
+        Check ((Run-B @('-Apply')) -eq 1 -and -not (Test-Path -LiteralPath $bTarget) -and (Get-BReport).Contains('-Approve')) 'backup -Apply without -Approve: stops at once without asking, writes nothing (L113)'
         Check ((Run-B @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BACKUP Q')) -eq 1 -and -not (Test-Path -LiteralPath $bTarget)) 'backup with the wrong phrase: writes nothing'
-        Check ((Run-B @('-Apply', '-Approve', ('egkrino backup ' + $drive))) -eq 0) 'backup with approval: exit 0'
+        $ic = Run-B @('-Apply', '-Approve', ('egkrino backup ' + $drive), '-TestInterrupt')
+        $ir = Get-BReport
+        Check ($ic -eq 15 -and $ir.Contains('ΔΙΑΚΟΠΗ') -and $ir.Contains('Χρόνοι: ') -and $ir.TrimEnd().EndsWith('ΤΕΛΟΣ BACKUP') -and -not (Test-Path -LiteralPath $bTarget)) 'backup: Ctrl+C still writes the report (.NET only), ending with ΤΕΛΟΣ BACKUP (L117)'
+        Write-Utf8 (Join-Path $bState 'noauth') 'x'
+        $code = Run-B @('-Apply', '-Approve', $ok)
+        Remove-Item -LiteralPath (Join-Path $bState 'noauth') -Force
+        $rt = Get-BReport
+        Check ($code -eq 4 -and -not (Test-Path -LiteralPath $bTarget) -and $rt.Contains('wrangler') -and $rt.TrimEnd().EndsWith('ΤΕΛΟΣ BACKUP')) 'backup with wrangler not logged in: stops at once (exit 4), writes nothing, last line ΤΕΛΟΣ BACKUP'
+        & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bTarget -HomeDir $bHome -AllowSystemDrive -SkipGitHub -NoClipboard -NetworkUrls 'https://gw-backup-test.invalid/' -Apply -Approve $ok | Out-Null
+        Check ($LASTEXITCODE -eq 5 -and -not (Test-Path -LiteralPath $bTarget)) 'backup with no network: stops at once (exit 5), writes nothing'
+        $noDrive = @('Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z') | Where-Object { -not (Test-Path -LiteralPath ($_ + ':\')) } | Select-Object -First 1
+        if ($noDrive) {
+            & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target ($noDrive + ':\GearWorldBackup') -HomeDir $bHome -SkipGitHub -SkipNetworkCheck -NoClipboard -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $noDrive) | Out-Null
+            Check ($LASTEXITCODE -eq 2 -and (Get-BReport).Contains('GWBackup')) 'backup with the drive not connected: stops at once (exit 2)'
+        }
+        # Old copies from an earlier backup: keys, the secrets folder, an export with e-mails, customer-table pages.
         $f = Join-Path $bTarget 'files'
-        Check ((Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js')) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.dev.vars')) -and (Test-Path -LiteralPath (Join-Path $f 'construction-gear-world-engine\backups\note.txt'))) 'backup: Gear World folders copied'
-        Check (Test-Path -LiteralPath (Join-Path $f 'sporty-gear-world\wrangler.jsonc')) 'backup: a new site folder (sporty-gear-world) is copied too'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\.dev.vars') 'OLD=1'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\registry-export.sql') 'old export'
+        Write-Utf8 (Join-Path $f 'gear-world-secrets\awin-feed-key.dat') 'old'
+        Write-Utf8 (Join-Path $bTarget 'd1\broken-db\schema.sql') "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT);`r`nCREATE TABLE signups (id INTEGER PRIMARY KEY, email TEXT NOT NULL);`r`n"
+        Write-Utf8 (Join-Path $bTarget 'd1\broken-db\items-0001.json') '[{"results":[{"_rowid":1,"id":1,"name":"Old"}]}]'
+        Write-Utf8 (Join-Path $bTarget 'd1\broken-db\signups-0001.json') '[{"results":[]}]'
+        Write-Utf8 (Join-Path $bTarget 'd1\test-db\newsletter-0001.json') '[{"results":[]}]'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\gone-list.csv') "x1@shop-test.invalid`nx2@shop-test.invalid`nx3@shop-test.invalid`n"
+        Write-Utf8 (Join-Path $f 'gear-world-hub\gone-notes.txt') 'old notes'
+        # A file open in another program (locked) cannot be checked now: its old copy on the drive must stay (L113).
+        Write-Utf8 (Join-Path $bHome 'gear-world-hub\locked-notes.txt') 'new notes'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\locked-notes.txt') 'old locked copy'
+        # A locked file whose old drive copy (from an earlier backup that did not check) has e-mails: that copy goes.
+        Write-Utf8 (Join-Path $bHome 'gear-world-hub\locked-list.csv') 'new list'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\locked-list.csv') "y1@shop-test.invalid`ny2@shop-test.invalid`ny3@shop-test.invalid`n"
+        # A zip that cannot be opened (on the PC and its old drive copy): the old copy cannot be checked, so it goes.
+        Write-Utf8 (Join-Path $bHome 'gear-world-hub\broken-pack.zip') 'not a zip'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\broken-pack.zip') 'not a zip either'
+        # Old drive files no longer on the PC that cannot be checked (.7z): they go too.
+        Write-Utf8 (Join-Path $f 'gear-world-hub\gone-pack.7z') 'old archive'
+        Check ((Run-B @()) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.dev.vars')) -and (Get-BReport).Contains('παλιά αντίγραφα')) 'backup check: old copies of keys and customers on the drive reported, not removed'
+        $lock = [System.IO.File]::Open((Join-Path $bHome 'gear-world-hub\locked-notes.txt'), 'Open', 'Read', 'None')
+        $lock2 = [System.IO.File]::Open((Join-Path $bHome 'gear-world-hub\locked-list.csv'), 'Open', 'Read', 'None')
+        try { $code = Run-B @('-Apply', '-Approve', ('egkrino backup ' + $drive)) } finally { $lock.Close(); $lock2.Close() }
+        $rt = Get-BReport
+        Check ($code -eq 12 -and $rt.Contains('broken-db.bad') -and $rt.TrimEnd().EndsWith('ΤΕΛΟΣ BACKUP')) 'backup with approval and one failing table: goes on to the end (exit 12, ΤΕΛΟΣ BACKUP)'
+        Check ($rt.Contains('broken-db.grow: δεν έφτασα στο τέλος')) 'backup: a WITHOUT ROWID table that does not end is a problem, not a silent cut (L113)'
+        Check ($rt.Contains('Χρόνοι: ') -and $rt.Contains('Από αυτόν τον υπολογιστή: ') -and $rt.Contains('Αντιγραφή αρχείων: ') -and $rt.Contains('Βάσεις D1: ') -and $rt.Contains('== Βάσεις D1 (')) 'backup: how long each part took is in the report (L117)'
+        Check ((-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\gone-list.csv'))) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\gone-notes.txt'))) 'backup: an old drive file no longer on the PC is read: e-mails removed, notes kept (L113)'
+        Check ((@(Get-ChildItem -LiteralPath (Join-Path $f 'gear-world-keys') -Filter '*.ps1' -File -ErrorAction SilentlyContinue).Count -eq 0) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-keys\readme.txt'))) 'backup: 420 key files left out, the readme copied (L113)'
+        Check ($rt.Contains('αρχεία έξω, άρα μένουν έξω και όσα έχουν το ίδιο όνομα') -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-keys\sub\deploy-key-script-001.ps1'))) 'backup: too many paths for robocopy: names only (a file of the same name elsewhere stays out too), and the report says so (L113)'
+        Check ($rt.Contains('locked-notes.txt  (δεν διαβάστηκε') -and $rt.Contains('είναι καθαρό και μένει') -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\locked-notes.txt')) -and ([System.IO.File]::ReadAllText((Join-Path $f 'gear-world-hub\locked-notes.txt'))).Contains('old locked copy') -and -not $rt.Contains('gear-world-hub (robocopy')) 'backup: a locked file is left out (not a copy error), and its old clean copy on the drive is kept (L113)'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\locked-list.csv'))) 'backup: a locked file whose old drive copy has e-mails: that copy is removed (L113)'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\broken-pack.zip')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\gone-pack.7z'))) 'backup: old drive copies that cannot be checked (broken zip, .7z no longer on the PC) are removed (L113)'
+        $lo = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_LEFT_OUT_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
+        $lt = ''; if ($lo.Count) { $lt = [System.IO.File]::ReadAllText($lo[0].FullName) }
+        Check ($lt.Contains('deploy-key-script-420.ps1') -and $lt.Contains('locked-notes.txt') -and -not $lt.Contains($fakeSecret) -and -not $lt.Contains('shop-test.invalid')) 'backup: the whole left-out list (past the 60 shown) written to a file, paths only'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-import\big-export.sql')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\old-list.csv.gz')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\members-export.zip')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\old.7z')) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\site.config.js'))) 'backup: big export, .gz, .zip and .7z not on the drive; the config with a sitekey is (L113)'
+        Check ($rt.Contains('ξύπνιος') -and $rt.Contains('κανονικό ύπνο')) 'backup: PC kept awake while it runs, back to normal at the end'
+        Check ((Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js')) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\notes.sql')) -and (Test-Path -LiteralPath (Join-Path $f 'construction-gear-world-engine\backups\note.txt')) -and (Test-Path -LiteralPath (Join-Path $f 'sporty-gear-world\wrangler.jsonc'))) 'backup: Gear World folders copied (a new site folder too)'
         Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\node_modules')) -and -not (Test-Path -LiteralPath (Join-Path $f 'Documents'))) 'backup: node_modules and other folders skipped'
         Check ((Test-Path -LiteralPath (Join-Path $f 'Downloads\GW_AWIN_BULK_ARCHIVE\AWIN_1_2.csv.gz')) -and (Test-Path -LiteralPath (Join-Path $f 'Downloads\48473-retail-en_GB.csv.gz')) -and -not (Test-Path -LiteralPath (Join-Path $f 'Downloads\holiday.jpg'))) 'backup: Awin feeds copied, other downloads not'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.dev.vars')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.env.local')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\old-deploy.ps1')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\registry-export.sql')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-secrets'))) 'backup: no keys, secrets folder or customer e-mails on the drive, old copies removed (L113)'
         $d = Join-Path $bTarget 'd1\test-db'
-        Check ((Test-Path -LiteralPath (Join-Path $d 'products-0001.json')) -and (Test-Path -LiteralPath (Join-Path $d 'products-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'products_fts_data-0001.json'))) 'backup: table rows in pages, search index tables skipped'
+        $tt = ''
+        if (Test-Path -LiteralPath (Join-Path $d 'tables.txt')) { $tt = [System.IO.File]::ReadAllText((Join-Path $d 'tables.txt')) }
+        Check ((Test-Path -LiteralPath (Join-Path $d 'products-0001.json')) -and (Test-Path -LiteralPath (Join-Path $d 'products-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'products_fts_data-0001.json'))) 'backup: table rows in pages, search index not copied'
+        Check (-not (Test-Path -LiteralPath (Join-Path $d 'newsletter-0001.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'signups-0001.json')) -and $tt.Contains('newsletter  5  0') -and $tt.Contains('signups  5  0')) 'backup: customer tables (by name or e-mail column) only as a count (L113)'
         Check (([System.IO.File]::ReadAllText((Join-Path $d 'schema.sql'))).Contains('CREATE VIRTUAL TABLE products_fts')) 'backup: schema has every table'
+        $p = Join-Path $bTarget 'd1\prices-db'
         $calls = [System.IO.File]::ReadAllText((Join-Path $bState 'calls.log'))
+        Check ((Test-Path -LiteralPath (Join-Path $p 'price_log-0001.json')) -and (Test-Path -LiteralPath (Join-Path $p 'price_log-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $p 'price_log-0003.json')) -and $calls.Contains('ORDER BY site, pkey, day LIMIT 3 OFFSET 3')) 'backup: WITHOUT ROWID table read in key-order pages (L113)'
+        $bd = Join-Path $bTarget 'd1\broken-db'
+        Check ((Test-Path -LiteralPath (Join-Path $bd 'items-0001.json')) -and ([System.IO.File]::ReadAllText((Join-Path $bd 'items-0001.json'))).Contains('Old') -and -not (Test-Path -LiteralPath (Join-Path $bd 'signups-0001.json')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\broken-db.incomplete\items-0001.json'))) 'backup: a database with a failing table keeps its old copy (without customers), the new one is .incomplete'
         Check (-not ($calls -match '(?i)INSERT|UPDATE|DELETE|DROP|deploy|time-travel restore')) 'backup: databases only read'
-        Check (Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) 'backup: restore instructions written'
+        Check ((Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) -and ([System.IO.File]::ReadAllText((Join-Path $bTarget 'README-RESTORE.txt'))).Contains('wrangler secret put')) 'backup: restore instructions, with how keys come back'
+        # Memory of the check (L201): a run that stopped goes on from where it was; nothing inside the files is in it.
+        $memo = Join-Path $bHome 'gear-world-backup-work\scan-memory.tsv'
+        $memoRx = 'Έλεγχος αρχείων: (\d+) διαβάστηκαν τώρα, (\d+) ίδια με τον προηγούμενο έλεγχο, (\d+) ίδια με το αντίγραφο στον δίσκο'
+        $mt = ''; if (Test-Path -LiteralPath $memo) { $mt = [System.IO.File]::ReadAllText($memo) }
+        Check ($mt.StartsWith('# gw-backup scan memory 1 rules=') -and $mt.Contains('big-export.sql') -and $mt.Contains('worker.js') -and $mt.Contains("emails`t") -and -not $mt.Contains($fakeSecret) -and -not $mt.Contains('shop-test.invalid') -and -not $mt.Contains('locked-notes.txt')) 'backup memory: every file checked with its result word, paths only; a locked file is not remembered (L201)'
+        $mr = ''; if ((Run-B @()) -eq 0) { $mr = Get-BReport }
+        $mm = [regex]::Match($mr, $memoRx)
+        Check ($mm.Success -and [int]$mm.Groups[2].Value -ge 400 -and [int]$mm.Groups[1].Value -le 10 -and $mr.Contains('big-export.sql  (έχει emails)') -and $mr.Contains('old-deploy.ps1') -and $mr.Contains('locked-notes.txt') -eq $false) 'backup check after a run: files checked before are not read again, the ones with keys or e-mails still stay out (L201)'
+        $notes = Join-Path $bHome 'gear-world-hub\notes.sql'
+        $notesOld = [System.IO.File]::ReadAllText($notes)
+        Write-Utf8 $notes "SELECT 1; -- a1@shop-test.invalid b2@shop-test.invalid c3@shop-test.invalid`n"
+        $nc = Run-B @()
+        Check ($nc -eq 0 -and (Get-BReport).Contains('notes.sql  (έχει emails)')) 'backup memory: a file that changed since is read again (L201)'
+        Write-Utf8 $notes $notesOld
+        $cl0 = [regex]::Matches([System.IO.File]::ReadAllText((Join-Path $bState 'calls.log')), 'test-db').Count
+        $kc = Run-B @('-Apply', '-Approve', $ok, '-KeepDbHours', '24')
+        $kr = Get-BReport
+        $cl1 = [regex]::Matches([System.IO.File]::ReadAllText((Join-Path $bState 'calls.log')), 'test-db').Count
+        Check ($kc -eq 12 -and $kr.Contains('ίδια: test-db') -and $kr.Contains('ίδια: prices-db') -and -not $kr.Contains('ίδια: broken-db') -and $kr.Contains('broken-db.bad') -and $cl1 -eq $cl0) 'backup -KeepDbHours: a database whose copy ended well in the last hours is not read again, the one that failed is (L201)'
+        Remove-Item -LiteralPath $memo -Force
+        $sr = ''; if ((Run-B @()) -eq 0) { $sr = Get-BReport }
+        $sm = [regex]::Match($sr, $memoRx)
+        Check ($sm.Success -and [int]$sm.Groups[2].Value -eq 0 -and [int]$sm.Groups[3].Value -ge 3 -and $sr.Contains('big-export.sql  (έχει emails)') -and $sr.Contains('old-deploy.ps1') -and -not (Test-Path -LiteralPath $memo)) 'backup without memory: a file whose drive copy has the same size and time is not read again, keys and e-mails are still found, the check writes no memory (L201)'
+        Rename-Item -LiteralPath (Join-Path $bTarget 'logs') -NewName 'logs-off'
+        $ur = ''; if ((Run-B @()) -eq 0) { $ur = Get-BReport }
+        Rename-Item -LiteralPath (Join-Path $bTarget 'logs-off') -NewName 'logs'
+        $um = [regex]::Match($ur, $memoRx)
+        Check ($um.Success -and [int]$um.Groups[3].Value -eq 0 -and $ur.Contains('δεν τελείωσε ακόμα backup με έλεγχο')) 'backup: the copies on a drive where no checked backup ended (the ones before 9/11) are not trusted (L201, L113)'
+        $fr = ''; if ((Run-B @('-FreshScan')) -eq 0) { $fr = Get-BReport }
+        $fm = [regex]::Match($fr, $memoRx)
+        Check ($fm.Success -and [int]$fm.Groups[2].Value -eq 0 -and [int]$fm.Groups[3].Value -eq 0 -and [int]$fm.Groups[1].Value -ge 400 -and $fr.Contains('-FreshScan')) 'backup -FreshScan: every file read again (L201)'
         Remove-Item -LiteralPath (Join-Path $bHome 'gear-world-hub\worker.js')
-        Check ((Run-B @('-Apply', '-Approve', ('ΕΓΚΡΙΝΩ BACKUP ' + $drive), '-SkipDatabases')) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js'))) 'backup again: a file deleted on the PC stays on the drive'
+        Check ((Run-B @('-Apply', '-Approve', $ok, '-SkipDatabases')) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js'))) 'backup again: a file deleted on the PC stays on the drive'
+        $gc = Run-B @('-Apply', '-Approve', $ok, '-OnlyGitHub')
+        $gr = Get-BReport
+        Check ($gc -eq 0 -and $gr.Contains('Μόνο GitHub') -and -not $gr.Contains('== Αντιγραφή αρχείων') -and -not $gr.Contains('== Βάσεις D1 (') -and -not $gr.Contains('== Καθάρισμα')) 'backup -OnlyGitHub: no folders, no cleaning, no databases (L118)'
+        # Lessons L261 (chat 1, 1 Dec 2026): a read that the hourly bol.com refresh (:13) or a busy D1 made fail gets ONE
+        # more try, in the report; a missing table never waits; outside minutes 10-25 an answer that is not busy does not wait.
+        Write-Utf8 (Join-Path $bState 'busyonce') 'x'
+        $yc = Run-B @('-Apply', '-Approve', $ok, '-BusyWaitSec', '1')
+        $yr = Get-BReport
+        Check ($yc -eq 12 -and $yr.Contains('ΞΑΝΑΔΟΚΙΜΗ: η βάση test-db δεν απάντησε (η D1 απάντησε «απασχολημένη», L261). Περιμένω 1 δευτερόλεπτα') -and $yr.Contains('ΞΑΝΑΔΟΚΙΜΗ test-db: ΕΝΤΑΞΕΙ.') -and $yr.Contains('Ξαναδοκιμές βάσεων (ανανέωση bol.com ή απασχολημένη D1, L261): 1, πέτυχαν 1.') -and -not $yr.Contains('ΠΡΟΒΛΗΜΑ: test-db.') -and -not (Test-Path -LiteralPath (Join-Path $bState 'busyonce'))) 'backup: a busy D1 answer waits -BusyWaitSec and is tried once more, the table is complete, the report says so (L261)'
+        Write-Utf8 (Join-Path $bState 'oddonce') 'x'
+        $env:GW_BACKUP_TEST_NOW = '2026-12-05T22:25:58Z'
+        $yc = Run-B @('-Apply', '-Approve', $ok)
+        $env:GW_BACKUP_TEST_NOW = '2026-12-05T22:40:00Z'
+        $yr = Get-BReport
+        Check ($yc -eq 12 -and $yr.Contains('(ώρα της ωριαίας ανανέωσης τιμών bol.com, :13, L261). Περιμένω 2 δευτερόλεπτα') -and $yr.Contains('ΞΑΝΑΔΟΚΙΜΗ test-db: ΕΝΤΑΞΕΙ.') -and -not $yr.Contains('ΞΑΝΑΔΟΚΙΜΗ: η βάση broken-db') -and $yr.Contains('broken-db.bad')) 'backup: at minutes 10-25 (bol.com refresh :13) a failed read waits until :26 and is tried once more; a missing table never waits (L261)'
+        Write-Utf8 (Join-Path $bState 'oddonce') 'x'
+        $yc = Run-B @('-Apply', '-Approve', $ok)
+        $yr = Get-BReport
+        Remove-Item -LiteralPath (Join-Path $bState 'oddonce') -Force -ErrorAction SilentlyContinue
+        Check ($yc -eq 12 -and -not $yr.Contains('ΞΑΝΑΔΟΚΙΜΗ') -and $yr.Contains('ΠΡΟΒΛΗΜΑ: test-db.')) 'backup: outside minutes 10-25 a failure that is not busy is not waited for (L261)'
     } finally {
         $env:PATH = $oldPath
         Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+        Remove-Item Env:\GW_BACKUP_TEST_NOW -ErrorAction SilentlyContinue
     }
+}
+
+# Lessons L116 (backup line): the last line names the chat that gave the command («4 · Sites & Cloudflare» on this line, L261).
+foreach ($cn in @('gw-backup.ps1', 'gw-night-backup.ps1', 'gw-backup-remove-old.ps1', 'gw-last-report.ps1')) {
+    $ct = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') $cn))
+    Check ($ct.Contains("[string]`$Chat = '4 · Sites & Cloudflare'") -and $ct.Contains('Πήγαινε στη συζήτηση με το Claude «{0}» και πάτα Ctrl+V.') -and -not $ct.Contains('Πήγαινε στη συζήτηση με το Claude και πάτα') -and -not $ct.Contains('Sites & Κώδικας') -and $ct.Contains('docs/LESSONS-BACKUP.md')) ($cn + ': the clipboard line names the chat «4 · Sites & Cloudflare» (-Chat); lesson numbers from docs/LESSONS-BACKUP.md (L261)')
+}
+
+# gw-last-report.ps1: the newest report of a tool back on the clipboard, read-only.
+Write-Host 'gw-last-report.ps1'
+$lHome = Join-Path $work 'lr-home'
+$lTool = Join-Path (Join-Path $repo 'tools') 'gw-last-report.ps1'
+$lRep = Join-Path $lHome 'gear-world-reports'
+foreach ($lf in @(@('GW_BACKUP_20261111_220000.txt', '2026-11-11 22:00'), @('GW_BACKUP_20261112_020000.txt', '2026-11-12 02:00'), @('GW_BACKUPX_20261112_030000.txt', '2026-11-12 03:00'), @('GW_LEFT_OUT_20261112_040000.txt', '2026-11-12 04:00'))) {
+    Write-Utf8 (Join-Path $lRep $lf[0]) ("report " + $lf[0] + "`nΤΕΛΟΣ BACKUP`n")
+    (Get-Item -LiteralPath (Join-Path $lRep $lf[0])).LastWriteTime = [datetime]::ParseExact($lf[1], 'yyyy-MM-dd HH:mm', $null)
+}
+$lo = (& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -NoClipboard | Out-String)
+Check ($LASTEXITCODE -eq 0 -and $lo.Contains('GW_BACKUP_20261112_020000.txt') -and -not $lo.Contains('GW_BACKUPX_') -and -not $lo.Contains('GW_LEFT_OUT_')) 'last report: the newest backup report is found, never another tool''s report'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'bad name!' -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 2) 'last report: a wrong -Name stops at once (exit 2)'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir (Join-Path $work 'lr-empty') -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 3) 'last report: no report found says so (exit 3)'
+# L119: the preview, live and remove-preview reports of one paste, in that order, only from this run (-SinceMinutes).
+$lNow = Get-Date
+foreach ($lf in @(@('GWH_HUB_V2_PREVIEW_20261109_210000.txt', -5000), @('GWH_HUB_V2_PREVIEW_20261113_200000.txt', -30), @('GWH_HUB_V2_LIVE_20261113_200500.txt', -25), @('GWH_HUB_V2_REMOVE-PREVIEW_20261113_200600.txt', -24), @('GWH_HUB_V2_CHECK_20261113_200700.txt', -23))) {
+    Write-Utf8 (Join-Path $lRep $lf[0]) ("report " + $lf[0] + "`nΤΕΛΟΣ`n")
+    (Get-Item -LiteralPath (Join-Path $lRep $lf[0])).LastWriteTime = $lNow.AddMinutes($lf[1])
+}
+$lSave = Join-Path $work 'lr-three.txt'
+$lo = (& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_PREVIEW,GWH_HUB_V2_LIVE,GWH_HUB_V2_REMOVE-PREVIEW' -SinceMinutes 180 -NoClipboard -SaveTo $lSave | Out-String)
+$lt = $(if (Test-Path -LiteralPath $lSave) { [System.IO.File]::ReadAllText($lSave) } else { '' })
+$lA = $lt.IndexOf('===== GWH_HUB_V2_PREVIEW_20261113_200000.txt')
+$lB = $lt.IndexOf('===== GWH_HUB_V2_LIVE_20261113_200500.txt')
+$lC = $lt.IndexOf('===== GWH_HUB_V2_REMOVE-PREVIEW_20261113_200600.txt')
+Check ($LASTEXITCODE -eq 0 -and $lA -ge 0 -and $lA -lt $lB -and $lB -lt $lC -and $lt.Contains('report GWH_HUB_V2_LIVE_20261113_200500.txt')) 'last report: three names give the three newest reports, in the order asked (L119)'
+Check (-not $lt.Contains('20261109') -and -not $lt.Contains('GWH_HUB_V2_CHECK_') -and -not $lt.Contains('ΔΕΝ βρέθηκε')) 'last report: an older report of the same tool and the reports of other steps stay out'
+Remove-Item -LiteralPath $lSave -Force -ErrorAction SilentlyContinue
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_PREVIEW,GWH_HUB_V2_LIVE' -SinceMinutes 10 -NoClipboard -SaveTo $lSave | Out-Null
+Check ($LASTEXITCODE -eq 3 -and -not (Test-Path -LiteralPath $lSave)) 'last report: with -SinceMinutes only reports of this run count; none gives exit 3'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_LIVE,GWH_HUB_V2_INDEXNOW' -NoClipboard -SaveTo $lSave | Out-Null
+$lt = $(if (Test-Path -LiteralPath $lSave) { [System.IO.File]::ReadAllText($lSave) } else { '' })
+Check ($LASTEXITCODE -eq 0 -and $lt.Contains('===== GWH_HUB_V2_LIVE_') -and $lt.Contains('ΔΕΝ βρέθηκε αναφορά: GWH_HUB_V2_INDEXNOW')) 'last report: a name without a report is named on the clipboard, the others are still there'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_LIVE,bad name!' -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 2) 'last report: one wrong name in the list stops at once (exit 2)'
+
+# gw-night-backup.ps1 (lessons L200): one paste for the night; waits until no other Gear World command runs, then the
+# backup of the same version with -Apply. A fake backup script and a fake process list stand in for the real ones.
+Write-Host 'gw-night-backup.ps1'
+$nTool = Join-Path (Join-Path $repo 'tools') 'gw-night-backup.ps1'
+$nSrc = [System.IO.File]::ReadAllText($nTool)
+Check (-not $nSrc.Contains('Get-Clipboard') -and -not $nSrc.Contains('Read-Host') -and $nSrc.Contains("'-Apply', '-Approve', `$Approve") -and $nSrc.Contains("'-NoClipboard'") -and $nSrc.Contains("Join-Path `$PSScriptRoot 'gw-backup.ps1'")) 'night backup: never reads the clipboard or asks; runs gw-backup of the same version with -Apply and the same phrase (L200)'
+if ($isWin) {
+    $nHome = Join-Path $work 'nb-home'
+    $nOut = Join-Path $nHome 'gear-world-reports'
+    $nTarget = Join-Path $work 'nb-target'
+    $nPhrase = 'ΕΓΚΡΙΝΩ BACKUP ' + (Split-Path -Qualifier $nTarget).TrimEnd(':').ToUpper()
+    $nFake = Join-Path $work 'nb-procs.txt'
+    $nLog = Join-Path $work 'nb-backup-args.txt'
+    $nSave = Join-Path $work 'nb-clip.txt'
+    $nBackup = Join-Path $work 'nb-fake-backup.ps1'
+    Write-Utf8 $nBackup (@(
+        'param([string]$Target, [switch]$Apply, [string]$Approve, [string]$Chat, [switch]$NoClipboard, [string]$HomeDir, [string]$OutDir, [switch]$AllowSystemDrive)',
+        '[System.IO.File]::WriteAllText($env:GW_NB_LOG, (''apply='' + $Apply + '' noclip='' + $NoClipboard + '' target='' + $Target + '' approve='' + $Approve), (New-Object System.Text.UTF8Encoding($false)))',
+        'if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }',
+        '[System.IO.File]::WriteAllText((Join-Path $OutDir (''GW_BACKUP_{0}.txt'' -f (Get-Date -Format ''yyyyMMdd_HHmmss''))), "fake backup report`r`nEND")',
+        'exit 0') -join "`r`n")
+    $env:GW_NB_LOG = $nLog
+    $nMine = @('{PID}|{PPID}|powershell.exe|powershell.exe -NoProfile -File C:\nb\gear-world-code-abcdef123456\tools\gw-night-backup.ps1',
+        '{PPID}|1|powershell.exe|powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\x\AppData\Local\Temp\gw-night.ps1 -Ref abc -Tool gw-night-backup',
+        '700|1|node.exe|C:\Program Files\Claude\node.exe C:\Users\x\mcp\files.js C:\Users\x\gear-world-reports',
+        '701|1|explorer.exe|C:\Windows\explorer.exe',
+        '702|1|powershell.exe|C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe')
+    $nBusy = @('800|1|powershell.exe|powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\Users\x\AppData\Local\Temp\gw-tool.ps1 -Ref abc -Tool legacy-import-batch -Apply -Approve SECRETWORD',
+        '801|800|node.exe|node C:\Users\x\home-gear-world-engine\deploy\node_modules\wrangler\bin\wrangler.js d1 execute')
+    $nRun = {
+        param([string]$approve, [string]$target, [string]$quiet, [string]$maxHours)
+        Remove-Item -LiteralPath $nLog, $nSave -Force -ErrorAction SilentlyContinue
+        $o = (& $exe -NoProfile -ExecutionPolicy Bypass -File $nTool -Target $target -Approve $approve -QuietMinutes $quiet -MaxWaitHours $maxHours -PollSec 1 -HomeDir $nHome -NoClipboard -SaveTo $nSave -BackupScript $nBackup -FakeProcessFile $nFake | Out-String)
+        return @{ Code = $LASTEXITCODE; Out = $o; Clip = $(if (Test-Path -LiteralPath $nSave) { [System.IO.File]::ReadAllText($nSave) } else { '' }); Log = $(if (Test-Path -LiteralPath $nLog) { [System.IO.File]::ReadAllText($nLog) } else { '' }) }
+    }
+    # A wrong phrase and a missing drive stop at once, before any wait, and the backup never starts.
+    [System.IO.File]::WriteAllLines($nFake, $nMine)
+    $r = & $nRun 'ΕΓΚΡΙΝΩ BACKUP' $nTarget '0' '1'
+    Check ($r.Code -eq 1 -and -not $r.Log -and $r.Clip.Contains('Λάθος φράση') -and $r.Clip.TrimEnd().EndsWith('ΤΕΛΟΣ BACKUP')) 'night backup: a wrong phrase stops at once (exit 1), no backup, report on the clipboard'
+    $r = & $nRun 'ΕΓΚΡΙΝΩ BACKUP Q' 'Q:\GearWorldBackup' '0' '1'
+    Check ($r.Code -eq 2 -and -not $r.Log -and $r.Clip.Contains('δεν βρίσκω τον δίσκο Q:')) 'night backup: no external drive stops at once (exit 2), before the night'
+    # Nothing else runs (its own window, gw-run that started it, an app with gear-world in a folder name): the backup starts.
+    $r = & $nRun $nPhrase $nTarget '0' '1'
+    Check ($r.Code -eq 0 -and $r.Log.Contains('apply=True noclip=True') -and $r.Log.Contains('approve=' + $nPhrase) -and $r.Log.Contains('target=' + $nTarget)) 'night backup: nothing else running, the backup starts with -Apply, the phrase and the folder'
+    Check ($r.Clip.Contains('Δεν έτρεχε άλλη εντολή Gear World') -and $r.Clip.Contains('===== GW_BACKUP_') -and $r.Clip.Contains('fake backup report') -and $r.Clip.TrimEnd().EndsWith('END') -and @(Get-ChildItem -LiteralPath $nOut -Filter 'GW_NIGHT_BACKUP_*.txt').Count -ge 1) 'night backup: its report and the backup report together on the clipboard'
+    # Another command runs all the time: no backup after -MaxWaitHours, and the report names the tool, never its command line.
+    [System.IO.File]::WriteAllLines($nFake, ($nMine + $nBusy))
+    $r = & $nRun $nPhrase $nTarget '0' '0.0008'
+    Check ($r.Code -eq 3 -and -not $r.Log -and $r.Clip.Contains('ΔΕΝ ΞΕΚΙΝΗΣΕ') -and $r.Clip.Contains('legacy-import-batch') -and $r.Clip.Contains('wrangler')) 'night backup: an import still running at the deadline, the backup does not start (exit 3)'
+    Check ($r.Clip.Contains('(legacy-import-batch, wrangler)') -and -not $r.Clip.Contains('SECRETWORD') -and -not $r.Clip.Contains('gw-tool.ps1') -and -not $r.Clip.Contains('wrangler.js') -and -not $r.Clip.Contains('gw-night-backup')) 'night backup: only tool names in the report, never command lines; its own window and gw-run never count'
+    # The import ends while it waits: the backup starts after it.
+    [System.IO.File]::WriteAllLines($nFake, ($nMine + $nBusy))
+    $nJob = Start-Job -ScriptBlock { param($f, $lines) Start-Sleep -Seconds 4; [System.IO.File]::WriteAllLines($f, [string[]]$lines) } -ArgumentList $nFake, $nMine
+    $r = & $nRun $nPhrase $nTarget '0' '1'
+    Remove-Job -Job $nJob -Force -ErrorAction SilentlyContinue
+    Check ($r.Code -eq 0 -and $r.Log.Contains('apply=True') -and $r.Clip.Contains('τρέχει ακόμα άλλη εντολή Gear World (legacy-import-batch, wrangler)') -and $r.Clip.Contains('Περίμενα') -and $r.Clip.Contains('η άλλη εντολή τελείωσε')) 'night backup: waits for the import to end, then the backup starts'
+    # Lessons L261: -Phone ends with gw-notify of the home folder, -Phone without sound or Windows notice (gw-run gives those).
+    $nNotify = Join-Path $nHome 'gear-world-tools\gw-notify.ps1'
+    $nPhoneLog = Join-Path $work 'nb-phone.txt'
+    Write-Utf8 $nNotify (@(
+        'param([string]$Name, [int]$Code, [switch]$Phone, [switch]$Quiet, [switch]$NoPopup)',
+        '[System.IO.File]::WriteAllText($env:GW_NB_PHONE, (''name='' + $Name + '' code='' + $Code + '' phone='' + $Phone + '' quiet='' + $Quiet + '' nopopup='' + $NoPopup), (New-Object System.Text.UTF8Encoding($false)))') -join "`r`n")
+    $env:GW_NB_PHONE = $nPhoneLog
+    [System.IO.File]::WriteAllLines($nFake, $nMine)
+    $r = & $nRun $nPhrase $nTarget '0' '1'
+    Check ($r.Code -eq 0 -and -not (Test-Path -LiteralPath $nPhoneLog)) 'night backup: without -Phone no phone notification (L261)'
+    $o = (& $exe -NoProfile -ExecutionPolicy Bypass -File $nTool -Target $nTarget -Approve $nPhrase -QuietMinutes 0 -MaxWaitHours 1 -PollSec 1 -HomeDir $nHome -NoClipboard -SaveTo $nSave -BackupScript $nBackup -FakeProcessFile $nFake -Phone | Out-String)
+    $nc = $LASTEXITCODE
+    $pl = $(if (Test-Path -LiteralPath $nPhoneLog) { [System.IO.File]::ReadAllText($nPhoneLog) } else { '' })
+    Check ($nc -eq 0 -and $pl -eq 'name=Backup νύχτας code=0 phone=True quiet=True nopopup=True') 'night backup -Phone: at the end gw-notify -Phone (only the phone; gw-run gives the sound) (L261)'
+    Remove-Item -LiteralPath $nPhoneLog -Force -ErrorAction SilentlyContinue
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $nTool -Target $nTarget -Approve 'ΕΓΚΡΙΝΩ BACKUP' -QuietMinutes 0 -MaxWaitHours 1 -PollSec 1 -HomeDir $nHome -NoClipboard -SaveTo $nSave -BackupScript $nBackup -FakeProcessFile $nFake -Phone | Out-Null
+    $pl = $(if (Test-Path -LiteralPath $nPhoneLog) { [System.IO.File]::ReadAllText($nPhoneLog) } else { '' })
+    Check ($LASTEXITCODE -eq 1 -and $pl -eq 'name=Backup νύχτας code=1 phone=True quiet=True nopopup=True') 'night backup -Phone: a stop (wrong phrase) also reaches the phone, as «Σφάλμα» (L261)'
+    Remove-Item -LiteralPath $nNotify, $nPhoneLog -Force -ErrorAction SilentlyContinue
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $nTool -Target $nTarget -Approve $nPhrase -QuietMinutes 0 -MaxWaitHours 1 -PollSec 1 -HomeDir $nHome -NoClipboard -SaveTo $nSave -BackupScript $nBackup -FakeProcessFile $nFake -Phone | Out-Null
+    Check ($LASTEXITCODE -eq 0) 'night backup -Phone without gw-notify on the PC: the backup still ends well (L261)'
+    Remove-Item Env:\GW_NB_PHONE -ErrorAction SilentlyContinue
+    Remove-Item Env:\GW_NB_LOG -ErrorAction SilentlyContinue
+}
+
+# Lessons L118: the GitHub branch list is unrolled (Windows PowerShell 5.1 gives a JSON array back as one object).
+$gbt = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gw-backup.ps1'))
+Check ($gbt.Contains('$items = @($resp | ForEach-Object { $_ })') -and $gbt.Contains('branches?per_page=100&page={2}') -and -not $gbt.Contains('$list = @(Invoke-RestMethod')) 'gw-backup: the GitHub branch list is unrolled and paged (L118)'
+
+# gw-backup-remove-old.ps1 (lessons L117): deletes the old backup folder only after a complete new one, with the phrase.
+if ($isWin) {
+    Write-Host 'gw-backup-remove-old.ps1'
+    $rTool = Join-Path (Join-Path $repo 'tools') 'gw-backup-remove-old.ps1'
+    $rBase = Join-Path $work 'rm-drive'
+    $rOld = Join-Path $rBase 'GearWorldBackup'
+    $rNew = Join-Path $rBase 'GearWorldBackup-2026-11-12'
+    $rHome = Join-Path $work 'rm-home'
+    function New-ROld {
+        Write-Utf8 (Join-Path $rOld 'files\gear-world-hub\old.txt') 'old copy'
+        Write-Utf8 (Join-Path $rOld 'd1\test-db\schema.sql') 'CREATE TABLE t (a);'
+    }
+    New-ROld
+    Write-Utf8 (Join-Path $rNew 'files\gear-world-hub\new.txt') 'new copy'
+    Write-Utf8 (Join-Path $rNew 'd1\test-db\schema.sql') 'CREATE TABLE t (a);'
+    # Like the real 12/11 log: problems only in the GitHub part.
+    Write-Utf8 (Join-Path $rNew 'logs\GW_BACKUP_20261112_223400.txt') ("== Καθάρισμα παλιών αντιγράφων με κλειδιά ή πελάτες ==`n  Σβήστηκαν 0 από 0.`n`n== Αντιγραφή αρχείων ==`n  OK  x`n`n== GitHub ==`n  ΠΡΟΒΛΗΜΑ: gearworld-media a b`n  OK  gearworld-media: 0 κλάδοι`n`n== Βάσεις D1 ==`n  OK  test-db`n`nΤΕΛΟΣ ΜΕ 2 ΠΡΟΒΛΗΜΑΤΑ: τα υπόλοιπα αντιγράφηκαν.`n")
+    Write-Utf8 (Join-Path $rOld 'github\gear-world-code\main.zip') 'old zip'
+    function Run-R([string[]]$extra) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rTool, '-HomeDir', $rHome, '-AllowSystemDrive', '-NoClipboard') + $extra
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Get-RReport { $r = @(Get-ChildItem -LiteralPath (Join-Path $rHome 'gear-world-reports') -Filter 'GW_BACKUP_REMOVE_OLD_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1); if ($r.Count) { return [System.IO.File]::ReadAllText($r[0].FullName) }; return '' }
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Test-Path -LiteralPath $rOld) -and (Get-RReport).Contains('README-RESTORE.txt')) 'remove old backup: a new backup without README-RESTORE.txt is not complete, nothing deleted (exit 3)'
+    Write-Utf8 (Join-Path $rNew 'README-RESTORE.txt') 'how to restore'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Get-RReport).Contains('zip του GitHub για gear-world-code')) 'remove old backup: refused while only the old folder has the GitHub zips of a repo (exit 3)'
+    Write-Utf8 (Join-Path $rNew 'github\gear-world-code\main.zip') 'new zip'
+    New-Item -ItemType Directory -Path (Join-Path $rNew 'd1\test-db.incomplete') -Force | Out-Null
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: a database that failed (d1\*.incomplete) means not complete (exit 3)'
+    Remove-Item -LiteralPath (Join-Path $rNew 'd1\test-db.incomplete') -Recurse -Force
+    Write-Utf8 (Join-Path $rNew 'logs\GW_BACKUP_20261113_090000.txt') ("== Αντιγραφή αρχείων ==`n  ΠΡΟΒΛΗΜΑ στο C:\x (robocopy 8)`n`n== Βάσεις D1 ==`n  OK  test-db`n")
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Get-RReport).Contains('γραμμές ΠΡΟΒΛΗΜΑ')) 'remove old backup: a newest full run with a copy problem means not complete (exit 3)'
+    Remove-Item -LiteralPath (Join-Path $rNew 'logs\GW_BACKUP_20261113_090000.txt') -Force
+    Check ((Run-R @('-Old', 'GearWorldBackup', '-Keep', $rNew)) -eq 2) 'remove old backup: a path that is not a full D:\... path is refused (exit 2)'
+    Check ((Run-R @('-Old', ($rOld + '%USERNAME%'), '-Keep', $rNew)) -eq 2 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: a path with % is refused (exit 2)'
+    $rLink = Join-Path $rBase 'GearWorldBackup-link'
+    & cmd /c ('mklink /J "{0}" "{1}" >nul 2>nul' -f $rLink, $rNew)
+    if (Test-Path -LiteralPath $rLink) {
+        Check ((Run-R @('-Old', $rOld, '-Keep', $rLink)) -eq 2 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: a junction as -Keep is refused (exit 2)'
+        & cmd /c ('rmdir "{0}"' -f $rLink)
+    }
+    Write-Utf8 (Join-Path $rOld 'logs\GW_BACKUP_20991231_235900.txt') 'a newer report in the old folder'
+    (Get-Item -LiteralPath (Join-Path $rOld 'logs\GW_BACKUP_20991231_235900.txt')).LastWriteTime = (Get-Date).AddDays(1)
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Get-RReport).Contains('νεότερη αναφορά')) 'remove old backup: refused when the old folder has a newer report (mixed up?) (exit 3)'
+    Remove-Item -LiteralPath (Join-Path $rOld 'logs') -Recurse -Force
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 0 -and (Test-Path -LiteralPath (Join-Path $rOld 'files\gear-world-hub\old.txt')) -and (Get-RReport).Contains('Μόνο έλεγχος') -and (Get-RReport).TrimEnd().EndsWith('ΤΕΛΟΣ ΣΒΗΣΙΜΑΤΟΣ')) 'remove old backup: without -Apply only shows what would go, deletes nothing'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew, '-Apply')) -eq 1 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: -Apply without the phrase deletes nothing (exit 1)'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BACKUP D')) -eq 1 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: the wrong phrase deletes nothing'
+    Check ((Run-R @('-Old', $rNew, '-Keep', $rNew, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΣΒΗΣΙΜΟ ΠΑΛΙΟΥ BACKUP')) -eq 2 -and (Test-Path -LiteralPath $rNew)) 'remove old backup: the same folder twice is refused (exit 2)'
+    Write-Utf8 (Join-Path $rBase 'Photos\files\x.txt') 'not a backup'
+    Check ((Run-R @('-Old', (Join-Path $rBase 'Photos'), '-Keep', $rNew, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΣΒΗΣΙΜΟ ΠΑΛΙΟΥ BACKUP')) -eq 2 -and (Test-Path -LiteralPath (Join-Path $rBase 'Photos\files\x.txt'))) 'remove old backup: only folders named GearWorldBackup* are deleted (exit 2)'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew, '-Apply', '-Approve', 'egkrino ΣΒΗΣΙΜΟ ΠΑΛΙΟΥ BACKUP')) -eq 0 -and -not (Test-Path -LiteralPath $rOld) -and (Test-Path -LiteralPath (Join-Path $rNew 'files\gear-world-hub\new.txt')) -and (Get-RReport).Contains('σβήστηκε')) 'remove old backup: with the phrase the old folder goes, the new one stays'
 }
 
 # 10. gwh-code-export.ps1 (Hub code into the repo) on a fake hub folder: read-only, secrets/IDs/emails masked, exact text blocks
