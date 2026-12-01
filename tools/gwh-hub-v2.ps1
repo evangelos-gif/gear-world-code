@@ -810,11 +810,13 @@ function Test-Site([string]$base, [bool]$isLive) {
     if ($jpHome.status -eq 200 -and -not $jpHtml.Contains('gwh2-mega-wrap') -and $jpHtml.Contains('id="hubSearch"')) { Say '  Μπάρα Mega Stores από Ιαπωνία (L211): ΕΝΤΑΞΕΙ - δεν φαίνεται (κανένα κατάστημα για την Ιαπωνία), η σελίδα κανονικά' $Ok }
     else { Say ('  Μπάρα Mega Stores από Ιαπωνία (L211): ΠΡΟΒΛΗΜΑ - απάντηση {0}, μπάρα: {1}' -f $jpHome.status, $jpHtml.Contains('gwh2-mega-wrap')) $Bad }
     # L232: from the US the bar names the US stores and the bar and the Stores card open Mega Stores /us/.
+    # L258 (owner, 30/11/2026): Amazon is a store of Mega Stores /us/ too (its own card since L252), so from the US the bar
+    # names "Amazon" first, a name only; every other UK store stays off the US bar.
     $usHome = Get-Web ($base + '/?gwcheck=' + $stamp) 'US'
     $usHtml = $enc8.GetString($usHome.bytes)
-    $usUk = @($megaStores | Where-Object { $usHtml.Contains('data-store="' + $_ + '"') })
-    $usOk = ($usHome.status -eq 200 -and $usHtml.Contains('gwh2-mega-wrap') -and $usHtml.Contains('data-store="temu"') -and $usUk.Count -eq 0 -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/us/"')).Count -eq 2) -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/"')).Count -eq 0) -and $usHtml.Contains('id="hubSearch"'))
-    if ($usOk) { Say '  Μπάρα Mega Stores και κάρτα «Stores» από ΗΠΑ (L232): ΕΝΤΑΞΕΙ - τα καταστήματα των ΗΠΑ, κανένα του UK, και τα δύο ανοίγουν το megastoresgearworld.com/us/' $Ok }
+    $usUk = @($megaStores | Where-Object { $_ -ne 'amazon' -and $usHtml.Contains('data-store="' + $_ + '"') })
+    $usOk = ($usHome.status -eq 200 -and $usHtml.Contains('gwh2-mega-wrap') -and $usHtml.Contains('data-store="temu"') -and $usHtml.Contains('data-store="amazon"') -and $usUk.Count -eq 0 -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/us/"')).Count -eq 2) -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/"')).Count -eq 0) -and $usHtml.Contains('id="hubSearch"'))
+    if ($usOk) { Say '  Μπάρα Mega Stores και κάρτα «Stores» από ΗΠΑ (L232): ΕΝΤΑΞΕΙ - τα καταστήματα των ΗΠΑ με το Amazon πρώτο (L258), κανένα άλλο του UK, και τα δύο ανοίγουν το megastoresgearworld.com/us/' $Ok }
     else { Say ('  Μπάρα Mega Stores από ΗΠΑ (L232): ΠΡΟΒΛΗΜΑ - απάντηση {0}, μπάρα: {1}, καταστήματα του UK: {2}' -f $usHome.status, $usHtml.Contains('gwh2-mega-wrap'), ($usUk -join ', ')) $Bad }
     # L232: from Germany the same with the German stores and /de/ (the card names the first three).
     $deMega = Get-Web ($base + '/?gwcheck=' + $stamp) 'DE'
