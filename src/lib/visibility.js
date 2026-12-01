@@ -348,6 +348,22 @@ export function browseView(site, country, at = now()) {
 // Tracking and cache-busting additions that no page reads share one cached copy (lessons L159): on 14 Nov 2026 checks
 // added ?v=<time> to every request to Car Gear World, so each of them built its page from D1 again.
 export const NOISE_PARAMS = /^(utm_[a-z0-9_]*|gclid|gbraid|wbraid|dclid|fbclid|msclkid|ttclid|twclid|yclid|igshid|srsltid|mc_cid|mc_eid|_ga|_gl|v|cb|nocache|_)$/i;
+// Lessons L263: the key of a kept /api/products answer. Only the parameters the answer depends on (src/engine.js
+// apiProducts and readListingParams), so an address with other parameters (a cache-buster such as z= or r=, the app's
+// own) gets the same copy instead of a new read of D1 each time; plus the visitor's view group (the Hub's Greek view is not
+// the UK one) and whether the asker is a bot (a bot never gets a search translated, so its answer can differ).
+export const API_PRODUCTS_PARAMS = ['badges', 'brand', 'category', 'condition', 'deliver_to', 'images', 'limit', 'max', 'min', 'page', 'q', 'retailer', 'search', 'sort', 'stock', 'sub', 'translate'];
+export function apiProductsKey(url, view, bot = false) {
+  const u = new URL(String(url));
+  const key = new URL('/api/products', u.origin);
+  for (const k of API_PRODUCTS_PARAMS) {
+    const v = u.searchParams.get(k);
+    if (v !== null && v !== '') key.searchParams.set(k, v.slice(0, 120));
+  }
+  if (view && view.group) key.searchParams.set('gw-view', view.group);
+  if (bot) key.searchParams.set('gw-bot', '1');
+  return key.toString();
+}
 export function cacheKeyUrl(url, view) {
   const u = new URL(String(url));
   // gw-* are the engine's own parts of the key (gw-view, gw-extra, gw-stale): a value in the visitor's address is dropped,

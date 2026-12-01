@@ -22,7 +22,7 @@ import { appBarWanted } from './lib/app.js';
 import { sitemapIndex, sitemapStatic, sitemapProducts, robotsTxt, SITEMAP_CHUNK } from './seo.js';
 import { posterScan } from './lib/poster-scan.js';
 import { guidePage, guidesIndexPage, findGuide, guideProductIds, listedGuides, allGuideProductIds, GUIDES_PATH } from './pages/guides.js';
-import { viewFor, hubViewFor, browseView, homeView, hiddenReason, needsCheck, cacheKeyUrl, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
+import { viewFor, hubViewFor, browseView, homeView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
 import { deliveryCountries } from './lib/delivery.js';
 import { remindProbe, REMIND_UNTIL, REMIND_URL, REMIND_PATH } from './lib/remind.js';
 import { noAlerts } from './lib/retailer-terms.js';
@@ -392,7 +392,10 @@ export function createWorker(site) {
         async () => jsonResponse(await db.stats(env.DB, ukView, site), { cache: 'short' }), env);
     }
     if (path === '/api/fx') return jsonResponse(await exchangeRates(site, ctx), { cache: 'hour' });
-    if (path === '/api/products') return apiProducts(env, url, request, view);
+    // Lessons L263: kept like a page (5 minutes in this data centre, and a copy of a day for when D1 is busy), one copy per
+    // set of parameters the answer depends on and per view group, so the Hub, the app and their checks do not reach D1 on
+    // every call (on 1 Dec 2026 every call of the Hub's Greek view read 8-10 million rows on WGW and HGW).
+    if (path === '/api/products') return withEdgeCache(request, ctx, () => apiProducts(env, url, request, view), env, apiProductsKey(url, view, isBot(request)));
     if (path === '/api/admin/clicks') return adminClicks(request, env, url);
 
     // Static assets (public/) are served by Cloudflare before the Worker runs; anything else is a 404.
@@ -600,7 +603,7 @@ export function createWorker(site) {
         ...(photos && photos.has(Number(x.id)) ? { images: photos.get(Number(x.id)) } : {})
       })),
       pagination: { page: result.page, limit, total: result.total, has_more: result.page < result.pages }
-    }, { cache: 'short' });
+    }, { cache: 'page' });
   }
 
   // Sign-up for deal updates. With the service binding HUB (lessons L92) the address goes to the one member list of
@@ -798,7 +801,10 @@ export function createWorker(site) {
         // A busy database (an import running on it, or overloaded: lessons L159) passes in seconds or minutes: 503 with
         // Retry-After, which tells browsers and crawlers to come back, instead of 500.
         const busy = isDbBusy(err);
-        response = htmlResponse(errorPage(pageSite), { status: busy ? 503 : 500, cache: 'none' });
+        // Lessons L263: an /api/ address answers in JSON, never with the HTML error page: {ok:false, error:"busy"} (503,
+        // Retry-After 60) while D1 is busy, {ok:false, error:"error"} (500) otherwise. The Hub and the app read JSON.
+        if (new URL(request.url).pathname.startsWith('/api/')) response = jsonResponse({ ok: false, error: busy ? 'busy' : 'error' }, { status: busy ? 503 : 500, cache: 'none' });
+        else response = htmlResponse(errorPage(pageSite), { status: busy ? 503 : 500, cache: 'none' });
         if (busy) response.headers.set('Retry-After', '60');
       }
       // A visitor gets the site in the language of their country unless they chose one (lessons L162 Poland, L175 every

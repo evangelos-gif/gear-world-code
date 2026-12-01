@@ -492,3 +492,126 @@ test('L262: hoistLists writes a list of the other offers once, keeps the walk\'s
   assert.equal(db.hoistLists('SELECT 1 FROM p WHERE +o.retailer NOT IN (\'A\')'), 'SELECT 1 FROM p WHERE +o.retailer NOT IN (\'A\')', 'once: as it is');
   assert.equal(db.hoistLists("WITH x(a) AS (SELECT 1) SELECT 1 FROM o WHERE +o.retailer IN ('A') OR +o.retailer IN ('A')"), "WITH gw_l1(r) AS (VALUES ('A')), x(a) AS (SELECT 1) SELECT 1 FROM o WHERE +o.retailer IN gw_l1 OR +o.retailer IN gw_l1");
 });
+
+// Lessons L263 (chat 1 for chat 5, 1 Dec 2026): /api/products with no category in the Hub's Greek view (a list of ~120
+// allowed shops on WGW, ~40 on HGW, ~78% of the rows) numbered every row the view shows on the older sites (11-13 s and
+// 8-10 million rows read a call, D1 "overloaded"). Now the walk of every category name of the site, merged like a
+// collection, with the same cards, order and total as the numbering; the count from the covering index.
+test('L263: a list with no category (the Hub\'s and the app\'s /api/products) is the walk of every category name on the older sites, the same cards as the numbering', async () => {
+  for (const code of OLD) {
+    const site = config[code];
+    db.useLayout(site);
+    const { fast, slow } = shop(code, 263, 2500);
+    const gb = viewFor(site, 'GB', NOW);
+    // A Hub-like view with a list of allowed shops (the "only" of the Hub's Greek view): most of the rows, as live.
+    const shown = [...new Set(['Example Tools UK', 'Sample Store UK', ...Object.values(site.database.retailerNames || {})])];
+    const hub = { ...gb, group: 'hub-gr', hidden: null, only: shown, everyRetailer: false };
+    for (const view of [hub, gb, null]) {
+      for (const [sort, page] of [['featured', 1], ['featured', 7], ['price-asc', 2], ['price-desc', 1], ['newest', 3], ['saving', 1]]) {
+        fast.log.length = 0;
+        const a = await db.listProducts(fast, { view }, { sort, page, perPage: 24 });
+        const b = await db.listProducts(slow, { view }, { sort, page, perPage: 24 });
+        assert.deepEqual(plain(a), plain(b), `${code} ${view ? view.group : 'none'} ${sort} ${page}: the same cards, order and total`);
+        const cards = fast.log.filter(q => /NOT EXISTS|ROW_NUMBER\(\) OVER/.test(q.text));
+        assert.ok(cards.length >= 1 && cards.every(q => /UNION ALL/.test(q.text) && !/ROW_NUMBER\(\) OVER/.test(q.text)), `${code} ${view ? view.group : 'none'} ${sort} ${page}: walked, never numbered`);
+        // Each name read in its sort's own index and the walks merged (no sort, no scan of the table).
+        const names = new Set(Object.values(site.database.categories).flat()).size;
+        for (const q of cards) {
+          const plan = planOf(fast, q);
+          const idx = plan.filter(d => /^SEARCH products USING INDEX idx_products_(old_featured|old_newest|active_category_price_id|active_category) \(is_active=\? AND site_category=\?\)$/.test(d)).length;
+          assert.ok(plan.includes('MERGE (UNION ALL)') && idx === names, `${code} ${sort}: ${idx} of ${names} names in the index, merged`);
+          // More than 5 names (D1's 5 SELECTs in one UNION ALL): groups of 5, each cut at offset + perPage, then those few
+          // rows merged with a small sort, as for WGW's "Gifts for Her" (L193). Never a scan or a sort of the table.
+          assert.ok(!plan.some(d => /^SCAN products\b/.test(d) || (names <= 5 && /TEMP B-TREE FOR ORDER BY/.test(d))), `${code} ${sort}: no sort, no scan: ${plan.join(' | ')}`);
+        }
+        const count = fast.log.find(q => /COUNT\(DISTINCT/.test(q.text));
+        if (count) assert.match(planOf(fast, count).join(' | '), /USING COVERING INDEX idx_products_old_cover/, `${code}: the count from the covering index`);
+      }
+    }
+    // "In stock only" keeps the numbering (the older layout's walks sort the in-stock rows of each name), the same list.
+    fast.log.length = 0;
+    const stock = await db.listProducts(fast, { view: hub, inStock: true }, { sort: 'featured', page: 1 });
+    assert.deepEqual(plain(stock), plain(await db.listProducts(slow, { view: hub, inStock: true }, { sort: 'featured', page: 1 })), `${code}: in stock only, the same`);
+    assert.ok(fast.log.some(q => /ROW_NUMBER\(\) OVER/.test(q.text)) && !fast.log.some(q => /UNION ALL/.test(q.text)), `${code}: in stock only is numbered, as live`);
+    // A filter that leaves few rows (one shop) still numbers its few rows, as before.
+    fast.log.length = 0;
+    const one = await db.listProducts(fast, { view: hub, retailer: 'Example Tools UK', brand: 'Zeta', inStock: true }, { sort: 'featured', page: 1 });
+    assert.deepEqual(plain(one), plain(await db.listProducts(slow, { view: hub, retailer: 'Example Tools UK', brand: 'Zeta', inStock: true }, { sort: 'featured', page: 1 })), `${code}: one shop, the same`);
+  }
+});
+
+test('L263: a row whose category name is not in the config keeps the old numbering (the walk would miss it)', async () => {
+  const site = config.wgw;
+  db.useLayout(site);
+  const { fast, slow } = shop('wgw', 264, 800);
+  for (const d of [fast, slow]) d.sql.exec("UPDATE products SET site_category = 'Unknown Shelf' WHERE id % 50 = 0");
+  const gb = viewFor(site, 'GB', NOW);
+  fast.log.length = 0;
+  const a = await db.listProducts(fast, { view: gb }, { sort: 'featured', page: 1 });
+  assert.deepEqual(plain(a), plain(await db.listProducts(slow, { view: gb }, { sort: 'featured', page: 1 })));
+  assert.ok(fast.log.some(q => /ROW_NUMBER\(\) OVER/.test(q.text)) && !fast.log.some(q => /UNION ALL/.test(q.text)), 'numbered, not walked');
+});
+
+test('L263: /api/products is kept per parameters that matter and per view (a cache-buster such as z= or r= is the same copy); D1 busy: the day copy, else JSON {ok:false,error:"busy"} 503 with Retry-After', async () => {
+  const { apiProductsKey } = await import('../../src/lib/visibility.js');
+  const site = config.wgw;
+  const gr = { group: 'hub-gr' };
+  const k1 = apiProductsKey(`https://${site.domain}/api/products?deliver_to=GR&limit=24&z=1&r=0.123`, gr);
+  const k2 = apiProductsKey(`https://${site.domain}/api/products?r=9&limit=24&deliver_to=GR&utm_source=x`, gr);
+  assert.equal(k1, k2);
+  assert.equal(k1, `https://${site.domain}/api/products?deliver_to=GR&limit=24&gw-view=hub-gr`);
+  assert.notEqual(apiProductsKey(`https://${site.domain}/api/products?deliver_to=GR&page=2`, gr), apiProductsKey(`https://${site.domain}/api/products?deliver_to=GR&page=3`, gr));
+  assert.notEqual(apiProductsKey(`https://${site.domain}/api/products?q=bag`, { group: 'gb' }), apiProductsKey(`https://${site.domain}/api/products?q=bag`, { group: 'lang-gr' }));
+  assert.notEqual(apiProductsKey(`https://${site.domain}/api/products?q=bag`, gr, true), apiProductsKey(`https://${site.domain}/api/products?q=bag`, gr, false), 'a bot gets no translated search');
+  assert.equal(apiProductsKey(`https://${site.domain}/api/products?gw-view=gb&gw-stale=1`, gr), `https://${site.domain}/api/products?gw-view=hub-gr`, 'no address names another copy');
+
+  const store = new Map();
+  const before = globalThis.caches;
+  globalThis.caches = { default: {
+    match: async key => (store.has(key.url) ? store.get(key.url).clone() : undefined),
+    put: async (key, res) => { store.set(key.url, res); }
+  } };
+  const worker = createWorker(site);
+  const { fast } = shop('wgw', 265, 600);
+  const failing = message => ({ prepare: () => { throw new Error(message); }, batch: async () => { throw new Error(message); } });
+  const get = (path, DB) => {
+    const req = new Request(`https://${site.domain}${path}`, { headers: { 'User-Agent': 'Mozilla/5.0 test' } });
+    Object.defineProperty(req, 'cf', { value: { country: 'GB' } });
+    return worker.fetch(req, { DB, CLICK_LOG: 'off', FX_FETCH: async () => { throw new Error('offline'); } }, { waitUntil: p => p });
+  };
+  try {
+    db.useLayout(site);
+    const ok = await get('/api/products?deliver_to=GR&limit=12&z=1', fast);
+    assert.equal(ok.status, 200);
+    assert.match(ok.headers.get('Cache-Control'), /s-maxage=300/);
+    const okJson = await ok.json();
+    assert.equal(okJson.ok, true);
+    const key = [...store.keys()].find(k => k.includes('/api/products') && !k.includes('gw-stale'));
+    assert.ok(key && !/[?&]z=/.test(key) && /deliver_to=GR/.test(key) && /gw-view=/.test(key), key);
+    // Another cache-buster value: the same copy, no read of D1.
+    fast.log.length = 0;
+    const again = await get('/api/products?deliver_to=GR&limit=12&z=2&r=5', fast);
+    assert.deepEqual(await again.json(), okJson);
+    assert.equal(fast.log.length, 0, 'served from the kept copy');
+    // D1 busy: the copy of a day, then JSON 503 when there is none; any other error: JSON 500. Pages keep their HTML.
+    store.delete(key);
+    const stale = await get('/api/products?deliver_to=GR&limit=12&r=7', failing('D1 DB is overloaded. Too many resources consumed within a 1 second window.'));
+    assert.equal(stale.status, 200);
+    assert.equal(stale.headers.get('X-GW-Stale'), '1');
+    assert.deepEqual(await stale.json(), okJson);
+    const busy = await get('/api/products?deliver_to=GR&limit=13', failing('D1_ERROR: Currently processing a long-running import.'));
+    assert.equal(busy.status, 503);
+    assert.equal(busy.headers.get('Retry-After'), '60');
+    assert.match(busy.headers.get('Content-Type'), /^application\/json/);
+    assert.deepEqual(await busy.json(), { ok: false, error: 'busy' });
+    const broken = await get('/api/products?limit=14', failing('D1_ERROR: no such table: products'));
+    assert.equal(broken.status, 500);
+    assert.equal(broken.headers.get('Retry-After'), null);
+    assert.deepEqual(await broken.json(), { ok: false, error: 'error' });
+    const page = await get('/category/clothing/', failing('D1 DB is overloaded. Too many resources consumed.'));
+    assert.equal(page.status, 503);
+    assert.match(page.headers.get('Content-Type'), /^text\/html/);
+  } finally {
+    if (before === undefined) delete globalThis.caches; else globalThis.caches = before;
+  }
+});

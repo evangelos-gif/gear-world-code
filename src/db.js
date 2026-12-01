@@ -668,7 +668,8 @@ function countFast(db, filters, f) {
     let key = gk();
     let where = f.sql;
     if (LAYOUT.legacy) {
-      const plain = filters && filters.category && !filters.search && !(LAYOUT.collections && LAYOUT.collections[filters.category]);
+      // L263: a list with no category and no search is counted from the covering index too (every column it needs is in it).
+      const plain = filters && !filters.search && (!filters.category || !(LAYOUT.collections && LAYOUT.collections[filters.category]));
       from = `${LAYOUT.fastFrom(plain ? ' INDEXED BY idx_products_old_cover' : '')} p`;
       if (!LAYOUT.groupById) key = 'p.group_key';
       if (filters && filters.search) where = where.replace(/^p\.is_active = 1/, '+p.is_active = 1');
@@ -716,13 +717,24 @@ async function listFast(db, filters, f, sortName, order, page, perPage, offset) 
   const plainCat = Boolean(filters.category) && !filters.search && !collection;
   // The older layout walks a collection too (L193): one walk per category name of its categories, merged.
   const cats = plainCat ? [filters.category] : LAYOUT.legacy && filters.category && !filters.search && collection ? (collection.from || []) : [];
+  // Lessons L263: on the older layout a list with no category and no search (/api/products of the Hub and the app) is the
+  // walk of EVERY category name of the site, merged like a collection. Before, it numbered every row the view shows
+  // (window functions over ~570,000-670,000 rows for the Hub's Greek view on WGW and HGW: 11-13 s and 8-10 million rows
+  // read a call, D1 "overloaded" on 1 Dec 2026). Only when every active row has a category name of the config (the census
+  // says so), so the walk misses no row; otherwise the numbering, as before. Not with "in stock only": there the walks of
+  // the older layout sort each name's in-stock rows (the stock column of idx_products_old_featured is then fixed and SQLite
+  // does not keep the index order: 1,000,000 rows, 2.6 s against 1.6 s), so that list keeps the numbering, as live.
+  const everyCat = LAYOUT.legacy && !filters.category && !filters.search && !filters.inStock;
   let walk = Infinity;
-  if (cats.length) {
-    const catRows = (await census(db, filters.view && filters.view.cutoff)).filter(x => cats.includes(x.c)).reduce((t, x) => t + x.n, 0);
-    walk = ((offset + perPage) * Math.max(catRows, counted.rows)) / Math.max(1, counted.rows);
+  if (cats.length || everyCat) {
+    const rows = await census(db, filters.view && filters.view.cutoff);
+    const mine = everyCat ? rows : rows.filter(x => cats.includes(x.c));
+    const unnamed = everyCat && rows.some(x => x.c === null && x.n > 0);
+    const catRows = mine.reduce((t, x) => t + x.n, 0);
+    if (!unnamed) walk = ((offset + perPage) * Math.max(catRows, counted.rows)) / Math.max(1, counted.rows);
   }
   if (LAYOUT.legacy) {
-    const names = [...new Set(cats.flatMap(c => LAYOUT.catBinds(c)))];
+    const names = everyCat ? [...new Set(Object.values(LAYOUT.map).flat())] : [...new Set(cats.flatMap(c => LAYOUT.catBinds(c)))];
     const walked = walk <= 2 * counted.rows && (names.length === 1 || LAYOUT.group) ? await legacyWalk(db, f, names, sortName, perPage, offset) : null;
     if (walked) return out(walked);
     const rows = await db.prepare(cardSql(f.sql, order, 'LIMIT ? OFFSET ?')).bind(...f.binds, perPage, offset).all();
