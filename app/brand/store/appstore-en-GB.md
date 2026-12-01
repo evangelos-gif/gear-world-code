@@ -77,7 +77,7 @@ Gear World is a free price-comparison app run by Evangelos Kalogerakis, United K
 How to review (no sign-in; every step works from the United States):
 1. Home shows the search field and the "Search by photo" and "Search by voice" buttons. Type or say "backpack" and tap Search: results from several Gear Worlds, with a filter by world.
 2. On Home, the "Mega Stores" card: "Enter Mega Stores" opens megastoresgearworld.com/us/, our page of large retailers for the United States, in Safari.
-3. Settings > Delivery country > United Kingdom. Search "backpack" again: results from all 13 Gear Worlds.
+3. Settings > Delivery country > United Kingdom. Search "backpack" again: results from many more Gear Worlds (up to all 13).
 4. Open a product: price, who sells it ("not by Gear World"), stock at that retailer and a Share button. Tap "+ Save".
 5. Turn on Airplane Mode and open the Saved tab: the saved product opens with its photo and price. Turn Airplane Mode off.
 6. On a saved product, tap "Tell me about a lower price" and allow notifications. The iPhone checks that product in the background and sends a local notification only if the retailer's price is lower, so you may not see one during review.
@@ -89,6 +89,7 @@ Content that comes from our websites and is the same for everyone in the same co
 - The banner on Home follows the season (for example Christmas) by date.
 - If a retailer leaves our network, our website stops listing its products.
 None of this switches app features on or off. Every feature of this build is on the screens above.
+If one of our websites is briefly busy, the app says so ("Gear World is busy right now. Please try again in a minute.") and does not ask that website again until the time it asks for has passed; its results may be missing for that minute.
 
 Updates: the app includes Expo Updates. We have never sent an over-the-air update to iOS. On iOS we will use it only for bug fixes and text corrections; any new feature will come in a new build for App Review.
 
