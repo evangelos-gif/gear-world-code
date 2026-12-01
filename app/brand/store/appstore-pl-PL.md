@@ -1,6 +1,6 @@
 # Gear World: App Store listing (Polish)
 
-Polish, the 12th language (29/11/2026). Added to the iPhone version that has Polish inside (iOS 1.0.3 or later), never to
+Polish, the 12th language (29/11/2026; description matched to the 1.0.3 English page on 1/12/2026). Added to the iPhone version that has Polish inside (iOS 1.0.3 or later), never to
 iOS 1.0.1 (no Polish in that app, and its page cannot change while Apple reviews it). Limits: name 30, subtitle 30,
 promotional text 170, description 4000, keywords 100. Links, copyright and review notes: as `appstore-en-GB.md`.
 
@@ -16,20 +16,20 @@ Znajduj produkty i porównuj ceny wielu sprzedawców w 13 Gear Worlds. Szukaj te
 ## Keywords (93/100)
 porównywarka,ceny,narzędzia,moda,dzieci,dom,ogród,elektronika,auto,podróże,sport,motocykl,gry
 
-## Description (3105/4000)
+## Description (3108/4000)
 Gear World pomaga znajdować produkty i porównywać ceny wielu sprzedawców z 13 witryn Gear World, jednym wyszukiwaniem. Gear World sam niczego nie sprzedaje: gdy znajdziesz to, czego szukasz, kupujesz na stronie internetowej sprzedawcy.
 
 JEDNO WYSZUKIWANIE, KAŻDY ŚWIAT
 Wpisz, czego potrzebujesz, dotknij mikrofonu i powiedz to albo zrób zdjęcie aparatem, a Gear World przeszuka naraz wszystkie witryny Gear World. Filtruj wyniki według świata i otwórz produkt, który Cię interesuje.
 
 WYBIERZ ŚWIAT
-Przeglądaj każdy Gear World osobno: Narzędzia i odzież robocza, Mężczyźni, Kobiety, Dzieci i nastolatki, Dom, Ogród, Technologia, Samochód, Podróże, Sport, Motocykle i skutery, Gry oraz Zwierzęta. Nowe światy pojawiają się w aplikacji automatycznie, gdy startują.
+Przeglądaj każdy Gear World osobno: Narzędzia i odzież robocza, Mężczyźni, Kobiety, Dzieci i nastolatki, Dom, Ogród, Technologia, Samochód, Podróże, Sport, Motocykle i skutery, Gry oraz Zwierzęta.
 
 PRZEGLĄDAJ I PORÓWNUJ CENY
 Otwórz kategorię, sortuj od najniższej ceny, od najwyższej albo od najnowszych i wczytuj kolejne produkty podczas przewijania.
 
 KRAJ DOSTAWY
-Wybierz w Ustawieniach kraj dostawy, na przykład Polskę, a aplikacja pokaże produkty, które sprzedawcy dostarczają do tego kraju.
+Gear World pokazuje produkty, które sprzedawcy dostarczają do Twojego kraju, więc to, co widzisz, zależy od tego, gdzie jesteś. W Ustawieniach możesz w każdej chwili wybrać inny kraj dostawy.
 
 OFERTY TYGODNIA
 Zobacz aktualne oferty sprzedawców, każdą z datą zakończenia. Oferta otwiera stronę sprzedawcy w witrynie Gear World, gdzie widzisz ją razem z jej warunkami.
@@ -46,8 +46,8 @@ Przy zapisanym produkcie dotknij „Powiadom mnie o niższej cenie”. Telefon s
 SZUKAJ ZDJĘCIEM
 Widzisz coś, co Ci się podoba? Zrób zdjęcie albo wybierz je z galerii, a Gear World znajdzie podobne produkty we wszystkich światach. Zdjęcie służy tylko do znalezienia produktów i nie jest zapisywane.
 
-12 JĘZYKÓW
-Polski, angielski, grecki, niemiecki, francuski, włoski, hiszpański, portugalski, niderlandzki, albański, rumuński i rosyjski. Wyszukiwanie głosowe słucha w języku aplikacji, jeśli telefon go obsługuje.
+12 JĘZYKÓW, JASNY LUB CIEMNY
+Polski, angielski, grecki, niemiecki, francuski, włoski, hiszpański, portugalski, niderlandzki, albański, rumuński i rosyjski. W Ustawieniach wybierz wygląd: Jasny, Ciemny lub Jak w telefonie.
 
 ZA DARMO, BEZ KONTA
 Bez rejestracji, bez reklam i bez zakupów w aplikacji. Jeśli chcesz, możesz zapisać się na wiadomości e-mail Gear World (w języku angielskim).
