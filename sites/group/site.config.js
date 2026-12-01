@@ -17,7 +17,7 @@ export default {
   // CJ TikTok Shop US (US); Lunzo (DE, AT, PL, CZ, RO, HU); Uhrcenter (DE); Lapert (CZ); Laboratoire Laurent (FR);
   // Pneumatici IT (IT); Neumaticos (ES); 4kidsonly and Daisycon (NL); iRepairshop BE (BE).
   coming: ['US', 'DE', 'AT', 'PL', 'CZ', 'RO', 'HU', 'FR', 'IT', 'ES', 'NL', 'BE'],
-  hub: { name: 'Gear World Hub', url: 'https://gearworldhub.com/', text: 'One search across every Gear World site, in 11 languages.' },
+  hub: { name: 'Gear World Hub', url: 'https://gearworldhub.com/', text: 'One search across every Gear World site, in 12 languages.' },
   // stats: true = the site answers /api/stats; its live product count is added up on the page.
   sites: [
     { name: 'Technology Gear World', url: 'https://technologygearworld.com/', text: 'Laptops, phones, audio, gaming, TV and smart home.', stats: true },
