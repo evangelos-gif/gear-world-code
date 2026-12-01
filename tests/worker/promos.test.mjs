@@ -42,7 +42,8 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
   // Each retailer's own site, the landing page its email gave (lessons L32; Tooled Up and My Tool Shed since L114; Angel
   // Barocco since L186; iHoverboard's UK shop since L196).
   const HOMES = { Joybuy: /^https:\/\/www\.joybuy\.co\.uk\//, 'Tooled Up': /^https:\/\/www\.tooled-up\.com\//, 'My Tool Shed': /^https:\/\/www\.mytoolshed\.co\.uk\//,
-    'Angel Barocco': /^https:\/\/www\.angelbarocco\.com\//, iHoverboard: /^https:\/\/www\.ihoverboard\.co\.uk\// };
+    'Angel Barocco': /^https:\/\/www\.angelbarocco\.com\//, iHoverboard: /^https:\/\/www\.ihoverboard\.co\.uk\//,
+    'PlayPress Toys UK': /^https:\/\/www\.playpresstoys\.com\//, 'Weird Fish UK': /^https:\/\/www\.weirdfish\.co\.uk\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);
@@ -204,4 +205,22 @@ test('L196: a code for one product line says the line, never "your order" (iHove
   assert.match(html, /15% off <span translate="no">iK1S<\/span>/);
   assert.match(html, /12% off <span translate="no">H1, H2<\/span>/);
   assert.ok(!/15% off your order|12% off your order/.test(html), 'a code for one line never says "your order"');
+});
+
+test('1 Dec 2026: PLAY10 (PlayPress, KGW) and XMAS20 (Weird Fish, MGW) are what the Awin emails of 30 Nov and 1 Dec 2026 say', async () => {
+  const play = PROMOS.find(p => p.id === 'playpress-play10');
+  assert.deepEqual([play.retailer, play.awinMid, play.code, play.pct, play.minSpend, play.currency, play.start, play.end, play.sites.join(), play.on, play.bar],
+    ['PlayPress Toys UK', 101445, 'PLAY10', 10, 30, 'GBP', '2026-11-30', '2026-12-31', 'KGW', undefined, undefined]);
+  const fish = PROMOS.find(p => p.id === 'weird-fish-xmas20');
+  assert.deepEqual([fish.retailer, fish.awinMid, fish.code, fish.pct, fish.minSpend, fish.currency, fish.start, fish.end, fish.sites.join(), fish.on, fish.bar],
+    ['Weird Fish UK', 6069, 'XMAS20', 20, 0, 'GBP', '2026-12-01', '2026-12-25', 'MGW', 'reduced items', undefined]);
+  for (const p of [play, fish]) assert.ok(/ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1\/12: 1, 2/.test(p.source), `${p.id}: the owner's approval in its source`);
+  // The cards as a visitor sees them on 2 Dec 2026: the minimum in pounds, the reduced items, never "your order" or "sale".
+  const at = Date.parse('2026-12-02T12:00:00Z');
+  const playSite = { ...tgw, code: 'KGW', promos: promosFor('KGW') };
+  const fishSite = { ...tgw, code: 'MGW', promos: promosFor('MGW') };
+  assert.ok(activePromos(playSite, at).some(p => p.id === 'playpress-play10'));
+  assert.ok(activePromos(fishSite, at).some(p => p.id === 'weird-fish-xmas20'));
+  assert.ok(!activePromos(fishSite, Date.parse('2026-12-26T12:00:00Z')).some(p => p.id === 'weird-fish-xmas20'), 'XMAS20 ends on 25 Dec');
+  assert.ok(!/\bsale\b/i.test(`${fish.campaign} ${fish.on}`), 'no "sale" on the card (L107)');
 });
