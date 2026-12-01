@@ -15,8 +15,9 @@
   It never touches the Hub, the sites, their logos, Cloudflare or any D1.
 
   -Store <language> (for example -Store pl, 29/11/2026): after the copy it lists that language's store page files
-  (Google Play and App Store texts, screenshots) and opens the screenshots folder instead of the logo preview, so the
-  screenshots can be dragged into Play Console. Same phrase; nothing is sent to Google Play or the App Store.
+  (Google Play and App Store texts, screenshots) and opens the two screenshots folders (Google Play and iPhone) instead
+  of the logo preview, so the screenshots can be dragged into Play Console or App Store Connect. Same phrase; nothing is
+  sent to Google Play or the App Store.
 
   Report: <home>\gear-world-reports\GW_APP_BRAND_<time>.txt (also copied to the clipboard)
 #>
@@ -177,7 +178,9 @@ if ($Store) {
 }
 
 if ($Store -and -not $NoOpen) {
+    # Both folders: Google Play takes the 1080x1920 screenshots, the App Store the iPhone ones (1/12/2026).
     try { Start-Process -FilePath $shotDir } catch { }
+    try { Start-Process -FilePath (Join-Path (Join-Path $Target 'store') 'ios-screenshots') } catch { }
 } elseif (-not $NoOpen) {
     $preview = Join-Path (Join-Path $Target 'preview') 'preview-large.png'
     if (Test-Path -LiteralPath $preview) { try { Start-Process -FilePath $preview } catch { } }
