@@ -179,14 +179,15 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // (DE only), Herqua Sports in Dutch (NL only), Born Active (UK), AtmosferaSport in French (FR only).
     'Boogie Bounce', 'AktivWinter DE', 'Herqua Sports NL', 'Born Active UK', 'AtmosferaSport FR', 'Wanderschuhe DE', 'Raddiscount DE',
     // «ΕΝΤΟΛΗ ΗΜΕΡΑΣ» of chat 7, 1 Dec 2026 (wave E, L259): Sportolino in German (DE only) and liGo's hiking folders (UK).
-    'Sportolino DE', 'liGo UK']);
+    'Sportolino DE', 'liGo UK', 'PadelDogs UK', 'Workout For Less UK']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.
   // Sport and Leisure UK and aZengear (8 Nov 2026): sport shops whose whole feed is sport or fitness; the DENY rules keep
   // their trampolines, kids' cars and pool covers out.
   // Boogie Bounce (approvals row 1458, L253): fitness rebounders only, its whole feed is fitness (defaultSlug fitness-gym).
-  for (const s of src.filter(x => x.approved && !x.rulesFrom && !x.sections && !x.network && !['Beyond Shakers', 'Bern Helmets', 'Fitness Options', 'Sport and Leisure UK', 'aZengear', 'TENWAYS', 'Boogie Bounce'].includes(x.retailer))) assert.ok(s.allowPaths && s.allowPaths.length, s.retailer);
+  // PadelDogs (padel rackets) and Workout For Less (gym gear): sport-only shops of the second command of 1 Dec 2026 (L260).
+  for (const s of src.filter(x => x.approved && !x.rulesFrom && !x.sections && !x.network && !['Beyond Shakers', 'Bern Helmets', 'Fitness Options', 'Sport and Leisure UK', 'aZengear', 'TENWAYS', 'Boogie Bounce', 'PadelDogs UK', 'Workout For Less UK'].includes(x.retailer))) assert.ok(s.allowPaths && s.allowPaths.length, s.retailer);
   // AliExpress PL (L157 round 2): placed by its own sections (tools/import-rules/lib/aliexpress-sections.mjs), not by paths.
   assert.equal(src.find(s => s.retailer === 'AliExpress PL').sections, 'aliexpress-pl');
   // Olight UK (9 Nov 2026): only its torch sections; weapon lights, sights, rail mounts, pens and promotions out.

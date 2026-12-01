@@ -1,0 +1,15 @@
+# Second command of 1 Dec 2026 (extras of chat 7, sheet tab «Έξτρα 3 · 1-12»), chat 3, lessons L260.
+# The older sites (one pair per line); the new-engine shops go with -Sites (sgw:122300+25564, tgw:851+7918281, bgw:40522, zgw:14720).
+we-lightsin-uk:hgw
+we-towelshop-uk:hgw
+we-papersmiths-uk:hgw
+we-xsense-us:hgw
+we-xsense-de:hgw
+we-xsense-fr:hgw
+we-pergolux-uk:ggw
+we-machinemart-uk:cgw
+we-machinemart-uk:ggw
+we-bakerross-uk:kgw
+we-bennimarceau-uk:mgw
+we-genuinestyle-uk:mgw
+we-sassyspud-uk:mgw

@@ -20,6 +20,7 @@ import { WAVE_A } from '../../sites/_shared/wave-a.js';
 import { WAVE_C_B } from '../../sites/_shared/wave-c.js';
 import { WAVE_D } from '../../sites/_shared/wave-d.js';
 import { WAVE_E } from '../../sites/_shared/wave-e.js';
+import { WAVE_F } from '../../sites/_shared/wave-f.js';
 
 const SITES = readdirSync('sites').filter(n => existsSync(`sites/${n}/site.config.js`) && existsSync(`sites/${n}/public/assets/site.js`));
 const config = {};
@@ -105,7 +106,8 @@ test('L165: the config check names a wrong feed language, one without its own co
     // + «Αχρησιμοποίητα 29-11» (L253, sites/_shared/wave-d.js, tests/worker/wave-d-list.test.mjs).
     ...WAVE_D.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
     // + wave E, the «ΕΝΤΟΛΗ ΗΜΕΡΑΣ» of chat 7 (L259, sites/_shared/wave-e.js, tests/worker/wave-e-list.test.mjs).
-    ...WAVE_E.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
+    ...WAVE_E.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
+    ...WAVE_F.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
 });
 
 test('L165: a feed in another language: only the countries that speak it, never the UK, the all view or Google', () => {
