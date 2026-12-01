@@ -8,7 +8,7 @@
 // refreshed in May 2026, L238; countries still to check; AUD; ...) are listed with the reason in tools/massive/wave-c-1128.txt.
 // The UK shops of the list (MelodySusie UK, Nilfisk UK) and the Greek Linkwise shops need no line here. The 7 lines of
 // Women's Gear World waited (7 more names hidden in its UK view made the walk of «Gifts for Her» longer than D1 takes,
-// L193); with one list of the other offers per statement (chat 4, 1 Dec 2026, L260) they are here, live with the ALL
+// L193); with one list of the other offers per statement (chat 4, 1 Dec 2026, L262) they are here, live with the ALL
 // UPDATES of Wed 2 Dec 2026, and chat 3 imports them after it (pairs in tools/massive/wave-c-a-1128.txt).
 const SRC = 'chat 3, 28 Nov 2026 (tools/massive/wave-c-1128.json)';
 
@@ -43,7 +43,7 @@ export const WAVE_C = Object.freeze([
   { site: 'tgw', retailer: 'TORRAS US', countries: ['US'], row: 120, source: SRC },
   { site: 'tgw', retailer: 'VAIO US', countries: ['US'], row: 122, source: SRC },
   { site: 'tgw', retailer: 'VIVIDSTORM US', countries: ['US'], row: 123, source: SRC },
-  // WGW (L260: they waited for one list of the other offers per statement)
+  // WGW (L262: they waited for one list of the other offers per statement)
   { site: 'wgw', retailer: 'Anine Bing US', countries: ['US'], row: 141, source: SRC },
   { site: 'wgw', retailer: 'Chiko Shoes US', countries: ['US'], row: 21, source: SRC },
   { site: 'wgw', retailer: 'ECCO US', countries: ['US'], row: 144, source: SRC },
@@ -62,7 +62,7 @@ export const WAVE_C = Object.freeze([
 // sites import them with tools/import-rules/wb-*.mjs (pairs file tools/massive/wave-c-b-1128.txt), the new-engine sites
 // with their sources.json ("sections": "eu", tools/import-rules/lib/eu-sections.mjs). The order never changes (L165,
 // L194): FIRST these lines live with ALL UPDATES, THEN the import. The 10 lines of Women's Gear World wait
-// (wave-c-1128.json partB waitingLines): the walk of «Gifts for Her» has room for them since L260 (1 Dec 2026), but they
+// (wave-c-1128.json partB waitingLines): the walk of «Gifts for Her» has room for them since L262 (1 Dec 2026), but they
 // still need their import rules (tools/import-rules/wb-*.mjs, chat 3); with every line here no site has more than 10 view
 // groups (L199, tests/worker/wave-c-b-list.test.mjs).
 const SRC_B = 'chat 3, 29 Nov 2026 (tools/massive/wave-c-1128.json partB)';

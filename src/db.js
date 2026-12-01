@@ -279,10 +279,10 @@ export const asOther = sql => String(sql).split("'").map((piece, i) => (i % 2 ? 
 // So the walk names each value by its number (?1, ?2 ...: D1 and SQLite take the same value for every ?N) and binds it
 // once. Only a ? outside quotes is a value: since lessons L202 the view's retailer names are quoted text in the SQL (no
 // value at all), and a name may hold a ?.
-// One list of hidden (or only) retailers per statement (lessons L193, L202, L260). A walk writes the WHERE of the view
+// One list of hidden (or only) retailers per statement (lessons L193, L202, L262). A walk writes the WHERE of the view
 // three times for every category name (the card, its offer count, its better offer), so the list of hidden retailers of
 // a view was written 3 × names times: WGW "Gifts for Her" (6 names) with Priority A was 89,419 characters, at D1's limit,
-// and with the 17 lines of WGW (7 A + 10 B) and the Polish stores of webePartners (L260) it would pass it (the page then
+// and with the 17 lines of WGW (7 A + 10 B) and the Polish stores of webePartners (L262) it would pass it (the page then
 // numbers the whole category again, 7 s on a big one, L193). Here the lists of the OTHER offers of a group (`o.retailer
 // NOT IN (...)`, asOther(), two per name) are written ONCE, as a common table expression at the top (`WITH gw_l1(r) AS
 // (VALUES ('A'), ('B'))`), and each of them says `NOT IN gw_l1`: from 3 lists per name to 1 per name and 1 in all. The

@@ -224,7 +224,7 @@ test('L193: a big category is walked in its sort\'s own index (no sort of the ca
       assert.ok(walk, `${code} ${sort}: walked`);
       const plan = planOf(fast, walk);
       assert.ok(plan.some(d => d.startsWith(`SEARCH products USING INDEX ${index} (is_active=? AND site_category=?)`)), `${code} ${sort}: ${plan.join(' | ')}`);
-      // The only scans: the one list of the other offers (L260), a few constant rows read once (MATERIALIZE).
+      // The only scans: the one list of the other offers (L262), a few constant rows read once (MATERIALIZE).
       assert.ok(!plan.some(d => /TEMP B-TREE FOR ORDER BY/.test(d) || (/^SCAN/.test(d) && !/^SCAN (gw_l\d+|\d+ CONSTANT ROWS)$/.test(d))), `${code} ${sort}: no sort, no scan: ${plan.join(' | ')}`);
       if (code === 'cgw') assert.ok(plan.some(d => /SEARCH g USING (COVERING )?INDEX \S+ \(group_id=\?\)/.test(d)), `${code} ${sort}: the import's match by group_id`);
       else assert.ok(plan.filter(d => /idx_products_group_key/.test(d)).every(d => /SEARCH products USING INDEX idx_products_group_key \(<expr>=\?\)/.test(d)) && plan.some(d => /idx_products_group_key/.test(d)), `${code} ${sort}: the group key`);
@@ -248,8 +248,8 @@ test('L193: a big category is walked in its sort\'s own index (no sort of the ca
 
 test('L193: two names of one category (WGW Watches) are merged walks; a collection of 6 names (WGW Gifts for Her) in groups of 5 (D1 takes 5 SELECTs in one UNION ALL)', async () => {
   // The real WGW, Priority A included (L234, 28 Nov 2026: 13 more names hidden in the UK view): the walk of the 6 names was
-  // 89,419 characters, just inside D1_SQL_CHARS; with the list of the other offers written once (L260) about 60,300, and
-  // the test of L260 below measures the room that leaves.
+  // 89,419 characters, just inside D1_SQL_CHARS; with the list of the other offers written once (L262) about 60,300, and
+  // the test of L262 below measures the room that leaves.
   const site = config.wgw;
   db.useLayout(site);
   const { fast, slow } = shop('wgw', 31, 3000);
@@ -455,7 +455,7 @@ test('L193: rows written by a refresh change with the fast-list indexes (measure
   assert.deepEqual(writeCosts([...base, ...added.map(asMaster)]), { price: 5, image_url: 4, stock_status: 5, is_active: 10 });
 });
 
-test('L260: one list of the other offers per statement: WGW "Gifts for Her" with its 17 new lines and 30 Polish stores, HGW with 25 more, are still walked, with the same cards', async () => {
+test('L262: one list of the other offers per statement: WGW "Gifts for Her" with its 17 new lines and 30 Polish stores, HGW with 25 more, are still walked, with the same cards', async () => {
   const more = n => Array.from({ length: n }, (_, i) => `Sklep Testowy ${i} PL`);
   const cases = [['wgw', 'collection', 17 + 30], ['wgw', 'collection', 120], ['hgw', 'first', 25], ['cgw', 'first', 47]];
   for (const [code, which, extra] of cases) {
@@ -485,7 +485,7 @@ test('L260: one list of the other offers per statement: WGW "Gifts for Her" with
   }
 });
 
-test('L260: hoistLists writes a list of the other offers once, keeps the walk\'s own list, and never reads inside a quoted name', () => {
+test('L262: hoistLists writes a list of the other offers once, keeps the walk\'s own list, and never reads inside a quoted name', () => {
   const sql = "SELECT 1 FROM p WHERE +p.retailer NOT IN ('A', 'B''s') AND p.name <> 'o.retailer NOT IN (''A'')' AND NOT EXISTS (SELECT 1 FROM o WHERE +o.retailer NOT IN ('A', 'B''s')) AND (SELECT COUNT(*) FROM o WHERE +o.retailer NOT IN ('A', 'B''s'))";
   const out = db.hoistLists(sql);
   assert.equal(out, "WITH gw_l1(r) AS (VALUES ('A'), ('B''s'))\n    SELECT 1 FROM p WHERE +p.retailer NOT IN ('A', 'B''s') AND p.name <> 'o.retailer NOT IN (''A'')' AND NOT EXISTS (SELECT 1 FROM o WHERE +o.retailer NOT IN gw_l1) AND (SELECT COUNT(*) FROM o WHERE +o.retailer NOT IN gw_l1)");
