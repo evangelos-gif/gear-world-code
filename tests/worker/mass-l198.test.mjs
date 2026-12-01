@@ -37,5 +37,6 @@ test('L198: the five new tyre shops, each only in its own country; the three Del
   assert.ok(!s.some(e => e.advertiserId === 8965), 'dekkonline.com NO stays out: Norwegian kroner are not a currency of AGW');
   // The UK view hides every shop that does not deliver there; one query binds each name once (L193), far under the 100 of D1.
   const hidden = Object.entries(agw.deliversTo.retailers).filter(([, c]) => !c.includes('GB')).length;
-  assert.ok(hidden <= 30, `AGW hides ${hidden} shops in the UK view`);
+  // 32 since wave E (1 Dec 2026, L259: pneucity.com PT, EKR US); the limit keeps the one list far under the 100 of D1.
+  assert.ok(hidden <= 34, `AGW hides ${hidden} shops in the UK view`);
 });

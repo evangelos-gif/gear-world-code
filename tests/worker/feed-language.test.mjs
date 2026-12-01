@@ -19,6 +19,7 @@ import { TEST_DAY } from './test-clock.mjs';
 import { WAVE_A } from '../../sites/_shared/wave-a.js';
 import { WAVE_C_B } from '../../sites/_shared/wave-c.js';
 import { WAVE_D } from '../../sites/_shared/wave-d.js';
+import { WAVE_E } from '../../sites/_shared/wave-e.js';
 
 const SITES = readdirSync('sites').filter(n => existsSync(`sites/${n}/site.config.js`) && existsSync(`sites/${n}/public/assets/site.js`));
 const config = {};
@@ -102,7 +103,9 @@ test('L165: the config check names a wrong feed language, one without its own co
     // + Priority B of «Λείπουν 28-11» (L248, sites/_shared/wave-c.js WAVE_C_B, tests/worker/wave-c-b-rules.test.mjs).
     ...WAVE_C_B.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
     // + «Αχρησιμοποίητα 29-11» (L253, sites/_shared/wave-d.js, tests/worker/wave-d-list.test.mjs).
-    ...WAVE_D.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
+    ...WAVE_D.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
+    // + wave E, the «ΕΝΤΟΛΗ ΗΜΕΡΑΣ» of chat 7 (L259, sites/_shared/wave-e.js, tests/worker/wave-e-list.test.mjs).
+    ...WAVE_E.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
 });
 
 test('L165: a feed in another language: only the countries that speak it, never the UK, the all view or Google', () => {
@@ -187,8 +190,8 @@ test('L165: the hidden reason of a feed in another language is "language", not "
   assert.equal(hiddenReason(viewFor(demo, 'US', NOW), row('Someone')), 'country');
   assert.equal(hiddenReason(viewFor(demo, 'FR', NOW), { retailer: 'Fr EU', last_seen_at: '2026-01-01 00:00:00' }), 'stale');
   assert.equal(viewFor({ ...config.bgw, deliversTo: { default: ['GB'], retailers: {} } }, 'GB', NOW).languages, null, 'a site without feed languages');
-  assert.deepEqual(viewFor(config.bgw, 'GB', NOW).languages, ['Alpinestars DE', 'Battery Park GR', 'Chromeburner NL', 'EMW GR', 'MKC Moto DE', 'Motovyzas GR', 'ZAPS Batteries GR', 'bol.com'],
-    'BGW: the NL/BE-only line of bol.com (review of 6954a135; TGW has refurbed NL too, L194), the Greek Linkwise shops (L209), MKC Moto DE in German (L248) and Alpinestars DE in German and Chromeburner NL in Dutch (L253)');
+  assert.deepEqual(viewFor(config.bgw, 'GB', NOW).languages, ['Alpinestars DE', 'Battery Park GR', 'Chromeburner NL', 'EMW GR', 'Kohl DE', 'MKC Moto DE', 'Motovyzas GR', 'ZAPS Batteries GR', 'bol.com'],
+    'BGW: the NL/BE-only line of bol.com (review of 6954a135; TGW has refurbed NL too, L194), the Greek Linkwise shops (L209), MKC Moto DE in German (L248), Alpinestars DE in German and Chromeburner NL in Dutch (L253) and Kohl DE in German (L259)');
 });
 
 test('L165: the shops that ship only to the US are seen only from the US (owner: "Only in the USA")', () => {
