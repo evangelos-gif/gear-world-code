@@ -8,7 +8,7 @@ import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../sr
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
-  checkedDay, productsByIdUrl, pickAsked, searchUrl
+  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY_WAIT_MS
 } from '../src/lib/api.ts';
 import {
   clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
@@ -732,6 +732,52 @@ test('Mega Stores and Amazon: Mega Stores opens in the phone browser, and no Ama
   for (const f of [...files, fileURLToPath(new URL('../app.json', import.meta.url)), fileURLToPath(new URL('../eas.json', import.meta.url))]) {
     assert.ok(!/https?:\/\/[^\s'"`]*(amazon\.|amzn\.)|amzn\.to/i.test(readFileSync(f, 'utf8')), `${f}: no Amazon link`);
   }
+});
+
+test('busy sites: reads are asked again twice after a 502/503/504 or a dropped connection, never a send', async () => {
+  const realFetch = globalThis.fetch;
+  const waits = [...RETRY_WAIT_MS];
+  RETRY_WAIT_MS.splice(0, RETRY_WAIT_MS.length, 1, 1);
+  const answers: (number | 'drop')[] = [];
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls++;
+    const a = answers.shift() ?? 200;
+    if (a === 'drop') throw new TypeError('Network request failed');
+    return new Response(a === 200 ? '{"ok":true}' : '<html>Something went wrong</html>', { status: a });
+  }) as typeof fetch;
+  try {
+    // 1/12/2026: a site answered 503 for a few seconds; the second or third try gets the products.
+    answers.push(503, 503);
+    calls = 0;
+    assert.deepEqual(await fetchJson('https://example.com/api/products'), { ok: true });
+    assert.equal(calls, 3);
+    answers.push('drop');
+    calls = 0;
+    assert.deepEqual(await fetchJson('https://example.com/api/products'), { ok: true });
+    assert.equal(calls, 2);
+    // Still busy after 3 tries: the person sees "Could not load" and can try again.
+    answers.push(503, 503, 503);
+    calls = 0;
+    await assert.rejects(fetchJson('https://example.com/api/products'), (e: unknown) => e instanceof ApiError && e.status === 503);
+    assert.equal(calls, 3);
+    // Not busy (404) or a send (POST, the newsletter): never asked again.
+    answers.push(404);
+    calls = 0;
+    await assert.rejects(fetchJson('https://example.com/x'), (e: unknown) => e instanceof ApiError && e.status === 404);
+    assert.equal(calls, 1);
+    answers.push(503);
+    calls = 0;
+    await assert.rejects(fetchJson('https://example.com/api/subscribe', { method: 'POST', body: '{}' }));
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = realFetch;
+    RETRY_WAIT_MS.splice(0, RETRY_WAIT_MS.length, ...waits);
+  }
+  // Site lists wait up to 25 s (Greek delivery took 11-14 s on some sites, 1/12/2026).
+  const api = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
+  assert.match(api, /worldProductsUrl\(world, opts\), \{\}, 25000\)/);
+  assert.match(api, /productsByIdUrl\(world, ids\), \{\}, 25000\)/);
 });
 
 test('Mega Stores card: the stores of the country pass by, never Amazon or the 5 big Linkwise retailers', () => {

@@ -104,7 +104,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12000): Promise<T> {
+async function fetchJsonOnce<T>(url: string, init: RequestInit, timeoutMs: number): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -120,6 +120,27 @@ export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutM
     throw new ApiError(e instanceof Error && e.name === 'AbortError' ? 'timeout' : 'network');
   } finally {
     clearTimeout(timer);
+  }
+}
+
+/**
+ * Asks again when a site or the Hub answers "busy" (502, 503, 504) or the connection drops: on 1/12/2026 the sites
+ * answered 503 to about one request in five for a few seconds at a time, and a person (or App Review) saw "Could not
+ * load". Only reads (GET) are asked again, twice at most, after a short wait; a timeout is not asked again.
+ */
+export const RETRY_WAIT_MS = [700, 1800];
+const RETRY_STATUS = [502, 503, 504];
+
+export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12000): Promise<T> {
+  const canRetry = !init.method || init.method.toUpperCase() === 'GET';
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetchJsonOnce<T>(url, init, timeoutMs);
+    } catch (e) {
+      const busy = e instanceof ApiError && (e.message === 'network' || RETRY_STATUS.includes(e.status));
+      if (!canRetry || !busy || attempt >= RETRY_WAIT_MS.length) throw e;
+      await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS[attempt]));
+    }
   }
 }
 
@@ -305,7 +326,8 @@ export function worldProductsUrl(world: Pick<World, 'base'>, opts: { search?: st
 }
 
 export async function worldProducts(world: World, opts: Parameters<typeof worldProductsUrl>[1]): Promise<WorldPage> {
-  const data = await fetchJson<SiteProductsResponse>(worldProductsUrl(world, opts), {}, 15000);
+  // 25 s: with delivery country Greece some sites took 11-14 s to answer on 1/12/2026.
+  const data = await fetchJson<SiteProductsResponse>(worldProductsUrl(world, opts), {}, 25000);
   if (!data || data.ok !== true) throw new ApiError('Products failed');
   const products = (data.products ?? []).map(p => parseSiteProduct(p, world)).filter((p): p is Product => p !== null && isShown(p));
   const pg = data.pagination;
@@ -331,7 +353,7 @@ export function pickAsked(products: Product[], ids: string[]): { found: Product[
 }
 
 export async function productsById(world: Pick<World, 'key' | 'name' | 'base'>, ids: string[]): Promise<{ found: Product[]; listed: boolean }> {
-  const data = await fetchJson<SiteProductsResponse>(productsByIdUrl(world, ids), {}, 15000);
+  const data = await fetchJson<SiteProductsResponse>(productsByIdUrl(world, ids), {}, 25000);
   if (!data || data.ok !== true) throw new ApiError('Products failed');
   const products = (data.products ?? []).map(p => parseSiteProduct(p, world)).filter((p): p is Product => p !== null);
   // Hidden or Amazon products count as answered but are not given back, so a saved one shows as no longer listed.

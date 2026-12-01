@@ -33,22 +33,28 @@ WHITE, GOLD = (245, 247, 251), (255, 194, 61)
 HEADLINES = {
     'en-GB': [('1-home', 'One search,', 'every Gear World'), ('2-search', 'Compare prices', 'from many retailers'),
               ('3-product', 'Who sells it,', 'at a glance'), ('4-saved', 'Save products,', 'open them offline'),
-              ('5-world', 'Browse each', 'Gear World'), ('6-settings', '11 languages,', 'no account needed')],
+              ('5-world', 'Browse each', 'Gear World'), ('6-settings', '12 languages,', 'no account needed')],
     'el-GR': [('1-home', 'Μία αναζήτηση,', 'όλα τα Gear Worlds'), ('2-search', 'Συγκρίνετε τιμές', 'από πολλά καταστήματα'),
               ('3-product', 'Ποιος το πουλά,', 'με μια ματιά'), ('4-saved', 'Αποθηκευμένα,', 'και χωρίς internet'),
-              ('5-world', 'Κάθε Gear World', 'ξεχωριστά'), ('6-settings', '11 γλώσσες,', 'χωρίς λογαριασμό')],
+              ('5-world', 'Κάθε Gear World', 'ξεχωριστά'), ('6-settings', '12 γλώσσες,', 'χωρίς λογαριασμό')],
     # Polish (29/11/2026): the 12th language. Only true claims: saved products open without internet (not "the app").
     'pl-PL': [('1-home', 'Jedno wyszukiwanie,', 'każdy Gear World'), ('2-search', 'Porównuj ceny', 'wielu sprzedawców'),
               ('3-product', 'Kto sprzedaje,', 'widać od razu'), ('4-saved', 'Zapisane produkty', 'otworzysz bez internetu'),
               ('5-world', 'Każdy Gear World', 'osobno'), ('6-settings', '12 języków,', 'bez zakładania konta')],
 }
-SEARCH = {'en-GB': 'cordless drill', 'el-GR': 'cordless drill', 'pl-PL': 'wiertarka akumulatorowa'}
+SEARCH = {'en-GB': 'cordless drill', 'el-GR': 'σακίδιο', 'pl-PL': 'wiertarka akumulatorowa'}
 SHORT = {'en-GB': 'en', 'el-GR': 'el', 'pl-PL': 'pl'}
+# The world on screenshot 5: Women for Greek (Greek retailers with photos; Technology's Greek products had none, 1/12/2026).
+WORLD = {'el-GR': 'WGW'}
+RETRY = {'en-GB': 'Try again', 'el-GR': 'Δοκιμάστε ξανά', 'pl-PL': 'Spróbuj ponownie'}
 SAVED_QUERIES = ['backpack', 'headphones', 'garden hose']
 # Polish: delivery country Poland, as a Polish user sees the app (products delivered to Poland, prices in PLN/EUR,
 # Polish product names, so Polish words find them). Plain products only, no film or comic characters.
-COUNTRY = {'pl-PL': 'PL'}
-SAVED_BY_LANG = {'pl-PL': ['power bank', 'lampa', 'kurtka']}
+# Since 1.0.3 (1/12/2026) every language has its delivery country, so each screenshot shows what a user there sees
+# (App Review, Guideline 5.6: what the app shows depends on the delivery country).
+COUNTRY = {'en-GB': 'GB', 'el-GR': 'GR', 'pl-PL': 'PL'}
+SAVED_BY_LANG = {'en-GB': ['backpack', 'garden hose', 'cordless drill'], 'el-GR': ['σακίδιο', 'παπούτσια', 'θερμός'],
+                 'pl-PL': ['power bank', 'lampa', 'kurtka']}
 
 
 def curl(url, binary=True):
@@ -194,7 +200,18 @@ def main(web, out, langs=None):
             snap('3-product', '/search?q=' + urllib.parse.quote(SEARCH[lang]),
                  lambda: page.locator('[role="button"]').filter(has=page.locator('img')).first.click())
             snap('4-saved', '/saved')
-            snap('5-world', '/world/TGW')
+            # The world's products and photos come from the site and can take longer, and on 1/12/2026 the sites
+            # sometimes answered "busy": like a person, press "Try again" (up to 3 times) until the products show.
+            def world_loaded():
+                page.wait_for_timeout(10000)
+                for _ in range(3):
+                    again = page.get_by_text(RETRY[lang], exact=True)
+                    if again.count() == 0:
+                        return
+                    again.first.click()
+                    page.wait_for_load_state('networkidle')
+                    page.wait_for_timeout(12000)
+            snap('5-world', '/world/' + WORLD.get(lang, 'TGW'), after=world_loaded)
             snap('6-settings', '/settings')
             ctx.close()
             short = SHORT[lang]
