@@ -98,9 +98,12 @@ const stock = (v: unknown): boolean | null => {
 
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status = 0) {
+  /** How long the site asked us to wait before asking again (its Retry-After header), in ms; 0 when it did not say. */
+  retryAfterMs: number;
+  constructor(message: string, status = 0, retryAfterMs = 0) {
     super(message);
     this.status = status;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -112,7 +115,9 @@ async function fetchJsonOnce<T>(url: string, init: RequestInit, timeoutMs: numbe
     const text = await res.text();
     let data: unknown = null;
     try { data = JSON.parse(text); } catch { /* not JSON */ }
-    if (!res.ok) throw new ApiError((data as { error?: string } | null)?.error || `HTTP ${res.status}`, res.status);
+    if (!res.ok) {
+      throw new ApiError((data as { error?: string } | null)?.error || `HTTP ${res.status}`, res.status, retryAfterMs(res.headers.get('Retry-After')));
+    }
     if (data === null) throw new ApiError('Invalid response', res.status);
     return data as T;
   } catch (e) {
@@ -123,12 +128,24 @@ async function fetchJsonOnce<T>(url: string, init: RequestInit, timeoutMs: numbe
   }
 }
 
+/** A Retry-After header ("5" seconds, or an HTTP date) in ms; 0 when there is none or it cannot be read. */
+export function retryAfterMs(value: string | null | undefined, now = Date.now()): number {
+  const v = (value ?? '').trim();
+  if (!v) return 0;
+  if (/^\d{1,6}$/.test(v)) return Number(v) * 1000;
+  const at = Date.parse(v);
+  return Number.isFinite(at) ? Math.max(0, at - now) : 0;
+}
+
 /**
- * Asks again when a site or the Hub answers "busy" (502, 503, 504) or the connection drops: on 1/12/2026 the sites
- * answered 503 to about one request in five for a few seconds at a time, and a person (or App Review) saw "Could not
- * load". Only reads (GET) are asked again, twice at most, after a short wait; a timeout is not asked again.
+ * Asks again when a site or the Hub answers "busy" (502, 503, 504) or the connection drops. On 1/12/2026 the sites
+ * answered 503 to about one request in five: their database was busy (chat 1, 1/12/2026). Asking again at once only
+ * adds to the load, so the app waits first: a few seconds, longer the second time, never less than the site's own
+ * Retry-After, and a little more or less on each phone so that phones do not ask all together. If the site asks for a
+ * longer wait than maxWaitMs, the person sees "Could not load" and can try again. Only reads (GET) are asked again,
+ * twice at most; a timeout is never asked again (the slow request would run again on the busy database).
  */
-export const RETRY_WAIT_MS = [700, 1800];
+export const RETRY = { waitMs: [2500, 6000], maxWaitMs: 10000 };
 const RETRY_STATUS = [502, 503, 504];
 
 export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12000): Promise<T> {
@@ -138,8 +155,10 @@ export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutM
       return await fetchJsonOnce<T>(url, init, timeoutMs);
     } catch (e) {
       const busy = e instanceof ApiError && (e.message === 'network' || RETRY_STATUS.includes(e.status));
-      if (!canRetry || !busy || attempt >= RETRY_WAIT_MS.length) throw e;
-      await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS[attempt]));
+      if (!canRetry || !busy || attempt >= RETRY.waitMs.length) throw e;
+      const wait = Math.max(RETRY.waitMs[attempt] * (0.8 + Math.random() * 0.4), (e as ApiError).retryAfterMs);
+      if (wait > RETRY.maxWaitMs) throw e;
+      await new Promise(resolve => setTimeout(resolve, wait));
     }
   }
 }

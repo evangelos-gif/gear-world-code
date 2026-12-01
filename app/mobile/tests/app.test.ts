@@ -8,7 +8,7 @@ import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../sr
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
-  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY_WAIT_MS
+  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs
 } from '../src/lib/api.ts';
 import {
   clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
@@ -734,20 +734,33 @@ test('Mega Stores and Amazon: Mega Stores opens in the phone browser, and no Ama
   }
 });
 
-test('busy sites: reads are asked again twice after a 502/503/504 or a dropped connection, never a send', async () => {
+test('busy sites: reads are asked again twice, after a growing wait and the Retry-After of the site, never a send', async () => {
+  // Chat 1, 1/12/2026: the 503s are the sites' busy database; asking again at once adds to the load.
+  assert.deepEqual(RETRY.waitMs, [2500, 6000]);
+  assert.ok(RETRY.waitMs[1] > RETRY.waitMs[0] && RETRY.waitMs[0] >= 2000, 'a few seconds, longer the second time');
+  assert.equal(retryAfterMs('5'), 5000);
+  assert.equal(retryAfterMs(' 0 '), 0);
+  assert.equal(retryAfterMs(null), 0);
+  assert.equal(retryAfterMs('soon'), 0);
+  assert.equal(retryAfterMs('Tue, 01 Dec 2026 15:00:08 GMT', Date.parse('Tue, 01 Dec 2026 15:00:00 GMT')), 8000);
+  assert.equal(retryAfterMs('Tue, 01 Dec 2026 14:59:00 GMT', Date.parse('Tue, 01 Dec 2026 15:00:00 GMT')), 0);
+
   const realFetch = globalThis.fetch;
-  const waits = [...RETRY_WAIT_MS];
-  RETRY_WAIT_MS.splice(0, RETRY_WAIT_MS.length, 1, 1);
-  const answers: (number | 'drop')[] = [];
+  const saved = { waitMs: [...RETRY.waitMs], maxWaitMs: RETRY.maxWaitMs };
+  RETRY.waitMs = [1, 1];
+  RETRY.maxWaitMs = 1500;
+  const answers: (number | 'drop' | { status: number; retryAfter: string })[] = [];
   let calls = 0;
   globalThis.fetch = (async () => {
     calls++;
     const a = answers.shift() ?? 200;
     if (a === 'drop') throw new TypeError('Network request failed');
-    return new Response(a === 200 ? '{"ok":true}' : '<html>Something went wrong</html>', { status: a });
+    const status = typeof a === 'number' ? a : a.status;
+    const headers = typeof a === 'number' ? undefined : { 'Retry-After': a.retryAfter };
+    return new Response(status === 200 ? '{"ok":true}' : '<html>Something went wrong</html>', { status, headers });
   }) as typeof fetch;
   try {
-    // 1/12/2026: a site answered 503 for a few seconds; the second or third try gets the products.
+    // A site answered 503 for a few seconds; the second or third try gets the products.
     answers.push(503, 503);
     calls = 0;
     assert.deepEqual(await fetchJson('https://example.com/api/products'), { ok: true });
@@ -756,6 +769,18 @@ test('busy sites: reads are asked again twice after a 502/503/504 or a dropped c
     calls = 0;
     assert.deepEqual(await fetchJson('https://example.com/api/products'), { ok: true });
     assert.equal(calls, 2);
+    // The site says how long to wait: the app waits that long before asking again.
+    answers.push({ status: 503, retryAfter: '1' });
+    calls = 0;
+    const t0 = Date.now();
+    assert.deepEqual(await fetchJson('https://example.com/api/products'), { ok: true });
+    assert.equal(calls, 2);
+    assert.ok(Date.now() - t0 >= 950, 'waited for Retry-After');
+    // The site asks for a longer wait than the app can keep a person waiting: not asked again.
+    answers.push({ status: 503, retryAfter: '30' });
+    calls = 0;
+    await assert.rejects(fetchJson('https://example.com/api/products'), (e: unknown) => e instanceof ApiError && e.status === 503 && e.retryAfterMs === 30000);
+    assert.equal(calls, 1);
     // Still busy after 3 tries: the person sees "Could not load" and can try again.
     answers.push(503, 503, 503);
     calls = 0;
@@ -772,7 +797,8 @@ test('busy sites: reads are asked again twice after a 502/503/504 or a dropped c
     assert.equal(calls, 1);
   } finally {
     globalThis.fetch = realFetch;
-    RETRY_WAIT_MS.splice(0, RETRY_WAIT_MS.length, ...waits);
+    RETRY.waitMs = saved.waitMs;
+    RETRY.maxWaitMs = saved.maxWaitMs;
   }
   // Site lists wait up to 25 s (Greek delivery took 11-14 s on some sites, 1/12/2026).
   const api = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');

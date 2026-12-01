@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.parse
 from datetime import date
 
@@ -57,10 +58,27 @@ SAVED_BY_LANG = {'en-GB': ['backpack', 'garden hose', 'cordless drill'], 'el-GR'
                  'pl-PL': ['power bank', 'lampa', 'kurtka']}
 
 
+# The sites' database gets busy (chat 1, 1/12/2026): checks call each site's /api/ at most once every 2 seconds, and
+# never add extra parameters to the address (each new address goes to the database instead of the cache).
+API_GAP = 2.0
+_last_api = {}
+
+
+def pace(url):
+    if '/api/' not in url:
+        return
+    host = urllib.parse.urlsplit(url).netloc
+    wait = _last_api.get(host, 0.0) + API_GAP - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    _last_api[host] = time.monotonic()
+
+
 def curl(url, binary=True):
-    """GET with the QA user agent. Returns (status, content type, body)."""
+    """GET with the QA user agent, at most one /api/ call every 2 seconds per site. Returns (status, content type, body)."""
     if '/out/' in url or '/go/' in url:
         return 403, 'text/plain', b''
+    pace(url)
     with tempfile.NamedTemporaryFile(delete=False) as f:
         path = f.name
     try:
