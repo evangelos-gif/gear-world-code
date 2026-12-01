@@ -88,6 +88,21 @@ const JOYBUY_BF = { ...JOYBUY, kind: 'coupon', campaign: 'Black Friday', sites: 
 const IHOVERBOARD = { retailer: 'iHoverboard', slug: 'ihoverboard', awinMid: 35810, currency: 'GBP', sites: ['BGW'],
   source: 'Awin email "iHoverboard (35810): Extra 15% OFF + 6% CPA on Selected Products!", received 18 Nov 2026 (owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 19/11: 14,15,16,17,19», 19 Nov 2026)' };
 
+// PlayPress Toys UK (Kids' Gear World) and Weird Fish UK (Men's Gear World): their Christmas codes from the offers tracker
+// «Προσφορές 1-12» (chat 7, rows 1 and 2) that chat 1 passed on 1 Dec 2026 (plan, block 1/12 ~14:20); they go live only
+// with the owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1/12: 1, 2» and «ΕΓΚΡΙΝΩ ALL UPDATES». PlayPress, Awin email of 30 Nov 2026: "Code:
+// PLAY10 · 10% Off Orders Over £30 · Valid Until: 31st December 2026 · Affiliate Exclusive · Cannot be combined with any
+// other discount code", link https://www.playpresstoys.com/ (KGW: 41 products of PlayPress Toys UK, 1 Dec 2026). Weird
+// Fish, Awin email of 1 Dec 2026: "Offer: 20% off sale · Code: XMAS20 · URL: https://www.weirdfish.co.uk/ · Validity: Now -
+// 25th December" (MGW: 273 products of Weird Fish UK; none on WGW). The code is for the retailer's reduced lines, so its
+// card says "20% off reduced items" (`on`), never "your order", and never the word "sale" (lessons L107). No bar.
+const PLAYPRESS = { retailer: 'PlayPress Toys UK', slug: 'playpress-toys', awinMid: 101445, currency: 'GBP', sites: ['KGW'],
+  url: 'https://www.playpresstoys.com/',
+  source: 'Awin email "PlayPress Toys UK (101445): 10% off Sustainable, Educational toys", received 30 Nov 2026 (offers tracker «Προσφορές 1-12» #1; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1/12: 1, 2»)' };
+const WEIRD_FISH = { retailer: 'Weird Fish UK', slug: 'weird-fish', awinMid: 6069, currency: 'GBP', sites: ['MGW'],
+  url: 'https://www.weirdfish.co.uk/',
+  source: 'Awin email "Weird Fish (6069): Sale: 20% Off - Merry Fishmas", received 1 Dec 2026 (offers tracker «Προσφορές 1-12» #2; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1/12: 1, 2»)' };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -129,7 +144,12 @@ export const PROMOS = [
   { ...IHOVERBOARD, id: 'ihoverboard-15ik1s', kind: 'code', campaign: 'Kids electric scooters', code: '15%iK1S', pct: 15, minSpend: 0, on: 'iK1S',
     url: 'https://www.ihoverboard.co.uk/products/kids-electric-scooters', start: '2026-11-17', end: '2027-01-31' },
   { ...IHOVERBOARD, id: 'ihoverboard-f7ultra100', kind: 'code', campaign: 'Electric scooters', code: 'F7Ultra100', pct: 15, minSpend: 0, on: 'F7Ultra',
-    url: 'https://www.ihoverboard.co.uk/products/iscooter-f7ultra-electric-scooter', start: '2026-10-16', end: '2027-03-31' }
+    url: 'https://www.ihoverboard.co.uk/products/iscooter-f7ultra-electric-scooter', start: '2026-10-16', end: '2027-03-31' },
+  // Christmas codes of 30 Nov / 1 Dec 2026 (offers tracker «Προσφορές 1-12» #1, #2), no bar.
+  { ...PLAYPRESS, id: 'playpress-play10', kind: 'code', campaign: 'Christmas', code: 'PLAY10', pct: 10, minSpend: 30,
+    start: '2026-11-30', end: '2026-12-31' },
+  { ...WEIRD_FISH, id: 'weird-fish-xmas20', kind: 'code', campaign: 'Christmas', code: 'XMAS20', pct: 20, minSpend: 0, on: 'reduced items',
+    start: '2026-12-01', end: '2026-12-25' }
 ];
 
 export function promosFor(siteCode) {
