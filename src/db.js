@@ -279,6 +279,36 @@ export const asOther = sql => String(sql).split("'").map((piece, i) => (i % 2 ? 
 // So the walk names each value by its number (?1, ?2 ...: D1 and SQLite take the same value for every ?N) and binds it
 // once. Only a ? outside quotes is a value: since lessons L202 the view's retailer names are quoted text in the SQL (no
 // value at all), and a name may hold a ?.
+// One list of hidden (or only) retailers per statement (lessons L193, L202, L260). A walk writes the WHERE of the view
+// three times for every category name (the card, its offer count, its better offer), so the list of hidden retailers of
+// a view was written 3 × names times: WGW "Gifts for Her" (6 names) with Priority A was 89,419 characters, at D1's limit,
+// and with the 17 lines of WGW (7 A + 10 B) and the Polish stores of webePartners (L260) it would pass it (the page then
+// numbers the whole category again, 7 s on a big one, L193). Here the lists of the OTHER offers of a group (`o.retailer
+// NOT IN (...)`, asOther(), two per name) are written ONCE, as a common table expression at the top (`WITH gw_l1(r) AS
+// (VALUES ('A'), ('B'))`), and each of them says `NOT IN gw_l1`: from 3 lists per name to 1 per name and 1 in all. The
+// walk's own WHERE (`p.retailer`) keeps its literal list: with `NOT IN gw_l1` there SQLite sorted the whole category
+// (TEMP B-TREE FOR ORDER BY, measured on CGW and HGW), which is what the walk is for. The same rows; SQLite builds the list
+// once (MATERIALIZE). A statement that starts with WITH keeps its own list after ours.
+const LIST_RE = /\b(o\.retailer) (NOT IN|IN) \(('(?:[^']|'')*'(?:, '(?:[^']|'')*')*)\)/g;
+const quotesBefore = (sql, i) => { let n = 0; for (let k = 0; k < i; k++) if (sql.charCodeAt(k) === 39) n++; return n; };
+export function hoistLists(sql) {
+  const text = String(sql);
+  const seen = new Map();
+  for (const m of text.matchAll(LIST_RE)) {
+    if (quotesBefore(text, m.index) % 2) continue; // inside a quoted name: not SQL
+    seen.set(m[3], (seen.get(m[3]) || 0) + 1);
+  }
+  const names = new Map();
+  for (const [list, n] of seen) if (n > 1) names.set(list, `gw_l${names.size + 1}`);
+  if (!names.size) return text;
+  const out = text.replace(LIST_RE, (all, col, op, list, offset) => {
+    if (!names.has(list) || quotesBefore(text, offset) % 2) return all;
+    return `${col} ${op} ${names.get(list)}`;
+  });
+  const ctes = [...names].map(([list, name]) => `${name}(r) AS (VALUES ${list.match(/'(?:[^']|'')*'/g).map(v => `(${v})`).join(', ')})`).join(', ');
+  return /^\s*WITH\s/i.test(out) ? out.replace(/^\s*WITH\s/i, `WITH ${ctes}, `) : `WITH ${ctes}\n    ${out}`;
+}
+
 export function byNumber(sql, first = 1) {
   let n = first - 1;
   let quoted = false;
@@ -331,7 +361,7 @@ function cardStatement(db, stream, where, binds, order, tail, tailBinds = [], hi
   const o = byNumber(order, w.next);
   const t = byNumber(tail, o.next);
   const sql = LAYOUT.legacy ? `${legacyStreamSql(w.sql, hint)}\n    ORDER BY ${o.sql} ${t.sql}` : streamCardSql(w.sql, o.sql, t.sql, hint);
-  return db.prepare(sql).bind(...binds, ...tailBinds);
+  return db.prepare(hoistLists(sql)).bind(...binds, ...tailBinds);
 }
 // The rows named p, read through `hint` (' INDEXED BY <index>' or ''): the new layout's table, or the older layout's view
 // with the hint inside it (fast mode). Without a hint, exactly the FROM of the old queries.
@@ -742,6 +772,7 @@ async function legacyWalk(db, f, names, sortName, perPage, offset) {
     }
     sql = `${groups.join('\n    UNION ALL ')}\n    ORDER BY ${w.compound} ${tail}`;
   }
+  sql = hoistLists(sql);
   if (sql.length > D1_SQL_CHARS) return null;
   const r = await db.prepare(sql).bind(...binds).all();
   return names.length > 1 && w.extra ? (r.results || []).map(({ fh: _shuffle, ...row }) => row) : r.results || [];

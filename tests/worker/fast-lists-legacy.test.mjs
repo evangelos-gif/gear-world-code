@@ -224,7 +224,8 @@ test('L193: a big category is walked in its sort\'s own index (no sort of the ca
       assert.ok(walk, `${code} ${sort}: walked`);
       const plan = planOf(fast, walk);
       assert.ok(plan.some(d => d.startsWith(`SEARCH products USING INDEX ${index} (is_active=? AND site_category=?)`)), `${code} ${sort}: ${plan.join(' | ')}`);
-      assert.ok(!plan.some(d => /TEMP B-TREE FOR ORDER BY|^SCAN/.test(d)), `${code} ${sort}: no sort, no scan: ${plan.join(' | ')}`);
+      // The only scans: the one list of the other offers (L260), a few constant rows read once (MATERIALIZE).
+      assert.ok(!plan.some(d => /TEMP B-TREE FOR ORDER BY/.test(d) || (/^SCAN/.test(d) && !/^SCAN (gw_l\d+|\d+ CONSTANT ROWS)$/.test(d))), `${code} ${sort}: no sort, no scan: ${plan.join(' | ')}`);
       if (code === 'cgw') assert.ok(plan.some(d => /SEARCH g USING (COVERING )?INDEX \S+ \(group_id=\?\)/.test(d)), `${code} ${sort}: the import's match by group_id`);
       else assert.ok(plan.filter(d => /idx_products_group_key/.test(d)).every(d => /SEARCH products USING INDEX idx_products_group_key \(<expr>=\?\)/.test(d)) && plan.some(d => /idx_products_group_key/.test(d)), `${code} ${sort}: the group key`);
       assert.ok(!/ROW_NUMBER\(\) OVER/.test(walk.text), `${code} ${sort}: no numbering`);
@@ -246,9 +247,9 @@ test('L193: a big category is walked in its sort\'s own index (no sort of the ca
 });
 
 test('L193: two names of one category (WGW Watches) are merged walks; a collection of 6 names (WGW Gifts for Her) in groups of 5 (D1 takes 5 SELECTs in one UNION ALL)', async () => {
-  // The real WGW, Priority A included (L234, 28 Nov 2026: 13 more names hidden in the UK view): the walk of the 6 names is
-  // 89,419 characters, just inside D1_SQL_CHARS. A few more hidden names and it takes the plain query (the same cards,
-  // L202): then this test fails, and the next step is one hidden list per statement (chat 4).
+  // The real WGW, Priority A included (L234, 28 Nov 2026: 13 more names hidden in the UK view): the walk of the 6 names was
+  // 89,419 characters, just inside D1_SQL_CHARS; with the list of the other offers written once (L260) about 60,300, and
+  // the test of L260 below measures the room that leaves.
   const site = config.wgw;
   db.useLayout(site);
   const { fast, slow } = shop('wgw', 31, 3000);
@@ -452,4 +453,42 @@ test('L193: rows written by a refresh change with the fast-list indexes (measure
   const added = db.LEGACY_FAST_INDEX_SQL.filter(s => !/idx_products_(active_category_price_id|group_key|active_created) /.test(s));
   assert.equal(added.length, 4);
   assert.deepEqual(writeCosts([...base, ...added.map(asMaster)]), { price: 5, image_url: 4, stock_status: 5, is_active: 10 });
+});
+
+test('L260: one list of the other offers per statement: WGW "Gifts for Her" with its 17 new lines and 30 Polish stores, HGW with 25 more, are still walked, with the same cards', async () => {
+  const more = n => Array.from({ length: n }, (_, i) => `Sklep Testowy ${i} PL`);
+  const cases = [['wgw', 'collection', 17 + 30], ['wgw', 'collection', 120], ['hgw', 'first', 25], ['cgw', 'first', 47]];
+  for (const [code, which, extra] of cases) {
+    const site = config[code];
+    db.useLayout(site);
+    const { fast, slow } = shop(code, 31, 3000);
+    const cat = which === 'collection' ? site.categories.find(c => c.collection).slug : Object.keys(site.database.categories)[0];
+    const base = viewFor(site, 'GB', NOW);
+    const view = { ...base, hidden: [...base.hidden, ...more(extra)] };
+    for (const sort of ['featured', 'newest', 'price-desc']) {
+      fast.log.length = 0;
+      const b = plain(await db.listProducts(fast, { category: cat, view }, { sort, page: 2 }));
+      assert.deepEqual(b, plain(await db.listProducts(slow, { category: cat, view }, { sort, page: 2 })), `${code} ${cat} +${extra} ${sort}: the same cards`);
+      const walk = fast.log.find(q => /NOT EXISTS/.test(q.text));
+      assert.ok(walk, `${code} ${cat} +${extra} ${sort}: walked, not numbered (L193)`);
+      assert.ok(walk.text.length <= 90000, `${code} +${extra}: ${walk.text.length} characters`);
+      // The other offers' list once, at the top; the walk's own WHERE keeps its list (no sort of the category).
+      assert.match(walk.text, /^WITH gw_l1\(r\) AS \(VALUES \(/);
+      assert.equal((walk.text.match(/'Sklep Testowy 0 PL'/g) || []).length, (walk.text.match(/NOT EXISTS/g) || []).length + 1, `${code}: the name in each walk's WHERE and once in the list`);
+      assert.ok(!/o\.retailer NOT IN \(/.test(walk.text), 'no list of the other offers written out');
+      const plan = planOf(fast, walk);
+      // Each name read in its sort's index; no sort of a category (a collection's groups of 5 sort only their first
+      // offset + perPage rows, as before, L193).
+      assert.ok(plan.some(d => /^SEARCH products USING INDEX idx_products_(old_featured|old_newest|active_category_price_id) \(is_active=\? AND site_category=\?\)$/.test(d)), `${code} ${sort}: in the index`);
+      if (!/SELECT \* FROM \(/.test(walk.text)) assert.ok(!plan.some(d => /TEMP B-TREE FOR ORDER BY/.test(d)), `${code} ${sort}: no sort: ${plan.join(' | ')}`);
+    }
+  }
+});
+
+test('L260: hoistLists writes a list of the other offers once, keeps the walk\'s own list, and never reads inside a quoted name', () => {
+  const sql = "SELECT 1 FROM p WHERE +p.retailer NOT IN ('A', 'B''s') AND p.name <> 'o.retailer NOT IN (''A'')' AND NOT EXISTS (SELECT 1 FROM o WHERE +o.retailer NOT IN ('A', 'B''s')) AND (SELECT COUNT(*) FROM o WHERE +o.retailer NOT IN ('A', 'B''s'))";
+  const out = db.hoistLists(sql);
+  assert.equal(out, "WITH gw_l1(r) AS (VALUES ('A'), ('B''s'))\n    SELECT 1 FROM p WHERE +p.retailer NOT IN ('A', 'B''s') AND p.name <> 'o.retailer NOT IN (''A'')' AND NOT EXISTS (SELECT 1 FROM o WHERE +o.retailer NOT IN gw_l1) AND (SELECT COUNT(*) FROM o WHERE +o.retailer NOT IN gw_l1)");
+  assert.equal(db.hoistLists('SELECT 1 FROM p WHERE +o.retailer NOT IN (\'A\')'), 'SELECT 1 FROM p WHERE +o.retailer NOT IN (\'A\')', 'once: as it is');
+  assert.equal(db.hoistLists("WITH x(a) AS (SELECT 1) SELECT 1 FROM o WHERE +o.retailer IN ('A') OR +o.retailer IN ('A')"), "WITH gw_l1(r) AS (VALUES ('A')), x(a) AS (SELECT 1) SELECT 1 FROM o WHERE +o.retailer IN gw_l1 OR +o.retailer IN gw_l1");
 });

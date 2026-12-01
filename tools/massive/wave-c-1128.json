@@ -265,6 +265,90 @@
    "network": "cj",
    "id": 7127091,
    "evidence": "CJ: currency of the feed (USD)"
+  },
+  {
+   "row": 21,
+   "site": "wgw",
+   "retailer": "Chiko Shoes US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 82497,
+   "evidence": "Awin: programme region US, feed 105562 refreshed 2026-11-26",
+   "since": "chat 4, 1 Dec 2026: one list of the other offers per statement (L260), live with the ALL UPDATES of Wed 2 Dec 2026"
+  },
+  {
+   "row": 46,
+   "site": "wgw",
+   "retailer": "HottPerfume US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87957,
+   "evidence": "Awin: programme region US, feed 117854 refreshed 2026-11-25",
+   "since": "chat 4, 1 Dec 2026: one list of the other offers per statement (L260), live with the ALL UPDATES of Wed 2 Dec 2026"
+  },
+  {
+   "row": 89,
+   "site": "wgw",
+   "retailer": "VOOGME US",
+   "countries": [
+    "US"
+   ],
+   "network": "awin",
+   "id": 87163,
+   "evidence": "Awin: programme region US, only feed 115654 (refreshed 2026-11-19; feed 115652 of 31 May stays out, L238)",
+   "since": "chat 4, 1 Dec 2026: one list of the other offers per statement (L260), live with the ALL UPDATES of Wed 2 Dec 2026"
+  },
+  {
+   "row": 124,
+   "site": "wgw",
+   "retailer": "VY Jewelry US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7455697,
+   "evidence": "CJ: currency of the feed (USD)",
+   "since": "chat 4, 1 Dec 2026: one list of the other offers per statement (L260), live with the ALL UPDATES of Wed 2 Dec 2026"
+  },
+  {
+   "row": 125,
+   "site": "wgw",
+   "retailer": "WOWANGEL US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 6786518,
+   "evidence": "CJ: currency of the feed (USD)",
+   "since": "chat 4, 1 Dec 2026: one list of the other offers per statement (L260), live with the ALL UPDATES of Wed 2 Dec 2026"
+  },
+  {
+   "row": 141,
+   "site": "wgw",
+   "retailer": "Anine Bing US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 46089,
+   "evidence": "Rakuten: currency of the feed (USD)",
+   "since": "chat 4, 1 Dec 2026: one list of the other offers per statement (L260), live with the ALL UPDATES of Wed 2 Dec 2026"
+  },
+  {
+   "row": 144,
+   "site": "wgw",
+   "retailer": "ECCO US",
+   "countries": [
+    "US"
+   ],
+   "network": "rakuten",
+   "id": 39558,
+   "evidence": "Rakuten: currency of the feed (USD) (women's shoes on WGW)",
+   "since": "chat 4, 1 Dec 2026: one list of the other offers per statement (L260), live with the ALL UPDATES of Wed 2 Dec 2026"
   }
  ],
  "noLine": [
@@ -309,92 +393,7 @@
    "why": "CJ: currency GBP = the UK, the site default; no line (pressure washers)"
   }
  ],
- "waitingLines": [
-  {
-   "row": 21,
-   "site": "wgw",
-   "retailer": "Chiko Shoes US",
-   "countries": [
-    "US"
-   ],
-   "network": "awin",
-   "id": 82497,
-   "evidence": "Awin: programme region US, feed 105562 refreshed 2026-11-26",
-   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
-  },
-  {
-   "row": 46,
-   "site": "wgw",
-   "retailer": "HottPerfume US",
-   "countries": [
-    "US"
-   ],
-   "network": "awin",
-   "id": 87957,
-   "evidence": "Awin: programme region US, feed 117854 refreshed 2026-11-25",
-   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
-  },
-  {
-   "row": 89,
-   "site": "wgw",
-   "retailer": "VOOGME US",
-   "countries": [
-    "US"
-   ],
-   "network": "awin",
-   "id": 87163,
-   "evidence": "Awin: programme region US, only feed 115654 (refreshed 2026-11-19; feed 115652 of 31 May stays out, L238)",
-   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
-  },
-  {
-   "row": 124,
-   "site": "wgw",
-   "retailer": "VY Jewelry US",
-   "countries": [
-    "US"
-   ],
-   "network": "cj",
-   "id": 7455697,
-   "evidence": "CJ: currency of the feed (USD)",
-   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
-  },
-  {
-   "row": 125,
-   "site": "wgw",
-   "retailer": "WOWANGEL US",
-   "countries": [
-    "US"
-   ],
-   "network": "cj",
-   "id": 6786518,
-   "evidence": "CJ: currency of the feed (USD)",
-   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
-  },
-  {
-   "row": 141,
-   "site": "wgw",
-   "retailer": "Anine Bing US",
-   "countries": [
-    "US"
-   ],
-   "network": "rakuten",
-   "id": 46089,
-   "evidence": "Rakuten: currency of the feed (USD)",
-   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
-  },
-  {
-   "row": 144,
-   "site": "wgw",
-   "retailer": "ECCO US",
-   "countries": [
-    "US"
-   ],
-   "network": "rakuten",
-   "id": 39558,
-   "evidence": "Rakuten: currency of the feed (USD) (women's shoes on WGW)",
-   "waits": "WGW's UK view would hide 7 more names: the walk of «Gifts for Her» (6 category names) would pass D1's 90,000 characters (tests/worker/fast-lists-legacy.test.mjs, L193, L234); the line comes with chat 4's «one hidden list per statement»"
-  }
- ],
+ "waitingLines": [],
  "partB": {
   "_comment": "Priority B of «Λείπουν 28-11» (rows 154-255 and Robell of row 130, non-English feeds), chat 3, 28 Nov 2026 ~21:45. 'lines' = ready lines for the import of Tue 1 Dec 2026 (rules and section maps per language first; then ALL UPDATES, then the import, L194): retailer exactly as the import will write it, countries from the network (Awin programme region, Daisycon product countries or programme country; never GB), language only for a feed that is not English (L165), feedProducts = rows of the fresh feeds before the site's limits. 'waitingLines' = WGW lines that wait for chat 4's «one hidden list per statement» (L193). 'waiting' = shops that wait, with the reason and the next step. 'out' = shops that stay out (L238 old feed, not products, a duplicate, or an 11th view group: limit 10, L199). tests/worker/wave-c-b-list.test.mjs checks the countries, the languages and the view groups. Updated 29 Nov 2026 with the overnight downloads and chat 3's dry runs (lessons L248): Pergolux, Kelz0r, Lotana, leguano, HTVRont, TroniTechnik, Invicta Watch Europe BE and Ubisoft INT out (reasons below); Prydligt EU on Men's; Dr. Martens DE and NL, Trail NL and Creality US now lines.",
   "lines": [
