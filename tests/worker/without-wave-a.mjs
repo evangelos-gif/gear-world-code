@@ -5,9 +5,10 @@ import { WAVE_A } from '../../sites/_shared/wave-a.js';
 import { WAVE_C, WAVE_C_B } from '../../sites/_shared/wave-c.js';
 import { WAVE_D } from '../../sites/_shared/wave-d.js';
 import { WAVE_E } from '../../sites/_shared/wave-e.js';
+import { WAVE_F } from '../../sites/_shared/wave-f.js';
 
 export function withoutWaveA(code, site) {
-  const names = new Set([...WAVE_A, ...WAVE_C, ...WAVE_C_B, ...WAVE_D, ...WAVE_E].filter(e => e.site === code).map(e => e.retailer));
+  const names = new Set([...WAVE_A, ...WAVE_C, ...WAVE_C_B, ...WAVE_D, ...WAVE_E, ...WAVE_F].filter(e => e.site === code).map(e => e.retailer));
   if (!names.size || !site.deliversTo) return site;
   const keep = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !names.has(k)));
   const d = site.deliversTo;

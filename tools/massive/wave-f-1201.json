@@ -1,0 +1,429 @@
+{
+ "_comment": "Second command of 1 Dec 2026 (owner: «all with the remaining ones», «πάντα με μία εντολή»): the extras of chat 7 (sheet tab «Έξτρα 3 · 1-12», rev 81) and what was left from wave E. Dry runs on staged copies of 1 Dec 2026 (lessons L260). Lines live first (ALL UPDATES), then ONE «ΕΓΚΡΙΝΩ ALL IMPORTS» with -FreshHours 6.",
+ "lines": [
+  {
+   "site": "hgw",
+   "retailer": "X-Sense US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7286313,
+   "feedRows": 407,
+   "wouldImport": 31,
+   "evidence": "CJ catalogue of X-Sense: its US shop (x-sense.com, dollars, brand X-Sense US); delivery page of chat 7: US"
+  },
+  {
+   "site": "hgw",
+   "retailer": "X-Sense DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "cj",
+   "id": 7286313,
+   "feedRows": 407,
+   "wouldImport": 29,
+   "evidence": "its German shop (de.x-sense.com, euros, German names); delivery page of chat 7: EU except CY, MT, BE, NL, LU",
+   "language": "de"
+  },
+  {
+   "site": "hgw",
+   "retailer": "X-Sense FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "cj",
+   "id": 7286313,
+   "feedRows": 407,
+   "wouldImport": 23,
+   "evidence": "its French shop (fr.x-sense.com, euros, French names); delivery page of chat 7",
+   "language": "fr"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Ugreen US",
+   "countries": [
+    "US"
+   ],
+   "network": "cj",
+   "id": 7918281,
+   "feedRows": 1816,
+   "wouldImport": 121,
+   "evidence": "its rows in dollars (us.ugreen.com); delivery page of chat 7: US"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Ugreen FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "cj",
+   "id": 7918281,
+   "feedRows": 1816,
+   "wouldImport": 33,
+   "evidence": "its rows of brand UGREEN FR in euros, French names; delivery page of chat 7 (27 EU countries + CH)",
+   "language": "fr"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Ugreen DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "cj",
+   "id": 7918281,
+   "feedRows": 1816,
+   "wouldImport": 116,
+   "evidence": "its rows of brand UGREEN DE in euros, German names",
+   "language": "de"
+  },
+  {
+   "site": "tgw",
+   "retailer": "Ugreen EU",
+   "countries": [
+    "BE",
+    "NL",
+    "GR",
+    "CY",
+    "PL"
+   ],
+   "network": "cj",
+   "id": 7918281,
+   "feedRows": 1816,
+   "wouldImport": 27,
+   "evidence": "its rows of brand UGREEN EU in euros, English names (eu.ugreen.com): the EU countries of TGW views"
+  },
+  {
+   "site": "zgw",
+   "retailer": "Plein.be BE",
+   "countries": [
+    "BE"
+   ],
+   "network": "daisycon",
+   "id": 14720,
+   "feedRows": 32863,
+   "wouldImport": 7321,
+   "evidence": "online pharmacy (plein.be): only its pet folders (Dieren), no supplements or medicines; Belgium, Dutch",
+   "language": "nl"
+  }
+ ],
+ "noLine": [
+  {
+   "site": "hgw",
+   "retailer": "Lightsin UK",
+   "network": "awin",
+   "id": 106979,
+   "feedRows": 1642,
+   "wouldImport": 325,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "The Towel Shop UK",
+   "network": "awin",
+   "id": 5611,
+   "feedRows": 1327,
+   "wouldImport": 1082,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Papersmiths UK",
+   "network": "awin",
+   "id": 116341,
+   "feedRows": 844,
+   "wouldImport": 360,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Pergolux UK",
+   "network": "awin",
+   "id": 62435,
+   "feedRows": 374,
+   "wouldImport": 11,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "cgw",
+   "retailer": "Machine Mart UK",
+   "network": "awin",
+   "id": 3131,
+   "feedRows": 15019,
+   "wouldImport": 10746,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Machine Mart UK",
+   "network": "awin",
+   "id": 3131,
+   "feedRows": 15019,
+   "wouldImport": 631,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "kgw",
+   "retailer": "Baker Ross UK",
+   "network": "awin",
+   "id": 1902,
+   "feedRows": 3851,
+   "wouldImport": 3618,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Bennimarceau UK",
+   "network": "awin",
+   "id": 128713,
+   "feedRows": 14517,
+   "wouldImport": 1130,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Genuine Style UK",
+   "network": "awin",
+   "id": 38444,
+   "feedRows": 12536,
+   "wouldImport": 1986,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Sassyspud UK",
+   "network": "awin",
+   "id": 37412,
+   "feedRows": 10160,
+   "wouldImport": 365,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "sgw",
+   "retailer": "PadelDogs UK",
+   "network": "awin",
+   "id": 122300,
+   "feedRows": 41,
+   "wouldImport": 15,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Workout For Less UK",
+   "network": "awin",
+   "id": 25564,
+   "feedRows": 982,
+   "wouldImport": 652,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "tgw",
+   "retailer": "TV Cables UK",
+   "network": "awin",
+   "id": 851,
+   "feedRows": 10833,
+   "wouldImport": 5411,
+   "why": "pounds: the UK default"
+  },
+  {
+   "site": "bgw",
+   "retailer": "iSinwheel UK",
+   "network": "awin",
+   "id": 40522,
+   "feedRows": 40,
+   "wouldImport": 13,
+   "why": "pounds: the UK default"
+  }
+ ],
+ "out": [
+  {
+   "retailer": "Cut Plastic Sheeting",
+   "network": "awin",
+   "id": 44683,
+   "why": "prices per cut piece (from £0.12) and no building-materials section on CGW"
+  },
+  {
+   "retailer": "BiGDUG UK",
+   "network": "awin",
+   "id": 29977,
+   "why": "Awin last refreshed its feed on 15 May 2026 (L238)"
+  },
+  {
+   "retailer": "Skirting King UK",
+   "network": "awin",
+   "id": 101543,
+   "why": "feed of 15 May 2026 (L238)"
+  },
+  {
+   "retailer": "T.LUXY",
+   "network": "awin",
+   "id": 74768,
+   "why": "feed of 15 May 2026 (L238)"
+  },
+  {
+   "retailer": "Elixir Garden Supplies",
+   "network": "awin",
+   "id": 127489,
+   "why": "feed of 9 Sep 2026 (L238)"
+  },
+  {
+   "retailer": "MoreThisWay",
+   "network": "awin",
+   "id": 129549,
+   "why": "feed of 16 Sep 2026 (L238)"
+  },
+  {
+   "retailer": "PlayPress Toys UK",
+   "network": "awin",
+   "id": 101445,
+   "why": "already live on KGW (30 Nov 2026)"
+  },
+  {
+   "retailer": "SLF24 UK",
+   "network": "awin",
+   "id": 0,
+   "why": "already live on HGW (30 Nov 2026)"
+  },
+  {
+   "retailer": "Fit2Run",
+   "network": "cj",
+   "id": 8030369,
+   "why": "0 products in its CJ catalogue (1 Dec 2026)"
+  }
+ ],
+ "waiting": [
+  {
+   "retailer": "XPPen DE",
+   "network": "awin",
+   "id": 44051,
+   "site": "tgw",
+   "waits": "TGW does not know the German names of drawing tablets (Grafikdisplay): 0 of 44 placed; word list first"
+  },
+  {
+   "retailer": "DUOTTS EU",
+   "network": "cj",
+   "id": 8060577,
+   "site": "sgw",
+   "waits": "an English line for 7 EU countries would add an 11th view group on SGW (L199)"
+  },
+  {
+   "retailer": "Vevor FR",
+   "network": "cj",
+   "id": 6050938,
+   "site": "cgw",
+   "waits": "no catalogue on the PC yet: downloaded in this command, rules and dry run Thu 3 Dec"
+  },
+  {
+   "retailer": "Aqua Spirit DE",
+   "network": "cj",
+   "id": 7462199,
+   "site": "sgw",
+   "waits": "no catalogue on the PC yet: downloaded in this command, dry run Thu 3 Dec"
+  },
+  {
+   "retailer": "Van Arendonk BE",
+   "network": "daisycon",
+   "id": 12502,
+   "site": "mgw",
+   "waits": "its delivery page: chat 7, Wed 2 Dec"
+  },
+  {
+   "retailer": "Brimleysports",
+   "network": "daisycon",
+   "id": 22100,
+   "site": "sgw",
+   "waits": "17 padel products (NL): with the next SGW work"
+  },
+  {
+   "retailer": "Productpine",
+   "network": "daisycon",
+   "id": 18383,
+   "site": "tgw",
+   "waits": "50,020 mixed accessories (NL): dry run Thu 3 Dec"
+  },
+  {
+   "retailer": "Repenic",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Loch Electronics",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Dexam",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Steam & Oak",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Lights4living",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "eFans",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Doulton",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "THEGATHER",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "ERGONOVA",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Wilna Kitchen",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Portmantos",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  },
+  {
+   "retailer": "Stamp Design 4U",
+   "network": "awin",
+   "id": 0,
+   "site": "",
+   "waits": "no product feed in the Awin list yet (1 Dec 2026): again Thu 3 Dec"
+  }
+ ]
+}
