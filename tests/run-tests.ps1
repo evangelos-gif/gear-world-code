@@ -5196,8 +5196,8 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((Run-N @('-Step', 'check', '-Only', 'ebay')) -eq 12) 'network sales: an unknown network stops (exit 12)'
         Check ((Run-N @('-Step', 'probe', '-Only', 'cj')) -eq 12 -and (Run-N @('-Step', 'probe', '-Only', 'rakuten,adtraction')) -eq 12) 'network sales probe: only for ONE of Linkwise, Rakuten, Adtraction (exit 12)'
         Check ((Run-NP 'GW_TEST_NONE_' @('-Step', 'probe', '-Only', 'rakuten')) -eq 8 -and (Run-NP 'GW_TEST_NONE_' @('-Step', 'probe', '-Only', 'adtraction')) -eq 8) 'network sales probe of Rakuten / Adtraction: no key typed, no call (exit 8)'
-        $rc = NLast 'NETWORK_SALES_CHECK_*.txt'
-        Check ($rc.Contains('Admitad, Yadore, Rakuten, Adtraction: μόνο αν τα ζητήσεις')) 'network sales check: the four new networks only when asked'
+        # the first check report ($r): a later NETWORK_SALES_CHECK report may be the one of the unknown-network stop
+        Check ($r.Contains('Admitad, Yadore, Rakuten, Adtraction: μόνο αν τα ζητήσεις')) 'network sales check: the four new networks only when asked'
         Check ((Run-NP 'GW_TEST_NONE_' @('-Step', 'probe', '-Only', 'linkwise')) -eq 8 -and (NLast 'NETWORK_SALES_PROBE_*.txt').Contains('Δεν έγινε καμία κλήση')) 'network sales probe: no login typed, no call (exit 8)'
         # apply without -Apply, with the wrong phrase, without the Awin database, keys before apply: nothing changes
         Check ((Run-N @('-Step', 'apply')) -eq 0 -and (NCount $nChanges) -eq 0) 'network sales apply without -Apply: nothing changes'
