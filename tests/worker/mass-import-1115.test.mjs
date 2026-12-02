@@ -52,7 +52,8 @@ test('TEMU US: our groups only, no brands, characters, merchandise, adult items 
   const url = 'https://www.temu.com/goods.html?_bg_fs=1&goods_id=602537419762922&sku_id=35299799344955&_x_ns_ts={timestamp}';
   assert.equal(temu.productKey(c => (c === 'merchant_deep_link' ? url : '')), 'temu-602537419762922');
   assert.equal(temu.field('merchant_deep_link', () => url), 'https://www.temu.com/goods.html?goods_id=602537419762922', 'no tracking placeholders in the shop page');
-  const c = (name, path) => { const r = temu.classify({ name, feedCategory: path }); return r.reject ? `out: ${r.reject}` : `${r.site} ${r.siteCategory} > ${r.subcategory}`; };
+  // The placement of 15 Nov 2026 (classifyOpen); since 2 Dec 2026 classify rejects every TEMU product (L225, L267).
+  const c = (name, path) => { const r = temu.classifyOpen({ name, feedCategory: path }); return r.reject ? `out: ${r.reject}` : `${r.site} ${r.siteCategory} > ${r.subcategory}`; };
   const W = 'Clothing, Shoes & Jewelry|Women|Clothing|Tops, Tees & Blouses > Tops';
   assert.equal(c('Women\'s Floral Midi Dress, Short Sleeve, Summer', W), 'wgw Clothing > Dresses');
   assert.equal(c('Men\'s Casual Cargo Shorts With Pockets', 'Clothing, Shoes & Jewelry|Men|Clothing|Shorts'), 'mgw Clothing > Shorts');
@@ -90,10 +91,11 @@ test('L164 maxPerSubcategory: at most N cards per subcategory, chosen by the pro
   writeFileSync(join(archive, 'DAISYCON_18371_US.csv.gz'), gzipSync(csvLine(DC_COLUMNS) + rows.map(r => csvLine(DC_COLUMNS.map(c => r[c]))).join('')));
   const a = await planLegacyImport({ archive, retailer: 'temu-us', outDir: mkdtempSync(join(tmpdir(), 'gw-temu-a-')), now: new Date('2026-11-15T23:00:00Z') });
   const b = await planLegacyImport({ archive, retailer: 'temu-us', outDir: mkdtempSync(join(tmpdir(), 'gw-temu-b-')), now: new Date('2026-11-16T23:00:00Z') });
-  assert.equal(a.accepted.wgw.length, temu.RULES.maxPerSubcategory);
-  assert.deepEqual(a.accepted.wgw.map(p => p.awin_product_id).sort(), b.accepted.wgw.map(p => p.awin_product_id).sort(), 'the same cards at every refresh');
-  assert.ok(/cards per subcategory/.test(JSON.stringify(a.rejected)), 'the others are left out with that reason');
-  assert.equal(a.accepted.wgw[0].currency, 'USD');
+  // Since 2 Dec 2026 (Daisycon disapproved Gear World, L225, L267) no TEMU product is planned again, on any day.
+  assert.equal(a.accepted.wgw.length, 0);
+  assert.equal(b.accepted.wgw.length, 0);
+  assert.ok(/programme closed/.test(JSON.stringify(a.rejected)), 'every product is left out with that reason');
+  assert.match(temu.classify({ name: "Women's Floral Midi Dress", feedCategory: 'Clothing, Shoes & Jewelry|Women|Clothing|Dresses > Dresses' }).reject, /programme closed/);
 });
 
 import * as dima from '../../tools/import-rules/dima-eyewear-us.mjs';

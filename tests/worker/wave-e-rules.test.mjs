@@ -54,8 +54,10 @@ test('L259: work footwear, radiators, bathrooms, watches, socks, lawn care and t
   assert.equal(place(BAREKIND, 'Save the Turtles Bamboo Socks | UK Adult 7-11'), 'mgw Clothing > Socks');
   assert.equal(BAREKIND.displayName('Save the Turtles Bamboo Socks | UK Adult 7-11'), 'Save the Turtles Bamboo Socks');
   assert.equal(place(BAREKIND, 'Save the Turtles Bamboo Socks | UK Kids 9-12'), 'REJECT');
-  assert.equal(place(RASEN, 'Rasendoktor Professional Dünger Herbst-DG Protect', 'Home & Garden > Lawn & Garden > Gardening > Fertilizers'), 'ggw Plants, Growing & Garden Care > Plant feed');
-  assert.equal(place(RASEN, 'Rasendoktor Unkrautvernichter', 'Home & Garden > Lawn & Garden > Gardening > Herbicides'), 'REJECT');
+  // The placement of 1 Dec 2026 (classifyOpen); since 3 Dec 2026 classify rejects everything (Awin suspension, L225, L267).
+  assert.match(RASEN.classify({ name: 'Rasendoktor Professional Dünger', feedCategory: 'Fertilizers' }).reject, /programme closed/);
+  assert.equal(place({ classify: RASEN.classifyOpen }, 'Rasendoktor Professional Dünger Herbst-DG Protect', 'Home & Garden > Lawn & Garden > Gardening > Fertilizers'), 'ggw Plants, Growing & Garden Care > Plant feed');
+  assert.equal(place({ classify: RASEN.classifyOpen }, 'Rasendoktor Unkrautvernichter', 'Home & Garden > Lawn & Garden > Gardening > Herbicides'), 'REJECT');
   assert.equal(place(TRAMP, 'North Pioneer Trampoline Rectangular / 12ft x 8ft / Trampoline'), 'kgw Sports & Outdoors > Trampolines');
   assert.equal(place(TRAMP, 'North Weed Membrane'), 'REJECT');
 });

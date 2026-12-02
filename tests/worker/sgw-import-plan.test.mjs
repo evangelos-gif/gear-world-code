@@ -179,7 +179,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // (DE only), Herqua Sports in Dutch (NL only), Born Active (UK), AtmosferaSport in French (FR only).
     'Boogie Bounce', 'AktivWinter DE', 'Herqua Sports NL', 'Born Active UK', 'AtmosferaSport FR', 'Wanderschuhe DE', 'Raddiscount DE',
     // «ΕΝΤΟΛΗ ΗΜΕΡΑΣ» of chat 7, 1 Dec 2026 (wave E, L259): Sportolino in German (DE only) and liGo's hiking folders (UK).
-    'Sportolino DE', 'liGo UK', 'PadelDogs UK', 'Workout For Less UK']);
+    'Sportolino DE', 'liGo UK', 'PadelDogs UK', 'Workout For Less UK',
+    // Thursday 3 Dec 2026 (wave G, L267): Vevor's French shop, only its fitness and sports folders (FR only, in French).
+    'Vevor FR']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.
