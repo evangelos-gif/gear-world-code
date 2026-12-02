@@ -166,7 +166,14 @@ const LIGHTS = /Outdoor Lighting|Outdoor Décor\|Lighting/;
 const isMen = n => /\b(men'?s|mens|male|man's|for men|boyfriend gift|husband)\b/i.test(n) && !/\b(women|woman|ladies|girls?)\b/i.test(n);
 const isWomen = n => /\b(women'?s|womens|woman|ladies|female|girls?'?)\b/i.test(n);
 
-export function classify({ name, brand = '', feedCategory = '' }) {
+// CLOSED (lessons L225, L267): Daisycon "Disapproved" Gear World for TEMU (INT) 18371 on 2 Dec 2026 (chat 7), so its
+// clicks no longer pay. Every product is rejected from now on, so no import or refresh shows TEMU again; the cards already
+// on the sites are hidden by tools/cleanup-rules/closed.mjs. If Daisycon approves us again: CLOSED = '' (classifyOpen is
+// the placement of 15 Nov 2026, kept for that day and for its tests).
+export const CLOSED = '2 Dec 2026: Gear World disapproved by Daisycon TEMU (INT) 18371';
+export function classify(args) { return CLOSED ? { reject: `programme closed (${CLOSED})` } : classifyOpen(args); }
+
+export function classifyOpen({ name, brand = '', feedCategory = '' }) {
   const n = unescape(name).replace(/[  ]/g, ' ').trim();
   if (!n) return { reject: 'no name' };
   const path = String(feedCategory || '').split(' > ')[0];

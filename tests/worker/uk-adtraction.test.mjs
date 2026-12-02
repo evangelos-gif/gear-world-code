@@ -110,7 +110,15 @@ test('L225 Sheet Story, Showery and Defender: bed linen, bathroom and home secur
 test('L225 the closed programmes: the clean-up hides The Body Shop GR and Camping World UK, their rules reject everything', async () => {
   const sql = closed.summarySql();
   assert.doesNotMatch(sql, /[%<>&|^]/, 'no character that breaks the cmd line of wrangler --command');
-  for (const r of ['The Body Shop GR', 'Camping World UK']) assert.ok(sql.includes(`'${r}'`), r);
+  for (const r of ['The Body Shop GR', 'Camping World UK', 'TEMU', 'Rasendoktor DE']) assert.ok(sql.includes(`'${r}'`), r);
+  // 2 Dec 2026 (L267): TEMU (Daisycon 18371, Gear World disapproved) on the five older sites, Rasendoktor DE (Awin 26999,
+  // suspended 3 Dec) on GGW; their import rules reject everything from now on.
+  assert.match(sql, /TEMU: Gear World disapproved by the programme \(Daisycon 18371, 2026-12-02\)/);
+  assert.deepEqual(closed.CLOSED.find(c => c.retailer === 'TEMU').sites, ['wgw', 'mgw', 'kgw', 'hgw', 'ggw']);
+  const temu = await import('../../tools/import-rules/temu-us.mjs');
+  assert.match(temu.classify({ name: 'Boho Macrame Plant Hanger', feedCategory: 'Patio, Lawn & Garden|Gardening > Planters' }).reject, /programme closed/);
+  const rasen = await import('../../tools/import-rules/we-rasendoktor-de.mjs');
+  assert.match(rasen.classify({ name: 'Rasendoktor Rasendünger', feedCategory: 'Fertilizers' }).reject, /programme closed/);
   assert.match(closed.idsSql(), /is_active = 1/);
   assert.equal(closed.updateSql([3, 4], false).trim(), "UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE id IN (3, 4);");
   const body = await import('../../tools/import-rules/lw-11742.mjs');

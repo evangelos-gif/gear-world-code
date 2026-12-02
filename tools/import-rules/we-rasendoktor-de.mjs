@@ -11,7 +11,13 @@ export const RULES = rulesOf({ key: 'we-rasendoktor-de', advertiserId: 26999, re
 
 export const displayName = name => noSale(clean(name)).trim();
 
-export function classify({ name, feedCategory = '' }) {
+// CLOSED (lessons L225, L267): Awin suspends the programme about Thu 3 Dec 2026 08:40 ("no longer interested", email of
+// 26 Nov; chat 7, plan block «1/12 ~15:00»). Every product is rejected from now on; the 54 cards on GGW are hidden by
+// tools/cleanup-rules/closed.mjs. If the programme comes back: CLOSED = '' (classifyOpen is the placement of 1 Dec 2026).
+export const CLOSED = '3 Dec 2026: programme suspended by Awin (26999)';
+export function classify(args) { return CLOSED ? { reject: `programme closed (${CLOSED})` } : classifyOpen(args); }
+
+export function classifyOpen({ name, feedCategory = '' }) {
   const n = displayName(name);
   const t = `${n} ${feedCategory}`;
   if (!n) return { reject: 'no name' };
