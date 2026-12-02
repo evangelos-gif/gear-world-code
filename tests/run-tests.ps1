@@ -7714,6 +7714,71 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# L265: gw-chain.ps1, several tools with ONE phrase from a 3-line command (owner, 2 Dec 2026: "why are the commands so long").
+Write-Host 'gw-chain.ps1 (L265)'
+$chRepo = Join-Path $work 'chain-repo'
+$chTools = Join-Path $chRepo 'tools'
+New-Item -ItemType Directory -Path (Join-Path $chTools 'chains') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') 'gw-run.ps1') -Destination $chTools
+Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') 'gw-chain.ps1') -Destination $chTools
+Write-Utf8 (Join-Path $chTools 'fake-step.ps1') ("param([string]`$Name = '', [int]`$Code = 0, [string]`$OutDir = '', [string]`$Approve = '', [switch]`$Apply)`r`n" +
+    "[System.IO.File]::AppendAllText([string]`$env:GW_CHAIN_TEST_LOG, (`$Name + '|' + `$Approve + '|' + [string]`$Apply + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding(`$false)))`r`n" +
+    "if (`$OutDir) { [System.IO.File]::WriteAllText((Join-Path `$OutDir ('STEP_' + `$Name + '.txt')), ('step ' + `$Name), (New-Object System.Text.UTF8Encoding(`$true))) }`r`n" +
+    "exit `$Code`r`n")
+$chOut = Join-Path $work 'chain-out'
+New-Item -ItemType Directory -Path $chOut -Force | Out-Null
+$chRef = ('cd' * 20)
+function Write-Job([string]$Name, [string]$Body) {
+    [System.IO.File]::WriteAllText((Join-Path (Join-Path $chTools 'chains') ($Name + '.psd1')), $Body, (New-Object System.Text.UTF8Encoding($true)))
+}
+function Job-Step([string]$Name, [int]$Code, [string]$Extra) {
+    return ("@{ Name = '" + $Name + "'; Ref = '" + $chRef + "'; Tool = 'fake-step'; Args = @('-Name', '" + $Name + "', '-Code', '" + $Code + "', '-OutDir', '" + $chOut + "', '-Apply'); Approve = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ " + $Name + "'" + $Extra + " }")
+}
+Write-Job 'stops' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα', 'δύο'); Steps = @(`r`n" + (Job-Step 'a' 0 '') + "`r`n" + (Job-Step 'b' 5 '') + "`r`n" + (Job-Step 'c' 0 '') + "`r`n" + (Job-Step 'd' 0 "; Cleanup = 'a'") + "`r`n) }")
+Write-Job 'ok' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(`r`n" + (Job-Step 'a' 0 '') + "`r`n" + (Job-Step 'b' 0 '') + "`r`n) }")
+Write-Job 'badref' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(@{ Name = 'a'; Ref = 'main'; Tool = 'fake-step'; Args = @('-Name', 'a') }) }")
+$chLog = Join-Path $work 'chain-log.txt'
+$chOld = @{ L = $env:GW_CHAIN_TEST_LOG; R = $env:GW_CHAIN_TEST_LOCALREPO }
+$env:GW_CHAIN_TEST_LOG = $chLog
+$env:GW_CHAIN_TEST_LOCALREPO = $chRepo
+$chTool = Join-Path $chTools 'gw-chain.ps1'
+function Run-Chain([string[]]$A) {
+    if (Test-Path -LiteralPath $chLog) { Remove-Item -LiteralPath $chLog -Force }
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $chTool @A -OutDir $chOut -NoClipboard | Out-Null
+    return $LASTEXITCODE
+}
+function Chain-Log { if (Test-Path -LiteralPath $chLog) { return [System.IO.File]::ReadAllText($chLog, [System.Text.Encoding]::UTF8) } else { return '' } }
+try {
+    Check ((Run-Chain @('-Job', 'ok', '-Approve', 'ΕΓΚΡΙΝΩ ΑΛΛΟ')) -eq 1 -and (Chain-Log) -eq '') 'gw-chain (L265): without the job''s phrase no step runs (exit 1)'
+    Check ((Run-Chain @('-Job', 'ok', '-Approve', 'egkrino dokimh alysidas')) -eq 1) 'gw-chain: the phrase is the Greek one (a Latin spelling of the words is not it)'
+    Check ((Run-Chain @('-Job', 'ok', '-Approve', 'Εγκρίνω  δοκιμή αλυσίδας')) -eq 0) 'gw-chain: the phrase without accents or case counts, every step done (exit 0)'
+    $chL = Chain-Log
+    Check ($chL.Contains("a|ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ a|True") -and $chL.Contains("b|ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ b|True") -and $chL.IndexOf('a|') -lt $chL.IndexOf('b|')) 'gw-chain: steps in order through gw-run, each with its own Greek phrase and arguments intact'
+    $chRep = @(Get-ChildItem -LiteralPath $chOut -File -Filter 'GW_CHAIN_OK_*' | Sort-Object LastWriteTime)
+    $chRepText = ''
+    if ($chRep.Count -gt 0) { $chRepText = [System.IO.File]::ReadAllText($chRep[-1].FullName, [System.Text.Encoding]::UTF8) }
+    Check ($chRepText.Contains('ΕΤΟΙΜΟ') -and $chRepText.Contains('===== STEP_a.txt') -and $chRepText.Contains('step b')) 'gw-chain: one report with the reports of every step'
+    Check ((Run-Chain @('-Job', 'stops', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')) -eq 5) 'gw-chain: a failing step stops the chain with its exit code'
+    $chL = Chain-Log
+    Check ($chL.Contains('a|') -and $chL.Contains('b|') -and -not $chL.Contains('c|') -and $chL.Contains('d|')) 'gw-chain: nothing after the failure runs, except the Cleanup step of a step that ran (no test address left behind)'
+    Check ((Run-Chain @('-Job', 'badref', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')) -eq 2 -and (Chain-Log) -eq '') 'gw-chain: a step without a full commit is refused before anything runs (exit 2)'
+    Check ((Run-Chain @('-Job', 'nosuchjob', '-Approve', 'x')) -eq 2) 'gw-chain: an unknown job is refused (exit 2)'
+    Check ((Run-Chain @('-Job', 'Bad Name!', '-Approve', 'x')) -eq 2) 'gw-chain: a bad job name is refused (exit 2)'
+    # The real jobs of this version: UTF-8 BOM (Greek in Windows PowerShell 5.1), valid, and never run here (wrong phrase).
+    foreach ($jf in @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $repo 'tools') 'chains') -File -Filter '*.psd1')) {
+        $jb = [System.IO.File]::ReadAllBytes($jf.FullName)
+        Check ($jb.Length -ge 3 -and $jb[0] -eq 0xEF -and $jb[1] -eq 0xBB -and $jb[2] -eq 0xBF) ('gw-chain job has a UTF-8 BOM: ' + $jf.Name)
+        Copy-Item -LiteralPath $jf.FullName -Destination (Join-Path $chTools 'chains') -Force
+        Check ((Run-Chain @('-Job', $jf.BaseName, '-Approve', 'ΟΧΙ')) -eq 1 -and (Chain-Log) -eq '') ('gw-chain job is valid and runs nothing without its phrase: ' + $jf.BaseName)
+    }
+    $mp = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'mega-prices.psd1')
+    $mpSteps = @($mp.Steps)
+    Check ($mp.Phrase -eq 'ΕΓΚΡΙΝΩ MEGA STORES ΤΙΜΕΣ' -and $mpSteps.Count -eq 5 -and $mpSteps[3].Args -contains '-AfterPreview' -and $mpSteps[4].Cleanup -eq 'preview') 'mega-prices: feeds, catalogue, preview, live only after a clean preview, and the test address always removed'
+} finally {
+    $env:GW_CHAIN_TEST_LOG = $chOld.L
+    $env:GW_CHAIN_TEST_LOCALREPO = $chOld.R
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
