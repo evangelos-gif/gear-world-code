@@ -239,8 +239,11 @@
   worker.js opens the page at the visitor's own country (the UK for crawlers). The home page's Black Friday line becomes
   "Christmas delivery: last order dates by country" (11 languages, new ?v= for hub-v2.js); /black-friday/ stays, without
   what ended on 30/11 (SGS Engineering, Omlet, Joybuy), so the release is not refused from 1/12. The sitemap gets the
-  page with its own tool (tools/gwh-sitemap.ps1, after the live step). Phrases of this release, in this order:
-  ΕΓΚΡΙΝΩ CHRISTMAS DELIVERY PREVIEW, ΕΓΚΡΙΝΩ CHRISTMAS DELIVERY LIVE, ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW.
+  page with its own tool (tools/gwh-sitemap.ps1, after the live step). Live since 1/12/2026 (16fff2e).
+  No TEMU (lessons L271, 2/12/2026): the TEMU programme (Daisycon 18371) disapproved Gear World and its products are hidden
+  on the 5 sites, so worker.js drops TEMU from the Mega Stores bar of the US and from /app-config.json (the app's Mega
+  Stores card); the US bar starts Amazon, Tameson. Nothing else changes. Phrases of this release, in this order:
+  ΕΓΚΡΙΝΩ HUB NO TEMU PREVIEW, ΕΓΚΡΙΝΩ HUB NO TEMU LIVE, ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW.
   Report: <home>\gear-world-reports\GWH_HUB_V2_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
@@ -266,8 +269,8 @@ $repo = Split-Path -Parent $PSScriptRoot
 $HubWorker = 'gear-world-hub'
 $PreviewName = 'gear-world-hub-preview'
 $DbName = 'gear-world-registry'
-$PhrasePreview = 'ΕΓΚΡΙΝΩ CHRISTMAS DELIVERY PREVIEW'
-$PhraseLive = 'ΕΓΚΡΙΝΩ CHRISTMAS DELIVERY LIVE'
+$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB NO TEMU PREVIEW'
+$PhraseLive = 'ΕΓΚΡΙΝΩ HUB NO TEMU LIVE'
 $PhraseRegister = 'ΕΓΚΡΙΝΩ HUB ZGW SEARCH'
 $PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'
 $LiveUrl = 'https://gearworldhub.com'
@@ -290,7 +293,7 @@ $Bad = 'Magenta'
 
 # What each file of the change does, in the words of the report.
 $About = @{
-    'worker.js' = 'η σειρά των αποτελεσμάτων της αναζήτησης με το rankHubResults: πρώτα τι είναι το προϊόν (κατηγορίες), μετά ολόκληρες λέξεις του ονόματος, αξεσουάρ πιο κάτω (GWH-RANKING-V3, L177)· η αναζήτηση μεταφράζει τις ξένες λέξεις με το μοντέλο της αναζήτησης με φωτογραφία (Gemma 4), γιατί το Cloudflare σταματά το @cf/meta/llama-3.1-8b-instruct-fp8 στις 20/11 (L173)· η αρχική σελίδα παίρνει τη γλώσσα της χώρας του επισκέπτη (<html data-country-lang>, μόνο σε κάθε απάντηση, ποτέ για το Google, L175)· όλα τα άλλα όπως είναι live · L211: η μπάρα Mega Stores και η σελίδα /black-friday/ ανά χώρα (από Ελλάδα τα 7 ελληνικά καταστήματα, όπου δεν υπάρχει κατάστημα καμία μπάρα, στο /black-friday/ μόνο ό,τι παραδίδει στη χώρα) · L214: από Ελλάδα η μπάρα, η κάρτα «Stores» (με τα ονόματα των ελληνικών καταστημάτων) και η γραμμή του /black-friday/ ανοίγουν το megastoresgearworld.com/gr/· από Κύπρο την αρχική του Mega Stores · L215: η Linkwise ενέκρινε το megastoresgearworld.com (23/11): τα 7 ελληνικά καταστήματα ξανά στη μπάρα (από Ελλάδα 7, από Κύπρο 2) · L218: GWH-APP-COUNTRY: η γραμμή «Gear World app» της αρχικής (κουμπί Google Play) μένει μόνο για επισκέπτες από UK, Ελλάδα, Κύπρο, Πολωνία, ΗΠΑ· από άλλες χώρες βγαίνει από τη σελίδα· η σελίδα του UK μένει το ίδιο το αρχείο · L232: από Γερμανία, Αυστρία, Ολλανδία, Βέλγιο, ΗΠΑ, Πολωνία και Ιρλανδία η μπάρα Mega Stores δείχνει τα καταστήματα της χώρας και η μπάρα, η κάρτα «Stores» και η γραμμή του /black-friday/ ανοίγουν το megastoresgearworld.com/<χώρα>/ (μόνο όταν αυτό είναι live) · L254: η σελίδα /christmas-delivery/ ανοίγει στη χώρα του επισκέπτη (για το Google η σελίδα του UK) · L255: τα Πολωνικά είναι η 12η γλώσσα του Hub: επισκέπτες από την Πολωνία βλέπουν την αρχική και το /about/ στα Πολωνικά (data-country-lang="pl-PL"), και μια εγγραφή στα Πολωνικά κρατά pl-PL αντί για en-GB · L258: το «Amazon» πρώτο στη μπάρα Mega Stores και στο /app-config.json και για ΗΠΑ και Ολλανδία (όπως τα /us/ και /nl/ του Mega Stores), μόνο όνομα, ποτέ link Amazon στην εφαρμογή'
+    'worker.js' = 'η σειρά των αποτελεσμάτων της αναζήτησης με το rankHubResults: πρώτα τι είναι το προϊόν (κατηγορίες), μετά ολόκληρες λέξεις του ονόματος, αξεσουάρ πιο κάτω (GWH-RANKING-V3, L177)· η αναζήτηση μεταφράζει τις ξένες λέξεις με το μοντέλο της αναζήτησης με φωτογραφία (Gemma 4), γιατί το Cloudflare σταματά το @cf/meta/llama-3.1-8b-instruct-fp8 στις 20/11 (L173)· η αρχική σελίδα παίρνει τη γλώσσα της χώρας του επισκέπτη (<html data-country-lang>, μόνο σε κάθε απάντηση, ποτέ για το Google, L175)· όλα τα άλλα όπως είναι live · L211: η μπάρα Mega Stores και η σελίδα /black-friday/ ανά χώρα (από Ελλάδα τα 7 ελληνικά καταστήματα, όπου δεν υπάρχει κατάστημα καμία μπάρα, στο /black-friday/ μόνο ό,τι παραδίδει στη χώρα) · L214: από Ελλάδα η μπάρα, η κάρτα «Stores» (με τα ονόματα των ελληνικών καταστημάτων) και η γραμμή του /black-friday/ ανοίγουν το megastoresgearworld.com/gr/· από Κύπρο την αρχική του Mega Stores · L215: η Linkwise ενέκρινε το megastoresgearworld.com (23/11): τα 7 ελληνικά καταστήματα ξανά στη μπάρα (από Ελλάδα 7, από Κύπρο 2) · L218: GWH-APP-COUNTRY: η γραμμή «Gear World app» της αρχικής (κουμπί Google Play) μένει μόνο για επισκέπτες από UK, Ελλάδα, Κύπρο, Πολωνία, ΗΠΑ· από άλλες χώρες βγαίνει από τη σελίδα· η σελίδα του UK μένει το ίδιο το αρχείο · L232: από Γερμανία, Αυστρία, Ολλανδία, Βέλγιο, ΗΠΑ, Πολωνία και Ιρλανδία η μπάρα Mega Stores δείχνει τα καταστήματα της χώρας και η μπάρα, η κάρτα «Stores» και η γραμμή του /black-friday/ ανοίγουν το megastoresgearworld.com/<χώρα>/ (μόνο όταν αυτό είναι live) · L254: η σελίδα /christmas-delivery/ ανοίγει στη χώρα του επισκέπτη (για το Google η σελίδα του UK) · L255: τα Πολωνικά είναι η 12η γλώσσα του Hub: επισκέπτες από την Πολωνία βλέπουν την αρχική και το /about/ στα Πολωνικά (data-country-lang="pl-PL"), και μια εγγραφή στα Πολωνικά κρατά pl-PL αντί για en-GB · L258: το «Amazon» πρώτο στη μπάρα Mega Stores και στο /app-config.json και για ΗΠΑ και Ολλανδία (όπως τα /us/ και /nl/ του Mega Stores), μόνο όνομα, ποτέ link Amazon στην εφαρμογή · L271: το TEMU βγαίνει από τη μπάρα Mega Stores των ΗΠΑ και από το /app-config.json (το πρόγραμμα απέρριψε το Gear World στις 2/12, τα προϊόντα του είναι κρυμμένα στα sites)'
     'photo-search.js' = 'κρατά το μοντέλο της μετάφρασης της αναζήτησης (ίδιο με της φωτογραφίας) και διαβάζει την απάντησή του σε κάθε μορφή (L173)· η αναζήτηση με φωτογραφία δεν αλλάζει'
     'security.js'           = 'νέο αρχείο: έλεγχος Turnstile, ημερήσια όρια του δικτύου (εγγραφές, μεταφράσεις), headers (L106)'
     'mailerlite.js'         = 'η φόρμα του Hub θέλει το token του Turnstile· ημερήσιο όριο εγγραφών για όλο το δίκτυο, μικρό δικό της για την εφαρμογή (L106) · L255: οι εγγραφές με γλώσσα pl-PL (από το Hub και από τα sites) κρατούν pl-PL αντί για en-GB'
@@ -815,8 +818,8 @@ function Test-Site([string]$base, [bool]$isLive) {
     $usHome = Get-Web ($base + '/?gwcheck=' + $stamp) 'US'
     $usHtml = $enc8.GetString($usHome.bytes)
     $usUk = @($megaStores | Where-Object { $_ -ne 'amazon' -and $usHtml.Contains('data-store="' + $_ + '"') })
-    $usOk = ($usHome.status -eq 200 -and $usHtml.Contains('gwh2-mega-wrap') -and $usHtml.Contains('data-store="temu"') -and $usHtml.Contains('data-store="amazon"') -and $usUk.Count -eq 0 -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/us/"')).Count -eq 2) -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/"')).Count -eq 0) -and $usHtml.Contains('id="hubSearch"'))
-    if ($usOk) { Say '  Μπάρα Mega Stores και κάρτα «Stores» από ΗΠΑ (L232): ΕΝΤΑΞΕΙ - τα καταστήματα των ΗΠΑ με το Amazon πρώτο (L258), κανένα άλλο του UK, και τα δύο ανοίγουν το megastoresgearworld.com/us/' $Ok }
+    $usOk = ($usHome.status -eq 200 -and $usHtml.Contains('gwh2-mega-wrap') -and $usHtml.Contains('data-store="tameson"') -and -not $usHtml.Contains('data-store="temu"') -and $usHtml.Contains('data-store="amazon"') -and $usUk.Count -eq 0 -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/us/"')).Count -eq 2) -and (([regex]::Matches($usHtml, 'href="https://megastoresgearworld\.com/"')).Count -eq 0) -and $usHtml.Contains('id="hubSearch"'))
+    if ($usOk) { Say '  Μπάρα Mega Stores και κάρτα «Stores» από ΗΠΑ (L232): ΕΝΤΑΞΕΙ - τα καταστήματα των ΗΠΑ με το Amazon πρώτο (L258), χωρίς TEMU (L271), κανένα άλλο του UK, και τα δύο ανοίγουν το megastoresgearworld.com/us/' $Ok }
     else { Say ('  Μπάρα Mega Stores από ΗΠΑ (L232): ΠΡΟΒΛΗΜΑ - απάντηση {0}, μπάρα: {1}, καταστήματα του UK: {2}' -f $usHome.status, $usHtml.Contains('gwh2-mega-wrap'), ($usUk -join ', ')) $Bad }
     # L232: from Germany the same with the German stores and /de/ (the card names the first three).
     $deMega = Get-Web ($base + '/?gwcheck=' + $stamp) 'DE'

@@ -55,7 +55,7 @@ test('L232: seven new editions, each in its country\'s language, its own hreflan
   assert.equal(MIN_EDITION_STORES, 3);
   assert.deepEqual(NEW.map(e => e.minStores), [3, 3, 3, 3, 3, 3, 3]);
   const counts = Object.fromEntries(NEW.map(e => [e.country, editionStores(site, e).length]));
-  assert.deepEqual(counts, { DE: 6, AT: 5, NL: 9, BE: 7, US: 11, PL: 5, IE: 5 }, 'with the 6 tyre stores and Ireland (owner, 25 Nov 2026), and bol.com in NL and BE (L252)');
+  assert.deepEqual(counts, { DE: 6, AT: 5, NL: 9, BE: 7, US: 10, PL: 5, IE: 5 }, 'with the 6 tyre stores and Ireland (owner, 25 Nov 2026), and bol.com in NL and BE (L252), without TEMU (L271)');
   assert.deepEqual(openEditions(site).map(e => e.prefix), EDITIONS.map(e => e.prefix), 'every edition is open');
   // Ireland: the 4 Irish stores of the sites (Plusshop, Bazta, Miscota, Back to the Office) and Invicta Stores; no Amazon.
   const ie = editionStores(site, EDITIONS.find(e => e.country === 'IE'));
@@ -63,7 +63,7 @@ test('L232: seven new editions, each in its country\'s language, its own hreflan
   assert.ok(ie.every(s => !s.amazon && !s.network), 'Ireland: no Amazon (Amazon.ie comes later) and no network logo');
   // The new stores: Gear World site stores (no network, no logo), listed only for these seven countries.
   const fresh = awinStores(site).filter(s => (s.deliversTo || []).some(c => NEW.some(e => e.country === c)));
-  assert.equal(fresh.length, 34, 'and bol.com (L252)');
+  assert.equal(fresh.length, 33, 'and bol.com (L252), without TEMU (L271)');
   for (const s of fresh) {
     assert.ok(s.deliversTo.every(c => NEW.some(e => e.country === c)), `${s.slug}: only the seven countries`);
     assert.ok(!deliversHere(s, 'GB') && !deliversHere(s, 'GR') && !deliversHere(s, 'CY'), `${s.slug}: never the UK or Greece`);
@@ -193,7 +193,7 @@ test('L232: the sitemap lists each new edition and its store pages; the UK page 
   }
   assert.equal(new Set(paths).size, paths.length, 'every address once');
   const sm = await get('/sitemap.xml');
-  assert.ok(sm.text.includes(`<loc>${LIVE}/at/stores/reidl/</loc>`) && sm.text.includes(`<loc>${LIVE}/us/stores/temu/</loc>`));
+  assert.ok(sm.text.includes(`<loc>${LIVE}/at/stores/reidl/</loc>`) && sm.text.includes(`<loc>${LIVE}/us/stores/garvee/</loc>`) && !sm.text.includes('/stores/temu/'));
   const uk = await get('/', { ua: GOOGLE });
   assert.ok(uk.text.startsWith('<!doctype html>\n<html lang="en-GB">'));
   for (const e of EDITIONS) assert.ok(uk.text.includes(`<link rel="alternate" hreflang="${e.hreflang}" href="${LIVE}${e.prefix}/">`), e.hreflang);

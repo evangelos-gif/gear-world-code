@@ -47,7 +47,7 @@ test('L211: the bar\'s stores are the stores of megastoresgearworld.com, Amazon 
   for (const cc of ['FI', 'JP', 'XX']) assert.deepEqual(megaStoresFor(cc), [], `${cc}: none`);
   // L232: the editions of Germany, Austria, the Netherlands, Belgium, the US, Poland and Ireland.
   // L252: and bol.com in the Netherlands and Belgium.
-  assert.deepEqual(['DE', 'AT', 'NL', 'BE', 'US', 'PL', 'IE'].map(cc => megaStoresFor(cc).length), [6, 5, 10, 7, 12, 5, 5]); // L258: Amazon for NL and US
+  assert.deepEqual(['DE', 'AT', 'NL', 'BE', 'US', 'PL', 'IE'].map(cc => megaStoresFor(cc).length), [6, 5, 10, 7, 11, 5, 5]); // L258: Amazon for NL and US; L271: no TEMU
   assert.ok(coversCountry(['WORLD'], 'JP') && coversCountry('GB GR', 'GR') && coversCountry('', 'GB') && !coversCountry('', 'GR'));
 });
 

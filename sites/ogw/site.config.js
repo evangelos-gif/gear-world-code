@@ -365,7 +365,8 @@ export default {
     { slug: 'vevor', name: 'VEVOR', sites: ['CGW', 'AGW', 'VGW'], deliversTo: ['NL', 'BE'], line: 'Tools, workshop and outdoor equipment.' },
     { slug: 'dille-kamille-nl', name: 'Dille Kamille NL', sites: ['HGW'], deliversTo: ['NL'], line: 'Kitchenware, tableware and home items.' },
     { slug: 'aliexpress-pl', name: 'AliExpress PL', sites: ['AGW', 'TGW', 'HGW', 'CGW', 'KGW', 'SGW'], deliversTo: ['PL'], line: 'Electronics, home, car, toys and sports products.' },
-    { slug: 'temu', name: 'TEMU', sites: ['WGW', 'HGW', 'MGW', 'GGW', 'KGW'], deliversTo: ['US'], line: 'Clothing, home, garden and children’s products.' },
+    // TEMU is gone (lessons L271, 2 Dec 2026): the programme (Daisycon 18371) disapproved Gear World and its products are
+    // hidden on the 5 sites (closed.mjs of L225), so its card and its page /us/stores/temu/ (404 now) are not listed.
     { slug: 'tameson', name: 'Tameson', sites: ['CGW'], deliversTo: ['US'], line: 'Valves, fittings and industrial parts.' },
     { slug: 'ecosmetics', name: 'eCosmetics', sites: ['WGW', 'MGW'], deliversTo: ['US'], line: 'Skincare, hair care and make-up.' },
     { slug: 'diecast-models-wholesale', name: 'Diecast Models Wholesale', sites: ['KGW'], deliversTo: ['US'], line: 'Diecast model cars and collectibles.' },

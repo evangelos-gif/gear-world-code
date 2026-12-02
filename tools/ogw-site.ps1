@@ -548,7 +548,7 @@ function Test-Site([string]$base, [string]$mode) {
         @{ p = 'at'; h = 'de-AT'; s = 'reidl'; n = 'Αυστρία' },
         @{ p = 'nl'; h = 'nl-NL'; s = 'bol-com'; n = 'Ολλανδία'; a = 'www.amazon.nl'; t = 'gearworldnl-21' },
         @{ p = 'be'; h = 'nl-BE'; s = 'bol-com'; n = 'Βέλγιο' },
-        @{ p = 'us'; h = 'en-US'; s = 'temu'; n = 'ΗΠΑ'; a = 'www.amazon.com'; t = 'gearworldus-20' },
+        @{ p = 'us'; h = 'en-US'; s = 'garvee'; n = 'ΗΠΑ'; a = 'www.amazon.com'; t = 'gearworldus-20' },
         @{ p = 'pl'; h = 'pl-PL'; s = 'aliexpress-pl'; n = 'Πολωνία' },
         @{ p = 'ie'; h = 'en-IE'; s = 'plusshop-ie'; n = 'Ιρλανδία' }
     )

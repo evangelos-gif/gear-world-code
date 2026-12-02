@@ -71,8 +71,8 @@ test('L210: where an entry delivers: its deliversTo, the UK when it has none, WO
   assert.equal(deliversHere({ deliversTo: ['gb', 'gr'] }, 'GR'), true, 'any letter case');
   assert.equal(deliversHere({ deliversTo: ['WORLD'] }, 'JP'), true);
   assert.equal(amazonHere(site, 'GB'), true, 'Amazon UK for the UK');
-  // The editions of L232 (25 Nov 2026): Germany 6, Poland 5 (with its 2 tyre stores), the US 11 and Ireland 5 stores of the sites.
-  const listed = { GR: GR_NAMES.length, CY: CY_NAMES.length, DE: 6, PL: 5, US: 11, IE: 5 };
+  // The editions of L232 (25 Nov 2026): Germany 6, Poland 5 (with its 2 tyre stores), the US 11 (10 without TEMU, L271) and Ireland 5 stores of the sites.
+  const listed = { GR: GR_NAMES.length, CY: CY_NAMES.length, DE: 6, PL: 5, US: 10, IE: 5 };
   assert.deepEqual([GR_NAMES.length, CY_NAMES.length], [7, 2], 'the 7 Greek stores, 2 of them for Cyprus too');
   for (const cc of ['GR', 'CY', 'US', 'DE', 'PL', 'IE', 'JP', 'XX', 'T1']) {
     assert.equal(amazonHere(site, cc), false, `${cc}: no Amazon UK`);

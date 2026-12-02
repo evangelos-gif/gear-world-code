@@ -1714,7 +1714,7 @@ export const MEGA_BAR_STORES = [
   { slug: "vevor", name: "VEVOR", deliversTo: ["NL", "BE"] },
   { slug: "dille-kamille-nl", name: "Dille Kamille NL", deliversTo: ["NL"] },
   { slug: "aliexpress-pl", name: "AliExpress PL", deliversTo: ["PL"] },
-  { slug: "temu", name: "TEMU", deliversTo: ["US"] },
+  // TEMU is gone (lessons L271, 2 Dec 2026): disapproved by its programme, hidden on the sites; not on the bar or in the app.
   { slug: "tameson", name: "Tameson", deliversTo: ["US"] },
   { slug: "ecosmetics", name: "eCosmetics", deliversTo: ["US"] },
   { slug: "diecast-models-wholesale", name: "Diecast Models Wholesale", deliversTo: ["US"] },

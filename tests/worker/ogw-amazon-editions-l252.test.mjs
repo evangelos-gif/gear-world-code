@@ -199,7 +199,7 @@ test('L252, L258: the Hub bar lists Amazon then bol.com for NL, bol.com first fo
     assert.deepEqual(names, megaStoresFor(cc).map(s => s.name), `${cc}: the bar's list`);
   }
   assert.deepEqual(Object.keys(cfg.mega_stores), [...new Set(MEGA_BAR_STORES.flatMap(s => s.deliversTo))].sort());
-  assert.ok(cfg.mega_stores.GB.includes('AliExpress UK') && cfg.mega_stores.NL.includes('bol.com') && cfg.mega_stores.US.includes('TEMU'));
+  assert.ok(cfg.mega_stores.GB.includes('AliExpress UK') && cfg.mega_stores.NL.includes('bol.com') && cfg.mega_stores.US.includes('Tameson') && !cfg.mega_stores.US.includes('TEMU'));
   // The route: JSON, the same for everyone, kept an hour by caches; HEAD without a body.
   const env = {};
   for (const method of ['GET', 'HEAD']) {
