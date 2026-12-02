@@ -67,7 +67,7 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // Alpinestars DE in German Germany from Austria on BGW (10), Valhalla Board Games NL the Netherlands from Belgium on PGW (10);
 // the other lines of the wave join groups that were there.
 // Wave E (1 Dec 2026, L259): AGW 10 with pneucity.com PT in Portuguese, GGW 9 with Rasendoktor DE (Germany apart from Austria).
-// CGW 9 and GGW 10 since wave G (3 Dec 2026, L266): Vevor FR, in French, for France only, gives each a French view.
+// CGW 9 and GGW 10 since wave G (3 Dec 2026, L267): Vevor FR, in French, for France only, gives each a French view.
 const GROUPS = { CGW: 9, AGW: 10, BGW: 10, GGW: 10, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10 };
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
@@ -368,7 +368,7 @@ test('L115, L151: cached pages keep the bar in the copy of their own view group 
       // The all view (L151): Canada and an unknown country share one more copy, with the bar.
       for (const country of ['CA', '']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country || 'unknown'}`);
       assert.equal(store.size, size + 1, `${path}: one copy for the all view`);
-      // France (L266: Vevor FR in French, for France only): a copy of its own, with the bar.
+      // France (L267: Vevor FR in French, for France only): a copy of its own, with the bar.
       assert.ok(barOf((await get(path, env, 'FR')).html), `${path} FR`);
       assert.equal(store.size, size + 2, `${path}: one copy for France`);
       // Germany and Austria (L165, Reidl in German; L248, Wixx Coatings DE for Germany only): a copy each, with the bar.

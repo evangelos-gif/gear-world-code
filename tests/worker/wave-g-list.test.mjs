@@ -1,4 +1,4 @@
-// Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026, chat 3, lessons L165, L199, L266): the list
+// Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026, chat 3, lessons L165, L199, L267): the list
 // tools/massive/wave-g-1203.json and its delivery lines (sites/_shared/wave-g.js WAVE_G) stay honest, as for wave F
 // (tests/worker/wave-f-list.test.mjs): real countries and a language spoken there, a new name on its site that its import
 // really writes (sources.json or a we-*.mjs rules file of tools/massive/wave-g-1203.txt), and no site past 10 view groups.
@@ -32,7 +32,7 @@ async function legacyNames(site) {
   return names;
 }
 
-test('L266: WAVE_G is exactly the lines of the list, each shop once', () => {
+test('L267: WAVE_G is exactly the lines of the list, each shop once', () => {
   const key = e => `${e.site}|${e.retailer}|${e.countries.join(',')}|${e.language || ''}`;
   assert.deepEqual(WAVE_G.map(key).sort(), LIST.lines.map(key).sort());
   const names = [...LIST.lines, ...LIST.noLine].map(e => `${e.site} ${e.retailer}`);
@@ -42,7 +42,7 @@ test('L266: WAVE_G is exactly the lines of the list, each shop once', () => {
   for (const l of LIST.waiting) assert.ok(l.waits, `${l.retailer}: waits, with the reason`);
 });
 
-test('L165, L266: every line has real countries (never GB or WORLD), a language spoken there, and a new name on its site', () => {
+test('L165, L267: every line has real countries (never GB or WORLD), a language spoken there, and a new name on its site', () => {
   for (const l of WAVE_G) {
     assert.ok(SITES.includes(l.site), `${l.retailer}: site`);
     assert.ok(l.countries.length > 0, `${l.retailer}: countries`);
@@ -60,7 +60,7 @@ test('L165, L266: every line has real countries (never GB or WORLD), a language 
   }
 });
 
-test('L266: every shop of the list is really imported under that name (sources.json or a we- rules file of the pairs file)', async () => {
+test('L267: every shop of the list is really imported under that name (sources.json or a we- rules file of the pairs file)', async () => {
   for (const l of [...LIST.lines, ...LIST.noLine]) {
     if (LEGACY_SITES.includes(l.site)) {
       assert.ok((await legacyNames(l.site)).has(l.retailer), `${l.site} ${l.retailer}: a pair of tools/massive/wave-g-1203.txt writes this name`);
@@ -83,7 +83,7 @@ test('L266: every shop of the list is really imported under that name (sources.j
   for (const l of [...LIST.out, ...LIST.waiting]) assert.ok(!WAVE_G.some(e => e.retailer === l.retailer), `${l.retailer}: no line`);
 });
 
-test('L199, L266: with every line of the wave, no site passes 10 view groups', () => {
+test('L199, L267: with every line of the wave, no site passes 10 view groups', () => {
   for (const s of SITES) {
     const n = countryGroups(config[s]).list.length;
     assert.ok(n <= 10, `${s}: ${n} view groups`);

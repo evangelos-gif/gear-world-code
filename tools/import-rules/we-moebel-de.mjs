@@ -1,7 +1,7 @@
 // Import rules for moebel.de DE (Daisycon programme 20557, moebel.de, euros, German names), a German furniture marketplace
 // (XXXLutz Marktplatz, OTTO, home24, vidaXL ...), on Home Gear World: beds, mattresses, sofas, armchairs, tables, chairs,
 // cabinets, desks, lamps, rugs and mirrors. Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block
-// «1/12 ~22:50»), chat 3, list tools/massive/wave-g-1203.json (lessons L266): ONLY a dry run on the PC that day (the feed
+// «1/12 ~22:50»), chat 3, list tools/massive/wave-g-1203.json (lessons L267): ONLY a dry run on the PC that day (the feed
 // file is 590 MB, too big to copy here); the import comes after that dry run is checked, in a later command, with its
 // delivery line (Germany only, in German).
 // - Only the folders below (pathOnly): kitchens and sinks, garden furniture (Garden Gear World), children's rooms and

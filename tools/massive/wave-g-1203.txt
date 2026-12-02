@@ -1,4 +1,4 @@
-# Thursday 3 Dec 2026 19:00 command (the feed profile of 1 Dec 2026 22:39), chat 3, lessons L266.
+# Thursday 3 Dec 2026 19:00 command (the feed profile of 1 Dec 2026 22:39), chat 3, lessons L267.
 # The older sites (one pair per line); the new-engine shop goes with -Sites (sgw:6050938).
 we-vevor-fr:cgw
 we-vevor-fr:ggw

@@ -1,4 +1,4 @@
-// Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50», chat 3, lessons L266): the
+// Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50», chat 3, lessons L267): the
 // delivery lines of the shops chat 3 imports that evening (tools/massive/wave-g-1203.json, dry runs on staged copies of
 // 1 Dec 2026), in the same form as WAVE_F (./wave-f.js), spread by waveDelivery(code) of ./wave-a.js into each site's
 // deliversTo. Each shop only in its own country and its language (chat 7, 1 Dec 2026: Vevor FR only the French view). No

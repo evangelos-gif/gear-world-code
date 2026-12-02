@@ -1,7 +1,7 @@
 // Spartoo's Dutch-language shops on Awin (Spartoo BE 8299 feed 31087, spartoo.be; Spartoo NL 8412 feed 113551, spartoo.nl):
 // shoes, clothes and bags of many brands, one row per size. The shared part of tools/import-rules/we-spartoo-be.mjs and
 // we-spartoo-nl.mjs. Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50»), chat 3,
-// lessons L266.
+// lessons L267.
 //
 // - Who the product is for is in the shop's link: ?sx=H (heren, men) goes to Men's Gear World, ?sx=B (jongens, boys) and
 //   ?sx=G (meisjes, girls) to Kids' Gear World; ?sx=F (dames, women) stays out until Women's Gear World's lines are ready

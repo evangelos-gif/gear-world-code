@@ -2,7 +2,7 @@
 // sustainable fashion and home brands, on Men's Gear World (men's and unisex clothes, shoes, bags and accessories), Kids'
 // Gear World (children's and baby clothes and shoes, baby care, toys) and Home Gear World (bed linen, towels, table linen).
 // Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50»), chat 3, list
-// tools/massive/wave-g-1203.json (lessons L266). Feed of 1 Dec 2026: 544,587 rows (one per size and colour), 60,537
+// tools/massive/wave-g-1203.json (lessons L267). Feed of 1 Dec 2026: 544,587 rows (one per size and colour), 60,537
 // products (parent_product_id). The feed says nobody's gender, so the NAME decides: Herren, Männer, Men or Unisex to MGW;
 // Kinder, Kids, Baby, Jungen, Mädchen (or the shop's baby folders and its toys) to KGW. Products named for women only, or
 // for nobody, stay out (Women's Gear World's lines wait, L193). Posters and art prints, food, cosmetics, health, erotic

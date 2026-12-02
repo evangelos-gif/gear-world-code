@@ -2,7 +2,7 @@
 // vehicle-servicing tools), Garden Gear World (garden machinery, pools, BBQs, fencing, shade) and Home Gear World
 // (small kitchen appliances, craft machines, heaters and fans, rugs, bathroom taps and showers, office desks and chairs).
 // Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50»), chat 3, list
-// tools/massive/wave-g-1203.json (lessons L266). Feed of 1 Dec 2026: 23,596 rows with French names in about 300 shop
+// tools/massive/wave-g-1203.json (lessons L267). Feed of 1 Dec 2026: 23,596 rows with French names in about 300 shop
 // folders ("Outils > Outil électrique > Scies"), placed by the folder. Chat 7 (1 Dec 2026): only the French view, in French
 // (line FR fr in sites/_shared/wave-g.js; CGW gets its first French view group, GGW its tenth, HGW already has one).
 // Its fitness and outdoor-sports folders go to Sporty Gear World (sites/sgw/sources.json). Its pet folders stay out: on

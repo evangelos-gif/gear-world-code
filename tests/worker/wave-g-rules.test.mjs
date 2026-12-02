@@ -1,11 +1,11 @@
-// Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026, chat 3, lessons L266): the we- rules of wave G place each
+// Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026, chat 3, lessons L267): the we- rules of wave G place each
 // shop where it belongs and keep out what the owner's rules and chat 4 keep out (the women's lines wait, L193).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 const load = k => import(`../../tools/import-rules/${k}.mjs`);
 
-test('L266: Vevor FR: tools on CGW, garden on GGW, home on HGW; sports, pets, car accessories, parts and brewing out', async () => {
+test('L267: Vevor FR: tools on CGW, garden on GGW, home on HGW; sports, pets, car accessories, parts and brewing out', async () => {
   const v = await load('we-vevor-fr');
   const c = v.classify({ name: 'VEVOR Cric Rouleur Hydraulique 3 t, Levage 85-495 mm', feedCategory: 'Auto et moto > Équipement de Magasin > Crics de Voiture' });
   assert.deepEqual([c.site, c.siteCategory, c.subcategory, c.name], ['cgw', 'Hand Tools', 'Vehicle Servicing', 'VEVOR Cric Rouleur Hydraulique 3 t']);
@@ -20,7 +20,7 @@ test('L266: Vevor FR: tools on CGW, garden on GGW, home on HGW; sports, pets, ca
   assert.deepEqual(v.RULES.sites, ['cgw', 'ggw', 'hgw']);
 });
 
-test('L266, L193: Spartoo: men to MGW, boys and girls to KGW, women out; one card per page and audience; brand first', async () => {
+test('L267, L193: Spartoo: men to MGW, boys and girls to KGW, women out; one card per page and audience; brand first', async () => {
   const be = await load('we-spartoo-be'), nl = await load('we-spartoo-nl');
   const m = be.classify({ name: 'Hoge Sneakers Converse  CHUCK TAYLOR ALL STAR CORE HI', brand: 'Converse', feedCategory: 'Schoenen > Sneakers > Heren sneakers',
     url: 'https://www.spartoo.be/Converse-CHUCK-TAYLOR-ALL-STAR-CORE-HI-x95.php?sx=H' });
@@ -38,7 +38,7 @@ test('L266, L193: Spartoo: men to MGW, boys and girls to KGW, women out; one car
   assert.equal(be.RULES.sameNameCheapest, true);
 });
 
-test('L266, L193: Avocadostore: Herren and Unisex to MGW, Kinder and Baby to KGW, bed linen to HGW; women, posters, erotic out', async () => {
+test('L267, L193: Avocadostore: Herren and Unisex to MGW, Kinder and Baby to KGW, bed linen to HGW; women, posters, erotic out', async () => {
   const a = await load('we-avocadostore-de');
   const m = a.classify({ name: 'HANDGEDRUCKT "Rabenflüsterer" Männer Zip Hoody Neutral', feedCategory: 'Bekleidung & Accessoires > Bekleidung > Überbekleidung' });
   assert.deepEqual([m.site, m.subcategory], ['mgw', 'Hoodies']);
@@ -55,7 +55,7 @@ test('L266, L193: Avocadostore: Herren and Unisex to MGW, Kinder and Baby to KGW
   assert.equal(typeof a.feedFiles, 'function');
 });
 
-test('L266: moebel.de (dry run only): furniture folders placed, kitchens out, one product in five read', async () => {
+test('L267: moebel.de (dry run only): furniture folders placed, kitchens out, one product in five read', async () => {
   const d = await load('we-moebel-de');
   const c = d.classify({ name: 'Sofa Dreams Ecksofa Ecksofa Monza L-Form in Stoff, Ecksofa, L-Form', feedCategory: 'Wohnen|Polstermöbel|Ecksofas > Ecksofa', url: 'https://www.moebel.de/p/1' });
   assert.deepEqual([c.subcategory, c.name], ['Sofa', 'Sofa Dreams Ecksofa Monza L-Form in Stoff']);

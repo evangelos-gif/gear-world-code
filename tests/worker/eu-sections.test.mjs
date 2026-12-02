@@ -75,7 +75,7 @@ test('L248: the planner sends "sections": "eu" to the map, and every new-engine 
   const E = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-e-1201.json'), 'utf8'));
   // + wave F (L260): the lines of tools/massive/wave-f-1201.json (sites/_shared/wave-f.js).
   const F = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-f-1201.json'), 'utf8'));
-  // + wave G (L266): the lines of tools/massive/wave-g-1203.json (sites/_shared/wave-g.js).
+  // + wave G (L267): the lines of tools/massive/wave-g-1203.json (sites/_shared/wave-g.js).
   const G = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-g-1203.json'), 'utf8'));
   for (const site of ['agw', 'bgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw']) {
     const sources = JSON.parse(readFileSync(join(ROOT, `sites/${site}/sources.json`), 'utf8')).sources;
