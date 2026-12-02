@@ -19,7 +19,7 @@
 import { pathToFileURL } from 'node:url';
 import { YADORE_WORDS } from '../src/lib/yadore-words.js';
 import { existsSync, readFileSync } from 'node:fs';
-import { readOffers, neverStore, storeKey, L107_WORDS, storesOf, YADORE_ASK } from '../src/lib/yadore.js';
+import { readOffers, neverStore, storeKey, L107_WORDS, storesOf, YADORE_ASK, YADORE_MARKETS } from '../src/lib/yadore.js';
 
 export const API = 'https://api.yadore.com';
 export const RULE_CLICKS = 300; // a store with this many clicks and no sale is paused (Anna, 20 Nov 2026)
@@ -255,7 +255,17 @@ export function readBox(html) {
   return { cards, stores, problems };
 }
 export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ']];
-export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 } = {}) {
+// When a country's box starts (YADORE_MARKETS, L265), as the report writes it: "9/12 18:00 UTC".
+export function opensAt(cc) {
+  const m = Object.prototype.hasOwnProperty.call(YADORE_MARKETS, cc) ? YADORE_MARKETS[cc] : null;
+  if (!m) return 'ποτέ (δεν είναι αγορά μας)';
+  const d = new Date(m.from);
+  return `${d.getUTCDate()}/${d.getUTCMonth() + 1} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
+}
+// One page every 3 seconds, and a site stops at its first busy answer (503/429): on 2 Dec 2026 18:12 seventeen fast
+// requests after one slow page held Technology's D1 "overloaded" for ~5 s, and a visitor got the error page (L265).
+export const CHECK_WAIT_MS = 3000;
+export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHECK_WAIT_MS } = {}) {
   const lines = ['Έλεγχος μόνο ανάγνωσης: σελίδες κατηγοριών από την Ελλάδα και το ΗΒ (GearWorldQA-bot, X-GW-QA-Country) και μία από την Κύπρο. Κανένα link /out/.'];
   let shown = 0;
   let bad = 0;
@@ -276,18 +286,21 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 
     let commit = '';
     try { commit = JSON.parse(v.text).commit || ''; } catch { commit = ''; }
     lines.push('', `${code.toUpperCase()} ${site.domain} · έκδοση ${commit ? commit.slice(0, 12) : '?'}`);
+    let busy = 0;
     for (const [cc, market, label] of CHECK_MARKETS) {
       const words = (YADORE_WORDS[market] || {})[code] || {};
       const list = storesOf(market, code);
       for (const slug of Object.keys(words)) {
+        const name = `${label} ${slug}`;
+        if (busy) { lines.push(`  ${pad(name, 42)} δεν ελέγχθηκε (η βάση ήταν απασχολημένη, ${busy}: ο έλεγχος σταμάτησε για να μην τη φορτώσει)`); continue; }
         await sleep(wait);
         pages++;
-        const name = `${label} ${slug}`;
         const r = await get(`${origin}/category/${slug}/`, cc);
+        if (r.status === 503 || r.status === 429) { busy = r.status; bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status} (απασχολημένη βάση· οι υπόλοιπες σελίδες του site δεν ζητούνται)`); continue; }
         if (r.status !== 200) { bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status}`); continue; }
         const b = readBox(r.text);
         if (!b) {
-          lines.push(`  ${pad(name, 42)} χωρίς πλαίσιο (${list.length ? 'πριν από 2/12 18:00, χωρίς κλειδί, χωρίς προσφορά καταστήματος της λίστας ή όρια ημέρας' : 'κανένα κατάστημα σε αυτό το site: σωστό'})`);
+          lines.push(`  ${pad(name, 42)} χωρίς πλαίσιο (${list.length ? `πριν από ${opensAt(cc)}, χωρίς κλειδί, σε παύση, χωρίς προσφορά καταστήματος της λίστας ή όρια ημέρας` : 'κανένα κατάστημα σε αυτό το site: σωστό'})`);
           continue;
         }
         shown++;
@@ -300,7 +313,9 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 
     }
     // Cyprus: no Yadore market; no box until the owner adds it after Yadore's answer.
     const first = Object.keys((YADORE_WORDS.gr || {})[code] || (YADORE_WORDS.uk || {})[code] || {})[0];
-    if (first) {
+    if (first && busy) lines.push(`  Κύπρος ${first}: δεν ελέγχθηκε (απασχολημένη βάση)`);
+    else if (first) {
+      await sleep(wait);
       const cy = await get(`${origin}/category/${first}/`, 'CY');
       if (cy.status === 200 && readBox(cy.text)) { bad++; lines.push(`  Κύπρος ${first}: 🔴 ΠΡΟΒΛΗΜΑ: το πλαίσιο φαίνεται στην Κύπρο`); }
       else lines.push(`  Κύπρος ${first}: ${cy.status === 200 ? '🟢 ΕΝΤΑΞΕΙ χωρίς πλαίσιο' : `απάντηση ${cy.status}`}`);

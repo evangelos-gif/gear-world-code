@@ -11,7 +11,7 @@ import { useClock } from '../../src/lib/visibility.js';
 import {
   YADORE_FROM, YADORE_STORES, YADORE_CAPS, useYadoreStores, storeKey, neverStore, storeAllowed, readOffers,
   dedupe, pickOffers, capsFor, yadoreMarket, categoryWords, placementId, linkKey, signLink, readLink, yadoreClick, L107_WORDS,
-  CLICK_PREFIX, storeLabel, YADORE_MARKETS
+  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf
 } from '../../src/lib/yadore.js';
 import { YADORE_WORDS } from '../../src/lib/yadore-words.js';
 import { yadoreSection } from '../../src/pages/listing.js';
@@ -26,6 +26,7 @@ const tgw = config.tgw;
 const ggw = config.ggw;
 
 const DAY = Date.parse('2026-12-03T10:00:00Z'); // the day after the start: every seed product is older than 30 days
+const UK_DAY = Date.parse('2026-12-10T10:00:00Z'); // the day after the UK's start (owner, 2 Dec 2026, L265)
 // The clock moves 30 seconds with every click of click() (at most one Yadore click per site in 10 seconds).
 let NOW = DAY;
 const clock = () => NOW;
@@ -230,8 +231,12 @@ test('L235 (30 Nov 2026): the UK words are the same categories as the Greek ones
       for (const x of w) assert.ok(/^[a-z0-9 ]+$/.test(x) && !L107_WORDS.test(x) && x.length <= 60, `${s}/${c.slug}: ${x}`);
     }
   }
-  // GB: the UK market (owner, 30 Nov 2026). Cyprus waits for Yadore's answer (no Cyprus market).
-  assert.deepEqual({ ...YADORE_MARKETS }, { GR: 'gr', GB: 'uk' });
+  // GB: the UK market (owner, 30 Nov 2026), from a week after Greece (owner, 2 Dec 2026, L265). Cyprus waits for
+  // Yadore's answer (no Cyprus market).
+  assert.deepEqual(Object.fromEntries(Object.entries(YADORE_MARKETS).map(([k, v]) => [k, { ...v }])), {
+    GR: { market: 'gr', from: '2026-12-02T18:00:00Z' },
+    GB: { market: 'uk', from: '2026-12-09T18:00:00Z' }
+  });
   assert.equal(YADORE_MARKETS.CY, undefined);
 });
 
@@ -326,6 +331,7 @@ test('L235: no box for the UK without UK stores in the list, Cyprus, Google, the
 
 test('L235 (owner, 30 Nov 2026): a UK visitor gets the box of the UK market, with the English words and UK stores; Cyprus, a bot and Greece-only stores never', async () => {
   N = 0;
+  NOW = UK_DAY;
   useYadoreStores({ ...STORES, uk: { tgw: ['zeta.co.uk'] } });
   try {
     const ukAnswer = () => ({ count: 4, total: 4, offers: [
@@ -355,6 +361,7 @@ test('L235 (owner, 30 Nov 2026): a UK visitor gets the box of the UK market, wit
     const gr = box((await get(tgw, { ...env, YADORE_FETCH: yadoreApi(fullAnswer) }, path)).text);
     assert.match(gr, /data-yadore="gr"/);
   } finally {
+    NOW = DAY;
     useYadoreStores(STORES);
   }
 });
@@ -817,11 +824,76 @@ test('L235: a store shows only on its sites (owner, 27 Nov 2026), and a site wit
     assert.equal(storeAllowed(env, 'uk', 'lovesexshop.co.uk', 'tgw'), false, 'never');
     for (const code of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw']) {
       const slug = Object.keys(YADORE_WORDS.uk[code])[0];
-      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', DAY), 'uk', `${code}: the UK box`);
-      assert.equal(yadoreMarket({ code }, env, { slug }, 'CY', DAY), '', `${code}: not Cyprus yet`);
-      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', YADORE_FROM - 1), '', `${code}: not before 2 Dec 18:00`);
+      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', UK_DAY), 'uk', `${code}: the UK box`);
+      assert.equal(yadoreMarket({ code }, env, { slug }, 'CY', UK_DAY), '', `${code}: not Cyprus yet`);
+      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', Date.parse('2026-12-09T18:00:00Z') - 1), '', `${code}: not before 9 Dec 18:00 (L265)`);
+      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', DAY), '', `${code}: Greece first, the UK a week later (L265)`);
     }
-    for (const code of ['mgw', 'wgw']) for (const c of config[code].categories) assert.equal(yadoreMarket({ code }, env, c, 'GB', DAY), '', `${code}: no box`);
+    for (const code of ['mgw', 'wgw']) for (const c of config[code].categories) assert.equal(yadoreMarket({ code }, env, c, 'GB', UK_DAY), '', `${code}: no box`);
+  } finally {
+    useYadoreStores(STORES);
+  }
+});
+
+// ---- L265 (owner, 2 Dec 2026, chat 1 plan block «2/12 ~13:15»): Greece first, the UK one week later, then one country a
+// week, each from its own date in the code.
+
+test('L265: every Yadore country opens on its own Wednesday at 18:00 UK time, at most one new country a week, and nothing before the first', () => {
+  const london = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const starts = [];
+  for (const [cc, m] of Object.entries(YADORE_MARKETS)) {
+    assert.match(cc, /^[A-Z]{2}$/, cc);
+    assert.ok(Object.isFrozen(m), `${cc}: frozen`);
+    assert.ok(Object.keys(YADORE_STORES).includes(m.market), `${cc}: a market with its store list (${m.market})`);
+    assert.match(m.from, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/, `${cc}: a UTC time`);
+    const t = Date.parse(m.from);
+    assert.equal(london.format(t), 'Wed 18:00', `${cc}: a Wednesday at 18:00 UK time (${m.from})`);
+    starts.push(t);
+  }
+  assert.equal(YADORE_FROM, Math.min(...starts), 'YADORE_FROM is the first country\'s start');
+  const days = [...new Set(starts)].sort((a, b) => a - b);
+  assert.equal(days.length, starts.length, 'one new country per date');
+  for (let i = 1; i < days.length; i++) assert.ok(days[i] - days[i - 1] >= 7 * 86400000, `at most one new country a week: ${new Date(days[i]).toISOString()}`);
+});
+
+test('L265: the market of a country only from its own moment; Greece is not held back by the UK, the UK not opened by Greece', () => {
+  const ukFrom = Date.parse(YADORE_MARKETS.GB.from);
+  const grFrom = Date.parse(YADORE_MARKETS.GR.from);
+  assert.equal(marketOf('GR', grFrom - 1), '');
+  assert.equal(marketOf('GR', grFrom), 'gr');
+  assert.equal(marketOf('gr', DAY), 'gr', 'lower case too');
+  assert.equal(marketOf('GB', DAY), '', 'the UK a week after Greece');
+  assert.equal(marketOf('GB', ukFrom - 1), '');
+  assert.equal(marketOf('GB', ukFrom), 'uk');
+  for (const cc of ['CY', 'US', 'DE', '', null, undefined, 'constructor', '__proto__', 'toString']) assert.equal(marketOf(cc, UK_DAY), '', String(cc));
+  const env = { YADORE_API_KEY: KEY };
+  const cat = { slug: Object.keys(YADORE_WORDS.uk.tgw)[0] };
+  useYadoreStores({ ...STORES, uk: { tgw: ['zeta.co.uk'] } });
+  try {
+    assert.equal(yadoreMarket(tgw, env, cat, 'GB', ukFrom - 1), '', 'no UK box before 9 Dec 18:00');
+    assert.equal(yadoreMarket(tgw, env, cat, 'GB', ukFrom), 'uk', 'the UK box from 9 Dec 18:00');
+  } finally {
+    useYadoreStores(STORES);
+  }
+});
+
+test('L265: a UK box link clicked before the UK opens goes back to its page; from the UK\'s moment it goes to Yadore; a Greek link from the UK never', async () => {
+  useYadoreStores({ ...STORES, uk: { tgw: ['zeta.co.uk'] } });
+  try {
+    const env = { DB: tgwDb(), YADORE_API_KEY: KEY };
+    const key = await linkKey(env, tgw);
+    const cats = new Map(tgw.categories.map(c => [c.slug, c]));
+    const ukFrom = Date.parse(YADORE_MARKETS.GB.from);
+    const token = at => signLink(key, { u: 'https://api.yadore.com/v2/r/2', m: 'zeta.co.uk', c: 'audio', k: 'uk', t: Math.floor(at / 1000) });
+    const base = { env, site: tgw, country: 'GB', bot: false, preview: false, categories: cats };
+    const early = await yadoreClick({ ...base, at: ukFrom - 60000, token: await token(ukFrom - 120000) });
+    assert.equal(early.to, '/category/audio/');
+    assert.equal(early.reason, 'not yet');
+    assert.equal(early.log, null, 'nothing recorded');
+    const open = await yadoreClick({ ...base, at: ukFrom + 60000, token: await token(ukFrom) });
+    assert.equal(open.to, 'https://api.yadore.com/v2/r/2');
+    const greek = await yadoreClick({ ...base, at: ukFrom + 60000, token: await signLink(key, { u: 'https://api.yadore.com/v2/r/3', m: 'alpha.gr', c: 'audio', k: 'gr', t: Math.floor(ukFrom / 1000) }) });
+    assert.equal(greek.reason, 'country', 'a Greek link from the UK');
   } finally {
     useYadoreStores(STORES);
   }
