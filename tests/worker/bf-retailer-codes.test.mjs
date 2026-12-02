@@ -392,14 +392,18 @@ test('L114, L151: cached pages keep one copy per view group (gb, all, us), so th
     assert.deepEqual(keys, [`https://${cgw.domain}/?gw-view=${usGroup}`, `https://${cgw.domain}/?gw-view=gb`].sort(), 'one copy per group');
     assert.ok(gb.includes(FOOTER_LINK), 'the UK copy links to the codes');
     assert.ok(!us.includes(FOOTER_LINK), 'the US copy (L141: GRABO only) does not');
-    // The all view (L151): France, an unknown country and Canada share one more copy, which has the codes.
-    for (const cc of ['FR', '', 'CA']) assert.ok((await (await get('/', env, cc)).text()).includes(FOOTER_LINK), cc || 'unknown');
+    // The all view (L151): an unknown country and Canada share one more copy, which has the codes.
+    for (const cc of ['', 'CA']) assert.ok((await (await get('/', env, cc)).text()).includes(FOOTER_LINK), cc || 'unknown');
     assert.equal(store.size, 3, 'no other copy');
+    // France (L266: Vevor FR in French, for France only): a copy of its own, with the codes.
+    assert.ok((await (await get('/', env, 'FR')).text()).includes(FOOTER_LINK), 'FR');
+    assert.equal(viewFor(cgw, 'FR').group, 'lang-fr');
+    assert.equal(store.size, 4, 'one more copy, for France');
     // Germany and Austria (L165: Reidl's feed is in German; L248: Wixx Coatings DE for Germany only): a copy each, with the codes.
     for (const cc of ['DE', 'AT']) assert.ok((await (await get('/', env, cc)).text()).includes(FOOTER_LINK), cc);
     assert.equal(viewFor(cgw, 'DE').group, 'lang-de');
     assert.equal(viewFor(cgw, 'AT').group, 'lang-at');
-    assert.equal(store.size, 5, 'two more copies, for Germany and for Austria');
+    assert.equal(store.size, 6, 'two more copies, for Germany and for Austria');
     assert.ok((await store.get(`https://${cgw.domain}/?gw-view=all`).clone().text()).includes(FOOTER_LINK));
     assert.ok(!(await store.get(`https://${cgw.domain}/?gw-view=${usGroup}`).clone().text()).includes(FOOTER_LINK));
     assert.ok(!(await (await get('/', env, 'US')).text()).includes(FOOTER_LINK));

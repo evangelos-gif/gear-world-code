@@ -1,0 +1,243 @@
+{
+ "_comment": "Thursday 3 Dec 2026 19:00 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50»; owner: «πάντα με μία εντολή», one approval for all imports). Dry runs on staged copies of 1 Dec 2026 (lessons L266). Lines live first (ALL UPDATES), then ONE «ΕΓΚΡΙΝΩ ALL IMPORTS» with -FreshHours 6 after the downloads of the same paste. Total planned: about 48,000 products, 4 shops, 7 sites.",
+ "lines": [
+  {
+   "site": "cgw",
+   "retailer": "Vevor FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "cj",
+   "id": 6050938,
+   "feedRows": 23596,
+   "wouldImport": 2272,
+   "evidence": "CJ 6050938, vevor.fr, euros, French names; chat 7 (1 Dec 2026): only the French view; workshop, site and vehicle-servicing tools (300 per subcategory)",
+   "language": "fr"
+  },
+  {
+   "site": "ggw",
+   "retailer": "Vevor FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "cj",
+   "id": 6050938,
+   "feedRows": 23596,
+   "wouldImport": 1793,
+   "evidence": "CJ 6050938, vevor.fr, euros, French names; chat 7 (1 Dec 2026): only the French view; garden machinery, pools, BBQs, fencing and shade",
+   "language": "fr"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Vevor FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "cj",
+   "id": 6050938,
+   "feedRows": 23596,
+   "wouldImport": 2483,
+   "evidence": "CJ 6050938, vevor.fr, euros, French names; chat 7 (1 Dec 2026): only the French view; small kitchen appliances, craft machines, heaters, rugs, taps, desks",
+   "language": "fr"
+  },
+  {
+   "site": "sgw",
+   "retailer": "Vevor FR",
+   "countries": [
+    "FR"
+   ],
+   "network": "cj",
+   "id": 6050938,
+   "feedRows": 23596,
+   "wouldImport": 225,
+   "evidence": "CJ 6050938, vevor.fr, euros, French names; chat 7 (1 Dec 2026): only the French view; only its fitness, yoga, outdoor-sports and gym-floor folders (new-engine dry run of 2 Dec 2026)",
+   "language": "fr"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Spartoo BE",
+   "countries": [
+    "BE"
+   ],
+   "network": "awin",
+   "id": 8299,
+   "feedRows": 998060,
+   "wouldImport": 18889,
+   "evidence": "Awin 8299 feed 31087, spartoo.be, euros, Dutch names (the Flemish shop); one card per model, the women's out (L193); men's pages (?sx=H), 600 per subcategory, 1,200 in Clothing",
+   "language": "nl"
+  },
+  {
+   "site": "kgw",
+   "retailer": "Spartoo BE",
+   "countries": [
+    "BE"
+   ],
+   "network": "awin",
+   "id": 8299,
+   "feedRows": 998060,
+   "wouldImport": 4502,
+   "evidence": "Awin 8299 feed 31087, spartoo.be, euros, Dutch names (the Flemish shop); one card per model, the women's out (L193); boys' and girls' pages (?sx=B, ?sx=G)",
+   "language": "nl"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Spartoo NL",
+   "countries": [
+    "NL"
+   ],
+   "network": "awin",
+   "id": 8412,
+   "feedRows": 91220,
+   "wouldImport": 2955,
+   "evidence": "Awin 8412 feed 113551, spartoo.nl, euros, Dutch names; folders only in merchant_product_category_path; one card per model, the women's out (L193); men's pages",
+   "language": "nl"
+  },
+  {
+   "site": "kgw",
+   "retailer": "Spartoo NL",
+   "countries": [
+    "NL"
+   ],
+   "network": "awin",
+   "id": 8412,
+   "feedRows": 91220,
+   "wouldImport": 3211,
+   "evidence": "Awin 8412 feed 113551, spartoo.nl, euros, Dutch names; folders only in merchant_product_category_path; one card per model, the women's out (L193); children's pages",
+   "language": "nl"
+  },
+  {
+   "site": "mgw",
+   "retailer": "Avocadostore DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 19075,
+   "feedRows": 544587,
+   "wouldImport": 5715,
+   "evidence": "Awin 19075 feed 69595, avocadostore.de, euros, German names; the name decides who it is for (no gender column); Herren, Männer, Men or Unisex",
+   "language": "de"
+  },
+  {
+   "site": "kgw",
+   "retailer": "Avocadostore DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 19075,
+   "feedRows": 544587,
+   "wouldImport": 4534,
+   "evidence": "Awin 19075 feed 69595, avocadostore.de, euros, German names; the name decides who it is for (no gender column); Kinder, Baby, Jungen, Mädchen, the baby folders and toys",
+   "language": "de"
+  },
+  {
+   "site": "hgw",
+   "retailer": "Avocadostore DE",
+   "countries": [
+    "DE"
+   ],
+   "network": "awin",
+   "id": 19075,
+   "feedRows": 544587,
+   "wouldImport": 1428,
+   "evidence": "Awin 19075 feed 69595, avocadostore.de, euros, German names; the name decides who it is for (no gender column); bed, bath and table linen only",
+   "language": "de"
+  }
+ ],
+ "noLine": [],
+ "out": [
+  {
+   "retailer": "Vevor FR (pet folders)",
+   "network": "cj",
+   "id": 6050938,
+   "site": "zgw",
+   "why": "new-engine dry run of 2 Dec 2026: only 89 of its pet products placed, many badly (cat shelves under walking, livestock feeders and beehives under birds)"
+  },
+  {
+   "retailer": "Brimleysports NL",
+   "network": "daisycon",
+   "id": 22100,
+   "why": "every name starts with «Koop nu» (Buy now, L107) and ends with a delivery promise; 17 products"
+  },
+  {
+   "retailer": "Aqua Spirit DE",
+   "network": "cj",
+   "id": 7462199,
+   "why": "2 products, last changed in March (L238)"
+  },
+  {
+   "retailer": "Grandado DK",
+   "network": "awin",
+   "why": "Danish, and no site has a Danish view (L199)"
+  },
+  {
+   "retailer": "Spartoo SE",
+   "network": "awin",
+   "why": "Swedish, no Swedish view (L199)"
+  },
+  {
+   "retailer": "Spartoo SI",
+   "network": "awin",
+   "why": "Slovenian, no Slovenian view (L199)"
+  },
+  {
+   "retailer": "BiGDUG",
+   "network": "awin",
+   "why": "feed not refreshed by Awin since the summer (L238)"
+  },
+  {
+   "retailer": "Skirting King",
+   "network": "awin",
+   "why": "feed not refreshed by Awin since the summer (L238)"
+  },
+  {
+   "retailer": "T.LUXY",
+   "network": "awin",
+   "why": "feed not refreshed by Awin since the summer (L238)"
+  },
+  {
+   "retailer": "Elixir",
+   "network": "awin",
+   "why": "feed not refreshed by Awin since the summer (L238)"
+  },
+  {
+   "retailer": "MoreThisWay",
+   "network": "awin",
+   "why": "feed not refreshed by Awin since the summer (L238)"
+  }
+ ],
+ "waiting": [
+  {
+   "retailer": "moebel.de DE",
+   "network": "daisycon",
+   "id": 20557,
+   "site": "hgw",
+   "waits": "590 MB file, too big to copy for a dry run here: the 🟢 dry run runs on the PC in the Thursday command (tools/import-rules/we-moebel-de.mjs, one product in five, 300 per subcategory); the import and its line come in a later command after the check"
+  },
+  {
+   "retailer": "meubelo.nl NL",
+   "network": "daisycon",
+   "id": 21258,
+   "site": "hgw",
+   "waits": "last product change 6 Nov 2026 (L147): the Thursday download shows whether the prices are fresh; rules after that"
+  },
+  {
+   "retailer": "Productpine NL",
+   "network": "daisycon",
+   "id": 18383,
+   "site": "tgw",
+   "waits": "a marketplace of 50,020 products (Samsung, Apple, HP ...), 21,754 without a category: TGW electronics only, after a dry run on the fresh download"
+  },
+  {
+   "retailer": "webePartners shops",
+   "network": "webepartners",
+   "waits": "the panel's API page has not been read yet (owner's «ναι webe»); the download tool comes after"
+  },
+  {
+   "retailer": "12 Awin shops without a feed",
+   "network": "awin",
+   "waits": "Repenic, Loch, Dexam, Steam & Oak, Lights4living, eFans, Doulton, THEGATHER, ERGONOVA, Wilna, Portmantos, Stamp Design 4U: the Thursday download (-AllJoined -OnlyMissing) checks again whether Awin has a feed now"
+  }
+ ]
+}
