@@ -11,6 +11,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readCsvRecords, cleanText, parsePrice } from './tgw-import-plan.mjs';
 import { networkOf } from './network-links.mjs';
 import { realImage, extraImages, encodeImages, EXTRA_IMAGE_COLUMNS } from '../src/lib/photos.js';
+import { stockFlag, pickImage, IMAGE_COLUMNS } from '../src/lib/refresh-core.js';
+// Moved to src/lib/refresh-core.js (lessons L265), still exported here for the tools that import them from this file.
+export { stockFlag, pickImage };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const AWIN_PUBLISHER_ID = 3057233;
@@ -55,27 +58,13 @@ function productPage(url) {
   try { const u = new URL(url); return `${u.origin}${u.pathname}`; } catch { return ''; }
 }
 
-// The in_stock column of an Awin feed: true (in stock), false (sold out) or null (not given or not readable).
-export function stockFlag(raw) {
-  const s = String(raw ?? '').trim().toLowerCase();
-  if (s === '') return null;
-  if (/^\d+$/.test(s)) return Number(s) > 0;
-  if (/^(yes|y|true|in stock|in_stock|instock|available|limited stock|limited_stock)$/.test(s)) return true;
-  if (/^(no|n|false|out of stock|out_of_stock|outofstock|sold out|discontinued)$/.test(s)) return false;
-  return null;
-}
 
 // The product picture (lessons L38): realImage() takes the first real picture of a value, unwraps the Awin resize proxy to
 // the full-size image and never takes the placeholder; a product without a picture is left out ("no image"). It lives in
 // src/lib/photos.js since lessons L206 (the sites judge the extra photos with the same rules) and is exported here too.
 // The main photo's columns. Awin's alternate_image ... alternate_image_four are never the main photo (lessons L206: since the
 // downloads ask for them they are full, and an extra shot must not become a card's photo); they are extra photos only.
-const IMAGE_COLUMNS = ['merchant_image_url', 'large_image', 'merchant_thumb_url', 'aw_image_url', 'aw_thumb_url', 'image_link'];
 export { realImage };
-export function pickImage(get) {
-  for (const c of IMAGE_COLUMNS) { const u = realImage(get(c)); if (u) return u; }
-  return '';
-}
 // The extra photos of a product (lessons L206): the rest of a comma list in the column the main picture came from (House of
 // Sneakers, L117), then Awin's alternate_image ... alternate_image_four; real full-size pictures only (realImage), never the
 // main one again, at most 4 (src/lib/photos.js). Thumbnails and large_image are never extra photos: they are usually the
