@@ -349,7 +349,7 @@ function Test-RehearsalOnly {
 function Show-Runs([string]$folder) {
     $runs = Select-Db $folder 'SELECT ran_at, ok, state, mode, feeds_done, feeds_left, seconds, cycle_at, message FROM feed_refresh_runs ORDER BY id DESC LIMIT 6'
     if ($null -eq $runs) { Say '  Τελευταίες εκτελέσεις: δεν διαβάστηκαν (ο πίνακας δεν υπάρχει ακόμα;)'; return }
-    if ($runs.Count -eq 0) { Say '  Τελευταίες εκτελέσεις: καμία ακόμα (η πρώτη γίνεται στο επόμενο :37 και ξεκινά αμέσως τον πρώτο κύκλο).'; return }
+    if ($runs.Count -eq 0) { Say '  Τελευταίες εκτελέσεις: καμία ακόμα (κάθε ώρα στο :37· έξω από τη νύχτα γράφει ΣΕ ΑΝΑΜΟΝΗ, η πρώτη εκτέλεση που διαβάζει είναι στις 01:37 UTC).'; return }
     Say '  Τελευταίες εκτελέσεις (η νεότερη πρώτα, ώρα UTC):'
     foreach ($x in $runs) {
         # ok: 1 = good, 2 = held (switch off, cycle done, before 01:00 UTC; never a problem), 0 = problem.
@@ -366,7 +366,7 @@ function Show-Plan([string]$folder) {
     Say ''
     Say 'ΠΡΟΒΑ: τι ΘΑ άλλαζε η ανανέωση στον τελευταίο κύκλο (τίποτα δεν άλλαξε στα sites):'
     if ($null -eq $rows) { Say '  δεν διαβάστηκε (ο πίνακας δεν υπάρχει ακόμα;)'; return }
-    if ($rows.Count -eq 0) { Say '  κανένας κύκλος ακόμα (ο πρώτος ξεκινά στο πρώτο :37 μετά το apply και συνεχίζει κάθε ώρα στο :37 μέχρι να διαβαστούν όλα τα feeds).'; return }
+    if ($rows.Count -eq 0) { Say '  κανένας κύκλος ακόμα (η πρώτη εκτέλεση που διαβάζει είναι στις 01:37 UTC· ο κύκλος συνεχίζει κάθε ώρα στο :37 ως τις 06:37 UTC).'; return }
     Say ('  Κύκλος: {0} UTC' -f [string]$rows[0].cycle_at)
     $tot = @{ active = 0; matched = 0; price = 0; image = 0; to_out = 0; to_in = 0; hides = 0; big_price = 0; date_bumps = 0; writes = 0 }
     foreach ($x in $rows) {
@@ -607,7 +607,7 @@ if ($Step -eq 'check') {
     Say '  0. έλεγχος έκδοσης (L156): ένας Worker με έκδοση που αυτή εδώ δεν έχει μέσα ΔΕΝ αντικαθίσταται'
     Say ('  1. backup: σημείο επαναφοράς (Time Travel) και αντίγραφο σε αρχείο της {0}· οι βάσεις των sites δεν αλλάζουν, άρα δεν χρειάζονται' -f $SalesDb)
     Say ('  2. οι πίνακες feed_refresh_runs, feed_refresh_meta, feed_refresh_feeds, feed_refresh_plan στη {0} (μόνο αν λείπουν· οι πωλήσεις δεν αλλάζουν)' -f $SalesDb)
-    Say ('  3. ο ιδιωτικός Worker {0}: χωρίς δημόσια διεύθυνση, κάθε ώρα στο :37 με όριο 8 λεπτά· νέος κύκλος κάθε νύχτα από τις 01:37 UTC (ο πρώτος στο πρώτο :37 μετά το apply), και όσα feeds δεν πρόλαβε ο προηγούμενος διαβάζονται πρώτα' -f $WorkerName)
+    Say ('  3. ο ιδιωτικός Worker {0}: χωρίς δημόσια διεύθυνση· διαβάζει ΜΟΝΟ τη νύχτα, 01:37–06:37 UTC, κάθε ώρα στο :37 με όριο 8 λεπτά (τη μέρα δεν φορτώνει τις βάσεις των sites)· νέος κύκλος κάθε νύχτα, και όσα feeds δεν πρόλαβε ο προηγούμενος διαβάζονται πρώτα' -f $WorkerName)
     Say '     ΠΡΟΒΑ: διαβάζει τα feeds του Awin και τις γραμμές των 13 sites και γράφει ΜΟΝΟ τι θα άλλαζε, στους δικούς του πίνακες. Δεν γράφει ποτέ σε site.'
     Say ('  4. το κλειδί {0}, από το κρυπτογραφημένο αρχείο του υπολογιστή (ή κρυφή ερώτηση), με μία δοκιμή πρώτα (μία κλήση στη λίστα των feeds)' -f $SecretName)
     Say ('  Μόνο κλειδί: -Step keys (φράση: {0}). Παύση: -Step disable ({1}). Ξανά: -Step enable ({2}). Το apply δεν ανοίγει ποτέ τον διακόπτη.' -f $PhraseKeys, $PhraseOff, $PhraseOn)
@@ -779,5 +779,5 @@ if ($k -eq 'failed') { Say 'Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ με τ�
 if (@($after) -notcontains $SecretName) { Say 'Αποτέλεσμα: ΠΡΟΣΟΧΗ: ο Worker ανέβηκε χωρίς κλειδί· χωρίς αυτό δεν διαβάζει κανένα feed. Επόμενο: -Step keys.' 'Yellow'; Finish 8 }
 $note = ''
 if ($metaAfter.enabled -eq '0') { $note = (' Ο διακόπτης έμεινε ΚΛΕΙΣΤΟΣ: το apply δεν τον ανοίγει ποτέ. Για να ξεκινήσει η πρόβα: -Step enable (φράση {0}).' -f $PhraseOn) }
-Say ('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΠΡΟΒΑ). Ο πρώτος κύκλος ξεκινά στο επόμενο :37 και συνεχίζει κάθε ώρα στο :37 (8 λεπτά τη φορά)· μετά νέος κύκλος κάθε νύχτα από τις 01:37 UTC. Η αναφορά της πρόβας: -Step check.{0}' -f $note) 'Green'
+Say ('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΠΡΟΒΑ). Η πρώτη εκτέλεση που διαβάζει είναι στις 01:37 UTC και ο κύκλος συνεχίζει κάθε ώρα στο :37 ως τις 06:37 UTC· τη μέρα ο Worker γράφει μόνο ΣΕ ΑΝΑΜΟΝΗ. Η αναφορά της πρόβας: -Step check.{0}' -f $note) 'Green'
 Finish 0

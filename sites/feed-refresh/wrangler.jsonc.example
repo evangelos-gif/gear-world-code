@@ -1,9 +1,10 @@
 // gear-world-feed-refresh - Wrangler config TEMPLATE. The private Worker of the nightly feed refresh («Γ», lessons L266):
 // price, stock, picture and the "price checked" date of the products already on the 13 Gear World sites, from their
 // Awin feeds. PHASE 1 = REHEARSAL (REFRESH_MODE "rehearsal"): it only writes its own report tables in gear-world-awin.
-// No public address: no routes, workers.dev and preview addresses off. Cron every hour at :37 (a cycle starts at 01:37
-// UTC and goes on hour by hour until every feed is read); minute 37 never meets the bol.com refresh (:13), the Awin
-// sync (:23), the network sync (:47) or the 07:40 report.
+// No public address: no routes, workers.dev and preview addresses off. Cron every hour at :37, but it reads (Awin and
+// the sites) only in the night window FEED_CYCLE_HOUR + FEED_NIGHT_HOURS (01:00-07:00 UTC: runs 01:37-06:37); a cycle
+// starts at 01:37 and one the night could not finish gives its unread feeds first to the next night. Minute 37 never
+// meets the bol.com refresh (:13), the Awin sync (:23), the network sync (:47) or the 07:40 report.
 // The real file (wrangler.jsonc) is made on the PC by the setup tool and is never committed (database IDs, found by
 // name at deploy time). The Awin feed key is the secret AWIN_FEED_KEY, never in a file.
 // The migrations go ONLY to gear-world-awin (own list d1_migrations_feed_refresh); the site databases get none.
@@ -18,6 +19,7 @@
   "vars": {
     "REFRESH_MODE": "rehearsal",
     "FEED_CYCLE_HOUR": "1",
+    "FEED_NIGHT_HOURS": "6",
     "FEED_MAX_SECONDS": "480"
   },
   "d1_databases": [

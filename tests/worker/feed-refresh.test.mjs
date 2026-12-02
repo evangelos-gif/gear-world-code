@@ -13,7 +13,7 @@ import { gzipSync } from 'node:zlib';
 import {
   refreshRun, feedWanted, createFeedRefresh, PAGE_ROWS, loadRows,
   FEED_SITES, AWIN_COLUMNS, awinListUrl, awinFeedUrl, maskKey, parseAwinFeedList, rowsSql, namesFor, readFeedFor, planSite,
-  feedHeld, SITE_DATE_DAYS
+  feedHeld, SITE_DATE_DAYS, inNightWindow, nightStart, settingsOf, stamp
 } from '../../src/feed-refresh.js';
 
 const NOW = new Date('2026-12-02T02:00:00Z');
@@ -308,6 +308,47 @@ test('refreshRun: the time budget stops between feeds and the next hour goes on 
   assert.equal(r2.feedsDone, 1);
   assert.equal(r2.feedsLeft, 0);
   assert.equal(calls.filter(u => u.includes('/datafeed/list/')).length, 1, 'one list per night');
+});
+
+test('refreshRun: outside the night window nothing is read (no Awin call, no site query); inside it the cycle starts', async () => {
+  const env = world();
+  addLegacy(env.DB_CGW, { aw: 1 });
+  const siteQueries = env.DB_CGW.log;
+  siteQueries.length = 0;
+  const A = fakeAwin({ feedRows: [{ aw: 1 }] });
+  for (const at of ['2026-12-05T09:37:00Z', '2026-12-05T18:37:00Z', '2026-12-05T00:37:00Z', '2026-12-05T07:37:00Z']) {
+    const r = await refreshRun(env, { fetchFn: A.fetch, now: clock(at).now });
+    assert.equal(r.state, 'held', at);
+    assert.equal(r.ok, 2, at);
+    assert.match(r.message, /outside the night window \(01:00-07:00 UTC\)/);
+  }
+  assert.equal(A.calls.length, 0, 'no Awin call in the day');
+  assert.equal(siteQueries.length, 0, 'no site query in the day');
+  assert.equal(env.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'cycle'").get(), undefined);
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-06T01:37:00Z').now });
+  assert.equal(r.state, 'ok');
+  assert.match(r.message, /new cycle/);
+  assert.ok(siteQueries.length > 0);
+  // 06:37 is the last run of the window; FEED_NIGHT_HOURS changes it; a window across midnight works too.
+  assert.equal(inNightWindow(new Date('2026-12-06T06:37:00Z'), settingsOf({})), true);
+  assert.equal(inNightWindow(new Date('2026-12-06T07:37:00Z'), settingsOf({})), false);
+  assert.equal(inNightWindow(new Date('2026-12-06T12:37:00Z'), settingsOf({ FEED_NIGHT_HOURS: '24' })), true);
+  const late = settingsOf({ FEED_CYCLE_HOUR: '23', FEED_NIGHT_HOURS: '4' });
+  assert.equal(inNightWindow(new Date('2026-12-06T01:37:00Z'), late), true);
+  assert.equal(stamp(nightStart(new Date('2026-12-06T01:37:00Z'), late)), '2026-12-05 23:00:00');
+  assert.equal(stamp(nightStart(new Date('2026-12-06T23:37:00Z'), late)), '2026-12-06 23:00:00');
+});
+
+test('refreshRun: one cycle per night, also when the window runs past midnight', async () => {
+  const env = Object.assign(world(), { FEED_CYCLE_HOUR: '23', FEED_NIGHT_HOURS: '4' });
+  addLegacy(env.DB_CGW, { aw: 1 });
+  const A = fakeAwin({ feedRows: [{ aw: 1 }] });
+  await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-05T23:37:00Z').now });
+  await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-06T00:37:00Z').now });
+  await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-06T01:37:00Z').now });
+  assert.equal(A.calls.filter(u => u.includes('/datafeed/list/')).length, 1, 'one list for the night of 5-6 Dec');
+  await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-06T23:37:00Z').now });
+  assert.equal(A.calls.filter(u => u.includes('/datafeed/list/')).length, 2, 'a new night, a new list');
 });
 
 test('refreshRun: a new night puts first the feeds the last cycle did not reach', async () => {

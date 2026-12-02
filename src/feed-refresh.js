@@ -199,13 +199,24 @@ export function feedHeld(rowsNow, rowsBefore) {
 export { inStockText };
 
 // ---------------------------------------------------------------- the nightly run (cron every hour at :37) ----------
-export const DEFAULTS = { cycleHour: 1, maxSeconds: 480, keepCycles: 7, keepRuns: 1000 };
+export const DEFAULTS = { cycleHour: 1, nightHours: 6, maxSeconds: 480, keepCycles: 7, keepRuns: 1000 };
 export const stamp = d => d.toISOString().replace('T', ' ').slice(0, 19);
 export function settingsOf(env) {
   const int = (v, d, lo, hi) => { const n = Number.parseInt(String(v ?? ''), 10); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
   return { mode: String(env.REFRESH_MODE || 'rehearsal'), cycleHour: int(env.FEED_CYCLE_HOUR, DEFAULTS.cycleHour, 0, 23),
-    maxSeconds: int(env.FEED_MAX_SECONDS, DEFAULTS.maxSeconds, 30, 840) };
+    nightHours: int(env.FEED_NIGHT_HOURS, DEFAULTS.nightHours, 1, 24), maxSeconds: int(env.FEED_MAX_SECONDS, DEFAULTS.maxSeconds, 30, 840) };
 }
+// The night window (UTC): from FEED_CYCLE_HOUR for FEED_NIGHT_HOURS hours (01:00–07:00 by default, runs 01:37–06:37).
+// Outside it nothing is read, neither Awin nor a site database: the sites' D1 databases are busiest in the day and
+// evening (TGW was "overloaded" for ~5 s at 18:12 on 2 Dec 2026), so the rehearsal never adds to that.
+export function inNightWindow(d, set) { return ((d.getUTCHours() - set.cycleHour + 24) % 24) < set.nightHours; }
+// The start of the night that d belongs to: the last FEED_CYCLE_HOUR:00 UTC at or before d (works across midnight).
+export function nightStart(d, set) {
+  const s = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), set.cycleHour, 0, 0));
+  if (s > d) s.setUTCDate(s.getUTCDate() - 1);
+  return s;
+}
+const hh = h => String(h % 24).padStart(2, '0') + ':00';
 async function getMeta(db, key) { const r = await db.prepare('SELECT value FROM feed_refresh_meta WHERE key = ?').bind(key).first(); return r ? r.value : null; }
 async function setMeta(db, key, value, at) {
   await db.prepare('INSERT INTO feed_refresh_meta (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').bind(key, value, at).run();
@@ -243,12 +254,17 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
   if (set.mode !== 'rehearsal') { run.state = 'held'; run.ok = 2; run.message = 'mode ' + set.mode + ' does not exist in phase 1 (rehearsal only)'; return finish(); }
   if ((await getMeta(sales, 'enabled')) === '0') { run.state = 'held'; run.ok = 2; run.message = 'switched off'; return finish(); }
   if (!key) { run.state = 'error'; run.ok = 0; run.message = 'no AWIN_FEED_KEY secret'; return finish(); }
+  if (!inNightWindow(t0, set)) {
+    run.state = 'held'; run.ok = 2;
+    run.message = `outside the night window (${hh(set.cycleHour)}-${hh(set.cycleHour + set.nightHours)} UTC): nothing read`;
+    return finish();
+  }
   try {
     let cycle = null;
     try { cycle = JSON.parse((await getMeta(sales, 'cycle')) || 'null'); } catch { cycle = null; }
-    const today = stamp(t0).slice(0, 10);
-    // A new cycle once a night, from FEED_CYCLE_HOUR (UTC): the feed list and the shop names of each site.
-    if ((!cycle || String(cycle.at || '').slice(0, 10) < today) && t0.getUTCHours() >= set.cycleHour) {
+    // A new cycle once a night, at the first run of the night window: the feed list and the shop names of each site.
+    // A cycle the last night did not finish is replaced, with its unread feeds first (below).
+    if (!cycle || String(cycle.at || '') < stamp(nightStart(t0, set))) {
       const listRes = await fetchFn(awinListUrl(key));
       if (!listRes.ok) throw new Error('Awin feed list HTTP ' + listRes.status);
       const feeds = await parseAwinFeedList(listRes.body);
@@ -273,7 +289,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
       await sales.prepare('DELETE FROM feed_refresh_plan WHERE cycle_at NOT IN (SELECT DISTINCT cycle_at FROM feed_refresh_plan ORDER BY cycle_at DESC LIMIT ?)').bind(DEFAULTS.keepCycles - 1).run();
     }
     if (!cycle || cycle.pos >= cycle.queue.length) {
-      run.state = 'held'; run.ok = 2; run.cycleAt = cycle ? cycle.at : null; run.message = cycle ? 'cycle done' : 'no cycle yet (before ' + set.cycleHour + ':00 UTC)';
+      run.state = 'held'; run.ok = 2; run.cycleAt = cycle ? cycle.at : null; run.message = cycle ? 'cycle done' : 'no cycle yet';
       return finish();
     }
     run.cycleAt = cycle.at;
