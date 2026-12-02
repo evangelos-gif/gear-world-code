@@ -1,6 +1,6 @@
 ﻿# The nightly feed refresh «Γ» (lessons L266), PHASE 1 = REHEARSAL: the private Worker gear-world-feed-refresh is set
 # up (backup of gear-world-awin, its own tables, the Worker, the Awin feed key from the PC's DPAPI file), then checked.
-# It never writes to a site database. Version: feed-refresh-setup from f62226c (claude/nightly-refresh); the tool
+# It never writes to a site database. Version: feed-refresh-setup from 8dca0d8 (claude/nightly-refresh); the tool
 # itself refuses a version that does not contain the Worker that runs (L156).
 @{
     Title  = 'Νυχτερινή ανανέωση τιμών (Γ): εγκατάσταση σε ΠΡΟΒΑ και έλεγχος'
@@ -8,13 +8,13 @@
     Plan   = @(
         '1) Backup της βάσης gear-world-awin (σημείο επαναφοράς και αντίγραφο στον υπολογιστή). Οι βάσεις των 13 sites δεν αλλάζουν.'
         '2) Οι 4 πίνακες της πρόβας στη gear-world-awin· οι πωλήσεις δεν αλλάζουν.'
-        '3) Ο ιδιωτικός Worker gear-world-feed-refresh σε ΠΡΟΒΑ: κάθε ώρα στο :37 διαβάζει τα feeds του Awin και τα 13 sites και γράφει ΜΟΝΟ τι θα άλλαζε. Δεν γράφει ποτέ σε site.'
+        '3) Ο ιδιωτικός Worker gear-world-feed-refresh σε ΠΡΟΒΑ: μόνο τη νύχτα (01:37–06:37 UTC) διαβάζει τα feeds του Awin και τα 13 sites και γράφει ΜΟΝΟ τι θα άλλαζε. Δεν γράφει ποτέ σε site.'
         '4) Το κλειδί των feeds του Awin από το κρυπτογραφημένο αρχείο του υπολογιστή, με μία δοκιμή στη λίστα των feeds πρώτα.'
         '5) Έλεγχος (μόνο ανάγνωση): Worker, κλειδί, διακόπτης, εκτελέσεις.'
         'Αναίρεση: η αναφορά γράφει πώς (παύση με μία φράση, σβήσιμο του Worker, σημείο επαναφοράς).'
     )
     Steps  = @(
-        @{ Name = 'πρόβα'; Ref = 'f62226c80fb015dd34d3e5f3f4c859cd677bbefd'; Tool = 'feed-refresh-setup'; Args = @('-Step', 'apply', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' }
-        @{ Name = 'έλεγχος'; Ref = 'f62226c80fb015dd34d3e5f3f4c859cd677bbefd'; Tool = 'feed-refresh-setup'; Args = @('-Step', 'check', '-NoClipboard') }
+        @{ Name = 'πρόβα'; Ref = '8dca0d893221ae147bcf4de6ca3fec6aa99ac681'; Tool = 'feed-refresh-setup'; Args = @('-Step', 'apply', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' }
+        @{ Name = 'έλεγχος'; Ref = '8dca0d893221ae147bcf4de6ca3fec6aa99ac681'; Tool = 'feed-refresh-setup'; Args = @('-Step', 'check', '-NoClipboard') }
     )
 }
