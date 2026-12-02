@@ -95,6 +95,16 @@ export function isDbBusy(err) {
   return /\bD1\b|D1_ERROR/.test(text) && /overloaded|long-running import|too many|queued|timed? ?out|connection lost|reset|unavailable|try again/i.test(text);
 }
 export const STALE_SECONDS = 86400;
+// The Cache-Control of a fresh answer, kept beside its copy in the cache and put back when the copy goes out (L106, L264).
+const KEEP_HEADER = 'X-GW-Client-Cache-Control';
+function restoreClientCache(hit) {
+  const original = hit.headers.get(KEEP_HEADER);
+  if (original === null) return hit;
+  const h = new Headers(hit.headers);
+  h.delete(KEEP_HEADER);
+  if (original) h.set('Cache-Control', original); else h.delete('Cache-Control');
+  return new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers: h });
+}
 export function staleKeyUrl(keyUrl) {
   const u = new URL(String(keyUrl));
   u.searchParams.set('gw-stale', '1');
@@ -106,7 +116,10 @@ export async function withEdgeCache(request, ctx, produce, env, keyUrl = request
   const cache = caches.default;
   const key = new Request(keyUrl, { method: 'GET' });
   const hit = await cache.match(key);
-  if (hit) return hit;
+  // Lessons L264: a kept copy goes out with the Cache-Control of a fresh answer. Cloudflare gives a copy from the cache the
+  // zone's browser cache time (4 hours, seen on 2 Dec 2026: "max-age=14400") unless the copy carries its own: so the
+  // fresh answer's header is kept beside it (KEEP_HEADER, as withPathCache does) and put back here.
+  if (hit) return restoreClientCache(hit);
   const staleKey = new Request(staleKeyUrl(keyUrl), { method: 'GET' });
   let response;
   try {
@@ -122,7 +135,9 @@ export async function withEdgeCache(request, ctx, produce, env, keyUrl = request
     return new Response(old.body, { status: 200, headers: h });
   }
   if (response.status === 200 && ctx && typeof ctx.waitUntil === 'function') {
-    ctx.waitUntil(cache.put(key, response.clone()));
+    const kept = new Response(response.clone().body, response);
+    kept.headers.set(KEEP_HEADER, response.headers.get('Cache-Control') || '');
+    ctx.waitUntil(cache.put(key, kept));
     const copy = response.clone();
     const h = new Headers(copy.headers);
     h.set('Cache-Control', `public, max-age=${STALE_SECONDS}`);
@@ -134,7 +149,6 @@ export async function withEdgeCache(request, ctx, produce, env, keyUrl = request
 // A longer edge cache for one public answer that changes slowly (L106: /api/stats, about 1 hour). The key is the path
 // alone, so a query string (?x=1) never skips the cache and never fills it with copies. The visitor gets exactly the
 // answer and the headers of a fresh one: the longer life is only on the copy kept in this data centre's cache.
-const KEEP_HEADER = 'X-GW-Client-Cache-Control';
 export async function withPathCache(request, ctx, keyUrl, seconds, produce, env) {
   if (request.method !== 'GET' || (env && env.EDGE_CACHE === 'off')) return produce();
   let cache = null;
