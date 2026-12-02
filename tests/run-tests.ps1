@@ -8107,6 +8107,9 @@ try {
     $mp = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'mega-prices.psd1')
     $mpSteps = @($mp.Steps)
     Check ($mp.Phrase -eq 'ΕΓΚΡΙΝΩ MEGA STORES ΤΙΜΕΣ' -and $mpSteps.Count -eq 5 -and $mpSteps[3].Args -contains '-AfterPreview' -and $mpSteps[4].Cleanup -eq 'preview') 'mega-prices: feeds, catalogue, preview, live only after a clean preview, and the test address always removed'
+    $fr = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'feed-refresh-rehearsal.psd1')
+    $frSteps = @($fr.Steps)
+    Check ($fr.Phrase -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps.Count -eq 2 -and $frSteps[0].Tool -eq 'feed-refresh-setup' -and $frSteps[0].Approve -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps[0].Args -contains 'apply' -and $frSteps[1].Args -contains 'check' -and -not $frSteps[1].ContainsKey('Approve') -and $frSteps[0].Ref -eq $frSteps[1].Ref) 'feed-refresh-rehearsal (L266): the rehearsal set up with its own phrase, then a read-only check of the same version'
 } finally {
     $env:GW_CHAIN_TEST_LOG = $chOld.L
     $env:GW_CHAIN_TEST_LOCALREPO = $chOld.R
