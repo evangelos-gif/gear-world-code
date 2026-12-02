@@ -1,0 +1,40 @@
+// gear-world-feed-refresh - Wrangler config TEMPLATE. The private Worker of the nightly feed refresh («Γ», lessons L266):
+// price, stock, picture and the "price checked" date of the products already on the 13 Gear World sites, from their
+// Awin feeds. PHASE 1 = REHEARSAL (REFRESH_MODE "rehearsal"): it only writes its own report tables in gear-world-awin.
+// No public address: no routes, workers.dev and preview addresses off. Cron every hour at :37 (a cycle starts at 01:37
+// UTC and goes on hour by hour until every feed is read); minute 37 never meets the bol.com refresh (:13), the Awin
+// sync (:23), the network sync (:47) or the 07:40 report.
+// The real file (wrangler.jsonc) is made on the PC by the setup tool and is never committed (database IDs, found by
+// name at deploy time). The Awin feed key is the secret AWIN_FEED_KEY, never in a file.
+// The migrations go ONLY to gear-world-awin (own list d1_migrations_feed_refresh); the site databases get none.
+{
+  "name": "gear-world-feed-refresh",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": ["37 * * * *"] },
+  "limits": { "cpu_ms": 300000 },
+  "vars": {
+    "REFRESH_MODE": "rehearsal",
+    "FEED_CYCLE_HOUR": "1",
+    "FEED_MAX_SECONDS": "480"
+  },
+  "d1_databases": [
+    { "binding": "SALES_DB", "database_name": "gear-world-awin", "database_id": "REPLACE_WITH_DATABASE_ID_SALES", "migrations_dir": "migrations", "migrations_table": "d1_migrations_feed_refresh" },
+    { "binding": "DB_CGW", "database_name": "construction-gear-customers", "database_id": "REPLACE_WITH_DATABASE_ID_CGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_MGW", "database_name": "mens-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_MGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_WGW", "database_name": "womens-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_WGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_KGW", "database_name": "kids-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_KGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_HGW", "database_name": "home-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_HGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_GGW", "database_name": "garden-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_GGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_TGW", "database_name": "technology-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_TGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_AGW", "database_name": "car-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_AGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_VGW", "database_name": "travel-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_VGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_SGW", "database_name": "sporty-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_SGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_BGW", "database_name": "biker-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_BGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_PGW", "database_name": "gaming-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_PGW", "migrations_dir": "no-migrations-here" },
+    { "binding": "DB_ZGW", "database_name": "pets-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID_ZGW", "migrations_dir": "no-migrations-here" }
+  ],
+  "observability": { "enabled": true }
+}

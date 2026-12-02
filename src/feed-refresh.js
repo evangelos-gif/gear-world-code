@@ -86,14 +86,35 @@ export async function parseAwinFeedList(chunks) {
 // The rows of one shop on one site, in the shape the planner reads (src/lib/refresh-core.js planRefresh), found by the
 // retailer names of the shop on that site (the PC tool's way, L58; every site has an index on retailer). The new layout's
 // in_stock becomes the stock words the planner compares, and each layout's own date is site_date.
-export function rowsSql(layout, names) {
-  const ph = names.map(() => '?').join(', ');
-  if (layout === 'native') {
-    return `SELECT id, awin_product_id, merchant_product_id, price, currency, CASE WHEN in_stock = 1 THEN 'in stock' ELSE 'out_of_stock' END AS stock_status,
-      image_url, is_active, last_seen_at AS site_date, product_name FROM products WHERE retailer IN (${ph})`;
+export const PAGE_ROWS = 5000;
+export function rowsSql(layout) {
+  const stock = layout === 'native' ? "CASE WHEN in_stock = 1 THEN 'in stock' ELSE 'out_of_stock' END AS stock_status" : 'stock_status';
+  const date = layout === 'native' ? 'last_seen_at' : 'updated_at';
+  return `SELECT id, awin_product_id, merchant_product_id, price, currency, ${stock}, image_url, is_active, ${date} AS site_date, product_name
+    FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`;
+}
+// The active rows of these retailer names on one site, a page at a time (a big shop never comes back as one huge result).
+export async function loadRows(db, layout, names) {
+  const sql = rowsSql(layout);
+  const out = [];
+  for (const name of names) {
+    let after = 0;
+    for (;;) {
+      const page = (await db.prepare(sql).bind(name, after).all()).results || [];
+      out.push(...page);
+      if (page.length < PAGE_ROWS) break;
+      after = Number(page[page.length - 1].id);
+    }
   }
-  return `SELECT id, awin_product_id, merchant_product_id, price, currency, stock_status, image_url, is_active, updated_at AS site_date, product_name
-    FROM products WHERE retailer IN (${ph})`;
+  return out;
+}
+// The active retailer names of a site (once per cycle; the index on retailer answers it).
+export async function siteRetailers(db) {
+  return ((await db.prepare('SELECT DISTINCT retailer FROM products WHERE is_active = 1 AND retailer IS NOT NULL').all()).results || []).map(r => String(r.retailer));
+}
+// The site's indexes, for the write costs of each column (refresh-core writeCosts).
+export async function indexRowsOf(db) {
+  return (await db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'products'").all()).results || [];
 }
 
 // The retailer names on a site that are this shop: the same key as the feed's merchant_name (the PC tool's rule, L58).
@@ -176,3 +197,137 @@ export function feedHeld(rowsNow, rowsBefore) {
 }
 
 export { inStockText };
+
+// ---------------------------------------------------------------- the nightly run (cron every hour at :37) ----------
+export const DEFAULTS = { cycleHour: 1, maxSeconds: 480, keepCycles: 7, keepRuns: 1000 };
+export const stamp = d => d.toISOString().replace('T', ' ').slice(0, 19);
+export function settingsOf(env) {
+  const int = (v, d, lo, hi) => { const n = Number.parseInt(String(v ?? ''), 10); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
+  return { mode: String(env.REFRESH_MODE || 'rehearsal'), cycleHour: int(env.FEED_CYCLE_HOUR, DEFAULTS.cycleHour, 0, 23),
+    maxSeconds: int(env.FEED_MAX_SECONDS, DEFAULTS.maxSeconds, 30, 840) };
+}
+async function getMeta(db, key) { const r = await db.prepare('SELECT value FROM feed_refresh_meta WHERE key = ?').bind(key).first(); return r ? r.value : null; }
+async function setMeta(db, key, value, at) {
+  await db.prepare('INSERT INTO feed_refresh_meta (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at').bind(key, value, at).run();
+}
+// A feed belongs in the cycle when its programme's name is a shop on some site (same key, or one name contains the other
+// and the shorter is at least 4 letters: "Joybuy" and "Joybuy UK"). The feed's own merchant_name decides the rows later.
+export function feedWanted(advertiserName, siteKeys) {
+  const k = keyOf(advertiserName);
+  if (!k) return false;
+  if (siteKeys.has(k)) return true;
+  for (const s of siteKeys) { const short = s.length < k.length ? s : k; if (short.length >= 4 && (k.includes(s) || s.includes(k))) return true; }
+  return false;
+}
+// The bytes of a gzip feed as a stream of text-less chunks for readCsvRecords (the platform's gzip, no library).
+function gunzip(body) { return body.pipeThrough(new DecompressionStream('gzip')); }
+
+export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(), sites = FEED_SITES } = {}) {
+  const sales = env.SALES_DB;
+  const t0 = now();
+  const set = settingsOf(env);
+  const key = String(env.AWIN_FEED_KEY || '');
+  const run = { state: 'ok', ok: 1, feedsDone: 0, feedsLeft: 0, cycleAt: null, message: '' };
+  const finish = async () => {
+    const secs = Math.round((now() - t0) / 1000);
+    await sales.prepare('INSERT INTO feed_refresh_runs (ran_at, ok, state, mode, feeds_done, feeds_left, seconds, cycle_at, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(stamp(t0), run.ok, run.state, 'rehearsal', run.feedsDone, run.feedsLeft, secs, run.cycleAt, maskKey(run.message, key).slice(0, 500)).run();
+    await sales.prepare('DELETE FROM feed_refresh_runs WHERE id <= (SELECT MAX(id) FROM feed_refresh_runs) - ?').bind(DEFAULTS.keepRuns).run();
+    return run;
+  };
+  // Phase 1 has no other mode: anything but 'rehearsal' is held, so a wrong setting can never write to a site.
+  if (set.mode !== 'rehearsal') { run.state = 'held'; run.ok = 2; run.message = 'mode ' + set.mode + ' does not exist in phase 1 (rehearsal only)'; return finish(); }
+  if ((await getMeta(sales, 'enabled')) === '0') { run.state = 'held'; run.ok = 2; run.message = 'switched off'; return finish(); }
+  if (!key) { run.state = 'error'; run.ok = 0; run.message = 'no AWIN_FEED_KEY secret'; return finish(); }
+  try {
+    let cycle = null;
+    try { cycle = JSON.parse((await getMeta(sales, 'cycle')) || 'null'); } catch { cycle = null; }
+    const today = stamp(t0).slice(0, 10);
+    // A new cycle once a night, from FEED_CYCLE_HOUR (UTC): the feed list and the shop names of each site.
+    if ((!cycle || String(cycle.at || '').slice(0, 10) < today) && t0.getUTCHours() >= set.cycleHour) {
+      const listRes = await fetchFn(awinListUrl(key));
+      if (!listRes.ok) throw new Error('Awin feed list HTTP ' + listRes.status);
+      const feeds = await parseAwinFeedList(listRes.body);
+      const retailers = {};
+      const keys = new Set();
+      for (const s of sites) {
+        const db = env[s.binding];
+        if (!db) continue;
+        retailers[s.code] = await siteRetailers(db);
+        for (const r of retailers[s.code]) keys.add(keyOf(r));
+      }
+      const queue = feeds.filter(f => feedWanted(f.advertiserName, keys)).map(f => ({ fid: f.fid, adv: f.advertiserId, name: f.advertiserName }));
+      cycle = { at: stamp(t0), queue, pos: 0, retailers, listed: feeds.length };
+      await setMeta(sales, 'cycle', JSON.stringify(cycle), stamp(t0));
+      // Keep the newest cycles of the report only.
+      await sales.prepare('DELETE FROM feed_refresh_plan WHERE cycle_at NOT IN (SELECT DISTINCT cycle_at FROM feed_refresh_plan ORDER BY cycle_at DESC LIMIT ?)').bind(DEFAULTS.keepCycles - 1).run();
+    }
+    if (!cycle || cycle.pos >= cycle.queue.length) {
+      run.state = 'held'; run.ok = 2; run.cycleAt = cycle ? cycle.at : null; run.message = cycle ? 'cycle done' : 'no cycle yet (before ' + set.cycleHour + ':00 UTC)';
+      return finish();
+    }
+    run.cycleAt = cycle.at;
+    const costsBySite = {};
+    while (cycle.pos < cycle.queue.length && (now() - t0) / 1000 < set.maxSeconds) {
+      const job = cycle.queue[cycle.pos];
+      const f0 = now();
+      let state = 'ok', message = '', rowsNow = 0, merchant = '';
+      try {
+        const res = await fetchFn(awinFeedUrl(key, job.fid));
+        if (!res.ok || !res.body) throw new Error('feed HTTP ' + res.status);
+        const before = await sales.prepare("SELECT rows_last FROM feed_refresh_feeds WHERE network = 'awin' AND feed_id = ?").bind(job.fid).first();
+        const read = await readFeedFor(gunzip(res.body), async m => {
+          const out = [];
+          for (const s of sites) {
+            const db = env[s.binding];
+            const names = Array.from(new Set([...namesFor(cycle.retailers[s.code] || [], m), ...namesFor(cycle.retailers[s.code] || [], job.name)]));
+            if (!db || !names.length) continue;
+            out.push({ code: s.code, layout: s.layout, db, rows: await loadRows(db, s.layout, names) });
+          }
+          return out;
+        });
+        rowsNow = read.feed.rows;
+        merchant = read.merchant;
+        if (!read.sites.length) state = 'no-sites';
+        else if (feedHeld(rowsNow, before ? Number(before.rows_last) : 0)) { state = 'held'; message = `feed brought ${rowsNow} products, last time ${before.rows_last}`; }
+        else {
+          const stmts = [];
+          for (const s of read.sites) {
+            if (!costsBySite[s.code]) costsBySite[s.code] = await indexRowsOf(s.db);
+            const p = planSite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], now: t0 });
+            if (p.stale) state = 'stale';
+            stmts.push(sales.prepare(`INSERT INTO feed_refresh_plan (cycle_at, site, network, feed_id, merchant, active, matched, price, image, to_out, to_in, hides, big_price, date_bumps, writes, stale, safe)
+              VALUES (?, ?, 'awin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (cycle_at, site, network, feed_id) DO UPDATE SET merchant = excluded.merchant, active = excluded.active,
+              matched = excluded.matched, price = excluded.price, image = excluded.image, to_out = excluded.to_out, to_in = excluded.to_in, hides = excluded.hides,
+              big_price = excluded.big_price, date_bumps = excluded.date_bumps, writes = excluded.writes, stale = excluded.stale, safe = excluded.safe`)
+              .bind(cycle.at, s.code, job.fid, merchant, p.active, p.matched, p.price, p.image, p.toOut, p.toIn, p.hides, p.bigPrice, p.dateBumps, p.writes, p.stale ? 1 : 0, p.safe ? 1 : 0));
+          }
+          if (stmts.length) await sales.batch(stmts);
+        }
+      } catch (e) {
+        state = 'error';
+        message = String(e && e.message || e);
+      }
+      await sales.prepare(`INSERT INTO feed_refresh_feeds (network, feed_id, advertiser_id, merchant, rows_last, read_at, seconds, state, message) VALUES ('awin', ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (network, feed_id) DO UPDATE SET advertiser_id = excluded.advertiser_id, merchant = excluded.merchant,
+        rows_last = CASE WHEN excluded.state IN ('ok', 'stale', 'no-sites') THEN excluded.rows_last ELSE feed_refresh_feeds.rows_last END,
+        read_at = excluded.read_at, seconds = excluded.seconds, state = excluded.state, message = excluded.message`)
+        .bind(job.fid, job.adv, merchant || job.name, rowsNow, stamp(f0), Math.round((now() - f0) / 1000), state, maskKey(message, key).slice(0, 300)).run();
+      cycle.pos++;
+      run.feedsDone++;
+      await setMeta(sales, 'cycle', JSON.stringify(cycle), stamp(now()));
+    }
+    run.feedsLeft = cycle.queue.length - cycle.pos;
+  } catch (e) {
+    run.state = 'error'; run.ok = 0; run.message = String(e && e.message || e);
+  }
+  return finish();
+}
+
+// The Worker: cron only (no address). fetch answers 404 to anything, so nothing can start a run from outside.
+export function createFeedRefresh({ fetchFn } = {}) {
+  return {
+    async scheduled(event, env, ctx) { ctx.waitUntil(refreshRun(env, { fetchFn: fetchFn || fetch })); },
+    async fetch() { return new Response('Not found', { status: 404 }); }
+  };
+}
