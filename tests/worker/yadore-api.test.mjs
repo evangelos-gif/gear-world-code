@@ -2,7 +2,7 @@
 // category words, the report (300-click rule, 1% conversion) and the live check of the pages. Fake answers, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { testKey, plan, report, readBox, siteCheck, RULE_CLICKS, SUGGEST, QA_UA, retailerKey, retailerMarket, ownRetailers } from '../../tools/yadore-api.mjs';
+import { testKey, plan, report, readBox, siteCheck, CHECK_WAIT_MS, RULE_CLICKS, SUGGEST, QA_UA, retailerKey, retailerMarket, ownRetailers } from '../../tools/yadore-api.mjs';
 import { yadoreSection } from '../../src/pages/listing.js';
 import { toString as htmlText } from '../../src/lib/html.js';
 import { useYadoreStores } from '../../src/lib/yadore.js';
@@ -183,4 +183,19 @@ test('L235 helper (30 Nov 2026): the live check asks every category from Greece 
   useYadoreStores({ gr: { tgw: ['alpha.gr'] } });
   const noUk = await siteCheck(fetchFn, { sites: ['tgw'], wait: 0 });
   assert.equal(noUk.ok, false, 'a box on a site with no stores in that market is a problem');
+});
+
+test('L265: the site check asks one page every 3 seconds and stops a site at its first busy answer, so it never holds a D1 busy', async () => {
+  assert.equal(CHECK_WAIT_MS, 3000);
+  const asked = [];
+  const r = await siteCheck(async (url, init) => {
+    asked.push(`${init.headers['X-GW-QA-Country']} ${url}`);
+    if (url.endsWith('/api/version')) return new Response('{"commit":"34ff11f5"}');
+    return new Response('busy', { status: 503, headers: { 'Retry-After': '60' } });
+  }, { sites: ['tgw'], wait: 0 });
+  assert.equal(r.ok, false);
+  assert.equal(asked.filter(a => a.includes('/category/')).length, 1, 'one category page, then stop');
+  assert.ok(r.lines.some(l => l.includes('απάντηση 503 (απασχολημένη βάση')), r.lines.join('\n'));
+  assert.ok(r.lines.some(l => l.includes('δεν ελέγχθηκε (η βάση ήταν απασχολημένη, 503')));
+  assert.ok(r.lines.some(l => l.includes('Κύπρος') && l.includes('δεν ελέγχθηκε')));
 });
