@@ -1,4 +1,4 @@
-// Spartoo's Dutch-language shops on Awin (Spartoo BE 8299 feed 31087, spartoo.be; Spartoo NL 8412 feed 113551, spartoo.nl):
+// Spartoo's Dutch-language shops on Awin (Spartoo BE 8299 feed 115334 since 3 Dec 2026 (31087 was not refreshed), spartoo.be; Spartoo NL 8412 feed 113551, spartoo.nl):
 // shoes, clothes and bags of many brands, one row per size. The shared part of tools/import-rules/we-spartoo-be.mjs and
 // we-spartoo-nl.mjs. Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50»), chat 3,
 // lessons L267.

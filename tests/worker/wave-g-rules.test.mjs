@@ -35,6 +35,9 @@ test('L267, L193: Spartoo: men to MGW, boys and girls to KGW, women out; one car
   assert.equal(key('https://www.spartoo.be/Converse-x95.php?sx=B'), key('https://www.spartoo.be/Converse-x95.php?sx=G'));
   assert.notEqual(key('https://www.spartoo.be/Converse-x95.php?sx=H'), key('https://www.spartoo.be/Converse-x95.php?sx=F'));
   assert.equal(be.RULES.keepQuery, true);
+  // L238, L267: the fresh Dutch feed 115334 (31087 was not refreshed by Awin since 16 Oct 2026).
+  assert.match(be.feedFiles('/x')[0], /AWIN_8299_115334\.csv\.gz$/);
+  assert.match(nl.feedFiles('/x')[0], /AWIN_8412_113551\.csv\.gz$/);
   assert.equal(be.RULES.sameNameCheapest, true);
 });
 
