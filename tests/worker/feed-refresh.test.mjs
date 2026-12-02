@@ -21,7 +21,7 @@ const enc = new TextEncoder();
 // A feed as the bytes of a web stream, split at awkward places (inside a Greek letter, inside a quoted field).
 function* chunksOf(text, size = 7) { const b = enc.encode(text); for (let i = 0; i < b.length; i += size) yield b.slice(i, i + size); }
 
-test('L265: the PC tools and the Worker use ONE copy of the refresh decisions and the CSV reader', () => {
+test('L266: the PC tools and the Worker use ONE copy of the refresh decisions and the CSV reader', () => {
   for (const k of ['planRefresh', 'matchRow', 'writeCosts', 'keyOf', 'inStockText', 'feedProduct', 'STALE_DAYS', 'PRICE_JUMP']) assert.equal(pcTool[k], core[k], k);
   assert.equal(importTool.stockFlag, core.stockFlag);
   assert.equal(importTool.pickImage, core.pickImage);
@@ -275,6 +275,17 @@ test('refreshRun: held without writing anything to a site when the switch is off
   assert.equal(A.calls.length, 0);
 });
 
+test('refreshRun (L156): the code version (GW_COMMIT) is written at every run, even with the switch off; a bad value is not', async () => {
+  const env = Object.assign(world(), { GW_COMMIT: 'ab'.repeat(20) });
+  env.SALES_DB.sql.prepare("UPDATE feed_refresh_meta SET value = '0' WHERE key = 'enabled'").run();
+  await refreshRun(env, { fetchFn: fakeAwin({ feedRows: [] }).fetch, now: clock('2026-12-02T02:37:00Z').now });
+  const commitOf = e => (e.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'commit'").get() || {}).value;
+  assert.equal(commitOf(env), 'ab'.repeat(20));
+  const bad = Object.assign(world(), { GW_COMMIT: 'main; DROP TABLE x' });
+  await refreshRun(bad, { fetchFn: fakeAwin({ feedRows: [] }).fetch, now: clock('2026-12-02T02:37:00Z').now });
+  assert.equal(commitOf(bad), undefined);
+});
+
 test('refreshRun: the time budget stops between feeds and the next hour goes on from there', async () => {
   const env = world();
   addLegacy(env.DB_CGW, { aw: 1 });
@@ -297,6 +308,23 @@ test('refreshRun: the time budget stops between feeds and the next hour goes on 
   assert.equal(r2.feedsDone, 1);
   assert.equal(r2.feedsLeft, 0);
   assert.equal(calls.filter(u => u.includes('/datafeed/list/')).length, 1, 'one list per night');
+});
+
+test('refreshRun: a new night puts first the feeds the last cycle did not reach', async () => {
+  const env = world();
+  addLegacy(env.DB_CGW, { aw: 1 });
+  addLegacy(env.DB_CGW, { aw: 5, retailer: 'Nobody Here' });
+  // Last night's cycle stopped before its second feed (555, Nobody Here).
+  const old = { at: '2026-12-01 01:37:00', queue: [{ fid: 114093, adv: 30645, name: 'Coes' }, { fid: 555, adv: 777, name: 'Nobody Here' }], pos: 1, retailers: {}, listed: 2 };
+  env.SALES_DB.sql.prepare("INSERT INTO feed_refresh_meta (key, value, updated_at) VALUES ('cycle', ?, '2026-12-01 02:00:00')").run(JSON.stringify(old));
+  const A = fakeAwin({ feedRows: [{ aw: 1 }] });
+  const c = clock('2026-12-02T01:37:00Z');
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: () => { const d = c.now(); c.tick(1000); return d; } });
+  const cycle = JSON.parse(env.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'cycle'").get().value);
+  assert.deepEqual(cycle.queue.map(j => j.fid), [555, 114093]);
+  assert.equal(cycle.carried, 1);
+  assert.match(r.message, /new cycle: 2 feeds of 2 listed, 1 first/);
+  assert.ok(A.calls.findIndex(u => u.includes('/fid/555/')) < A.calls.findIndex(u => u.includes('/fid/114093/')));
 });
 
 test('feedWanted: same shop key, or one name inside the other (4 letters or more)', () => {

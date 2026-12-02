@@ -1,4 +1,4 @@
-// gear-world-feed-refresh (the owner's «Γ»: nightly refresh of prices, 1 Dec 2026 «όλα τα σάιτ όλο τον κόσμο»; lessons L265).
+// gear-world-feed-refresh (the owner's «Γ»: nightly refresh of prices, 1 Dec 2026 «όλα τα σάιτ όλο τον κόσμο»; lessons L266).
 // The private Worker that keeps price, stock, picture and the "price checked" date of the products ALREADY on the 13
 // Gear World sites fresh from their Awin feeds (phase 1; Linkwise next, then CJ, Daisycon, Adtraction, Rakuten), every
 // night, in the cloud, without the owner's PC.
@@ -235,6 +235,10 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     await sales.prepare('DELETE FROM feed_refresh_runs WHERE id <= (SELECT MAX(id) FROM feed_refresh_runs) - ?').bind(DEFAULTS.keepRuns).run();
     return run;
   };
+  // The code version this Worker runs (deploy --var GW_COMMIT:<commit>), for the setup tool's live-version guard (L156).
+  // Written at every run, before anything else, so the guard can read it even when the switch is off.
+  const commit = String(env.GW_COMMIT || '');
+  if (/^[0-9a-f]{40}$/.test(commit)) { try { await setMeta(sales, 'commit', commit, stamp(t0)); } catch { /* the run goes on */ } }
   // Phase 1 has no other mode: anything but 'rehearsal' is held, so a wrong setting can never write to a site.
   if (set.mode !== 'rehearsal') { run.state = 'held'; run.ok = 2; run.message = 'mode ' + set.mode + ' does not exist in phase 1 (rehearsal only)'; return finish(); }
   if ((await getMeta(sales, 'enabled')) === '0') { run.state = 'held'; run.ok = 2; run.message = 'switched off'; return finish(); }
@@ -257,7 +261,13 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
         for (const r of retailers[s.code]) keys.add(keyOf(r));
       }
       const queue = feeds.filter(f => feedWanted(f.advertiserName, keys)).map(f => ({ fid: f.fid, adv: f.advertiserId, name: f.advertiserName }));
-      cycle = { at: stamp(t0), queue, pos: 0, retailers, listed: feeds.length };
+      // The feeds the last cycle did not reach go first, so a night that cannot read every feed never leaves the same
+      // ones out again (the queue would otherwise always start from the top of Awin's list).
+      const left = new Set(cycle && Array.isArray(cycle.queue) ? cycle.queue.slice(Number(cycle.pos) || 0).map(j => j.fid) : []);
+      const carried = queue.filter(j => left.has(j.fid));
+      const ordered = carried.concat(queue.filter(j => !left.has(j.fid)));
+      cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, listed: feeds.length, carried: carried.length };
+      run.message = `new cycle: ${ordered.length} feeds of ${feeds.length} listed` + (carried.length ? `, ${carried.length} first (not reached last cycle)` : '');
       await setMeta(sales, 'cycle', JSON.stringify(cycle), stamp(t0));
       // Keep the newest cycles of the report only.
       await sales.prepare('DELETE FROM feed_refresh_plan WHERE cycle_at NOT IN (SELECT DISTINCT cycle_at FROM feed_refresh_plan ORDER BY cycle_at DESC LIMIT ?)').bind(DEFAULTS.keepCycles - 1).run();
