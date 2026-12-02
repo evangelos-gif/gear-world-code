@@ -4,7 +4,8 @@
 //     of 30 Nov 2026: "Greece, Cyprus and the UK at the start, then every open market if it goes well" (the UK with
 //     the same categories, Cyprus when Yadore says its clicks count: Yadore has no Cyprus market);
 //   - few stores at the start, few and steady clicks every day, raised step by step (Yadore is told before a rise of
-//     20% or more, contract); live on Wed 2 Dec 2026 18:00 (UK), never in the Black Friday week ("no peaks");
+//     20% or more, contract); live on Wed 2 Dec 2026 18:00 (UK time) in Greece, the UK a week later and then one
+//     country a week (owner, 2 Dec 2026, L265), never in the Black Friday week ("no peaks");
 //   - clicks and sales per store from the Report and Conversion APIs; a store with 300 clicks and no sale is paused;
 //     target conversion at least 1%;
 //   - the same product of the same store once (the rule of Kelkoo and Connexity); never the 5 big stores of Linkwise
@@ -19,12 +20,30 @@ import { YADORE_WORDS } from './yadore-words.js';
 
 export const YADORE_API = 'https://api.yadore.com/v2/offer';
 export const YADORE_NAME = 'Yadore';
-// The visitor's own country (request.cf.country, never the Group's ?for= browsing) and the Yadore market for it.
-// GB: the UK market from Wed 2 Dec 2026 too (owner, 30 Nov 2026). No CY yet: Yadore has no Cyprus market, and whether a
-// click from Cyprus on the Greek market counts is asked first (chat 7, 30 Nov 2026); then CY: 'gr' is one line here.
-export const YADORE_MARKETS = Object.freeze({ GR: 'gr', GB: 'uk' });
-// Not before Wed 2 Dec 2026 18:00 UK time (= UTC in December): the Manager's date, after Black Friday and Cyber Monday.
-export const YADORE_FROM = Date.parse('2026-12-02T18:00:00Z');
+// The visitor's own country (request.cf.country, never the Group's ?for= browsing), the Yadore market for it and the
+// moment it opens there (lessons L265). The owner's decision of 2 Dec 2026 (chat 1, plan block «2/12 ~13:15»): Greece
+// first (Wed 2 Dec 2026 18:00, the Manager's date, after Black Friday and Cyber Monday), the UK one week later, then one
+// country a week, each on a Wednesday at 18:00 UK time. A new country is ONE line here with its date, in an ALL UPDATES
+// before that day, after the owner's phrase (and Yadore's email, when the clicks rise 20% or more); the stores of a
+// market already in the list are paused or freed with tools/yadore.ps1 -Step pause, without a new version. No CY yet:
+// Yadore has no Cyprus market, and whether a click from Cyprus on the Greek market counts is asked first (chat 7,
+// 30 Nov 2026); then CY: { market: 'gr', from: … } is one line here.
+export const YADORE_MARKETS = Object.freeze({
+  GR: Object.freeze({ market: 'gr', from: '2026-12-02T18:00:00Z' }),
+  GB: Object.freeze({ market: 'uk', from: '2026-12-09T18:00:00Z' })
+});
+// The first moment of any market: nothing of Yadore runs before it.
+export const YADORE_FROM = Math.min(...Object.values(YADORE_MARKETS).map(m => Date.parse(m.from)));
+// The line of a visitor's country (null: not a market of ours; never a name of Object such as "constructor").
+function marketEntry(country) {
+  const cc = String(country || '').toUpperCase();
+  return Object.prototype.hasOwnProperty.call(YADORE_MARKETS, cc) ? YADORE_MARKETS[cc] : null;
+}
+// The Yadore market of a visitor's country at this moment, or '' (not a market of ours, or its day has not come).
+export function marketOf(country, at) {
+  const m = marketEntry(country);
+  return m && at >= Date.parse(m.from) ? m.market : '';
+}
 // The box shows on page 1 of a category without filters, in the categories of src/lib/yadore-words.js ("the empty
 // categories of the Greek view": no Greek retailer there; the Greek view shows retailers that deliver mostly to the UK).
 export const YADORE_SHOWN = 8; // offers in the box
@@ -150,7 +169,7 @@ export function capsFor(at) {
 // a Yadore market of ours and the site has words for the category in that market.
 export function yadoreMarket(site, env, cat, country, at) {
   if (!yadoreKey(env) || !(at >= YADORE_FROM) || !capsFor(at)) return '';
-  const market = YADORE_MARKETS[String(country || '').toUpperCase()] || '';
+  const market = marketOf(country, at);
   if (!market || !storesOf(market, siteCode(site)).length) return '';
   return categoryWords(site, cat, market).length ? market : '';
 }
@@ -462,7 +481,9 @@ export async function yadoreClick({ env, site, token, country, bot, preview, at,
   if (preview) return no('test address');
   if (bot) return no('bot');
   if (!(at >= YADORE_FROM)) return no('not yet');
-  if (YADORE_MARKETS[String(country || '').toUpperCase()] !== link.market) return no('country');
+  const own = marketEntry(country);
+  if (!own || own.market !== link.market) return no('country');
+  if (!(at >= Date.parse(own.from))) return no('not yet');
   if (!(at - link.at <= YADORE_LINK_HOURS * 3600 * 1000) || link.at > at + 600000) return no('old link');
   if (!storeAllowed(env, link.market, link.store, siteCode(site))) return no('store');
   const cap = capsFor(at);

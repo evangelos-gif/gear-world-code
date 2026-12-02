@@ -19,7 +19,7 @@
 import { pathToFileURL } from 'node:url';
 import { YADORE_WORDS } from '../src/lib/yadore-words.js';
 import { existsSync, readFileSync } from 'node:fs';
-import { readOffers, neverStore, storeKey, L107_WORDS, storesOf, YADORE_ASK } from '../src/lib/yadore.js';
+import { readOffers, neverStore, storeKey, L107_WORDS, storesOf, YADORE_ASK, YADORE_MARKETS } from '../src/lib/yadore.js';
 
 export const API = 'https://api.yadore.com';
 export const RULE_CLICKS = 300; // a store with this many clicks and no sale is paused (Anna, 20 Nov 2026)
@@ -255,6 +255,13 @@ export function readBox(html) {
   return { cards, stores, problems };
 }
 export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ']];
+// When a country's box starts (YADORE_MARKETS, L265), as the report writes it: "9/12 18:00 UTC".
+export function opensAt(cc) {
+  const m = Object.prototype.hasOwnProperty.call(YADORE_MARKETS, cc) ? YADORE_MARKETS[cc] : null;
+  if (!m) return 'ποτέ (δεν είναι αγορά μας)';
+  const d = new Date(m.from);
+  return `${d.getUTCDate()}/${d.getUTCMonth() + 1} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
+}
 export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 } = {}) {
   const lines = ['Έλεγχος μόνο ανάγνωσης: σελίδες κατηγοριών από την Ελλάδα και το ΗΒ (GearWorldQA-bot, X-GW-QA-Country) και μία από την Κύπρο. Κανένα link /out/.'];
   let shown = 0;
@@ -287,7 +294,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = 150 
         if (r.status !== 200) { bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status}`); continue; }
         const b = readBox(r.text);
         if (!b) {
-          lines.push(`  ${pad(name, 42)} χωρίς πλαίσιο (${list.length ? 'πριν από 2/12 18:00, χωρίς κλειδί, χωρίς προσφορά καταστήματος της λίστας ή όρια ημέρας' : 'κανένα κατάστημα σε αυτό το site: σωστό'})`);
+          lines.push(`  ${pad(name, 42)} χωρίς πλαίσιο (${list.length ? `πριν από ${opensAt(cc)}, χωρίς κλειδί, σε παύση, χωρίς προσφορά καταστήματος της λίστας ή όρια ημέρας` : 'κανένα κατάστημα σε αυτό το site: σωστό'})`);
           continue;
         }
         shown++;
