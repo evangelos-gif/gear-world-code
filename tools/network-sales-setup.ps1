@@ -25,12 +25,15 @@
                 The report says how to undo exactly what this run made.
   -Step keys    CHANGES WORKER SECRETS ONLY, one approval: ΕΓΚΡΙΝΩ ΚΛΕΙΔΙΑ ΔΙΚΤΥΩΝ. Step 4 of apply alone, for the
                 networks in -Only: no migration, no deploy. Needs the Worker and the tables (an apply first).
-  -Step probe   READ-ONLY, Linkwise only. With the Linkwise API login typed at the prompt (not stored by this step), one
-                call to reports_transaction.json and one to programs.json, without parameters; the report gets ONLY the
-                parameter names, field names and messages, never a value (TODO(linkwise) in src/networks/linkwise.js).
-  -Only cj | daisycon | linkwise | bol (or a list 'cj,daisycon,bol'): which networks' keys to set or check. Default:
-                cj,daisycon (Linkwise and bol.com only when asked; Linkwise's sync waits for the probe). bol.com: a NEW
-                credential with Reporting API access, never the catalog credential of tools/bol-feed-download.ps1.
+  -Step probe   READ-ONLY, one of Linkwise, Rakuten or Adtraction (-Only). With that network's key typed at the prompt
+                (Adtraction: the PC's key of adtraction-feed-download is offered; not stored by this step), one or two
+                calls; the report gets ONLY the parameter names, field names, messages and item counts, never a value.
+                Their syncs are built but held (src/networks/linkwise.js, rakuten.js, adtraction.js) until then.
+  -Only cj | daisycon | linkwise | bol | admitad | yadore | rakuten | adtraction (or a list 'admitad,yadore'): which
+                networks' keys to set or check. Default: cj,daisycon. bol.com: a NEW credential with Reporting API access,
+                never the catalog credential of tools/bol-feed-download.ps1. Admitad: the client id and secret of
+                Settings -> API and apps. Yadore: the PC's key of tools/yadore.ps1 is offered. Rakuten: the Token Key of
+                an application in the developer portal and the Site ID (SID).
   Report: <home>\gear-world-reports\NETWORK_SALES_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
@@ -77,6 +80,10 @@ $Networks = [ordered]@{
     daisycon = @{ Label = 'Daisycon'; Secrets = @('DAISYCON_CLIENT_ID', 'DAISYCON_REFRESH_SEED', 'NETWORK_SYNC_KEY'); Optional = @('DAISYCON_CLIENT_SECRET'); Page = 'https://login.daisycon.com/ (Tools -> Daisycon API, own app for the Worker)' }
     linkwise = @{ Label = 'Linkwise'; Secrets = @('LINKWISE_API_USER', 'LINKWISE_API_PASSWORD'); Optional = @(); Page = 'https://affiliate.linkwi.se/ (API)' }
     bol      = @{ Label = 'bol.com'; Secrets = @('BOL_REPORTING_CLIENT_ID', 'BOL_REPORTING_CLIENT_SECRET'); Optional = @(); Page = 'https://partner.bol.com/ (Mijn account -> API toegang / Open API -> Client credentials -> Toevoegen: a NEW credential with Reporting API access)' }
+    admitad  = @{ Label = 'Admitad'; Secrets = @('ADMITAD_CLIENT_ID', 'ADMITAD_CLIENT_SECRET'); Optional = @(); Page = 'https://store.admitad.com/ (Settings -> API and apps -> Show credentials)' }
+    yadore   = @{ Label = 'Yadore'; Secrets = @('YADORE_API_KEY'); Optional = @(); Page = 'the key of the email of 20/11, already encrypted on this PC (tools/yadore.ps1)' }
+    rakuten  = @{ Label = 'Rakuten'; Secrets = @('RAKUTEN_TOKEN_KEY', 'RAKUTEN_SID'); Optional = @(); Page = 'https://developers.rakutenadvertising.com/ (Manage -> Applications -> Token Key) and the Site ID (SID)' }
+    adtraction = @{ Label = 'Adtraction'; Secrets = @('ADTRACTION_TOKEN'); Optional = @(); Page = 'https://adtraction.com/ (Account -> Settings -> API token), already encrypted on this PC (adtraction-feed-download)' }
 }
 $NewTables = @('network_transactions', 'network_sync_runs', 'network_oauth', 'all_network_sales', 'network_sync_meta')
 
@@ -98,7 +105,8 @@ function Hide-Ids([string]$Text) {
 }
 
 function Clear-NsEnv {
-    foreach ($n in @('GW_NS_CJ_TOKEN', 'GW_NS_LW_USER', 'GW_NS_LW_PASS', 'GW_NS_BOL_ID', 'GW_NS_BOL_SECRET', 'GW_DC_CLIENT', 'GW_DC_SECRET', 'GW_DC_CODE', 'GW_DC_VERIFIER')) {
+    foreach ($n in @('GW_NS_CJ_TOKEN', 'GW_NS_LW_USER', 'GW_NS_LW_PASS', 'GW_NS_BOL_ID', 'GW_NS_BOL_SECRET', 'GW_DC_CLIENT', 'GW_DC_SECRET', 'GW_DC_CODE', 'GW_DC_VERIFIER',
+            'GW_NS_AD_ID', 'GW_NS_AD_SECRET', 'GW_NS_YD_KEY', 'GW_NS_RK_KEY', 'GW_NS_RK_SID', 'GW_NS_AT_TOKEN')) {
         [System.Environment]::SetEnvironmentVariable($n, $null)
     }
 }
@@ -175,6 +183,20 @@ function Read-DpapiText([string]$Path) {
         try { $t = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
         return [string]$t
     } catch { return '' }
+}
+
+# A key of a network: the PC's encrypted copy (of its feed or report tool) is offered first with ONE question (ΝΑΙ uses
+# it, Enter goes on to the hidden prompt), else the hidden prompt. '' = nothing given.
+function Get-PcOrTypedKey([string]$Name, [string]$PcFile, [string]$Label, [string]$Prompt, [bool]$HasOne) {
+    $pc = ''
+    if (-not $SecretEnvPrefix -and -not $HasOne) { $pc = ([string](Read-DpapiText (Join-Path $SecretsDir $PcFile))).Trim() }
+    if ($pc) {
+        $script:Secrets.Add($pc)
+        Write-Host ('Υπάρχει ήδη κλειδί του {0} σε αυτόν τον υπολογιστή ({1}).' -f $Label, $PcFile) -ForegroundColor Yellow
+        try { $Host.UI.RawUI.FlushInputBuffer() } catch { }
+        if (Test-Yes (Read-Host 'Γράψε ΝΑΙ για να το χρησιμοποιήσω, ή σκέτο Enter για να επικολλήσεις άλλο')) { Say ('   Χρησιμοποιώ το κλειδί του {0} αυτού του υπολογιστή.' -f $Label); return $pc }
+    }
+    return (Read-Key $Name $Prompt)
 }
 
 function New-CmdFile([string]$Folder, [string]$Arguments) {
@@ -451,10 +473,10 @@ $script:Dump = ''
 # ---------------- start ----------------
 $mode = 'ΜΟΝΟ ΕΛΕΓΧΟΣ (δεν αλλάζει τίποτα)'
 if ($Apply -and ($Step -eq 'apply' -or $Step -eq 'keys')) { $mode = 'APPLY (με έγκριση)' }
-Say ('NETWORK SALES SETUP (CJ, Daisycon, Linkwise) - step: {0} - {1} - {2}' -f $Step, $mode, (Get-Date -Format 'yyyy-MM-dd HH:mm')) 'Cyan'
+Say ('NETWORK SALES SETUP (CJ, Daisycon, Linkwise, bol.com, Admitad, Yadore, Rakuten, Adtraction) - step: {0} - {1} - {2}' -f $Step, $mode, (Get-Date -Format 'yyyy-MM-dd HH:mm')) 'Cyan'
 Say ('Code version: {0}' -f (Split-Path -Leaf $repo))
 $chosen = @(([string]$Only).ToLowerInvariant() -split '[,\s]+' | Where-Object { $_ } | Select-Object -Unique)
-foreach ($c in $chosen) { if (-not $Networks.Contains($c)) { Say ('Άγνωστο δίκτυο: {0}. Γράψε cj, daisycon, linkwise ή bol.' -f $c) 'Red'; Finish 12 } }
+foreach ($c in $chosen) { if (-not $Networks.Contains($c)) { Say ('Άγνωστο δίκτυο: {0}. Γράψε cj, daisycon, linkwise, bol, admitad, yadore, rakuten ή adtraction.' -f $c) 'Red'; Finish 12 } }
 if ($chosen.Count -lt 1) { Say 'Δεν δόθηκε δίκτυο (-Only cj, daisycon ή linkwise).' 'Red'; Finish 12 }
 $cidList = @(([string]$CjCid) -split '[,\s]+' | Where-Object { $_ })
 foreach ($c in $cidList) { if ($c -notmatch '^\d{3,12}$') { Say 'Λάθος αριθμός λογαριασμού CJ (-CjCid).' 'Red'; Finish 12 } }
@@ -462,21 +484,35 @@ $CjCid = ($cidList -join ',')
 Say ('Δίκτυα: {0}' -f (($chosen | ForEach-Object { $Networks[$_].Label }) -join ', '))
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Say 'Δεν βρέθηκε το Node.js. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; Finish 3 }
 
-# ================= probe (Linkwise, read-only, no Cloudflare) =================
+# ================= probe (Linkwise, Rakuten or Adtraction; read-only, no Cloudflare) =================
 if ($Step -eq 'probe') {
-    if ($chosen.Count -ne 1 -or $chosen[0] -ne 'linkwise') { Say 'Το βήμα probe είναι μόνο για το Linkwise: -Step probe -Only linkwise' 'Red'; Finish 12 }
+    $probeable = @('linkwise', 'rakuten', 'adtraction')
+    if ($chosen.Count -ne 1 -or $probeable -notcontains $chosen[0]) { Say 'Το βήμα probe είναι για ΕΝΑ από: linkwise, rakuten, adtraction (π.χ. -Step probe -Only rakuten).' 'Red'; Finish 12 }
+    $pn = $chosen[0]
     Say ''
-    Say 'Μόνο ανάγνωση: μία κλήση στην αναφορά συναλλαγών και μία στη λίστα προγραμμάτων του Linkwise, χωρίς παραμέτρους.'
-    Say 'Στην αναφορά γράφονται ΜΟΝΟ ονόματα παραμέτρων και πεδίων και τα μηνύματα του Linkwise, ποτέ τιμές. Το login δεν φυλάγεται.'
+    Say ('Μόνο ανάγνωση: μία ή δύο κλήσεις στο {0}. Στην αναφορά γράφονται ΜΟΝΟ ονόματα παραμέτρων και πεδίων, μηνύματα και πλήθος, ποτέ τιμές. Το κλειδί δεν φυλάγεται.' -f $Networks[$pn].Label)
     Write-Host ''
-    Write-Host 'Το όνομα χρήστη και ο κωδικός του API: στο https://affiliate.linkwi.se/ (μενού API / Εργαλεία).' -ForegroundColor Yellow
-    $u = Read-Key 'LINKWISE_API_USER' 'Linkwise API: όνομα χρήστη (δεν φαίνεται όσο το γράφεις)'
-    $p = Read-Key 'LINKWISE_API_PASSWORD' 'Linkwise API: κωδικός (δεν φαίνεται όσο τον γράφεις)'
-    if (-not $u -or -not $p) { Say 'Δεν δόθηκε όνομα ή κωδικός. Δεν έγινε καμία κλήση.' 'Yellow'; Finish 8 }
-    $env:GW_NS_LW_USER = $u; $env:GW_NS_LW_PASS = $p
-    try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'linkwise-probe') } finally { Clear-NsEnv }
+    Write-Host ('Πού είναι το κλειδί: {0}' -f $Networks[$pn].Page) -ForegroundColor Yellow
+    if ($pn -eq 'linkwise') {
+        $u = Read-Key 'LINKWISE_API_USER' 'Linkwise API: όνομα χρήστη (δεν φαίνεται όσο το γράφεις)'
+        $p = Read-Key 'LINKWISE_API_PASSWORD' 'Linkwise API: κωδικός (δεν φαίνεται όσο τον γράφεις)'
+        if (-not $u -or -not $p) { Say 'Δεν δόθηκε όνομα ή κωδικός. Δεν έγινε καμία κλήση.' 'Yellow'; Finish 8 }
+        $env:GW_NS_LW_USER = $u; $env:GW_NS_LW_PASS = $p
+        try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'linkwise-probe') } finally { Clear-NsEnv }
+    } elseif ($pn -eq 'rakuten') {
+        $k = Read-Key 'RAKUTEN_TOKEN_KEY' 'Rakuten: Token Key της εφαρμογής (δεν φαίνεται όσο το επικολλάς)'
+        $sid = Read-Key 'RAKUTEN_SID' 'Rakuten: Site ID (SID), μόνο αριθμοί'
+        if (-not $k -or $sid -notmatch '^\d{4,12}$') { Say 'Δεν δόθηκε Token Key ή σωστό Site ID. Δεν έγινε καμία κλήση.' 'Yellow'; Finish 8 }
+        $env:GW_NS_RK_KEY = $k; $env:GW_NS_RK_SID = $sid
+        try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'rakuten-probe') } finally { Clear-NsEnv }
+    } else {
+        $t = Get-PcOrTypedKey 'ADTRACTION_TOKEN' 'adtraction-token.dat' 'Adtraction' 'Adtraction: API token (δεν φαίνεται όσο το επικολλάς)' $false
+        if (-not $t) { Say 'Δεν δόθηκε κλειδί. Δεν έγινε καμία κλήση.' 'Yellow'; Finish 8 }
+        $env:GW_NS_AT_TOKEN = $t
+        try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'adtraction-probe') } finally { Clear-NsEnv }
+    }
     if ($null -eq $R) { Say 'Το Node δεν έδωσε απάντηση. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; Finish 3 }
-    if ($R.error) { Say ('Linkwise: {0}' -f $R.error) 'Red'; Finish 8 }
+    if ($R.error) { Say ('{0}: {1}' -f $Networks[$pn].Label, $R.error) 'Red'; Finish 8 }
     foreach ($c in @($R.calls)) {
         Say ''
         Say ('{0}: απάντηση {1} {2}, μορφή {3}' -f $c.path, $c.status, $c.type, $c.kind)
@@ -487,8 +523,8 @@ if ($Step -eq 'probe') {
         if ($c.error) { Say ('  σφάλμα: {0}' -f $c.error) }
     }
     Say ''
-    if ($R.refused) { Say 'Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ: το Linkwise δεν δέχτηκε το όνομα/κωδικό του API (401). Δεν άλλαξε τίποτα.' 'Red'; Finish 10 }
-    Say 'Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ (μόνο ανάγνωση, δεν άλλαξε τίποτα). Στείλε την αναφορά στο Claude για να ολοκληρωθεί το Linkwise.' 'Green'
+    if ($R.refused) { Say ('Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ: το {0} δεν δέχτηκε το κλειδί. Δεν άλλαξε τίποτα.' -f $Networks[$pn].Label) 'Red'; Finish 10 }
+    Say ('Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ (μόνο ανάγνωση, δεν άλλαξε τίποτα). Στείλε την αναφορά στο Claude για να ολοκληρωθεί το {0}.' -f $Networks[$pn].Label) 'Green'
     Finish 0
 }
 
@@ -564,6 +600,8 @@ if ($Step -eq 'check') {
     if ($chosen -contains 'daisycon') { Say ('     Daisycon: ο Worker θέλει ΔΙΚΗ ΤΟΥ εφαρμογή (app) στο {0}, Tools -> Daisycon API, με Redirect URI {1}' -f $DaisyconAppPage, $DaisyconRedirect) }
     if ($chosen -contains 'linkwise') { Say '     Linkwise: τα κλειδιά φυλάγονται, αλλά ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τις παραμέτρους.' }
     else { Say '     Linkwise: μόνο αν το ζητήσεις (-Only linkwise).' }
+    if ($chosen -contains 'rakuten' -or $chosen -contains 'adtraction') { Say '     Rakuten / Adtraction: τα κλειδιά φυλάγονται, αλλά ο συγχρονισμός τους μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τα πεδία.' }
+    else { Say '     Admitad, Yadore, Rakuten, Adtraction: μόνο αν τα ζητήσεις (π.χ. -Only admitad,yadore,rakuten,adtraction).' }
     if ($chosen -contains 'bol') { Say ('     bol.com: ΝΕΟ κλειδί με πρόσβαση στο Reporting API, στο {0} -> Mijn account -> API toegang (Open API) -> Client credentials -> Toevoegen. Ποτέ το κλειδί «GearWorld» του καταλόγου.' -f $BolPage) }
     else { Say '     bol.com: μόνο αν το ζητήσεις (-Only bol).' }
     Say ('  Μόνο κλειδιά, χωρίς πίνακες και ανέβασμα: -Step keys (φράση: {0}).' -f $PhraseKeys)
@@ -840,6 +878,97 @@ foreach ($c in $chosen) {
         if ($okAll) { $okAll = Put-Key 'BOL_REPORTING_CLIENT_SECRET' $bsec }
         $bid = ''; $bsec = ''
         if (-not $okAll) { $failed.Add('bol.com') }
+        continue
+    }
+
+    if ($c -eq 'admitad') {
+        Write-Host 'Admitad: Settings -> API and apps -> Show credentials: το Client ID και το Client secret.' -ForegroundColor Yellow
+        $hint = 'σκέτο Enter = παράλειψη του Admitad'
+        if ($allSet) { $hint = 'σκέτο Enter = κρατάω τα υπάρχοντα' }
+        $aid = Read-Key 'ADMITAD_CLIENT_ID' ('Admitad: Client ID (δεν φαίνεται όσο το επικολλάς· {0})' -f $hint)
+        if (-not $aid) { Skip-Network 'Admitad' $allSet; continue }
+        $asec = Read-Key 'ADMITAD_CLIENT_SECRET' 'Admitad: Client secret (δεν φαίνεται όσο το επικολλάς)'
+        if (-not $asec) { Skip-Network 'Admitad' $allSet; continue }
+        if ($aid -notmatch '^[A-Za-z0-9_-]{6,80}$' -or $asec -notmatch '^[A-Za-z0-9_-]{6,120}$') { Say '   Αυτά δεν μοιάζουν με Client ID / secret του Admitad. Δεν τα αποθήκευσα.' 'Red'; $failed.Add('Admitad'); continue }
+        $verdict = 'none'
+        if ($env:GW_TEST_NS_API) { $verdict = $env:GW_TEST_NS_API } else {
+            $env:GW_NS_AD_ID = $aid; $env:GW_NS_AD_SECRET = $asec
+            try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'admitad-test') } finally { Clear-NsEnv }
+            if ($R) {
+                if ($R.ok) { $verdict = 'ok'; Say ('   Admitad: η αναφορά απάντησε ({0} ενέργειες τις τελευταίες 30 μέρες)' -f $R.count) } elseif ($R.refused) { $verdict = 'refused' } elseif ($R.noStatistics) { $verdict = 'noaccess' }
+                if ($R.error) { Say ('   Admitad: {0}' -f $R.error) }
+            }
+        }
+        if ($verdict -eq 'refused') { Say '   🔴 Το Admitad ΔΕΝ δέχτηκε το Client ID / secret. Δεν τα αποθήκευσα· αντέγραψέ τα ξανά από το Show credentials.' 'Red'; $failed.Add('Admitad'); continue }
+        if ($verdict -eq 'noaccess') { Say '   🔴 Το Admitad έδωσε κλειδί, αλλά όχι πρόσβαση στις αναφορές (statistics). Δεν τα αποθήκευσα.' 'Red'; $failed.Add('Admitad'); continue }
+        if ($verdict -ne 'ok') { Say '   🔴 Το Admitad δεν απάντησε σωστά στη δοκιμή (μία δοκιμή μόνο ανάγνωσης). Δεν τα αποθήκευσα· ξαναδοκίμασε σε λίγο.' 'Red'; $failed.Add('Admitad'); continue }
+        $okAll = Put-Key 'ADMITAD_CLIENT_ID' $aid
+        if ($okAll) { $okAll = Put-Key 'ADMITAD_CLIENT_SECRET' $asec }
+        $aid = ''; $asec = ''
+        if (-not $okAll) { $failed.Add('Admitad') }
+        continue
+    }
+
+    if ($c -eq 'yadore') {
+        $hint = 'σκέτο Enter = παράλειψη του Yadore'
+        if ($allSet) { $hint = 'σκέτο Enter = κρατάω το υπάρχον' }
+        $yk = Get-PcOrTypedKey 'YADORE_API_KEY' 'yadore-api.dat' 'Yadore' ('Yadore: API key (δεν φαίνεται όσο το επικολλάς· {0})' -f $hint) $allSet
+        if (-not $yk) { Skip-Network 'Yadore' $allSet; continue }
+        if ($yk -notmatch '^[A-Za-z0-9._-]{8,200}$') { Say '   Αυτό δεν μοιάζει με κλειδί του Yadore. Δεν το αποθήκευσα.' 'Red'; $failed.Add('Yadore'); continue }
+        $verdict = 'none'
+        if ($env:GW_TEST_NS_API) { $verdict = $env:GW_TEST_NS_API } else {
+            $env:GW_NS_YD_KEY = $yk
+            try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'yadore-test') } finally { Clear-NsEnv }
+            if ($R) {
+                if ($R.ok) { $verdict = 'ok'; Say ('   Yadore: το κλειδί δουλεύει (αγορές: {0})' -f (@($R.markets) -join ', ')) } elseif ($R.refused) { $verdict = 'refused' }
+                if ($R.error) { Say ('   Yadore: {0}' -f $R.error) }
+            }
+        }
+        if ($verdict -eq 'refused') { Say '   🔴 Το Yadore ΔΕΝ δέχτηκε το κλειδί. Δεν το αποθήκευσα.' 'Red'; $failed.Add('Yadore'); continue }
+        if ($verdict -ne 'ok') { Say '   🔴 Το Yadore δεν απάντησε σωστά στη δοκιμή (μία δοκιμή μόνο ανάγνωσης). Δεν το αποθήκευσα· ξαναδοκίμασε σε λίγο.' 'Red'; $failed.Add('Yadore'); continue }
+        if (-not (Put-Key 'YADORE_API_KEY' $yk)) { $failed.Add('Yadore') }
+        $yk = ''
+        continue
+    }
+
+    if ($c -eq 'rakuten') {
+        $hint = 'σκέτο Enter = παράλειψη του Rakuten'
+        if ($allSet) { $hint = 'σκέτο Enter = κρατάω τα υπάρχοντα' }
+        $rk = Read-Key 'RAKUTEN_TOKEN_KEY' ('Rakuten: Token Key της εφαρμογής (δεν φαίνεται όσο το επικολλάς· {0})' -f $hint)
+        if (-not $rk) { Skip-Network 'Rakuten' $allSet; continue }
+        $sid = Read-Key 'RAKUTEN_SID' 'Rakuten: Site ID (SID), μόνο αριθμοί'
+        if ($sid -notmatch '^\d{4,12}$') { Say '   Δεν δόθηκε σωστό Site ID (μόνο αριθμοί). Δεν αποθήκευσα τίποτα.' 'Red'; $failed.Add('Rakuten'); continue }
+        $okKey = $false
+        if ($env:GW_TEST_NS_API) { $okKey = ($env:GW_TEST_NS_API -eq 'ok') } else {
+            $env:GW_NS_RK_KEY = $rk; $env:GW_NS_RK_SID = $sid
+            try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'rakuten-probe') } finally { Clear-NsEnv }
+            if ($R) { $okKey = (@($R.calls).Count -gt 0) -and ([int]@($R.calls)[0].status -eq 200) -and -not [bool]$R.refused }
+        }
+        if (-not $okKey) { Say '   🔴 Το Rakuten δεν έδωσε κλειδί πρόσβασης με αυτά (μία δοκιμή μόνο ανάγνωσης). Δεν τα αποθήκευσα· στείλε την αναφορά στο Claude.' 'Red'; $failed.Add('Rakuten'); continue }
+        $okAll = Put-Key 'RAKUTEN_TOKEN_KEY' $rk
+        if ($okAll) { $okAll = Put-Key 'RAKUTEN_SID' $sid }
+        $rk = ''
+        if (-not $okAll) { $failed.Add('Rakuten') }
+        Say '   Rakuten: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τα πεδία: -Step probe -Only rakuten.' 'Yellow'
+        continue
+    }
+
+    if ($c -eq 'adtraction') {
+        $hint = 'σκέτο Enter = παράλειψη του Adtraction'
+        if ($allSet) { $hint = 'σκέτο Enter = κρατάω το υπάρχον' }
+        $at = Get-PcOrTypedKey 'ADTRACTION_TOKEN' 'adtraction-token.dat' 'Adtraction' ('Adtraction: API token (δεν φαίνεται όσο το επικολλάς· {0})' -f $hint) $allSet
+        if (-not $at) { Skip-Network 'Adtraction' $allSet; continue }
+        if ($at -notmatch '^[A-Za-z0-9_-]{16,128}$') { Say '   Αυτό δεν μοιάζει με κλειδί του Adtraction. Δεν το αποθήκευσα.' 'Red'; $failed.Add('Adtraction'); continue }
+        $okKey = $false
+        if ($env:GW_TEST_NS_API) { $okKey = ($env:GW_TEST_NS_API -eq 'ok') } else {
+            $env:GW_NS_AT_TOKEN = $at
+            try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'adtraction-probe') } finally { Clear-NsEnv }
+            if ($R) { $okKey = [bool]$R.ok -and -not [bool]$R.refused }
+        }
+        if (-not $okKey) { Say '   🔴 Το Adtraction ΔΕΝ δέχτηκε το κλειδί (μία δοκιμή μόνο ανάγνωσης). Δεν το αποθήκευσα.' 'Red'; $failed.Add('Adtraction'); continue }
+        if (-not (Put-Key 'ADTRACTION_TOKEN' $at)) { $failed.Add('Adtraction') }
+        $at = ''
+        Say '   Adtraction: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τα πεδία: -Step probe -Only adtraction.' 'Yellow'
         continue
     }
 

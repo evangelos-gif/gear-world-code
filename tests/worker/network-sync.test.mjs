@@ -301,7 +301,8 @@ test('one network failing does not stop the others; a network with no secrets is
   const env = { SALES_DB: db, CJ_TOKEN, CJ_PUBLISHER_IDS: '7806395', ...DC };
   const out = await syncNetworks(env, { fetchFn: net.fetchFn, now: NOW });
   assert.equal(out.ok, false);
-  assert.deepEqual(out.results.map(r => [r.network, r.skipped ? 'skipped' : r.ok]), [['cj', false], ['daisycon', true], ['linkwise', 'skipped'], ['bol', 'skipped']]);
+  assert.deepEqual(out.results.map(r => [r.network, r.skipped ? 'skipped' : r.ok]), [['cj', false], ['daisycon', true], ['linkwise', 'skipped'], ['bol', 'skipped'],
+    ['admitad', 'skipped'], ['yadore', 'skipped'], ['rakuten', 'skipped'], ['adtraction', 'skipped']]);
   const runs = db.sql.prepare('SELECT network, ok, message FROM network_sync_runs ORDER BY id').all();
   assert.deepEqual(runs.map(r => [r.network, r.ok]), [['cj', 0], ['daisycon', 1]]);
   const all = JSON.stringify(runs) + JSON.stringify(out);
@@ -324,7 +325,7 @@ test('a key goes only to its own network, and a run makes at most MAX_CALLS call
   assert.equal(g.calls, MAX_CALLS);
   assert.match(g.message, /more than 40 CJ calls/);
   assert.equal(makeMask(['abcdef123'])('x abcdef123 y Bearer zz.9 Basic qq='), 'x [secret] y Bearer [secret] Basic [secret]');
-  for (const n of NETWORKS) for (const h of n.hosts) assert.match(h, /(^|\.)(cj\.com|daisycon\.com|linkwi\.se|bol\.com)$/, `${n.id} host ${h}`);
+  for (const n of NETWORKS) for (const h of n.hosts) assert.match(h, /(^|\.)(cj\.com|daisycon\.com|linkwi\.se|bol\.com|admitad\.com|yadore\.com|linksynergy\.com|adtraction\.net)$/, `${n.id} host ${h}`);
 });
 
 test('the kept key is encrypted and bound to its network; the date windows are back to back', async () => {
@@ -646,4 +647,133 @@ test('bol.com setup key test: accepted, refused (401), no Reporting API access (
   assert.deepEqual([catalogOnly.ok, catalogOnly.noAccess], [false, true]);
   const moved = await bolTest({ id: 'a-123456', secret: 'b-123456', fetchImpl: fakeNet({ 'login.bol.com': () => new Response('', { status: 302, headers: { Location: 'https://evil.example.com/' } }) }).fetchFn, now: NOW });
   assert.match(moved.error, /redirect 302, not followed/);
+});
+
+// ---------------------------------------------------------------- Admitad, Yadore, Rakuten, Adtraction (block 28/11) --
+import { admitad, admitadRow, admitadStatus, AD_LIMIT } from '../../src/networks/admitad.js';
+import { yadore, yadoreRows, YADORE_FIRST_DAY } from '../../src/networks/yadore.js';
+import { rakuten, rakutenRow } from '../../src/networks/rakuten.js';
+import { adtraction, adtractionRow } from '../../src/networks/adtraction.js';
+import { admitadTest, yadoreTest, rakutenProbe, adtractionProbe } from '../../tools/network-sales.mjs';
+
+const AD = { ADMITAD_CLIENT_ID: 'adClient-0001', ADMITAD_CLIENT_SECRET: 'adSecret-abcdef123456' };
+const YD = { YADORE_API_KEY: 'yadoreKey-0123456789' };
+const adAction = (id, over = {}) => ({ action_id: id, advcampaign_id: 6115, advcampaign_name: 'AliExpress WW', status: 'pending', action_date: '2026-12-03 10:00:00',
+  closing_date: null, payment: '1.25', cart: '25.00', currency: 'EUR', subid: 'sgw-4242', order_id: 'ORDER-SECRET', click_user_referer: 'https://ref.example/', positions: [{ product_name: 'secret thing' }], ...over });
+
+test('Admitad: statuses in three words (approved_but_stalled = approved), our sub id, no order, referrer or product kept', () => {
+  assert.equal(admitadStatus('approved_but_stalled'), 'approved');
+  assert.equal(admitadStatus('declined'), 'declined');
+  assert.equal(admitadStatus('pending'), 'pending');
+  const r = admitadRow(adAction(77), NOW.toISOString());
+  assert.equal(r.network, 'admitad'); assert.equal(r.id, '77'); assert.equal(r.site, 'sgw'); assert.equal(r.commission_amount, 1.25); assert.equal(r.sale_amount, 25);
+  assert.equal(r.currency, 'EUR');
+  assert.ok(!JSON.stringify(r).includes('ORDER-SECRET') && !JSON.stringify(r).includes('ref.example') && !JSON.stringify(r).includes('secret thing'));
+  assert.equal(admitadRow({ status: 'pending' }, NOW.toISOString()), null);
+});
+
+test('Admitad: one token (Basic, scope statistics), then the actions report in pages, dates as dd.mm.yyyy; keys never shown', async () => {
+  const db = fakeD1();
+  let tokenBody = ''; let tokenAuth = '';
+  const net = fakeNet({
+    'api.admitad.com/token/': (u, body, init) => { tokenBody = body; tokenAuth = init.headers.authorization; return json({ access_token: 'adAccess-777777', token_type: 'bearer', expires_in: 604800 }); },
+    'api.admitad.com/statistics/actions/': u => {
+      assert.equal(u.searchParams.get('date_start').length, 10);
+      assert.match(u.searchParams.get('date_start'), /^\d\d\.\d\d\.\d{4}$/);
+      const off = Number(u.searchParams.get('offset'));
+      const list = off === 0 ? Array.from({ length: AD_LIMIT }, (_, i) => adAction(i + 1)) : [adAction(AD_LIMIT + 1, { status: 'approved' })];
+      return json({ results: list, _meta: { count: AD_LIMIT + 1, limit: AD_LIMIT, offset: off } });
+    }
+  });
+  const r = await syncOne(admitad, { ...AD, SALES_DB: db }, { fetchFn: net.fetchFn, now: new Date('2026-12-05T12:00:00Z'), db });
+  assert.equal(r.state, 'ok', r.message);
+  assert.ok(r.saved >= AD_LIMIT + 1);
+  assert.match(tokenBody, /grant_type=client_credentials/); assert.match(tokenBody, /scope=statistics/);
+  assert.equal(tokenAuth, `Basic ${btoa(`${AD.ADMITAD_CLIENT_ID}:${AD.ADMITAD_CLIENT_SECRET}`)}`);
+  for (const c of net.calls) assert.equal(c.url.hostname, 'api.admitad.com');
+  assert.equal(db.sql.prepare("SELECT status FROM network_transactions WHERE network = 'admitad' AND id = ?").get(String(AD_LIMIT + 1)).status, 'approved');
+  const bad = fakeNet({ 'api.admitad.com/token/': json({ error: 'invalid_client', error_description: 'bad adSecret-abcdef123456' }, 401) });
+  const r2 = await syncOne(admitad, { ...AD, SALES_DB: db }, { fetchFn: bad.fetchFn, now: NOW, db });
+  assert.equal(r2.state, 'failed');
+  assert.match(r2.message, /Admitad refused the client id\/secret/);
+  assert.ok(!r2.message.includes('adSecret-abcdef123456'));
+  const odd = fakeNet({ 'api.admitad.com/token/': json({ access_token: 'adAccess-777777' }), 'api.admitad.com/statistics/actions/': json({ something: [] }) });
+  const r3 = await syncOne(admitad, { ...AD, SALES_DB: db }, { fetchFn: odd.fetchFn, now: NOW, db });
+  assert.equal(r3.state, 'failed'); assert.match(r3.message, /without results\[\]/);
+});
+
+test('Yadore: one call per day from 2 Dec, revenue per market x 70% in EUR, pending for 3 days, then only the last days', async () => {
+  const db = fakeD1();
+  const seen = [];
+  const net = fakeNet({ 'api.yadore.com/v2/report/general': (u, b, init) => {
+    seen.push(u.searchParams.get('date'));
+    assert.equal(init.headers['API-Key'], YD.YADORE_API_KEY);
+    return json({ market: { gr: { total: { clicks: 12, revenue: 2.5 } }, uk: { total: { clicks: 3, revenue: 0 } } } });
+  } });
+  const now = new Date('2026-12-09T12:00:00Z');
+  const r = await syncOne(yadore, { ...YD, SALES_DB: db }, { fetchFn: net.fetchFn, now, db });
+  assert.equal(r.state, 'ok', r.message);
+  assert.equal(seen[0], YADORE_FIRST_DAY);
+  assert.equal(seen.length, 8);
+  const rows = db.sql.prepare("SELECT id, status, commission_amount, currency, site FROM network_transactions WHERE network = 'yadore' ORDER BY id").all();
+  assert.equal(rows.length, 8, 'one row per day with revenue (UK had none)');
+  assert.deepEqual({ ...rows[0] }, { id: '2026-12-02-gr', status: 'approved', commission_amount: 1.75, currency: 'EUR', site: 'unknown' });
+  assert.equal(rows[rows.length - 1].status, 'pending');
+  seen.length = 0;
+  await syncOne(yadore, { ...YD, SALES_DB: db }, { fetchFn: net.fetchFn, now: new Date('2026-12-20T12:00:00Z'), db });
+  assert.equal(seen[0], '2026-12-13', 'later runs read the last 7 days again');
+  assert.equal(yadoreRows('2026-12-02', { nothing: 1 }, NOW.toISOString(), NOW), null);
+  const bad = fakeNet({ 'api.yadore.com/': json({ message: 'Invalid API-Key yadoreKey-0123456789' }, 401) });
+  const r2 = await syncOne(yadore, { ...YD, SALES_DB: db }, { fetchFn: bad.fetchFn, now, db });
+  assert.equal(r2.state, 'failed'); assert.ok(!r2.message.includes(YD.YADORE_API_KEY));
+});
+
+test('Rakuten and Adtraction: held in their own state, no call, until their probe; the mappings keep no order data', async () => {
+  const db = fakeD1();
+  const net = fakeNet({});
+  for (const [n, env] of [[rakuten, { RAKUTEN_TOKEN_KEY: 'rkTokenKey-123456', RAKUTEN_SID: '4242424' }], [adtraction, { ADTRACTION_TOKEN: 'atToken-1234567890abcd' }]]) {
+    const r = await syncOne(n, { ...env, SALES_DB: db }, { fetchFn: net.fetchFn, now: NOW, db });
+    assert.equal(r.state, 'held', n.id);
+    assert.match(r.message, /probe/);
+  }
+  assert.equal(net.calls.length, 0);
+  const rk = rakutenRow({ etransaction_id: 'e1', u1: 'hgw-9', advertiser_id: 1234, sale_amount: 40, commissions: 2, currency: 'GBP', order_id: 'ORDER-SECRET' }, NOW.toISOString());
+  assert.equal(rk.site, 'hgw'); assert.equal(rk.commission_amount_gbp, 2); assert.ok(!JSON.stringify(rk).includes('ORDER-SECRET'));
+  assert.equal(rakutenRow({ etransaction_id: 'e2', commissions: -2 }, NOW.toISOString()).status, 'declined');
+  const at = adtractionRow({ transactionId: 5, epi: 'mgw-7', transactionStatus: 'approved', commission: 3, currency: 'GBP' }, NOW.toISOString());
+  assert.equal(at.site, 'mgw'); assert.equal(at.status, 'approved');
+  const all = await syncNetworks({ SALES_DB: db, ...AD }, { fetchFn: fakeNet({ 'api.admitad.com/token/': json({}, 500) }).fetchFn, now: NOW });
+  assert.ok(all.results.find(x => x.network === 'yadore').skipped, 'a network without its key is skipped');
+});
+
+test('setup helpers: Admitad and Yadore key tests (one read-only call each), probes of Rakuten and Adtraction report names only', async () => {
+  const ad = fakeNet({ 'api.admitad.com/token/': json({ access_token: 'adAccess-1' }), 'api.admitad.com/statistics/actions/': json({ results: [adAction(1)], _meta: { count: 7 } }) });
+  const t = await admitadTest({ id: AD.ADMITAD_CLIENT_ID, secret: AD.ADMITAD_CLIENT_SECRET, fetchImpl: ad.fetchFn, now: NOW });
+  assert.equal(t.ok, true); assert.equal(t.count, 7);
+  const adNo = fakeNet({ 'api.admitad.com/token/': json({ error: 'invalid_client' }, 401) });
+  assert.equal((await admitadTest({ id: 'x-client', secret: 'y-secret-1', fetchImpl: adNo.fetchFn, now: NOW })).refused, true);
+  const yd = fakeNet({ 'api.yadore.com/v2/markets': json({ markets: [{ id: 'gr' }, { id: 'uk' }] }) });
+  const y = await yadoreTest({ key: YD.YADORE_API_KEY, fetchImpl: yd.fetchFn });
+  assert.equal(y.ok, true); assert.deepEqual(y.markets, ['gr', 'uk']);
+  assert.equal((await yadoreTest({ key: YD.YADORE_API_KEY, fetchImpl: fakeNet({ 'api.yadore.com/': json({}, 403) }).fetchFn })).refused, true);
+  const rk = fakeNet({
+    'api.linksynergy.com/token': json({ access_token: 'rkAccess-1', refresh_token: 'rkRefresh-1', expires_in: 3600 }),
+    'api.linksynergy.com/events/1.0/transactions': json([{ etransaction_id: 'SECRET-ID-1', u1: 'tgw-1', sale_amount: 99.5, commissions: 4.1, currency: 'USD' }])
+  });
+  const p = await rakutenProbe({ tokenKey: 'rkTokenKey-123456', sid: '4242424', fetchImpl: rk.fetchFn, now: NOW });
+  assert.equal(p.ok, true);
+  assert.deepEqual(p.calls[1].itemKeys, ['etransaction_id', 'u1', 'sale_amount', 'commissions', 'currency']);
+  assert.ok(!JSON.stringify(p).includes('SECRET-ID-1') && !JSON.stringify(p).includes('99.5') && !JSON.stringify(p).includes('rkAccess-1'));
+  const rkNo = fakeNet({ 'api.linksynergy.com/token': json({ error: 'invalid_client' }, 401) });
+  assert.equal((await rakutenProbe({ tokenKey: 'bad-key-123456', sid: '1', fetchImpl: rkNo.fetchFn, now: NOW })).refused, true);
+  const at = fakeNet({
+    'api.adtraction.net/v3/partner/channels/': json([{ channelId: 1175982945, channelName: 'Gear World' }]),
+    'api.adtraction.net/v3/partner/transactions/': json([{ transactionId: 'SECRET-T', commission: 3.3, epi: 'mgw-1' }])
+  });
+  const a = await adtractionProbe({ token: 'atToken-1234567890abcd', fetchImpl: at.fetchFn, now: NOW });
+  assert.equal(a.ok, true);
+  assert.deepEqual(a.calls[1].itemKeys, ['transactionId', 'commission', 'epi']);
+  assert.ok(!JSON.stringify(a).includes('SECRET-T') && !JSON.stringify(a).includes('3.3'));
+  for (const c of at.calls) assert.equal(c.init.headers['X-Token'], 'atToken-1234567890abcd');
+  assert.equal((await adtractionProbe({ token: 'atToken-1234567890abcd', fetchImpl: fakeNet({ 'api.adtraction.net/': json({}, 401) }).fetchFn, now: NOW })).refused, true);
 });

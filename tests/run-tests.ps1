@@ -5193,8 +5193,11 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((NCount $nChanges) -eq 0) 'network sales check: nothing made, deployed or stored'
         Check (-not $r.Contains($nDb)) 'network sales check: no database id in the report'
         # wrong choices stop before anything
-        Check ((Run-N @('-Step', 'check', '-Only', 'rakuten')) -eq 12) 'network sales: an unknown network stops (exit 12)'
-        Check ((Run-N @('-Step', 'probe', '-Only', 'cj')) -eq 12) 'network sales probe: only for Linkwise (exit 12)'
+        Check ((Run-N @('-Step', 'check', '-Only', 'ebay')) -eq 12) 'network sales: an unknown network stops (exit 12)'
+        Check ((Run-N @('-Step', 'probe', '-Only', 'cj')) -eq 12 -and (Run-N @('-Step', 'probe', '-Only', 'rakuten,adtraction')) -eq 12) 'network sales probe: only for ONE of Linkwise, Rakuten, Adtraction (exit 12)'
+        Check ((Run-NP 'GW_TEST_NONE_' @('-Step', 'probe', '-Only', 'rakuten')) -eq 8 -and (Run-NP 'GW_TEST_NONE_' @('-Step', 'probe', '-Only', 'adtraction')) -eq 8) 'network sales probe of Rakuten / Adtraction: no key typed, no call (exit 8)'
+        $rc = NLast 'NETWORK_SALES_CHECK_*.txt'
+        Check ($rc.Contains('Admitad, Yadore, Rakuten, Adtraction: μόνο αν τα ζητήσεις')) 'network sales check: the four new networks only when asked'
         Check ((Run-NP 'GW_TEST_NONE_' @('-Step', 'probe', '-Only', 'linkwise')) -eq 8 -and (NLast 'NETWORK_SALES_PROBE_*.txt').Contains('Δεν έγινε καμία κλήση')) 'network sales probe: no login typed, no call (exit 8)'
         # apply without -Apply, with the wrong phrase, without the Awin database, keys before apply: nothing changes
         Check ((Run-N @('-Step', 'apply')) -eq 0 -and (NCount $nChanges) -eq 0) 'network sales apply without -Apply: nothing changes'
@@ -5335,16 +5338,35 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $r = NLast 'NETWORK_SALES_APPLY_*.txt'
         Check ($r.Contains('CJ: ΠΑΡΑΛΕΙΦΘΗΚΕ (κρατήθηκαν') -and $r.Contains('Daisycon: ΠΑΡΑΛΕΙΦΘΗΚΕ (κρατήθηκαν') -and $r.Contains('secret delete BOL_REPORTING_CLIENT_SECRET --name gear-world-network-sync') -and $r.Contains('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ')) 'network sales re-run with bol.com: CJ and Daisycon kept, the undo names the bol keys'
         Check (-not $r.Contains('bolReportingSecret0123456789') -and -not $r.Contains('bolReportingId0001') -and -not $r.Contains('gearworld-catalog-0001')) 'network sales bol: no key in the report'
+        # Admitad and Yadore (synced at once), Rakuten and Adtraction (stored, held until their probe), block 28/11 ~22:30
+        $env:GW_TEST_NSA_ADMITAD_CLIENT_ID = 'adClientId0001'
+        $env:GW_TEST_NSA_ADMITAD_CLIENT_SECRET = 'adClientSecret0123456789'
+        $env:GW_TEST_NSA_YADORE_API_KEY = 'yadoreApiKey0123456789'
+        $env:GW_TEST_NSA_RAKUTEN_TOKEN_KEY = 'rakutenTokenKey0123456789'
+        $env:GW_TEST_NSA_RAKUTEN_SID = 'not-a-number'
+        $env:GW_TEST_NSA_ADTRACTION_TOKEN = 'adtractionToken0123456789'
+        $puts = NCount 'secret put'
+        $env:GW_TEST_NS_API = 'refused'
+        Check ((Run-NP 'GW_TEST_NSA_' ($nKeys + @('-Only', 'admitad'))) -eq 8 -and (NCount 'secret put') -eq $puts -and (NLast 'NETWORK_SALES_KEYS_*.txt').Contains('Το Admitad ΔΕΝ δέχτηκε')) 'network sales Admitad: a refused client id/secret is not stored'
+        $env:GW_TEST_NS_API = 'ok'
+        Check ((Run-NP 'GW_TEST_NSA_' ($nKeys + @('-Only', 'rakuten'))) -eq 8 -and (NCount 'secret put') -eq $puts -and (NLast 'NETWORK_SALES_KEYS_*.txt').Contains('σωστό Site ID')) 'network sales Rakuten: a Site ID that is not a number stores nothing'
+        $env:GW_TEST_NSA_RAKUTEN_SID = '4242424'
+        Check ((Run-NP 'GW_TEST_NSA_' ($nKeys + @('-Only', 'admitad,yadore,rakuten,adtraction'))) -eq 0) 'network sales keys for Admitad, Yadore, Rakuten, Adtraction: exit 0'
+        Check ((NCount 'secret put') -eq ($puts + 6) -and (NSecret 'ADMITAD_CLIENT_SECRET') -eq 'adClientSecret0123456789' -and (NSecret 'YADORE_API_KEY') -eq 'yadoreApiKey0123456789' -and (NSecret 'RAKUTEN_SID') -eq '4242424' -and (NSecret 'ADTRACTION_TOKEN') -eq 'adtractionToken0123456789') 'network sales: the six new keys stored, each through wrangler''s input'
+        $c = NText $nCalls
+        $r = NLast 'NETWORK_SALES_KEYS_*.txt'
+        Check (-not $c.Contains('adClientSecret0123456789') -and -not $c.Contains('yadoreApiKey0123456789') -and -not $c.Contains('rakutenTokenKey0123456789') -and -not $c.Contains('adtractionToken0123456789') -and -not $r.Contains('adClientSecret0123456789') -and -not $r.Contains('rakutenTokenKey0123456789')) 'network sales: the new keys never on a command line or in the report'
+        Check ($r.Contains('Rakuten: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ') -and $r.Contains('Adtraction: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ') -and $r.Contains('secret delete ADMITAD_CLIENT_SECRET --name gear-world-network-sync')) 'network sales: Rakuten and Adtraction held until their probe; the undo names the new keys'
         # check afterwards: every network set up, the last syncs shown, a held network in its own words
         Check ((Run-N @('-Step', 'check')) -eq 0) 'network sales check after apply: exit 0'
         $r = NLast 'NETWORK_SALES_CHECK_*.txt'
-        Check ($r.Contains('CJ: όλα τα κλειδιά υπάρχουν') -and $r.Contains('Daisycon: όλα τα κλειδιά υπάρχουν') -and $r.Contains('bol.com: όλα τα κλειδιά υπάρχουν') -and $r.Contains('Νέοι πίνακες: υπάρχουν όλοι') -and $r.Contains('🟢 ΕΝΤΑΞΕΙ  κλήσεις 4, πωλήσεις που ήρθαν 2') -and $r.Contains('Έκδοση κώδικα του Worker: ' + $nCommit.Substring(0, 7))) 'network sales check after apply: keys set (names only), tables there, the last sync and the version shown'
+        Check ($r.Contains('CJ: όλα τα κλειδιά υπάρχουν') -and $r.Contains('Daisycon: όλα τα κλειδιά υπάρχουν') -and $r.Contains('bol.com: όλα τα κλειδιά υπάρχουν') -and $r.Contains('Admitad: όλα τα κλειδιά υπάρχουν') -and $r.Contains('Yadore: όλα τα κλειδιά υπάρχουν') -and $r.Contains('Νέοι πίνακες: υπάρχουν όλοι') -and $r.Contains('🟢 ΕΝΤΑΞΕΙ  κλήσεις 4, πωλήσεις που ήρθαν 2') -and $r.Contains('Έκδοση κώδικα του Worker: ' + $nCommit.Substring(0, 7))) 'network sales check after apply: keys set (names only), tables there, the last sync and the version shown'
         Check ($r.Contains('⏸ ΣΕ ΑΝΑΜΟΝΗ  κλήσεις 0') -and -not $r.Contains('🔴 ΠΡΟΒΛΗΜΑ')) 'network sales check: a held network is ⏸ ΣΕ ΑΝΑΜΟΝΗ, never 🔴 ΠΡΟΒΛΗΜΑ'
     } finally {
         $env:PATH = $oldPath
         $env:GW_GUARD_TEST_COMMIT = $nCommit
         $env:GW_GUARD_TEST_COMPARE = 'ahead'
-        foreach ($v in @('GW_FAKE_STATE', 'GW_TEST_NS_API', 'GW_TEST_NSK_CJ_TOKEN', 'GW_TEST_NSK_DAISYCON_CLIENT_ID', 'GW_TEST_NSK_DAISYCON_CLIENT_SECRET', 'GW_TEST_NSK_DAISYCON_REFRESH_SEED', 'GW_TEST_NSK_LINKWISE_API_USER', 'GW_TEST_NSK_LINKWISE_API_PASSWORD', 'GW_TEST_NSB_BOL_REPORTING_CLIENT_ID', 'GW_TEST_NSB_BOL_REPORTING_CLIENT_SECRET', 'GW_TEST_NSB_PC_BOL_CATALOG_ID')) {
+        foreach ($v in @('GW_FAKE_STATE', 'GW_TEST_NS_API', 'GW_TEST_NSK_CJ_TOKEN', 'GW_TEST_NSK_DAISYCON_CLIENT_ID', 'GW_TEST_NSK_DAISYCON_CLIENT_SECRET', 'GW_TEST_NSK_DAISYCON_REFRESH_SEED', 'GW_TEST_NSK_LINKWISE_API_USER', 'GW_TEST_NSK_LINKWISE_API_PASSWORD', 'GW_TEST_NSB_BOL_REPORTING_CLIENT_ID', 'GW_TEST_NSB_BOL_REPORTING_CLIENT_SECRET', 'GW_TEST_NSB_PC_BOL_CATALOG_ID', 'GW_TEST_NSA_ADMITAD_CLIENT_ID', 'GW_TEST_NSA_ADMITAD_CLIENT_SECRET', 'GW_TEST_NSA_YADORE_API_KEY', 'GW_TEST_NSA_RAKUTEN_TOKEN_KEY', 'GW_TEST_NSA_RAKUTEN_SID', 'GW_TEST_NSA_ADTRACTION_TOKEN')) {
             Remove-Item ('Env:\' + $v) -ErrorAction SilentlyContinue
         }
     }
