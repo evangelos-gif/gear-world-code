@@ -615,3 +615,47 @@ test('L263: /api/products is kept per parameters that matter and per view (a cac
     if (before === undefined) delete globalThis.caches; else globalThis.caches = before;
   }
 });
+
+// Lessons L264 (2 Dec 2026, after the ALL UPDATES of 34ff11f5): a copy from Cloudflare's cache went out with the zone's
+// browser cache time ("max-age=14400", 4 hours) instead of the page's own ("max-age=60, s-maxage=300"), so a browser or
+// the app could keep a list or a page for 4 hours. The fresh answer's Cache-Control is kept beside the copy and put back.
+test('L264: a kept page or /api/products copy goes out with the Cache-Control of a fresh answer, never the zone\'s 4 hours, and without the helper header', async () => {
+  const store = new Map();
+  const before = globalThis.caches;
+  // Like Cloudflare: a copy read from the cache comes back with the zone's browser cache time.
+  globalThis.caches = { default: {
+    match: async key => {
+      if (!store.has(key.url)) return undefined;
+      const r = store.get(key.url).clone();
+      const h = new Headers(r.headers);
+      h.set('Cache-Control', 'public, max-age=14400');
+      return new Response(r.body, { status: r.status, headers: h });
+    },
+    put: async (key, res) => { store.set(key.url, res); }
+  } };
+  const site = config.wgw;
+  const worker = createWorker(site);
+  const { fast } = shop('wgw', 266, 400);
+  const get = path => {
+    const req = new Request(`https://${site.domain}${path}`, { headers: { 'User-Agent': 'Mozilla/5.0 test' } });
+    Object.defineProperty(req, 'cf', { value: { country: 'GB' } });
+    return worker.fetch(req, { DB: fast, CLICK_LOG: 'off', FX_FETCH: async () => { throw new Error('offline'); } }, { waitUntil: p => p });
+  };
+  try {
+    db.useLayout(site);
+    for (const path of ['/api/products?deliver_to=GR&limit=12', '/category/clothing/']) {
+      const fresh = await get(path);
+      assert.equal(fresh.status, 200, path);
+      const want = fresh.headers.get('Cache-Control');
+      assert.match(want, /max-age=60/, path);
+      fast.log.length = 0;
+      const kept = await get(path);
+      assert.equal(kept.status, 200, path);
+      assert.equal(fast.log.length, 0, `${path}: from the cache`);
+      assert.equal(kept.headers.get('Cache-Control'), want, `${path}: the fresh Cache-Control`);
+      assert.equal(kept.headers.get('X-GW-Client-Cache-Control'), null, `${path}: no helper header`);
+    }
+  } finally {
+    if (before === undefined) delete globalThis.caches; else globalThis.caches = before;
+  }
+});
