@@ -203,7 +203,7 @@ export function readOffers(json, env, market, { anyStore = false, site = null } 
     const currency = String((o.price && o.price.currency) || '').toUpperCase();
     if (!(price > 0 && price < 100000) || !/^[A-Z]{3}$/.test(currency)) continue;
     if (BAD_STOCK.has(String(o.availability || '').toUpperCase())) continue;
-    const img = httpsUrl((o.thumbnail && o.thumbnail.url) || (o.image && o.image.url));
+    const img = offerImage(o, store);
     if (!img) continue;
     const cpc = Number.parseFloat(String((o.estimatedCpc && o.estimatedCpc.amount) || '0')) || 0;
     out.push({ title: title.slice(0, 160), store, price, currency, image: img.toString(), click: click.toString(), cpc });
@@ -215,6 +215,20 @@ function httpsUrl(v) {
     const u = new URL(String(v || ''));
     return u.protocol === 'https:' ? u : null;
   } catch { return null; }
+}
+
+// The photo of an offer (lessons L265). Yadore's thumbnail is Kelkoo's resizer (https://r.kelkoo.com/resize.php?…&image=
+// <the store's own picture>&sign=…). On 2 Dec 2026 the resizer answered 404 for every Intersport photo, which is on
+// intersport.gr (200, 80 KB), so the Sporty and Travel cards showed the empty photo; the resizer's own pictures are also
+// only 100×100. So: the store's own picture when it is https on the store's own site (its domain or a subdomain of it),
+// otherwise Yadore's thumbnail (or image), as before. Never a picture of another host taken from the address.
+export function offerImage(o, store) {
+  const yd = httpsUrl((o && o.thumbnail && o.thumbnail.url) || (o && o.image && o.image.url));
+  if (!yd) return null;
+  const inner = httpsUrl(yd.searchParams.get('image') || '');
+  const own = storeKey(store);
+  if (inner && own.includes('.') && (inner.hostname === own || inner.hostname.endsWith(`.${own}`))) return inner;
+  return yd;
 }
 
 // The same product of the same store once, with the link that pays more (Kelkoo/Connexity rule). Against our own cards:

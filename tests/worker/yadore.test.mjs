@@ -11,7 +11,7 @@ import { useClock } from '../../src/lib/visibility.js';
 import {
   YADORE_FROM, YADORE_STORES, YADORE_CAPS, useYadoreStores, storeKey, neverStore, storeAllowed, readOffers,
   dedupe, pickOffers, capsFor, yadoreMarket, categoryWords, placementId, linkKey, signLink, readLink, yadoreClick, L107_WORDS,
-  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf
+  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage
 } from '../../src/lib/yadore.js';
 import { YADORE_WORDS } from '../../src/lib/yadore-words.js';
 import { yadoreSection } from '../../src/pages/listing.js';
@@ -894,6 +894,32 @@ test('L265: a UK box link clicked before the UK opens goes back to its page; fro
     assert.equal(open.to, 'https://api.yadore.com/v2/r/2');
     const greek = await yadoreClick({ ...base, at: ukFrom + 60000, token: await signLink(key, { u: 'https://api.yadore.com/v2/r/3', m: 'alpha.gr', c: 'audio', k: 'gr', t: Math.floor(ukFrom / 1000) }) });
     assert.equal(greek.reason, 'country', 'a Greek link from the UK');
+  } finally {
+    useYadoreStores(STORES);
+  }
+});
+
+test('L265 (2 Dec 2026): a box photo is the store\'s own picture when Kelkoo\'s resizer wraps one on the store\'s own site (the resizer gave 404 for Intersport), otherwise Yadore\'s thumbnail', () => {
+  const kelkoo = inner => `https://r.kelkoo.com/resize.php?country=gr&merchantId=1&width=100&height=100&image=${encodeURIComponent(inner)}&sign=abc-`;
+  const own = 'https://www.intersport.gr/Uploads/resources/647599/kolan-affiliate.jpg?lm=25221532';
+  assert.equal(String(offerImage({ thumbnail: { url: kelkoo(own) } }, 'intersport.gr')), own, 'the store\'s own picture, its address as it was');
+  assert.equal(String(offerImage({ thumbnail: { url: kelkoo(own) } }, 'www.Intersport.gr')), own, 'the store name as storeKey writes it');
+  assert.equal(String(offerImage({ thumbnail: { url: kelkoo('https://intersport.gr/x.jpg') } }, 'intersport.gr')), 'https://intersport.gr/x.jpg');
+  // Another host (a CDN of the store, or anyone else), http, or a store without a domain: Yadore's picture, as before.
+  for (const [inner, store] of [['https://cdn.autodoc.de/x.webp', 'autodoc.gr'], ['https://evil.example/intersport.gr.jpg', 'intersport.gr'], ['https://intersport.gr.evil.example/x.jpg', 'intersport.gr'], ['http://www.intersport.gr/x.jpg', 'intersport.gr'], [own, 'Intersport']]) {
+    assert.equal(String(offerImage({ thumbnail: { url: kelkoo(inner) } }, store)), kelkoo(inner), `${inner} for ${store}`);
+  }
+  assert.equal(String(offerImage({ thumbnail: { url: 'https://img.example.gr/1.jpg' } }, 'alpha.gr')), 'https://img.example.gr/1.jpg', 'a thumbnail without an inner picture');
+  assert.equal(String(offerImage({ thumbnail: null, image: { url: kelkoo(own) } }, 'intersport.gr')), own, 'from image too');
+  assert.equal(offerImage({ thumbnail: { url: 'http://img.example.gr/1.jpg' } }, 'alpha.gr'), null, 'no https photo: no card');
+  assert.equal(offerImage(null, 'alpha.gr'), null);
+  // readOffers keeps it: the card carries the store's own picture.
+  const env = { YADORE_PAUSE: '' };
+  useYadoreStores({ gr: { tgw: ['intersport.gr'] } });
+  try {
+    const out = readOffers({ offers: [{ id: 'i1', title: 'Κολάν τρεξίματος', clickUrl: 'https://api.yadore.com/v2/r/1', merchant: { name: 'intersport.gr' }, price: { amount: '54.99', currency: 'EUR' }, availability: 'IN_STOCK', thumbnail: { url: kelkoo(own) } }] }, env, 'gr', { anyStore: true });
+    assert.equal(out.length, 1);
+    assert.equal(out[0].image, own);
   } finally {
     useYadoreStores(STORES);
   }
