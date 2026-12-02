@@ -2,7 +2,7 @@
 // category words, the report (300-click rule, 1% conversion) and the live check of the pages. Fake answers, no network.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { testKey, plan, report, readBox, siteCheck, CHECK_WAIT_MS, RULE_CLICKS, SUGGEST, QA_UA, retailerKey, retailerMarket, ownRetailers } from '../../tools/yadore-api.mjs';
+import { testKey, plan, report, readBox, siteCheck, CHECK_WAIT_MS, imageCheck, RULE_CLICKS, SUGGEST, QA_UA, retailerKey, retailerMarket, ownRetailers } from '../../tools/yadore-api.mjs';
 import { yadoreSection } from '../../src/pages/listing.js';
 import { toString as htmlText } from '../../src/lib/html.js';
 import { useYadoreStores } from '../../src/lib/yadore.js';
@@ -148,7 +148,8 @@ test('L235 helper: the live check reads the box as the site writes it, and every
   const yd = { market: 'gr', checked: '2026-12-03', offers: [1, 2].map(n => ({ title: `T${n}`, store: 'alpha.gr', price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` })) };
   const page = body => `<html><head><meta name="robots" content="noindex,follow"></head><body>${body}</body></html>`;
   const b = readBox(page(htmlText(yadoreSection(tgw, yd))));
-  assert.deepEqual(b, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [] });
+  assert.deepEqual({ ...b, images: undefined }, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [], images: undefined });
+  assert.equal(b.images.length, 2, 'the photos of the two cards');
   assert.equal(readBox(page('<main>no box</main>')), null);
   const broken = readBox(htmlText(yadoreSection(tgw, { ...yd, offers: [{ ...yd.offers[0], store: 'amazon.de', title: 'Big SALE' }] })).replace('rel="sponsored nofollow noopener"', 'rel="noopener"'));
   assert.ok(broken.problems.includes('links χωρίς sponsored nofollow'));
@@ -198,4 +199,38 @@ test('L265: the site check asks one page every 3 seconds and stops a site at its
   assert.ok(r.lines.some(l => l.includes('απάντηση 503 (απασχολημένη βάση')), r.lines.join('\n'));
   assert.ok(r.lines.some(l => l.includes('δεν ελέγχθηκε (η βάση ήταν απασχολημένη, 503')));
   assert.ok(r.lines.some(l => l.includes('Κύπρος') && l.includes('δεν ελέγχθηκε')));
+});
+
+test('L265: the site check tries one box photo per site, once, as the check, and says whether it loads (Kelkoo said "Access Denied" to the cloud check)', async t => {
+  useYadoreStores({ gr: { tgw: ['alpha.gr'] } });
+  t.after(() => useYadoreStores(null));
+  const card = { title: 'T', store: 'alpha.gr', price: 10, currency: 'EUR', image: 'https://r.kelkoo.com/resize.php?a=1&b=2', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` };
+  const page = `<html><body>${htmlText(yadoreSection(tgw, { market: 'gr', checked: '2026-12-03', offers: [card] }))}</body></html>`;
+  const photos = [];
+  const fetchFn = blocked => async (url, init) => {
+    if (url.startsWith('https://r.kelkoo.com/')) {
+      photos.push({ url, ua: init.headers['User-Agent'], referer: init.headers.Referer });
+      if (blocked) return new Response('<h1>Access Denied</h1>', { status: 403, headers: { 'content-type': 'text/html' } });
+      return new Response(new Uint8Array(2048), { status: 200, headers: { 'content-type': 'image/jpeg' } });
+    }
+    if (url.endsWith('/api/version')) return new Response('{}');
+    return new Response(init.headers['X-GW-QA-Country'] === 'GR' ? page : '<html></html>');
+  };
+  const ok = await siteCheck(fetchFn(false), { sites: ['tgw'], wait: 0 });
+  assert.equal(photos.length, 1, 'one photo per site, one request');
+  assert.equal(photos[0].url, 'https://r.kelkoo.com/resize.php?a=1&b=2', '&amp; read back as &');
+  assert.equal(photos[0].ua, QA_UA, 'as the check, never as something else');
+  assert.equal(photos[0].referer, undefined, 'no Referer, as the box\'s referrerpolicy');
+  assert.equal(ok.images, 1);
+  assert.equal(ok.imagesOk, 1);
+  assert.match(ok.lines.join('\n'), /φωτογραφία κουτιού \(r\.kelkoo\.com\): 🟢 ΕΝΤΑΞΕΙ φορτώνει \(image\/jpeg, 2\.0 KB\)/);
+  assert.equal(ok.ok, true);
+  photos.length = 0;
+  const no = await siteCheck(fetchFn(true), { sites: ['tgw'], wait: 0 });
+  assert.equal(photos.length, 1, 'a refusal is not retried');
+  assert.equal(no.ok, true, 'a photo note does not make the check fail');
+  assert.equal(no.imagesOk, 0);
+  assert.match(no.lines.join('\n'), /🟡 ΠΡΟΣΟΧΗ δεν φορτώνει από αυτή τη σύνδεση \(403, text\/html\)/);
+  assert.match(no.lines.join('\n'), /Φωτογραφίες κουτιού \(μία ανά site\): 0 από 1 φορτώνουν/);
+  assert.deepEqual(await imageCheck(async () => { throw new Error('never'); }, '/out/y/x'), { ok: false, text: '🟡 χωρίς διεύθυνση https' });
 });

@@ -252,7 +252,22 @@ export function readBox(html) {
   if (/<iframe|api\.yadore\.com/i.test(b)) problems.push('iframe ή link του Yadore μέσα στη σελίδα');
   if (L107_WORDS.test(b.replace(/<[^>]+>/g, ' '))) problems.push('λέξη L107');
   for (const s of stores) if (neverStore(s)) problems.push(`κατάστημα που απαγορεύεται: ${s}`);
-  return { cards, stores, problems };
+  const images = [...b.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
+  return { cards, stores, problems, images };
+}
+// Does a box photo load (2 Dec 2026: Yadore's photos come from r.kelkoo.com, which answered "Access Denied" to our cloud
+// check, so the cards there showed the empty photo)? One GET of the public picture, as the check (QA user agent, no
+// Referer: the box has referrerpolicy="no-referrer"), never a /out/ link. From the owner's PC it shows whether the photos
+// load from a home connection; a refusal there may still be the check's user agent, so it is a 🟡 note, not a failure.
+export async function imageCheck(fetchFn, url) {
+  if (!/^https:\/\//.test(url) || /\/out\//.test(url)) return { ok: false, text: '🟡 χωρίς διεύθυνση https' };
+  try {
+    const r = await fetchFn(url, { headers: { 'User-Agent': QA_UA, Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8' }, redirect: 'follow' });
+    const type = String(r.headers.get('content-type') || '').split(';')[0].trim();
+    const size = r.status === 200 ? (await r.arrayBuffer()).byteLength : 0;
+    if (r.status === 200 && type.startsWith('image/') && size > 0) return { ok: true, text: `🟢 ΕΝΤΑΞΕΙ φορτώνει (${type}, ${(size / 1024).toFixed(1)} KB)` };
+    return { ok: false, text: `🟡 ΠΡΟΣΟΧΗ δεν φορτώνει από αυτή τη σύνδεση (${r.status}${type ? ', ' + type : ''})` };
+  } catch { return { ok: false, text: '🟡 ΠΡΟΣΟΧΗ δεν φορτώνει από αυτή τη σύνδεση (δίκτυο)' }; }
 }
 export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ']];
 // When a country's box starts (YADORE_MARKETS, L265), as the report writes it: "9/12 18:00 UTC".
@@ -270,6 +285,8 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
   let shown = 0;
   let bad = 0;
   let pages = 0;
+  let images = 0;
+  let imagesOk = 0;
   const get = async (url, cc) => {
     try {
       const r = await fetchFn(url, { headers: { 'User-Agent': QA_UA, 'X-GW-QA-Country': cc }, redirect: 'manual' });
@@ -287,6 +304,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
     try { commit = JSON.parse(v.text).commit || ''; } catch { commit = ''; }
     lines.push('', `${code.toUpperCase()} ${site.domain} · έκδοση ${commit ? commit.slice(0, 12) : '?'}`);
     let busy = 0;
+    let photo = false;
     for (const [cc, market, label] of CHECK_MARKETS) {
       const words = (YADORE_WORDS[market] || {})[code] || {};
       const list = storesOf(market, code);
@@ -309,6 +327,15 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
         for (const st of new Set(b.stores)) if (list.length && !list.includes(st)) problems.push(`κατάστημα εκτός λίστας: ${st}`);
         if (problems.length) bad++;
         lines.push(`  ${pad(name, 42)} ${problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards} · ${[...new Set(b.stores)].join(', ')}${problems.length ? ' · ' + problems.join(' · ') : ''}`);
+        if (!photo && b.images.length) {
+          photo = true;
+          images++;
+          let host = '?';
+          try { host = new URL(b.images[0]).host; } catch { host = '?'; }
+          const img = await imageCheck(fetchFn, b.images[0]);
+          if (img.ok) imagesOk++;
+          lines.push(`    φωτογραφία κουτιού (${host}): ${img.text}`);
+        }
       }
     }
     // Cyprus: no Yadore market; no box until the owner adds it after Yadore's answer.
@@ -322,7 +349,8 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
     }
   }
   lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown}, με πρόβλημα: ${bad}.`);
-  return { ok: bad === 0, pages, shown, bad, lines };
+  if (images) lines.push(`Φωτογραφίες κουτιού (μία ανά site): ${imagesOk} από ${images} φορτώνουν από αυτή τη σύνδεση.`);
+  return { ok: bad === 0, pages, shown, bad, images, imagesOk, lines };
 }
 
 function arg(argv, name, dflt = '') {
