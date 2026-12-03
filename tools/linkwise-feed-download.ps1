@@ -186,7 +186,11 @@ try {
 $ok = 0; $bad = 0; $rows = 0; $empty = 0
 foreach ($line in $o) {
     $t = [string]$line
-    if ($t -match '^OK (\d+) (\d+)') { $ok++; $rows += [int]$Matches[2]; Say ('{0}: OK, {1} προϊόντα' -f $Matches[1], $Matches[2]) 'Green' }
+    if ($t -match '^OK (\d+) (\d+) ?(.*)$') {
+        $ok++; $rows += [int]$Matches[2]; Say ('{0}: OK, {1} προϊόντα' -f $Matches[1], $Matches[2]) 'Green'
+        # L272: the old copy had products more than once, so the smaller new feed replaced it (the numbers in words).
+        if ($Matches[3] -match 'had (\d+) lines but only (\d+) different products; the new feed has (\d+)') { Say ('    = το παλιό αρχείο είχε {0} γραμμές αλλά μόνο {1} διαφορετικά προϊόντα (διπλά)· το νέο έχει {2}: μπήκε το νέο, το παλιό στο _old.' -f $Matches[1], $Matches[2], $Matches[3]) 'Yellow' }
+    }
     elseif ($t -match '^FAIL (\d+) (\d+) ?(.*)$') {
         $bad++
         $why = $Matches[3]

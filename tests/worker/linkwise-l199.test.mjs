@@ -86,6 +86,21 @@ test('L199: the download writes LINKWISE_<id>.csv.gz, keeps the old copy in _old
   body = csv(Array.from({ length: 160 }, (_, i) => sample(i + 1)));
   assert.equal((await downloadProgramme({ code: CODE, programId: 11532, archive: dir, stamp: 'C', fetchImpl })).ok, true);
   assert.equal(existsSync(join(dir, '_old', 'C', 'LINKWISE_11532.csv.gz')), true, 'old copy moved first');
+  // L272: an old copy with every product twice (Public 469, 3 Dec 2026): the smaller new answer with the same products
+  // replaces it, and the note says so; a smaller answer with fewer different products still keeps the old copy.
+  const twice = Array.from({ length: 160 }, (_, i) => sample(i + 1));
+  body = csv([...twice, ...twice]);
+  assert.equal((await downloadProgramme({ code: CODE, programId: 11534, archive: dir, stamp: 'E', fetchImpl })).rows, 320);
+  body = csv(twice.slice(0, 150));
+  const dedup = await downloadProgramme({ code: CODE, programId: 11534, archive: dir, stamp: 'F', fetchImpl });
+  assert.equal(dedup.ok, true, dedup.why);
+  assert.match(dedup.note, /had 320 lines but only 160 different products; the new feed has 150: replaced/);
+  assert.equal(existsSync(join(dir, '_old', 'F', 'LINKWISE_11534.csv.gz')), true);
+  body = csv([...twice, ...twice]);
+  await downloadProgramme({ code: CODE, programId: 11535, archive: dir, stamp: 'G', fetchImpl });
+  body = csv(twice.slice(0, 100));
+  const fewer = await downloadProgramme({ code: CODE, programId: 11535, archive: dir, stamp: 'H', fetchImpl });
+  assert.equal(fewer.ok, false); assert.match(fewer.why, /kept the old copy/);
   body = 'not,a,feed\n1,2,3\n';
   assert.equal((await downloadProgramme({ code: CODE, programId: 11533, archive: dir, stamp: 'D', fetchImpl })).ok, false);
   assert.equal((await downloadProgramme({ code: CODE, programId: 11534, archive: dir, stamp: 'D', fetchImpl: async () => new Response('', { status: 403 }) })).why, 'HTTP 403');
