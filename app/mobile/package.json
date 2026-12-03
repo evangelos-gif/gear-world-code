@@ -51,5 +51,17 @@
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "export:web": "expo export --platform web"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "install": {
+      "exclude": [
+        "expo",
+        "expo-background-task",
+        "expo-file-system",
+        "expo-notifications",
+        "expo-router",
+        "expo-task-manager"
+      ]
+    }
+  }
 }
