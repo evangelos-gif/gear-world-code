@@ -2,13 +2,15 @@ import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
+import * as Updates from 'expo-updates';
+import { useEffect, useState, type ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { I18nProvider, useI18n } from '@/i18n';
 // The background price check must be defined when the app's code loads (version 1.0.2).
 import '@/lib/price-task';
 import { SavedProvider } from '@/lib/saved-context';
+import { newestCodeOnFirstStart } from '@/lib/first-start-update';
 import { SettingsProvider } from '@/lib/settings-context';
 import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { WorldsProvider } from '@/lib/worlds-context';
@@ -20,9 +22,14 @@ function HideSplashWhenReady({ children }: { children: ReactNode }) {
   const { ready } = useI18n();
   // The chosen theme is read first, so a light-theme phone never sees the dark screens flash (1.0.3).
   const theme = useTheme();
+  // On the first start after installing, the newest code is fetched first (at most 6 s; every other start: at once).
+  const [codeReady, setCodeReady] = useState(false);
   useEffect(() => {
-    if (ready && theme.ready) SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready, theme.ready]);
+    newestCodeOnFirstStart(Updates, __DEV__).catch(() => false).finally(() => setCodeReady(true));
+  }, []);
+  useEffect(() => {
+    if (ready && theme.ready && codeReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, theme.ready, codeReady]);
   return <>{children}</>;
 }
 

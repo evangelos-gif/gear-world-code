@@ -30,6 +30,7 @@ import {
 import { apiSlug, categoriesFor } from '../src/lib/site-categories.ts';
 import { dayPart, worldIcon, WORLD_ICONS, DEFAULT_WORLD_ICON } from '../src/lib/warm.ts';
 import { DARK, LIGHT, PALETTES, DEFAULT_THEME, THEME_CHOICES, isThemeChoice, resolveMode } from '../src/theme.ts';
+import { newestCodeOnFirstStart, FIRST_START_WAIT_MS, type UpdatesLike } from '../src/lib/first-start-update.ts';
 
 const HUB = JSON.parse(readFileSync(new URL('../src/i18n/hub-strings.json', import.meta.url), 'utf8'));
 // The world order the Hub uses for its titles and descriptions (src/lib/worlds-meta.ts, read as text).
@@ -967,4 +968,51 @@ test('theme: every screen takes its colours from the chosen theme; the brand bar
   assert.match(settings, /THEME_CHOICES\.map\(c => <Row[^>]*selected=\{theme\.choice === c\}/, 'Settings: Dark, Light, Same as the phone');
   // Bright gold is only a fill (with dark words on it); gold words use the theme's readable gold.
   for (const f of files('../src/')) assert.ok(!/backgroundColor: C\.gold\b/.test(read(f)), `${f}: gold fills use goldFill`);
+});
+
+test('first start: a new install starts the newest code at once (owner 3/12/2026: Mega Stores only after a restart)', async () => {
+  assert.ok(FIRST_START_WAIT_MS >= 3000 && FIRST_START_WAIT_MS <= 8000, 'the splash waits a few seconds at most');
+  const fake = (o: Partial<UpdatesLike> & { delayMs?: number }) => {
+    const calls: string[] = [];
+    const wait = () => new Promise(r => setTimeout(r, o.delayMs ?? 0));
+    const u: UpdatesLike = {
+      isEnabled: o.isEnabled ?? true,
+      isEmbeddedLaunch: o.isEmbeddedLaunch ?? true,
+      checkForUpdateAsync: o.checkForUpdateAsync ?? (async () => { calls.push('check'); await wait(); return { isAvailable: true }; }),
+      fetchUpdateAsync: o.fetchUpdateAsync ?? (async () => { calls.push('fetch'); await wait(); return { isNew: true }; }),
+      reloadAsync: o.reloadAsync ?? (async () => { calls.push('reload'); })
+    };
+    return { u, calls };
+  };
+  // First start after installing, newer code on the server: fetched and started before the splash goes.
+  let f = fake({});
+  assert.equal(await newestCodeOnFirstStart(f.u, false, 500), true);
+  assert.deepEqual(f.calls, ['check', 'fetch', 'reload']);
+  // Every later start (the code already came from an update): nothing asked, nothing slowed down.
+  f = fake({ isEmbeddedLaunch: false });
+  assert.equal(await newestCodeOnFirstStart(f.u, false, 500), false);
+  assert.deepEqual(f.calls, []);
+  // Development, or updates switched off: nothing.
+  f = fake({});
+  assert.equal(await newestCodeOnFirstStart(f.u, true, 500), false);
+  assert.deepEqual(f.calls, []);
+  f = fake({ isEnabled: false });
+  assert.equal(await newestCodeOnFirstStart(f.u, false, 500), false);
+  assert.deepEqual(f.calls, []);
+  // Nothing newer on the server: the store code opens.
+  f = fake({});
+  f.u.checkForUpdateAsync = async () => { f.calls.push('check'); return { isAvailable: false }; };
+  assert.equal(await newestCodeOnFirstStart(f.u, false, 500), false);
+  assert.deepEqual(f.calls, ['check']);
+  // No internet: the app opens as usual.
+  f = fake({});
+  f.u.checkForUpdateAsync = async () => { throw new Error('offline'); };
+  assert.equal(await newestCodeOnFirstStart(f.u, false, 500), false);
+  // A slow download: the splash does not wait longer than allowed and the app does not restart under the person.
+  f = fake({ delayMs: 200 });
+  const t0 = Date.now();
+  assert.equal(await newestCodeOnFirstStart(f.u, false, 100), false);
+  assert.ok(Date.now() - t0 < 180, 'gave up after the wait');
+  await new Promise(r => setTimeout(r, 450));
+  assert.ok(!f.calls.includes('reload'), 'no restart after the wait');
 });
