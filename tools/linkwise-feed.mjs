@@ -125,7 +125,7 @@ export function notAFeed(seen, contentType = '', code = '') {
 }
 
 // Download one programme into the archive. The old copy goes to <archive>\_old\<stamp>\ only when the new one has products.
-// The different products (aw_product_id) of a written LINKWISE_<programme>.csv.gz, read as a stream (lessons L272).
+// The different products (aw_product_id) of a written LINKWISE_<programme>.csv.gz, read as a stream (lessons L273).
 export async function distinctIds(path) {
   try {
     const ids = new Set();
@@ -161,7 +161,7 @@ export async function downloadProgramme({ code, programId, archive, stamp, fetch
   if (existsSync(final)) {
     // Far fewer products than the copy we have (an interrupted or partial answer): the old copy stays, as for Daisycon.
     // Unless the old copy had products more than once (3 Dec 2026, Public 469: 714,608 lines, 356,570 in the new answer,
-    // lessons L272): then the different products are compared, and a new feed with at least 90% of them replaces it.
+    // lessons L273): then the different products are compared, and a new feed with at least 90% of them replaces it.
     const before = await feedRows(final, ['product_name', 'aw_deep_link']);
     if (before.ok && before.rows >= 100 && rows < before.rows / 2) {
       const [oldIds, newIds] = [await distinctIds(final), await distinctIds(part)];
