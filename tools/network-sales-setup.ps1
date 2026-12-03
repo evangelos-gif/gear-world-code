@@ -28,7 +28,8 @@
   -Step probe   READ-ONLY, one of Linkwise, Rakuten or Adtraction (-Only). With that network's key typed at the prompt
                 (Adtraction: the PC's key of adtraction-feed-download is offered; not stored by this step), one or two
                 calls; the report gets ONLY the parameter names, field names, messages and item counts, never a value.
-                Their syncs are built but held (src/networks/linkwise.js, rakuten.js, adtraction.js) until then.
+                Their syncs are built but held (src/networks/linkwise.js, rakuten.js) until then. Adtraction follows its
+                own API documentation (v2, L270) and syncs once its key is set; its probe stays as a read-only check.
   -Only cj | daisycon | linkwise | bol | admitad | yadore | rakuten | adtraction (or a list 'admitad,yadore'): which
                 networks' keys to set or check. Default: cj,daisycon. bol.com: a NEW credential with Reporting API access,
                 never the catalog credential of tools/bol-feed-download.ps1. Admitad: the client id and secret of
@@ -600,7 +601,8 @@ if ($Step -eq 'check') {
     if ($chosen -contains 'daisycon') { Say ('     Daisycon: ο Worker θέλει ΔΙΚΗ ΤΟΥ εφαρμογή (app) στο {0}, Tools -> Daisycon API, με Redirect URI {1}' -f $DaisyconAppPage, $DaisyconRedirect) }
     if ($chosen -contains 'linkwise') { Say '     Linkwise: τα κλειδιά φυλάγονται, αλλά ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τις παραμέτρους.' }
     else { Say '     Linkwise: μόνο αν το ζητήσεις (-Only linkwise).' }
-    if ($chosen -contains 'rakuten' -or $chosen -contains 'adtraction') { Say '     Rakuten / Adtraction: τα κλειδιά φυλάγονται, αλλά ο συγχρονισμός τους μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τα πεδία.' }
+    if ($chosen -contains 'rakuten') { Say '     Rakuten: τα κλειδιά φυλάγονται, αλλά ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τα πεδία.' }
+    if ($chosen -contains 'adtraction') { Say '     Adtraction: το κλειδί του υπολογιστή, δοκιμή μόνο ανάγνωσης (κανάλια και πωλήσεις, v2) και μετά συγχρονισμός κάθε 2 ώρες (L270).' }
     else { Say '     Admitad, Yadore, Rakuten, Adtraction: μόνο αν τα ζητήσεις (π.χ. -Only admitad,yadore,rakuten,adtraction).' }
     if ($chosen -contains 'bol') { Say ('     bol.com: ΝΕΟ κλειδί με πρόσβαση στο Reporting API, στο {0} -> Mijn account -> API toegang (Open API) -> Client credentials -> Toevoegen. Ποτέ το κλειδί «GearWorld» του καταλόγου.' -f $BolPage) }
     else { Say '     bol.com: μόνο αν το ζητήσεις (-Only bol).' }
@@ -965,10 +967,17 @@ foreach ($c in $chosen) {
             try { $R = Invoke-NodeJson 'network-sales.mjs' @('--mode', 'adtraction-probe') } finally { Clear-NsEnv }
             if ($R) { $okKey = [bool]$R.ok -and -not [bool]$R.refused }
         }
-        if (-not $okKey) { Say '   🔴 Το Adtraction ΔΕΝ δέχτηκε το κλειδί (μία δοκιμή μόνο ανάγνωσης). Δεν το αποθήκευσα.' 'Red'; $failed.Add('Adtraction'); continue }
+        if (-not $okKey) {
+            if ($R -and -not [bool]$R.refused) {
+                # The key works but a call did not answer 200: names and codes only (L270), nothing stored.
+                foreach ($cl in @($R.calls)) { Say ('   {0}: απάντηση {1}' -f $cl.path, $cl.status) }
+                Say '   🔴 Το Adtraction δεν έδωσε τις πωλήσεις όπως λέει η τεκμηρίωσή του. Δεν αποθήκευσα το κλειδί· στείλε την αναφορά στο Claude.' 'Red'
+            } else { Say '   🔴 Το Adtraction ΔΕΝ δέχτηκε το κλειδί (μία δοκιμή μόνο ανάγνωσης). Δεν το αποθήκευσα.' 'Red' }
+            $failed.Add('Adtraction'); continue
+        }
         if (-not (Put-Key 'ADTRACTION_TOKEN' $at)) { $failed.Add('Adtraction') }
         $at = ''
-        Say '   Adtraction: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ ώσπου το βήμα probe (μόνο ανάγνωση) δείξει τα πεδία: -Step probe -Only adtraction.' 'Yellow'
+        Say '   Adtraction: συγχρονίζεται από τον επόμενο κύκλο του Worker (κάθε 2 ώρες στο :47, L270).' 'Green'
         continue
     }
 

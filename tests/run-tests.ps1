@@ -5338,7 +5338,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $r = NLast 'NETWORK_SALES_APPLY_*.txt'
         Check ($r.Contains('CJ: ΠΑΡΑΛΕΙΦΘΗΚΕ (κρατήθηκαν') -and $r.Contains('Daisycon: ΠΑΡΑΛΕΙΦΘΗΚΕ (κρατήθηκαν') -and $r.Contains('secret delete BOL_REPORTING_CLIENT_SECRET --name gear-world-network-sync') -and $r.Contains('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ')) 'network sales re-run with bol.com: CJ and Daisycon kept, the undo names the bol keys'
         Check (-not $r.Contains('bolReportingSecret0123456789') -and -not $r.Contains('bolReportingId0001') -and -not $r.Contains('gearworld-catalog-0001')) 'network sales bol: no key in the report'
-        # Admitad and Yadore (synced at once), Rakuten and Adtraction (stored, held until their probe), block 28/11 ~22:30
+        # Admitad, Yadore and Adtraction (synced at once, Adtraction from its documentation, L270), Rakuten (stored, held until its probe), block 28/11 ~22:30
         $env:GW_TEST_NSA_ADMITAD_CLIENT_ID = 'adClientId0001'
         $env:GW_TEST_NSA_ADMITAD_CLIENT_SECRET = 'adClientSecret0123456789'
         $env:GW_TEST_NSA_YADORE_API_KEY = 'yadoreApiKey0123456789'
@@ -5356,7 +5356,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $c = NText $nCalls
         $r = NLast 'NETWORK_SALES_KEYS_*.txt'
         Check (-not $c.Contains('adClientSecret0123456789') -and -not $c.Contains('yadoreApiKey0123456789') -and -not $c.Contains('rakutenTokenKey0123456789') -and -not $c.Contains('adtractionToken0123456789') -and -not $r.Contains('adClientSecret0123456789') -and -not $r.Contains('rakutenTokenKey0123456789')) 'network sales: the new keys never on a command line or in the report'
-        Check ($r.Contains('Rakuten: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ') -and $r.Contains('Adtraction: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ') -and $r.Contains('secret delete ADMITAD_CLIENT_SECRET --name gear-world-network-sync')) 'network sales: Rakuten and Adtraction held until their probe; the undo names the new keys'
+        Check ($r.Contains('Rakuten: ο συγχρονισμός του μένει ⏸ ΣΕ ΑΝΑΜΟΝΗ') -and $r.Contains('Adtraction: συγχρονίζεται από τον επόμενο κύκλο') -and -not $r.Contains('Adtraction: ο συγχρονισμός του μένει') -and $r.Contains('secret delete ADMITAD_CLIENT_SECRET --name gear-world-network-sync')) 'network sales: Rakuten held until its probe, Adtraction synced (its documentation, L270); the undo names the new keys'
         # check afterwards: every network set up, the last syncs shown, a held network in its own words
         Check ((Run-N @('-Step', 'check')) -eq 0) 'network sales check after apply: exit 0'
         $r = NLast 'NETWORK_SALES_CHECK_*.txt'

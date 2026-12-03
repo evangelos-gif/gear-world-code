@@ -653,7 +653,7 @@ test('bol.com setup key test: accepted, refused (401), no Reporting API access (
 import { admitad, admitadRow, admitadStatus, AD_LIMIT } from '../../src/networks/admitad.js';
 import { yadore, yadoreRows, YADORE_FIRST_DAY } from '../../src/networks/yadore.js';
 import { rakuten, rakutenRow } from '../../src/networks/rakuten.js';
-import { adtraction, adtractionRow } from '../../src/networks/adtraction.js';
+import { adtraction, adtractionRow, adtractionStatus } from '../../src/networks/adtraction.js';
 import { admitadTest, yadoreTest, rakutenProbe, adtractionProbe } from '../../tools/network-sales.mjs';
 
 const AD = { ADMITAD_CLIENT_ID: 'adClient-0001', ADMITAD_CLIENT_SECRET: 'adSecret-abcdef123456' };
@@ -728,20 +728,51 @@ test('Yadore: one call per day from 2 Dec, revenue per market x 70% in EUR, pend
   assert.equal(r2.state, 'failed'); assert.ok(!r2.message.includes(YD.YADORE_API_KEY));
 });
 
-test('Rakuten and Adtraction: held in their own state, no call, until their probe; the mappings keep no order data', async () => {
+// An Adtraction transaction as its documentation gives it (apidocs.adtraction.net, Transaction and Click, 3 Dec 2026).
+const atTx = (uid, over = {}) => ({
+  uniqueId: uid, transactionDate: '2026-11-20T10:00:00+0100', lastUpdated: '2026-11-21T10:00:00+0100', autoApprovalDate: '2026-12-20T10:00:00+0100',
+  transactionStatus: 2, paymentStatus: 1, orderValue: 80, commission: 6.4, currency: 'SEK', transactionName: 'Order', transactionType: 3,
+  reasonText: '', device: 'mobile', operatingSystem: 'iOS', geoLocation: 'SE', paymentId: 0,
+  click: { programId: 1234, programName: 'Chilly\'s Bottles', channelId: 1175982945, channelName: 'Gear World', clickDate: '2026-11-20T09:55:00+0100', epi: 'hgw-77', gclid: 'G-SECRET' },
+  productCategoryData: [{ categoryId: 'c1', categoryName: 'Bottles', orderValue: 80, commission: 6.4 }], ...over
+});
+
+test('Adtraction (L270): v2 transactions per 31-day window, statuses 1/2/4/5, epi of the click gives the site, nothing of the order kept', async () => {
+  assert.equal(adtractionStatus(1), 'approved'); assert.equal(adtractionStatus(2), 'pending'); assert.equal(adtractionStatus(4), 'pending');
+  assert.equal(adtractionStatus(5), 'declined'); assert.equal(adtractionStatus(2, 4), 'approved');
+  const row = adtractionRow(atTx('AT-1'), NOW.toISOString());
+  assert.equal(row.site, 'hgw'); assert.equal(row.status, 'pending'); assert.equal(row.advertiser_name, 'Chilly\'s Bottles');
+  const kept = JSON.stringify(row);
+  assert.ok(!kept.includes('G-SECRET') && !kept.includes('mobile') && !kept.includes('iOS'), 'no click id, device or system kept');
+  assert.equal(adtractionRow({}, NOW.toISOString()), null);
+  assert.equal(adtractionRow(atTx(undefined), NOW.toISOString()).network_sale_id, adtractionRow(atTx(undefined), NOW.toISOString()).network_sale_id, 'same id without a uniqueId');
+  const db = fakeD1();
+  const net = fakeNet({ 'api.adtraction.net/v2/partner/transactions/': (u, body) => json(JSON.parse(body).fromDate.startsWith('2026-11') ? [atTx('AT-1'), atTx('AT-2', { transactionStatus: 5 })] : []) });
+  const r = await syncOne(adtraction, { ADTRACTION_TOKEN: 'atToken-1234567890abcd', SALES_DB: db }, { fetchFn: net.fetchFn, now: NOW, db });
+  assert.equal(r.state, 'ok', r.message);
+  assert.ok(net.calls.length >= 1 && net.calls.length <= 40);
+  for (const c of net.calls) {
+    assert.equal(c.init.method, 'POST'); assert.equal(c.init.headers['X-Token'], 'atToken-1234567890abcd');
+    const b = JSON.parse(c.body);
+    assert.equal(b.transactionStatus, 0);
+    assert.match(b.fromDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+0000$/); assert.match(b.toDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+0000$/);
+  }
+  // Not a list (an error page or another shape): this network fails, no rows from a guess, the key never in the message.
+  const bad = fakeNet({ 'api.adtraction.net/': json({ status: 400, error: 'Bad Request atToken-1234567890abcd' }, 400) });
+  const r2 = await syncOne(adtraction, { ADTRACTION_TOKEN: 'atToken-1234567890abcd', SALES_DB: db }, { fetchFn: bad.fetchFn, now: NOW, db });
+  assert.equal(r2.state, 'failed'); assert.ok(!r2.message.includes('atToken-1234567890abcd'));
+});
+
+test('Rakuten: held in its own state, no call, until its probe; the mappings keep no order data', async () => {
   const db = fakeD1();
   const net = fakeNet({});
-  for (const [n, env] of [[rakuten, { RAKUTEN_TOKEN_KEY: 'rkTokenKey-123456', RAKUTEN_SID: '4242424' }], [adtraction, { ADTRACTION_TOKEN: 'atToken-1234567890abcd' }]]) {
-    const r = await syncOne(n, { ...env, SALES_DB: db }, { fetchFn: net.fetchFn, now: NOW, db });
-    assert.equal(r.state, 'held', n.id);
-    assert.match(r.message, /probe/);
-  }
+  const r = await syncOne(rakuten, { RAKUTEN_TOKEN_KEY: 'rkTokenKey-123456', RAKUTEN_SID: '4242424', SALES_DB: db }, { fetchFn: net.fetchFn, now: NOW, db });
+  assert.equal(r.state, 'held');
+  assert.match(r.message, /probe/);
   assert.equal(net.calls.length, 0);
   const rk = rakutenRow({ etransaction_id: 'e1', u1: 'hgw-9', advertiser_id: 1234, sale_amount: 40, commissions: 2, currency: 'GBP', order_id: 'ORDER-SECRET' }, NOW.toISOString());
   assert.equal(rk.site, 'hgw'); assert.equal(rk.commission_amount_gbp, 2); assert.ok(!JSON.stringify(rk).includes('ORDER-SECRET'));
   assert.equal(rakutenRow({ etransaction_id: 'e2', commissions: -2 }, NOW.toISOString()).status, 'declined');
-  const at = adtractionRow({ transactionId: 5, epi: 'mgw-7', transactionStatus: 'approved', commission: 3, currency: 'GBP' }, NOW.toISOString());
-  assert.equal(at.site, 'mgw'); assert.equal(at.status, 'approved');
   const all = await syncNetworks({ SALES_DB: db, ...AD }, { fetchFn: fakeNet({ 'api.admitad.com/token/': json({}, 500) }).fetchFn, now: NOW });
   assert.ok(all.results.find(x => x.network === 'yadore').skipped, 'a network without its key is skipped');
 });
@@ -767,13 +798,19 @@ test('setup helpers: Admitad and Yadore key tests (one read-only call each), pro
   const rkNo = fakeNet({ 'api.linksynergy.com/token': json({ error: 'invalid_client' }, 401) });
   assert.equal((await rakutenProbe({ tokenKey: 'bad-key-123456', sid: '1', fetchImpl: rkNo.fetchFn, now: NOW })).refused, true);
   const at = fakeNet({
-    'api.adtraction.net/v3/partner/channels/': json([{ channelId: 1175982945, channelName: 'Gear World' }]),
-    'api.adtraction.net/v3/partner/transactions/': json([{ transactionId: 'SECRET-T', commission: 3.3, epi: 'mgw-1' }])
+    'api.adtraction.net/v2/partner/channels/': json([{ channelId: 1175982945, channelName: 'Gear World' }]),
+    'api.adtraction.net/v2/partner/transactions/': json([{ uniqueId: 'SECRET-T', commission: 3.3, click: { epi: 'mgw-1' } }])
   });
   const a = await adtractionProbe({ token: 'atToken-1234567890abcd', fetchImpl: at.fetchFn, now: NOW });
   assert.equal(a.ok, true);
-  assert.deepEqual(a.calls[1].itemKeys, ['transactionId', 'commission', 'epi']);
+  assert.deepEqual(a.calls[1].itemKeys, ['uniqueId', 'commission', 'click']);
   assert.ok(!JSON.stringify(a).includes('SECRET-T') && !JSON.stringify(a).includes('3.3'));
   for (const c of at.calls) assert.equal(c.init.headers['X-Token'], 'atToken-1234567890abcd');
+  assert.equal(at.calls[0].init.method, 'GET');
+  assert.equal(at.calls[1].init.method, 'POST');
+  assert.deepEqual(Object.keys(JSON.parse(at.calls[1].init.body)), ['fromDate', 'toDate', 'transactionStatus']);
   assert.equal((await adtractionProbe({ token: 'atToken-1234567890abcd', fetchImpl: fakeNet({ 'api.adtraction.net/': json({}, 401) }).fetchFn, now: NOW })).refused, true);
+  // The probe of 3 Dec 2026: 404 on the old v3 paths is not a good key test (the key is not stored).
+  const at404 = await adtractionProbe({ token: 'atToken-1234567890abcd', fetchImpl: fakeNet({ 'api.adtraction.net/': json({ status: 404, error: 'Not Found' }, 404) }).fetchFn, now: NOW });
+  assert.equal(at404.ok, false); assert.equal(at404.refused, false);
 });

@@ -20,7 +20,7 @@
 //   node tools/network-sales.mjs --mode rakuten-probe                     (GW_NS_RK_KEY, GW_NS_RK_SID)
 //   node tools/network-sales.mjs --mode adtraction-probe                  (GW_NS_AT_TOKEN)
 //     One token / channel call and one transactions call of the last 30 days: only the field names, messages and the
-//     number of items are reported, never a value (src/networks/rakuten.js, adtraction.js are held until then).
+//     number of items are reported, never a value (src/networks/rakuten.js is held until then; adtraction.js follows Adtraction's own documentation, L270).
 // Nothing here writes to stderr: in Windows PowerShell 5.1 with ErrorActionPreference Stop, a stderr line stops the tool.
 import { pathToFileURL } from 'node:url';
 import { CJ_COMMISSIONS_API, commissionsQuery } from '../src/networks/cj.js';
@@ -30,7 +30,7 @@ import { iso, makeMask } from '../src/networks/common.js';
 import { AD_API } from '../src/networks/admitad.js';
 import { YD_API } from '../src/networks/yadore.js';
 import { RK_API } from '../src/networks/rakuten.js';
-import { AT_API } from '../src/networks/adtraction.js';
+import { AT_API, AT_TRANSACTIONS, AT_CHANNELS, atDate } from '../src/networks/adtraction.js';
 
 const read = async res => { let t = ''; try { t = await res.text(); } catch { /* no body */ } let j = null; try { j = JSON.parse(t); } catch { /* not JSON */ } return { t, j }; };
 
@@ -221,14 +221,20 @@ export async function rakutenProbe({ tokenKey, sid, fetchImpl = fetch, now = new
 export async function adtractionProbe({ token, fetchImpl = fetch, now = new Date() }) {
   const out = { ok: false, refused: false, calls: [] };
   if (!token) return { ...out, error: 'no Adtraction token' };
-  const post = async (path, body) => {
-    try { return await describe(path, await fetchImpl(`${AT_API}${path}`, { method: 'POST', redirect: 'manual', headers: { 'X-Token': token, 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(body) })); }
+  // Adtraction's documentation (L270): GET /v2/partner/channels/ (our approved channels) and POST
+  // /v2/partner/transactions/ (fromDate, toDate, transactionStatus 0 = all), the token in X-Token.
+  const call = async (path, method, body) => {
+    const init = { method, redirect: 'manual', headers: { 'X-Token': token, accept: 'application/json' } };
+    if (body) { init.headers['content-type'] = 'application/json'; init.body = JSON.stringify(body); }
+    try { return await describe(path, await fetchImpl(`${AT_API}${path}`, init)); }
     catch (e) { return netErr(path, e); }
   };
-  out.calls.push(await post('/v3/partner/channels/', {}));
+  out.calls.push(await call(AT_CHANNELS, 'GET'));
   if (out.calls[0].status === 401 || out.calls[0].status === 403) { out.refused = true; return out; }
-  out.calls.push(await post('/v3/partner/transactions/', { fromDate: new Date(now.getTime() - 30 * 864e5).toISOString(), toDate: now.toISOString() }));
-  out.ok = out.calls.some(c => c.status === 200);
+  out.calls.push(await call(AT_TRANSACTIONS, 'POST', { fromDate: atDate(new Date(now.getTime() - 30 * 864e5)), toDate: atDate(now), transactionStatus: 0 }));
+  if (out.calls[1].status === 401 || out.calls[1].status === 403) out.refused = true;
+  // The key is good when the channels answer; the sync needs the transactions call to answer too.
+  out.ok = !out.refused && out.calls[0].status === 200 && out.calls[1].status === 200;
   return out;
 }
 
