@@ -87,9 +87,9 @@
    ],
    "network": "awin",
    "id": 8412,
-   "feedRows": 91220,
-   "wouldImport": 2955,
-   "evidence": "Awin 8412 feed 113551, spartoo.nl, euros, Dutch names; folders only in merchant_product_category_path; one card per model, the women's out (L193); men's pages",
+   "feedRows": 390986,
+   "wouldImport": 21432,
+   "evidence": "Awin 8412 feed 19279 (full catalogue, from 3 Dec 2026), spartoo.nl, euros, Dutch names; folders only in merchant_product_category_path; one card per model, the women's out (L193); men's pages",
    "language": "nl"
   },
   {
@@ -100,9 +100,9 @@
    ],
    "network": "awin",
    "id": 8412,
-   "feedRows": 91220,
-   "wouldImport": 3211,
-   "evidence": "Awin 8412 feed 113551, spartoo.nl, euros, Dutch names; folders only in merchant_product_category_path; one card per model, the women's out (L193); children's pages",
+   "feedRows": 390986,
+   "wouldImport": 4646,
+   "evidence": "Awin 8412 feed 19279 (full catalogue, from 3 Dec 2026), spartoo.nl, euros, Dutch names; folders only in merchant_product_category_path; one card per model, the women's out (L193); children's pages",
    "language": "nl"
   },
   {

@@ -1,0 +1,6 @@
+# Overnight 3-4 Dec 2026 (chat 3, lessons L272): Spartoo NL from its full Dutch catalogue (feed 19279) and EMP UK (men's).
+# Dry runs of 3 Dec 2026: Spartoo NL MGW 21,432 + KGW 4,646 (now 6,055 + 3,470), EMP UK MGW 5,302. Spartoo NL's lines are
+# live (wave G); EMP UK is a UK shop (no line needed).
+we-spartoo-nl:mgw
+we-spartoo-nl:kgw
+wh-emp-uk:mgw

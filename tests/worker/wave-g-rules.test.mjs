@@ -44,7 +44,7 @@ test('L267, L193: Spartoo: men to MGW, boys and girls to KGW, women out; one car
   assert.deepEqual([f.site, f.siteCategory, f.subcategory, f.name], ['mgw', 'Shoes', 'Shoes', 'Pellet Nette schoenen ACHILLE']);
   assert.ok(be.classify({ name: 'Kleden X', brand: 'X', feedCategory: 'Kleden', info: { path: 'Wonen > Kleden' },
     url: 'https://www.spartoo.be/X-x3.php?sx=H' }).reject);
-  assert.match(nl.feedFiles('/x')[0], /AWIN_8412_113551\.csv\.gz$/);
+  assert.match(nl.feedFiles('/x')[0], /AWIN_8412_19279\.csv\.gz$/);
   assert.equal(be.RULES.sameNameCheapest, true);
 });
 

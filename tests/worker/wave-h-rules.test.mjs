@@ -60,3 +60,13 @@ test('L272: Dream Home Store (Rakuten 54397): furniture on HGW by the name, radi
   assert.equal(d.classify({ name: 'Blythe 3 Drawer Chest - Small Chest of Drawers', feedCategory: 'Dressers' }).subcategory, 'Chest Of Drawers');
   assert.ok(d.classify({ name: 'Chelsea White Radiator Cover, Vertical Wooden Slats', feedCategory: 'Heating Radiator Accessories' }).reject);
 });
+
+test('L272: EMP UK: only "for Men" on MGW, the card name without sizes, colour and shop label', async () => {
+  const e = await load('wh-emp-uk');
+  const t = e.classify({ name: 'The Cure Hoodie - Desintegration - S to XXL - for Men - black - EMP Exclusive Merchandise!', feedCategory: 'Apparel & Accessories > Clothing > Shirts & Tops' });
+  assert.deepEqual([t.site, t.subcategory, t.name], ['mgw', 'Hoodies', 'The Cure Hoodie - Desintegration']);
+  assert.equal(e.classify({ name: 'Banned - Rockabilly Jeans - Rockabilly Slim - W30L32 to W38L34 - for Men - black', feedCategory: 'Apparel & Accessories > Clothing > Pants' }).subcategory, 'Jeans');
+  assert.match(e.classify({ name: 'Rammstein Mini dress - S to 3XL - for Women - dark', feedCategory: 'Apparel & Accessories > Clothing > Dresses' }).reject, /women/);
+  assert.ok(e.classify({ name: 'Iron Savior Reforged - MachineWorld CD multicolor', feedCategory: 'Media > Music & Sound Recordings' }).reject);
+  assert.equal(e.RULES.maxPerSubcategory, 2500);
+});
