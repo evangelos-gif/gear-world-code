@@ -2,7 +2,7 @@
 import { htmlResponse, jsonResponse, textResponse, redirect, withEdgeCache, withPathCache, secureHeaders, isDbBusy } from './lib/http.js';
 import { edgeMemo, memoAllowed } from './lib/memo.js';
 import { versionResponse } from './lib/version.js';
-import { verifyTurnstile, rateLimit, isBot, safeEqual } from './lib/security.js';
+import { verifyTurnstile, rateLimit, isBot, safeEqual, shutOut } from './lib/security.js';
 import { productPath } from './lib/text.js';
 import * as db from './db.js';
 import { homePage } from './pages/home.js';
@@ -780,6 +780,10 @@ export function createWorker(site) {
       const preview = isPreviewHost(host, site.domain);
       if (preview && new URL(request.url).pathname === '/robots.txt') {
         return textResponse('User-agent: *\nDisallow: /\n', { cache: 'none', method: request.method });
+      }
+      // Lessons L268: the page-copying programs of SHUT_OUT_UA get 403 here, before the database is touched.
+      if (shutOut(request) && new URL(request.url).pathname !== '/robots.txt') {
+        return textResponse('Forbidden\n', { status: 403, cache: 'none', method: request.method });
       }
       db.useLayout(site);
       // Counts, filters and the census kept for a while in this data centre's cache (lessons L159); never in the tests.

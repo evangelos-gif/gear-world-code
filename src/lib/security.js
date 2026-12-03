@@ -49,6 +49,16 @@ export async function rateLimit(db, { route, client, limit, windowSeconds }) {
 
 const BOT_UA = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|monitor|headless|curl|wget|python|java\/|go-http|httpclient|axios|node-fetch|scrapy|lighthouse/i;
 
+// Programs that copy pages, shut out at the door before any D1 read (owner, «ΕΓΚΡΙΝΩ ΦΟΡΤΟΣ SITES: 1», 3 Dec 2026, lessons
+// L268). On technologygearworld.com, 2-3 Dec 2026 (Workers logs, 24 h): Lightpanda/1.0 (a headless browser from
+// home-proxy networks) made 29% of the requests and ElevenlabsCrawler/1.0 (Hostwinds, Code200) 23%, people about 22%;
+// their product pages held the D1 "overloaded", and then visitors got the error page. They get 403 (robots.txt stays
+// readable). Search engines and every other crawler are not touched.
+export const SHUT_OUT_UA = /\bLightpanda\/|\bElevenlabsCrawler\//i;
+export function shutOut(request) {
+  return SHUT_OUT_UA.test(request.headers.get('user-agent') || '');
+}
+
 export function isBot(request) {
   const ua = request.headers.get('user-agent') || '';
   if (!ua) return true;
