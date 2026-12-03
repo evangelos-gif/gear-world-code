@@ -12,9 +12,25 @@ export const YADORE_SHARE = 0.7;
 // Later runs read the last days again (Yadore's own changes), not 90 days (one call per day).
 export const YADORE_RECHECK_DAYS = 7;
 
+// Any money in an answer, whatever its key (revenue, earnings, commission, amount), up to 4 levels down.
+function hasMoney(v, depth = 0) {
+  if (!v || typeof v !== 'object' || depth > 4) return false;
+  for (const [k, x] of Object.entries(v)) {
+    if (/revenue|earning|commission|amount/i.test(k) && Number(x) > 0) return true;
+    if (x && typeof x === 'object' && hasMoney(x, depth + 1)) return true;
+  }
+  return false;
+}
+export const reportKeys = body => (body && typeof body === 'object' && !Array.isArray(body) ? Object.keys(body).slice(0, 12).join(', ') : typeof body);
+
 export function yadoreRows(day, body, nowIso, now) {
   const markets = (body && body.market && typeof body.market === 'object') ? body.market : null;
-  if (!markets) return null;
+  if (!markets) {
+    // A day without clicks (3 Dec 2026: the report of 2/12 came without a "market" block): no rows. An answer that is
+    // not an object, or that shows money without the market block, is a shape we do not know: the run stops (L197).
+    if (body && typeof body === 'object' && !Array.isArray(body) && !hasMoney(body)) return [];
+    return null;
+  }
   const settled = Date.parse(`${day}T00:00:00Z`) + 4 * DAY <= now.getTime();
   const rows = [];
   for (const [m, v] of Object.entries(markets)) {
@@ -58,7 +74,7 @@ export const yadore = {
       if (res.status === 401 || res.status === 403) throw new Error(`Yadore refused the API key (${res.status})`);
       if (res.status !== 200 || json === null) throw new Error(`Yadore answered ${res.status} for ${day}: ${String(text).slice(0, 80)}`);
       const got = yadoreRows(day, json, ctx.nowIso, ctx.now);
-      if (got === null) throw new Error(`Yadore's report for ${day} has no "market" block`);
+      if (got === null) throw new Error(`Yadore's report for ${day} has no "market" block (keys: ${reportKeys(json)})`);
       rows.push(...got);
     }
     return rows;

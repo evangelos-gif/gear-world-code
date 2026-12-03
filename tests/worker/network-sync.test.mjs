@@ -722,7 +722,19 @@ test('Yadore: one call per day from 2 Dec, revenue per market x 70% in EUR, pend
   seen.length = 0;
   await syncOne(yadore, { ...YD, SALES_DB: db }, { fetchFn: net.fetchFn, now: new Date('2026-12-20T12:00:00Z'), db });
   assert.equal(seen[0], '2026-12-13', 'later runs read the last 7 days again');
-  assert.equal(yadoreRows('2026-12-02', { nothing: 1 }, NOW.toISOString(), NOW), null);
+  // A day without clicks has no "market" block (the report of 2/12, seen 3 Dec 2026): no rows, not an error.
+  assert.deepEqual(yadoreRows('2026-12-02', { date: '2026-12-02', total: { clicks: 0, revenue: 0 } }, NOW.toISOString(), NOW), []);
+  assert.deepEqual(yadoreRows('2026-12-02', {}, NOW.toISOString(), NOW), []);
+  // Money without the market block, or an answer that is not an object: a shape we do not know, the run stops.
+  assert.equal(yadoreRows('2026-12-02', { total: { clicks: 3, revenue: 1.2 } }, NOW.toISOString(), NOW), null);
+  assert.equal(yadoreRows('2026-12-02', { data: [{ earnings: 2 }] }, NOW.toISOString(), NOW), null);
+  assert.equal(yadoreRows('2026-12-02', [1, 2], NOW.toISOString(), NOW), null);
+  const empty = fakeNet({ 'api.yadore.com/v2/report/general': json({ date: 'x', total: { clicks: 0, revenue: 0 } }) });
+  const r0 = await syncOne(yadore, { ...YD, SALES_DB: db }, { fetchFn: empty.fetchFn, now, db });
+  assert.equal(r0.state, 'ok', r0.message);
+  const odd = fakeNet({ 'api.yadore.com/v2/report/general': json({ stats: { revenue: 4 } }) });
+  const r1 = await syncOne(yadore, { ...YD, SALES_DB: db }, { fetchFn: odd.fetchFn, now, db });
+  assert.equal(r1.state, 'failed'); assert.match(r1.message, /keys: stats/);
   const bad = fakeNet({ 'api.yadore.com/': json({ message: 'Invalid API-Key yadoreKey-0123456789' }, 401) });
   const r2 = await syncOne(yadore, { ...YD, SALES_DB: db }, { fetchFn: bad.fetchFn, now, db });
   assert.equal(r2.state, 'failed'); assert.ok(!r2.message.includes(YD.YADORE_API_KEY));
