@@ -12,11 +12,16 @@
 //     (Public, Sephora, e-shop.gr, AB Vasilopoulos, Kotsovolos), no Amazon on a site that watches prices (here: no
 //     Amazon at all), and Aliexpress and Panora only on Mega Stores (L230);
 //   - no iframes, buttons rel="sponsored nofollow", a note that we are paid for the click, no word of L107.
+// «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ» (owner, 3 Dec 2026, lessons L269): Greece, the UK and Cyprus (each visitor only the stores of
+// their own country's market), every category and product page of the 13 sites, as many offers as the API gives, every
+// store of the market (but the never ones, paused ones, our own retailers on that site and stores that do not allow SEO
+// traffic), and ONE ceiling of clicks a day for the network, raised step by step (YADORE_DAILY).
 // The API key is a Worker secret, YADORE_API_KEY, put there by tools/yadore.ps1 from a hidden PowerShell prompt (never in
 // chat, GitHub or the plan). Without it nothing of this file runs: no box, and /out/y/ links go back to the page.
 // API: https://docs.yadore.com/ (GET /v2/offer with the header API-Key; all prices in euros).
 import { categoryPath } from './text.js';
 import { YADORE_WORDS } from './yadore-words.js';
+import { YADORE_OWN } from './yadore-own.js';
 
 export const YADORE_API = 'https://api.yadore.com/v2/offer';
 export const YADORE_NAME = 'Yadore';
@@ -28,9 +33,14 @@ export const YADORE_NAME = 'Yadore';
 // market already in the list are paused or freed with tools/yadore.ps1 -Step pause, without a new version. No CY yet:
 // Yadore has no Cyprus market, and whether a click from Cyprus on the Greek market counts is asked first (chat 7,
 // 30 Nov 2026); then CY: { market: 'gr', from: … } is one line here.
+// Then «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ» (owner, 3 Dec 2026, plan blocks «Πέμ 3/12 ~13:45» and «~13:55», lessons L269): the UK
+// and Cyprus together with Greece, from the ALL UPDATES of Fri 4 Dec 2026 17:30 (UK time). Yadore opened Cyprus as its
+// own market (cy, Anna, 3 Dec 2026), and a click from Cyprus on a Greek store is not valid: a visitor in Cyprus sees only
+// the cy market, never gr.
 export const YADORE_MARKETS = Object.freeze({
   GR: Object.freeze({ market: 'gr', from: '2026-12-02T18:00:00Z' }),
-  GB: Object.freeze({ market: 'uk', from: '2026-12-09T18:00:00Z' })
+  GB: Object.freeze({ market: 'uk', from: '2026-12-04T17:00:00Z' }),
+  CY: Object.freeze({ market: 'cy', from: '2026-12-04T17:00:00Z' })
 });
 // The first moment of any market: nothing of Yadore runs before it.
 export const YADORE_FROM = Math.min(...Object.values(YADORE_MARKETS).map(m => Date.parse(m.from)));
@@ -46,19 +56,40 @@ export function marketOf(country, at) {
 }
 // The box shows on page 1 of a category without filters, in the categories of src/lib/yadore-words.js ("the empty
 // categories of the Greek view": no Greek retailer there; the Greek view shows retailers that deliver mostly to the UK).
-export const YADORE_SHOWN = 8; // offers in the box
-export const YADORE_PER_STORE = 2; // offers of one store in the box
-export const YADORE_ASK = 30; // offers asked from Yadore per word (the API allows 1-100)
+// «As many offers as the API allows, without a heavy page» (owner, 3 Dec 2026, L269): Yadore's most (100) asked per word,
+// 24 cards on a category page and 12 on a product page, photos loaded only when seen (loading="lazy").
+export const YADORE_SHOWN = 24; // offers in the box of a category page
+export const YADORE_SHOWN_PRODUCT = 12; // offers in the box of a product page
+export const YADORE_PER_STORE = 4; // offers of one store in the box
+export const YADORE_ASK = 100; // offers asked from Yadore per word (the API allows 1-100: the most)
 export const YADORE_CACHE_SECONDS = 3600; // one answer of Yadore kept per data centre
 export const YADORE_TIMEOUT_MS = 2500; // a slow Yadore never holds the page
 export const YADORE_LINK_HOURS = 26; // a /out/y/ link older than this goes back to the page (fresh offers there)
-export const YADORE_GAP_SECONDS = 10; // at most one Yadore click per site in this many seconds (no bursts, "steady")
+export const YADORE_GAP_SECONDS = 3; // at most one Yadore click per site in this many seconds (no bursts, "steady")
 export const YADORE_PER_VISITOR = 3; // clicks in the box a day per visitor and site (a one-way hash of the IP, cache only)
-// Clicks a day (UTC day), per site and per store on that site. Few and steady at the start (Anna, 20 Nov 2026). A higher
-// step is a new line with its date, after the Manager's decision and an email to Yadore when it is 20% or more.
-export const YADORE_CAPS = Object.freeze([
-  Object.freeze({ from: '2026-12-02', site: 15, store: 5 })
+// Clicks a day (UTC day). Until 3 Dec 2026: 15 per site and 5 per store. «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ» (owner, 3 Dec 2026,
+// L269): those two limits go; ONE ceiling for the whole network, raised step by step (Anna, 3 Dec 2026: no sudden peak
+// "from 0 to 1000 a day"). The 13 sites have no shared database, so each site may use an equal part of it,
+// ceil(total / 13): the network never passes the total. A step is a new line with its date, after the owner's decision
+// (and an email to Yadore before a rise of 20% or more). The store limit is the site's part (no separate store limit);
+// a store with 300 clicks and no sale is paused (YADORE_PAUSE, tools/yadore.ps1 -Step pause).
+export const YADORE_SITE_COUNT = 13;
+export const YADORE_DAILY = Object.freeze([
+  Object.freeze({ from: '2026-12-02', total: 195 }),
+  Object.freeze({ from: '2026-12-04', total: 260 }),
+  Object.freeze({ from: '2026-12-07', total: 390 }),
+  Object.freeze({ from: '2026-12-10', total: 520 }),
+  Object.freeze({ from: '2026-12-14', total: 780 })
 ]);
+// The ceilings of a day: { total, site, store } (site = store = the site's equal part), or null before the start.
+export function capsFor(at) {
+  const day = new Date(at).toISOString().slice(0, 10);
+  let step = null;
+  for (const c of YADORE_DAILY) if (c.from <= day) step = c;
+  if (!step) return null;
+  const site = Math.ceil(step.total / YADORE_SITE_COUNT);
+  return { total: step.total, site, store: site };
+}
 // The stores allowed now, per market and site, by the name Yadore gives (merchant.name, lower case, without "www."), from
 // the read-only list of tools/yadore.ps1 -Step plan (26 Nov 2026). Greece, the owner's decision of 27 Nov 2026 («όπως η 4,
 // χωρίς Intersport στο Biker»): intersport.gr on Sporty and Travel, drele.com on Technology and Gaming, autodoc.gr on
@@ -70,39 +101,25 @@ export const YADORE_CAPS = Object.freeze([
 // autodoc.co.uk on Construction, Biker and Car, gardenfurniturecentre.co.uk on Garden, wexphotovideo.com on Technology
 // (not gameseal.com: game codes), awd-it.co.uk on Gaming, miinto.co.uk on Sporty and Travel (not on workwear: fashion);
 // Men's and Women's no box; never lovesexshop.co.uk.
-export const YADORE_STORES = Object.freeze({
-  gr: Object.freeze({
-    bgw: Object.freeze(['autodoc.gr']),
-    cgw: Object.freeze(['autodoc.gr']),
-    ggw: Object.freeze(['autodoc.gr']),
-    pgw: Object.freeze(['drele.com']),
-    sgw: Object.freeze(['intersport.gr']),
-    tgw: Object.freeze(['drele.com']),
-    vgw: Object.freeze(['intersport.gr'])
-  }),
-  uk: Object.freeze({
-    agw: Object.freeze(['onbuy.com', 'autodoc.co.uk']),
-    bgw: Object.freeze(['onbuy.com', 'autodoc.co.uk']),
-    cgw: Object.freeze(['onbuy.com', 'autodoc.co.uk']),
-    ggw: Object.freeze(['onbuy.com', 'gardenfurniturecentre.co.uk']),
-    hgw: Object.freeze(['onbuy.com']),
-    kgw: Object.freeze(['onbuy.com']),
-    pgw: Object.freeze(['onbuy.com', 'awd-it.co.uk']),
-    sgw: Object.freeze(['onbuy.com', 'miinto.co.uk']),
-    tgw: Object.freeze(['onbuy.com', 'wexphotovideo.com']),
-    vgw: Object.freeze(['onbuy.com', 'miinto.co.uk']),
-    zgw: Object.freeze(['onbuy.com'])
-  })
+// «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ» (owner, 3 Dec 2026, L269): «with as many products as we can» — every store of the market
+// ('*') on every one of the 13 sites, except the never stores below, a store paused with YADORE_PAUSE, and a store that
+// is our own retailer on that site (YADORE_EXCLUDE: Autodoc GR on Car comes through Linkwise there).
+export const ALL_STORES = '*';
+export const YADORE_STORES = Object.freeze({ gr: ALL_STORES, uk: ALL_STORES, cy: ALL_STORES });
+export const YADORE_EXCLUDE = Object.freeze({
+  gr: Object.freeze({ agw: Object.freeze(['autodoc.gr']) })
 });
 // The tests set other lists (like useClock of src/lib/visibility.js); the live Worker never calls this.
 let STORES = YADORE_STORES;
 export function useYadoreStores(map) {
   STORES = map || YADORE_STORES;
 }
-// The stores of a market on one site (code), or of all its sites (no code: the plan's list).
+// The stores of a market on one site (code), or of all its sites (no code: the plan's list). ['*']: every store of the
+// market (L269).
 export function storesOf(market, code) {
   const m = STORES[market];
   if (!m) return [];
+  if (m === ALL_STORES) return [ALL_STORES];
   if (Array.isArray(m)) return m.map(storeKey);
   const lists = code === undefined ? Object.values(m) : [m[String(code || '').toLowerCase()] || []];
   return [...new Set(lists.flat().map(storeKey))].sort();
@@ -146,11 +163,42 @@ export function yadoreKey(env) {
 export function pausedStores(env) {
   return new Set(String((env && env.YADORE_PAUSE) || '').split(/[,\n]/).map(storeKey).filter(Boolean));
 }
+// Our own retailers of a site in a market (sites/<code>/sources.json, the feeds we import, written into
+// src/lib/yadore-own.js by tools/yadore-own.mjs): a Yadore store that is one of them never shows on that site (the same
+// product twice; Autodoc GR on Car, 27 Nov 2026). Names compare without the country word, the domain ending and anything
+// but letters and digits: "Tooled Up" = "tooledup.com", "Autodoc GR" = "autodoc.gr", "Back to the Office IE" =
+// "backtotheoffice.ie". A retailer with a country word belongs to that market ("Autodoc GR": gr); without one, to the UK.
+const COUNTRY_WORDS = new Set(['uk', 'gb', 'gr', 'ie', 'de', 'at', 'nl', 'be', 'fr', 'it', 'es', 'pt', 'pl', 'us', 'eu', 'cy']);
+export function retailerKey(name) {
+  let k = storeKey(name).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+  k = k.replace(/\.(co\.uk|org\.uk|com|co|net|org|shop|store|eu|uk|gr|ie|de|at|nl|be|fr|it|es|pt|pl|us|cy)$/g, '');
+  k = k.replace(/\.(co\.uk|com|co|net|org|eu|uk|gr|ie|de|at|nl|be|fr|it|es|pt|pl|us|cy)$/g, '');
+  const parts = k.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  while (parts.length > 1 && COUNTRY_WORDS.has(parts[parts.length - 1])) parts.pop();
+  return parts.join('');
+}
+export function retailerMarket(name) {
+  const parts = storeKey(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const last = parts.length > 1 ? parts[parts.length - 1] : '';
+  if (!COUNTRY_WORDS.has(last)) return 'uk';
+  return last === 'gb' ? 'uk' : last;
+}
+// The retailer keys of our own retailers on a site in a market (tests may set another table).
+let OWN = YADORE_OWN;
+export function useYadoreOwn(table) { OWN = table || YADORE_OWN; }
+export function ownStores(market, code) {
+  return new Set(((OWN[market] || {})[String(code || '').toLowerCase()] || []));
+}
 export function storeAllowed(env, market, name, code) {
   const k = storeKey(name);
   if (!k || neverStore(k) || L107_WORDS.test(k)) return false;
+  if (pausedStores(env).has(k)) return false;
+  const excluded = ((YADORE_EXCLUDE[market] || {})[String(code || '').toLowerCase()] || []).map(storeKey);
+  if (excluded.includes(k)) return false;
+  if (code && ownStores(market, code).has(retailerKey(k))) return false;
   // No site: no store of a per-site list (only a list for every site applies).
-  return storesOf(market, code || '').includes(k) && !pausedStores(env).has(k);
+  const list = storesOf(market, code || '');
+  return list.includes(ALL_STORES) || list.includes(k);
 }
 
 // A site's code in lower case ('' when there is none: then only a list for every site applies).
@@ -158,30 +206,43 @@ function siteCode(site) {
   return String((site && site.code) || '').toLowerCase();
 }
 
-export function capsFor(at) {
-  const day = new Date(at).toISOString().slice(0, 10);
-  let cap = null;
-  for (const c of YADORE_CAPS) if (c.from <= day) cap = c;
-  return cap;
-}
-
 // The market of this visitor on this site's category, or '' (no box): the key is set, the date has come, the country is
 // a Yadore market of ours and the site has words for the category in that market.
-export function yadoreMarket(site, env, cat, country, at) {
+// anyCategory (L269, a product page before its product is read): the market when the site has the box at all; the
+// category's own words are checked once the product is known.
+export function yadoreMarket(site, env, cat, country, at, { anyCategory = false } = {}) {
   if (!yadoreKey(env) || !(at >= YADORE_FROM) || !capsFor(at)) return '';
   const market = marketOf(country, at);
   if (!market || !storesOf(market, siteCode(site)).length) return '';
+  if (anyCategory) return market;
   return categoryWords(site, cat, market).length ? market : '';
 }
 
-// The words Yadore searches for a category (src/lib/yadore-words.js), at most 2.
+// The words Yadore searches for a category (src/lib/yadore-words.js), at most 2. Cyprus (cy) searches with the Greek
+// words: its stores write in Greek (L269).
+export const WORDS_OF_MARKET = Object.freeze({ cy: 'gr' });
 export function categoryWords(site, cat, market) {
-  const bySite = (YADORE_WORDS[market] || {})[String((site && site.code) || '').toLowerCase()] || {};
+  const bySite = (YADORE_WORDS[WORDS_OF_MARKET[market] || market] || {})[String((site && site.code) || '').toLowerCase()] || {};
   const words = bySite[cat && cat.slug] || [];
   return words.filter(w => typeof w === 'string' && w.trim()).slice(0, 2);
 }
-export function placementId(site, market, cat) {
-  return `${String(site.code).toLowerCase()}-${market}-${cat.slug}`.replace(/[^\x21-\x7e]/g, '').slice(0, 128);
+export function placementId(site, market, cat, where = '') {
+  return `${String(site.code).toLowerCase()}-${market}-${where ? `${where}-` : ''}${cat.slug}`.replace(/[^\x21-\x7e]/g, '').slice(0, 128);
+}
+// The word of a product page (L269): its name without sizes, codes in brackets and punctuation, at most 6 words and 60
+// characters (Yadore's fuzzy search finds the same product, or the nearest ones, in the stores of the market).
+export function productKeyword(product) {
+  const name = String((product && product.product_name) || '')
+    .replace(/\([^)]*\)|\[[^\]]*\]/g, ' ')
+    .replace(/[|/,;:+_"“”'’!?*#]+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  const words = name.split(' ').filter(Boolean).slice(0, 6);
+  let out = '';
+  for (const w of words) {
+    if ((out ? `${out} ${w}` : w).length > 60) break;
+    out = out ? `${out} ${w}` : w;
+  }
+  return out.length >= 3 ? out : '';
 }
 
 // Offers of one Yadore answer that may be shown: an https link of Yadore, a price, a photo, a title and store without an
@@ -259,7 +320,7 @@ export function dedupe(offers, own = []) {
 
 // Picks the offers of the box: Yadore's order (relevance for the words), the words taken in turn, at most 2 per store,
 // at most 8, and no store whose clicks of the day are used up (nor any when the site's are).
-export function pickOffers(lists, counts, cap) {
+export function pickOffers(lists, counts, cap, shown = YADORE_SHOWN) {
   if (!cap || counts.total >= cap.site) return [];
   const merged = [];
   const longest = Math.max(0, ...lists.map(l => l.length));
@@ -273,7 +334,7 @@ export function pickOffers(lists, counts, cap) {
     if (n >= YADORE_PER_STORE) continue;
     perStore.set(k, n + 1);
     out.push(o);
-    if (out.length >= YADORE_SHOWN) break;
+    if (out.length >= shown) break;
   }
   return out;
 }
@@ -295,9 +356,62 @@ export async function clicksToday(db, at) {
   return counts;
 }
 
+// The stores of a market that do not allow our kind of traffic (L269). With every store of the market on the page, the
+// merchant list of Yadore (GET /v2/merchant?market=…, its trafficTypes "seo": allowed / not_allowed) decides: a store
+// that does not allow SEO traffic (ours, as registered with Yadore; the plan of tools/yadore.ps1 left them out since
+// 26 Nov 2026) never shows. Kept 6 hours in this data centre's cache. When the list cannot be read: null, and no box
+// (a click Yadore would not pay is never sent).
+export const YADORE_MERCHANT_API = 'https://api.yadore.com/v2/merchant';
+export const YADORE_MERCHANT_SECONDS = 6 * 3600;
+export function seoBlocked(json) {
+  const out = new Set();
+  for (const x of (json && Array.isArray(json.merchants) ? json.merchants : [])) {
+    const types = Array.isArray(x && x.trafficTypes) ? x.trafficTypes : [];
+    const seo = types.find(t => t && String(t.type || '').toLowerCase() === 'seo');
+    if (seo && String(seo.permission || '').toLowerCase() !== 'allowed') out.add(storeKey(x.name));
+  }
+  return out;
+}
+export async function merchantRules(env, ctx, { market, origin }) {
+  const key = yadoreKey(env);
+  if (!key) return null;
+  const cacheUrl = `${origin}/api/yadore-merchants?${new URLSearchParams({ m: market })}`;
+  let cache = null;
+  try { cache = typeof caches !== 'undefined' && caches.default && env.EDGE_CACHE !== 'off' ? caches.default : null; } catch { cache = null; }
+  if (cache) {
+    try {
+      const hit = await cache.match(new Request(cacheUrl));
+      if (hit) return seoBlocked(await hit.json());
+    } catch { /* the cache is only a help */ }
+  }
+  const api = new URL(YADORE_MERCHANT_API);
+  api.searchParams.set('market', market);
+  const timer = new AbortController();
+  const stop = setTimeout(() => timer.abort(), YADORE_TIMEOUT_MS);
+  let json = null;
+  try {
+    const res = await (env.YADORE_FETCH || fetch)(api.toString(), { headers: { 'API-Key': key, Accept: 'application/json' }, signal: timer.signal });
+    if (!res || !res.ok) { console.warn('yadore merchants', market, res ? res.status : 'no answer'); return null; }
+    json = await res.json();
+  } catch (err) {
+    console.warn('yadore merchants', market, err && err.name === 'AbortError' ? 'timeout' : 'failed');
+    return null;
+  } finally {
+    clearTimeout(stop);
+  }
+  if (!json || !Array.isArray(json.merchants)) return null;
+  if (cache) {
+    const slim = { merchants: json.merchants.map(x => ({ name: x && x.name, trafficTypes: x && x.trafficTypes })) };
+    const copy = new Response(JSON.stringify(slim), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${YADORE_MERCHANT_SECONDS}` } });
+    const put = cache.put(new Request(cacheUrl), copy).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(put); else await put;
+  }
+  return seoBlocked(json);
+}
+
 // One answer of Yadore for one word, kept for an hour in this data centre's cache (the page itself is kept 5 minutes).
 // Returns { json, at } or null. Never throws: a slow or failing Yadore means no box, never a broken page.
-export async function askYadore(env, ctx, { market, keyword, placement, origin, at }) {
+export async function askYadore(env, ctx, { market, keyword, placement, origin, at, timeout = YADORE_TIMEOUT_MS }) {
   const key = yadoreKey(env);
   if (!key) return null;
   const api = new URL(YADORE_API);
@@ -323,7 +437,7 @@ export async function askYadore(env, ctx, { market, keyword, placement, origin, 
   const doFetch = env.YADORE_FETCH || fetch;
   let json = null;
   const timer = new AbortController();
-  const stop = setTimeout(() => timer.abort(), YADORE_TIMEOUT_MS);
+  const stop = setTimeout(() => timer.abort(), timeout);
   try {
     const res = await doFetch(api.toString(), { headers: { 'API-Key': key, Accept: 'application/json' }, signal: timer.signal });
     if (!res || !res.ok) { console.warn('yadore', market, placement, res ? res.status : 'no answer'); return null; }
@@ -347,24 +461,32 @@ export async function askYadore(env, ctx, { market, keyword, placement, origin, 
 
 // The box of a category page: { market, checked: 'YYYY-MM-DD', offers: [{ title, store, price, currency, image, href }] },
 // or null. own: the products of the page (for the "same product of the same store" rule).
-export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin }) {
+// product (L269): the box of a product page: the product's own words first (a shorter wait: the page never waits long
+// for them), then the first word of its category; at most YADORE_SHOWN_PRODUCT offers.
+export const YADORE_PRODUCT_TIMEOUT_MS = 1500;
+export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin, product = null }) {
   const cap = capsFor(at);
   if (!cap) return null;
-  const placement = placementId(site, market, cat);
-  const answers = await Promise.all(categoryWords(site, cat, market).map(keyword => askYadore(env, ctx, { market, keyword, placement, origin, at })));
-  const lists = answers.filter(Boolean).map(a => readOffers(a.json, env, market, { site }));
+  const placement = placementId(site, market, cat, product ? 'p' : '');
+  const asks = product
+    ? [productKeyword(product), ...categoryWords(site, cat, market).slice(0, 1)].filter(Boolean).map((keyword, i) => ({ keyword, timeout: i === 0 ? YADORE_PRODUCT_TIMEOUT_MS : YADORE_TIMEOUT_MS }))
+    : categoryWords(site, cat, market).map(keyword => ({ keyword, timeout: YADORE_TIMEOUT_MS }));
+  const [blocked, ...answers] = await Promise.all([merchantRules(env, ctx, { market, origin }),
+    ...asks.map(a => askYadore(env, ctx, { market, keyword: a.keyword, placement, origin, at, timeout: a.timeout }))]);
+  if (!blocked) return null;
+  const lists = answers.filter(Boolean).map(a => readOffers(a.json, env, market, { site }).filter(o => !blocked.has(storeKey(o.store))));
   if (!lists.some(l => l.length)) return null;
   let counts;
   try { counts = await clicksToday(env.DB, at); } catch (err) { console.warn('yadore clicks', err && err.message); return null; }
   const deduped = dedupe(lists.flat(), own);
   const allowed = new Set(deduped);
-  const picked = pickOffers(lists.map(l => l.filter(o => allowed.has(o))), counts, cap);
+  const picked = pickOffers(lists.map(l => l.filter(o => allowed.has(o))), counts, cap, product ? YADORE_SHOWN_PRODUCT : YADORE_SHOWN);
   if (!picked.length) return null;
   const fetchedAt = Math.min(...answers.filter(Boolean).map(a => a.at));
   const signKey = await linkKey(env, site);
   const offers = [];
   for (const o of picked) {
-    const token = await signLink(signKey, { u: o.click, m: o.store, c: cat.slug, k: market, t: Math.floor(fetchedAt / 1000) });
+    const token = await signLink(signKey, { u: o.click, m: o.store, c: cat.slug, k: market, t: Math.floor(fetchedAt / 1000), ...(product ? { w: 'p' } : {}) });
     offers.push({ title: o.title, store: o.store, price: o.price, currency: o.currency, image: o.image, href: `/out/y/${token}` });
   }
   return { market, checked: new Date(fetchedAt).toISOString().slice(0, 10), offers };
@@ -479,7 +601,7 @@ export async function readLink(key, token) {
     if (!p || typeof p !== 'object' || typeof p.u !== 'string' || typeof p.m !== 'string' || typeof p.k !== 'string' || !Number.isFinite(p.t)) return null;
     const u = httpsUrl(p.u);
     if (!u || !/(^|\.)yadore\.com$/i.test(u.hostname)) return null;
-    return { url: u.toString(), store: p.m, category: typeof p.c === 'string' ? p.c : '', market: p.k, at: p.t * 1000 };
+    return { url: u.toString(), store: p.m, category: typeof p.c === 'string' ? p.c : '', market: p.k, at: p.t * 1000, where: p.w === 'p' ? 'p' : '' };
   } catch { return null; }
 }
 
@@ -518,7 +640,7 @@ export async function yadoreClick({ env, site, token, country, bot, preview, at,
       site_category: cat ? cat.name : '',
       product_name: `${YADORE_NAME} ${link.market}`,
       source: 'yadore_click',
-      click_ref: `${String(site.code).toLowerCase()}-yd-${link.market}-${link.category}`.slice(0, 80)
+      click_ref: `${String(site.code).toLowerCase()}-yd-${link.market}-${link.where ? `${link.where}-` : ''}${link.category}`.slice(0, 80)
     }
   };
 }

@@ -19,7 +19,8 @@
 import { pathToFileURL } from 'node:url';
 import { YADORE_WORDS } from '../src/lib/yadore-words.js';
 import { existsSync, readFileSync } from 'node:fs';
-import { readOffers, neverStore, storeKey, L107_WORDS, storesOf, YADORE_ASK, YADORE_MARKETS } from '../src/lib/yadore.js';
+import { readOffers, neverStore, storeKey, L107_WORDS, storesOf, YADORE_ASK, YADORE_MARKETS, YADORE_EXCLUDE, WORDS_OF_MARKET, ALL_STORES, retailerKey, retailerMarket, ownStores } from '../src/lib/yadore.js';
+export { retailerKey, retailerMarket };
 
 export const API = 'https://api.yadore.com';
 export const RULE_CLICKS = 300; // a store with this many clicks and no sale is paused (Anna, 20 Nov 2026)
@@ -29,27 +30,9 @@ const SHARE = 0.7; // our share of Yadore's revenue (the estimated CPC and the r
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// Our own retailers of a site in a market (sites/<code>/sources.json, the feeds we import): a Yadore store that is one of
-// them is marked "*" in the plan and never proposed for that site (the same product twice; Autodoc GR on Car, 27 Nov
-// 2026). The names compare without the country word, the domain ending and anything but letters and digits:
-// "Tooled Up" = "tooledup.com", "Autodoc GR" = "autodoc.gr", "Back to the Office IE" = "backtotheoffice.ie". A retailer
-// with a country word belongs to that market ("Autodoc GR": gr); without one, to the UK (the sites' first country).
-const COUNTRY_WORDS = new Set(['uk', 'gb', 'gr', 'ie', 'de', 'at', 'nl', 'be', 'fr', 'it', 'es', 'pt', 'pl', 'us', 'eu', 'cy']);
-export function retailerKey(name) {
-  let k = storeKey(name).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
-  k = k.replace(/\.(co\.uk|org\.uk|com|co|net|org|shop|store|eu|uk|gr|ie|de|at|nl|be|fr|it|es|pt|pl|us|cy)$/g, '');
-  k = k.replace(/\.(co\.uk|com|co|net|org|eu|uk|gr|ie|de|at|nl|be|fr|it|es|pt|pl|us|cy)$/g, '');
-  const parts = k.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  while (parts.length > 1 && COUNTRY_WORDS.has(parts[parts.length - 1])) parts.pop();
-  return parts.join('');
-}
+// Our own retailers of a site in a market (sites/<code>/sources.json): retailerKey and retailerMarket live in
+// src/lib/yadore.js since L269 (the live box leaves them out too, through src/lib/yadore-own.js).
 const OWN_CACHE = new Map();
-export function retailerMarket(name) {
-  const parts = storeKey(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const last = parts.length > 1 ? parts[parts.length - 1] : '';
-  if (!COUNTRY_WORDS.has(last)) return 'uk';
-  return last === 'gb' ? 'uk' : last;
-}
 export function ownRetailers(code, market = 'uk', root = new URL('..', import.meta.url)) {
   const k = `${root}|${code}|${market}`;
   if (OWN_CACHE.has(k)) return OWN_CACHE.get(k);
@@ -244,6 +227,7 @@ export function readBox(html) {
   const links = (b.match(/href="\/out\/y\/[A-Za-z0-9_.-]+"/g) || []).length;
   const sponsored = (b.match(/rel="sponsored nofollow noopener" target="_blank"/g) || []).length;
   const stores = [...b.matchAll(/<span class="retailer" translate="no">([^<]+)<\/span>/g)].map(m => storeKey(m[1]));
+  const market = (/data-yadore="([a-z]{2})"/.exec(b) || [])[1] || '';
   const problems = [];
   if (!/data-i18n="Sponsored"/.test(b)) problems.push('χωρίς «Sponsored»');
   if (!/which pays us for each click/.test(b)) problems.push('χωρίς σημείωση προμήθειας');
@@ -253,7 +237,7 @@ export function readBox(html) {
   if (L107_WORDS.test(b.replace(/<[^>]+>/g, ' '))) problems.push('λέξη L107');
   for (const s of stores) if (neverStore(s)) problems.push(`κατάστημα που απαγορεύεται: ${s}`);
   const images = [...b.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
-  return { cards, stores, problems, images };
+  return { cards, stores, problems, images, market };
 }
 // Does a box photo load (2 Dec 2026: Yadore's photos come from r.kelkoo.com, which answered "Access Denied" to our cloud
 // check, so the cards there showed the empty photo)? One GET of the public picture, as the check (QA user agent, no
@@ -269,7 +253,13 @@ export async function imageCheck(fetchFn, url) {
     return { ok: false, text: `🟡 ΠΡΟΣΟΧΗ δεν φορτώνει από αυτή τη σύνδεση (${r.status}${type ? ', ' + type : ''})` };
   } catch { return { ok: false, text: '🟡 ΠΡΟΣΟΧΗ δεν φορτώνει από αυτή τη σύνδεση (δίκτυο)' }; }
 }
-export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ']];
+// «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ» (owner, 3 Dec 2026, L269): Greece, the UK and Cyprus, each with its own market (a visitor in
+// Cyprus sees only the cy market, never gr).
+export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ'], ['CY', 'cy', 'Κύπρος']];
+// The words of a market on a site (Cyprus uses the Greek words: src/lib/yadore.js WORDS_OF_MARKET).
+const wordsOf = (market, code) => (YADORE_WORDS[WORDS_OF_MARKET[market] || market] || {})[code] || {};
+// Categories checked per site and market, and one product page (the first product of the first category).
+export const CHECK_CATEGORIES = 3;
 // When a country's box starts (YADORE_MARKETS, L265), as the report writes it: "9/12 18:00 UTC".
 export function opensAt(cc) {
   const m = Object.prototype.hasOwnProperty.call(YADORE_MARKETS, cc) ? YADORE_MARKETS[cc] : null;
@@ -280,8 +270,8 @@ export function opensAt(cc) {
 // One page every 3 seconds, and a site stops at its first busy answer (503/429): on 2 Dec 2026 18:12 seventeen fast
 // requests after one slow page held Technology's D1 "overloaded" for ~5 s, and a visitor got the error page (L265).
 export const CHECK_WAIT_MS = 3000;
-export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHECK_WAIT_MS } = {}) {
-  const lines = ['Έλεγχος μόνο ανάγνωσης: σελίδες κατηγοριών από την Ελλάδα και το ΗΒ (GearWorldQA-bot, X-GW-QA-Country) και μία από την Κύπρο. Κανένα link /out/.'];
+export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHECK_WAIT_MS, perSite = CHECK_CATEGORIES } = {}) {
+  const lines = [`Έλεγχος μόνο ανάγνωσης: ${perSite} σελίδες κατηγοριών και μία σελίδα προϊόντος ανά site από την Ελλάδα, το ΗΒ και την Κύπρο (GearWorldQA-bot, X-GW-QA-Country). Κανένα link /out/.`];
   let shown = 0;
   let bad = 0;
   let pages = 0;
@@ -293,7 +283,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
       return { status: r.status, text: r.status === 200 ? await r.text() : '' };
     } catch { return { status: 0, text: '' }; }
   };
-  const codes = [...new Set(CHECK_MARKETS.flatMap(([, m]) => Object.keys(YADORE_WORDS[m] || {})))].filter(c => !sites || sites.includes(c));
+  const codes = [...new Set(CHECK_MARKETS.flatMap(([, m]) => Object.keys(YADORE_WORDS[WORDS_OF_MARKET[m] || m] || {})))].filter(c => !sites || sites.includes(c));
   for (const code of codes) {
     const cfg = `${root}/sites/${code}/site.config.js`;
     if (!existsSync(cfg)) continue;
@@ -306,14 +296,21 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
     let busy = 0;
     let photo = false;
     for (const [cc, market, label] of CHECK_MARKETS) {
-      const words = (YADORE_WORDS[market] || {})[code] || {};
+      const words = wordsOf(market, code);
       const list = storesOf(market, code);
-      for (const slug of Object.keys(words)) {
-        const name = `${label} ${slug}`;
+      const all = list.includes(ALL_STORES);
+      const excluded = ((YADORE_EXCLUDE[market] || {})[code] || []).map(storeKey);
+      let productUrl = '';
+      const slugs = Object.keys(words).slice(0, perSite);
+      for (const slug of [...slugs, '#product']) {
+        const isProduct = slug === '#product';
+        if (isProduct && !productUrl) continue;
+        const name = isProduct ? `${label} σελίδα προϊόντος` : `${label} ${slug}`;
         if (busy) { lines.push(`  ${pad(name, 42)} δεν ελέγχθηκε (η βάση ήταν απασχολημένη, ${busy}: ο έλεγχος σταμάτησε για να μην τη φορτώσει)`); continue; }
         await sleep(wait);
         pages++;
-        const r = await get(`${origin}/category/${slug}/`, cc);
+        const r = await get(isProduct ? `${origin}${productUrl}` : `${origin}/category/${slug}/`, cc);
+        if (!isProduct && !productUrl && r.status === 200) productUrl = (/href="(\/product\/[a-z0-9-]+-\d+\/)"/.exec(r.text) || [])[1] || '';
         if (r.status === 503 || r.status === 429) { busy = r.status; bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status} (απασχολημένη βάση· οι υπόλοιπες σελίδες του site δεν ζητούνται)`); continue; }
         if (r.status !== 200) { bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status}`); continue; }
         const b = readBox(r.text);
@@ -324,7 +321,11 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
         shown++;
         const problems = [...b.problems];
         if (!list.length) problems.push(`πλαίσιο χωρίς κατάστημα στη λίστα (${market})`);
-        for (const st of new Set(b.stores)) if (list.length && !list.includes(st)) problems.push(`κατάστημα εκτός λίστας: ${st}`);
+        if (b.market !== market) problems.push(`πλαίσιο άλλης αγοράς: ${b.market || '?'} αντί για ${market}`);
+        for (const st of new Set(b.stores)) {
+          if (excluded.includes(st) || ownStores(market, code).has(retailerKey(st))) problems.push(`δικό μας κατάστημα σε αυτό το site: ${st}`);
+          else if (list.length && !all && !list.includes(st)) problems.push(`κατάστημα εκτός λίστας: ${st}`);
+        }
         if (problems.length) bad++;
         lines.push(`  ${pad(name, 42)} ${problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards} · ${[...new Set(b.stores)].join(', ')}${problems.length ? ' · ' + problems.join(' · ') : ''}`);
         if (!photo && b.images.length) {
@@ -337,15 +338,6 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
           lines.push(`    φωτογραφία κουτιού (${host}): ${img.text}`);
         }
       }
-    }
-    // Cyprus: no Yadore market; no box until the owner adds it after Yadore's answer.
-    const first = Object.keys((YADORE_WORDS.gr || {})[code] || (YADORE_WORDS.uk || {})[code] || {})[0];
-    if (first && busy) lines.push(`  Κύπρος ${first}: δεν ελέγχθηκε (απασχολημένη βάση)`);
-    else if (first) {
-      await sleep(wait);
-      const cy = await get(`${origin}/category/${first}/`, 'CY');
-      if (cy.status === 200 && readBox(cy.text)) { bad++; lines.push(`  Κύπρος ${first}: 🔴 ΠΡΟΒΛΗΜΑ: το πλαίσιο φαίνεται στην Κύπρο`); }
-      else lines.push(`  Κύπρος ${first}: ${cy.status === 200 ? '🟢 ΕΝΤΑΞΕΙ χωρίς πλαίσιο' : `απάντηση ${cy.status}`}`);
     }
   }
   lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown}, με πρόβλημα: ${bad}.`);

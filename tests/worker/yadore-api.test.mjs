@@ -148,7 +148,7 @@ test('L235 helper: the live check reads the box as the site writes it, and every
   const yd = { market: 'gr', checked: '2026-12-03', offers: [1, 2].map(n => ({ title: `T${n}`, store: 'alpha.gr', price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` })) };
   const page = body => `<html><head><meta name="robots" content="noindex,follow"></head><body>${body}</body></html>`;
   const b = readBox(page(htmlText(yadoreSection(tgw, yd))));
-  assert.deepEqual({ ...b, images: undefined }, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [], images: undefined });
+  assert.deepEqual({ ...b, images: undefined }, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [], images: undefined, market: 'gr' });
   assert.equal(b.images.length, 2, 'the photos of the two cards');
   assert.equal(readBox(page('<main>no box</main>')), null);
   const broken = readBox(htmlText(yadoreSection(tgw, { ...yd, offers: [{ ...yd.offers[0], store: 'amazon.de', title: 'Big SALE' }] })).replace('rel="sponsored nofollow noopener"', 'rel="noopener"'));
@@ -157,35 +157,38 @@ test('L235 helper: the live check reads the box as the site writes it, and every
   assert.ok(broken.problems.includes('κατάστημα που απαγορεύεται: amazon.de'));
 });
 
-test('L235 helper (30 Nov 2026): the live check asks every category from Greece and from the UK with the QA header, and one page from Cyprus, never /out/', async t => {
-  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] } });
+test('L269 helper: the live check asks 3 categories and one product page per site from Greece, the UK and Cyprus with the QA header, never /out/, and finds a box of the wrong market or our own store', async t => {
+  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] }, cy: { tgw: ['kappa.com.cy'] } });
   t.after(() => useYadoreStores(null));
   const seen = [];
   const card = store => ({ title: 'T', store, price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` });
-  const page = (market, store) => `<html><head><meta name="robots" content="noindex,follow"></head><body>${htmlText(yadoreSection(tgw, { market, checked: '2026-12-03', offers: [card(store)] }))}</body></html>`;
+  const page = (market, store) => `<html><head><meta name="robots" content="noindex,follow"></head><body><a href="/product/some-thing-12/">x</a>${htmlText(yadoreSection(tgw, { market, checked: '2026-12-03', offers: [card(store)] }))}</body></html>`;
+  const answer = cc => cc === 'GR' ? page('gr', 'alpha.gr') : cc === 'GB' ? page('uk', 'zeta.co.uk') : cc === 'CY' ? page('cy', 'kappa.com.cy') : '<html></html>';
   const fetchFn = async (url, init) => {
     const cc = init.headers['X-GW-QA-Country'];
     seen.push({ url, cc, ua: init.headers['User-Agent'] });
     if (url.endsWith('/api/version')) return new Response('{"commit":"' + 'e'.repeat(40) + '"}');
-    return new Response(cc === 'GR' ? page('gr', 'alpha.gr') : cc === 'GB' ? page('uk', 'zeta.co.uk') : '<html></html>');
+    return new Response(answer(cc));
   };
   const r = await siteCheck(fetchFn, { sites: ['tgw'], wait: 0 });
   assert.equal(r.ok, true, r.lines.join('\n'));
-  assert.equal(r.pages, Object.keys(YADORE_WORDS.gr.tgw).length + Object.keys(YADORE_WORDS.uk.tgw).length);
+  assert.equal(r.pages, 3 * (3 + 1), '3 markets x (3 categories + 1 product page)');
   assert.equal(r.shown, r.pages);
-  assert.ok(seen.every(s => s.ua === QA_UA && !/\/out\//.test(s.url)));
-  assert.equal(seen.filter(s => s.cc === 'CY' && /\/category\//.test(s.url)).length, 1);
-  // A box in Cyprus, a Greek store in the UK box, or a box on a site with no stores in that market: problems.
-  const cyprus = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : page('gr', 'alpha.gr').replace('alpha.gr', init.headers['X-GW-QA-Country'] === 'GB' ? 'zeta.co.uk' : 'alpha.gr')), { sites: ['tgw'], wait: 0 });
-  assert.equal(cyprus.ok, false, 'the box in Cyprus is a problem');
-  const mixed = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : init.headers['X-GW-QA-Country'] === 'CY' ? '<html></html>' : page('gr', 'alpha.gr')), { sites: ['tgw'], wait: 0 });
+  assert.ok(seen.filter(s => !s.url.startsWith('https://i.example/')).every(s => s.ua === QA_UA && !/\/out\//.test(s.url)));
+  for (const cc of ['GR', 'GB', 'CY']) assert.equal(seen.filter(s => s.cc === cc && /\/product\/some-thing-12\/$/.test(s.url)).length, 1, `${cc}: one product page`);
+  // A Greek box in Cyprus, or a Greek store in the UK box: problems.
+  const greekInCyprus = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : answer(init.headers['X-GW-QA-Country'] === 'CY' ? 'GR' : init.headers['X-GW-QA-Country'])), { sites: ['tgw'], wait: 0 });
+  assert.equal(greekInCyprus.ok, false);
+  assert.match(greekInCyprus.lines.join('\n'), /πλαίσιο άλλης αγοράς: gr αντί για cy/);
+  const mixed = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : init.headers['X-GW-QA-Country'] === 'GB' ? page('uk', 'alpha.gr') : answer(init.headers['X-GW-QA-Country'])), { sites: ['tgw'], wait: 0 });
   assert.equal(mixed.ok, false, 'a Greek store in the UK box is a problem');
   assert.match(mixed.lines.join('\n'), /κατάστημα εκτός λίστας: alpha\.gr/);
-  useYadoreStores({ gr: { tgw: ['alpha.gr'] } });
-  const noUk = await siteCheck(fetchFn, { sites: ['tgw'], wait: 0 });
-  assert.equal(noUk.ok, false, 'a box on a site with no stores in that market is a problem');
+  // Every store of the market (L269): only our own retailer on that site is a problem.
+  useYadoreStores(null);
+  const own = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : init.headers['X-GW-QA-Country'] === 'GR' ? page('gr', 'vour.gr') : answer(init.headers['X-GW-QA-Country'])), { sites: ['tgw'], wait: 0 });
+  assert.equal(own.ok, false);
+  assert.match(own.lines.join('\n'), /δικό μας κατάστημα σε αυτό το site: vour\.gr/);
 });
-
 test('L265: the site check asks one page every 3 seconds and stops a site at its first busy answer, so it never holds a D1 busy', async () => {
   assert.equal(CHECK_WAIT_MS, 3000);
   const asked = [];

@@ -9,7 +9,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { createWorker } from '../../src/engine.js';
 import { useClock } from '../../src/lib/visibility.js';
 import {
-  YADORE_FROM, YADORE_STORES, YADORE_CAPS, useYadoreStores, storeKey, neverStore, storeAllowed, readOffers,
+  YADORE_FROM, YADORE_STORES, YADORE_DAILY, YADORE_SITE_COUNT, YADORE_SHOWN, YADORE_SHOWN_PRODUCT, YADORE_PER_STORE, YADORE_ASK,
+  ALL_STORES, useYadoreStores, useYadoreOwn, storeKey, neverStore, storeAllowed, readOffers, seoBlocked, productKeyword, WORDS_OF_MARKET,
   dedupe, pickOffers, capsFor, yadoreMarket, categoryWords, placementId, linkKey, signLink, readLink, yadoreClick, L107_WORDS,
   CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage
 } from '../../src/lib/yadore.js';
@@ -67,15 +68,24 @@ function offer(store, extra = {}) {
     ...extra
   };
 }
-function yadoreApi(answer) {
+// Yadore's merchant list (L269): every store allows SEO traffic unless a test says otherwise (merchants).
+function yadoreApi(answer, merchants = { merchants: [] }) {
   const calls = [];
+  const merchantCalls = [];
   const fn = async (url, init) => {
+    if (new URL(url).pathname === '/v2/merchant') {
+      merchantCalls.push({ url: new URL(url), headers: init && init.headers });
+      const m = typeof merchants === 'function' ? merchants(new URL(url)) : merchants;
+      if (m instanceof Response) return m;
+      return new Response(JSON.stringify(m), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     calls.push({ url: new URL(url), headers: init && init.headers });
     const a = typeof answer === 'function' ? answer(new URL(url)) : answer;
     if (a instanceof Response) return a;
     return new Response(JSON.stringify(a), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   fn.calls = calls;
+  fn.merchantCalls = merchantCalls;
   return fn;
 }
 const fullAnswer = () => ({ count: 9, total: 9, offers: [
@@ -98,24 +108,25 @@ const box = text => {
   return i < 0 ? '' : text.slice(i, text.indexOf('</section>', i) + 10);
 };
 
-test('L235: the live code ships with the Greek stores per site of the owner (27 Nov 2026), the UK ones (30 Nov 2026), and the daily caps', () => {
-  assert.deepEqual(Object.keys(YADORE_STORES), ['gr', 'uk']);
-  const uk = Object.fromEntries(Object.entries(YADORE_STORES.uk).map(([k, v]) => [k, [...v]]));
-  assert.deepEqual(uk, {
-    agw: ['onbuy.com', 'autodoc.co.uk'], bgw: ['onbuy.com', 'autodoc.co.uk'], cgw: ['onbuy.com', 'autodoc.co.uk'],
-    ggw: ['onbuy.com', 'gardenfurniturecentre.co.uk'], hgw: ['onbuy.com'], kgw: ['onbuy.com'], pgw: ['onbuy.com', 'awd-it.co.uk'],
-    sgw: ['onbuy.com', 'miinto.co.uk'], tgw: ['onbuy.com', 'wexphotovideo.com'], vgw: ['onbuy.com', 'miinto.co.uk'], zgw: ['onbuy.com']
-  }, '«Yadore UK σε 11 sites» (owner, 30 Nov 2026): no box on Men\'s and Women\'s');
-  for (const list of Object.values(uk)) for (const s of list) assert.equal(neverStore(s), false, s);
-  const per = Object.fromEntries(Object.entries(YADORE_STORES.gr).map(([k, v]) => [k, [...v]]));
-  assert.deepEqual(per, {
-    bgw: ['autodoc.gr'], cgw: ['autodoc.gr'], ggw: ['autodoc.gr'], pgw: ['drele.com'],
-    sgw: ['intersport.gr'], tgw: ['drele.com'], vgw: ['intersport.gr']
-  }, 'intersport.gr on Sporty and Travel, drele.com on Technology and Gaming, autodoc.gr on Construction, Garden and Biker');
-  for (const list of Object.values(per)) for (const s of list) assert.equal(neverStore(s), false, s);
+test('L269 (owner, 3 Dec 2026, «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ»): every store of each market (gr, uk, cy), and ONE ceiling a day for the network, raised step by step', () => {
+  assert.deepEqual({ ...YADORE_STORES }, { gr: ALL_STORES, uk: ALL_STORES, cy: ALL_STORES });
   assert.equal(new Date(YADORE_FROM).toISOString(), '2026-12-02T18:00:00.000Z', 'Wed 2 Dec 2026 18:00 UK time');
-  assert.deepEqual(YADORE_CAPS.map(c => ({ ...c })), [{ from: '2026-12-02', site: 15, store: 5 }], 'few and steady clicks: 15 a day per site, 5 per store');
+  assert.equal(YADORE_SITE_COUNT, 13);
+  const steps = YADORE_DAILY.map(c => ({ ...c }));
+  assert.deepEqual(steps[0], { from: '2026-12-02', total: 195 }, 'until the change: 15 a site, as before (13 x 15)');
+  for (let i = 1; i < steps.length; i++) {
+    assert.ok(steps[i].from > steps[i - 1].from, `dates in order: ${steps[i].from}`);
+    assert.ok(steps[i].total > steps[i - 1].total, `raised, never lowered by a new line: ${steps[i].from}`);
+    assert.ok(steps[i].total <= steps[i - 1].total * 2, `no jump of more than double (Anna: no peak): ${steps[i].from}`);
+  }
   assert.equal(capsFor(Date.parse('2026-12-01T23:00:00Z')), null, 'no clicks before the start day');
+  for (const s of steps) {
+    const c = capsFor(Date.parse(`${s.from}T12:00:00Z`));
+    assert.equal(c.total, s.total);
+    assert.equal(c.site, Math.ceil(s.total / 13), 'each site an equal part');
+    assert.equal(c.store, c.site, 'no separate store limit (the 300-click rule pauses a store)');
+    assert.ok(c.site * 13 <= s.total + 12, 'the 13 parts never pass the total by more than the rounding');
+  }
   assert.equal(capsFor(DAY).site, 15);
 });
 
@@ -168,76 +179,80 @@ test('L235: the same product of the same store once, with the link that pays mor
   assert.deepEqual(kept, [b, c]);
 });
 
-test('L235: the box takes the words in turn, at most 2 offers per store and 8 in all, and none from a store whose clicks of the day are used up', () => {
+test('L269: the box takes the words in turn, at most YADORE_PER_STORE offers per store and YADORE_SHOWN in all (12 on a product page), and none once the site\'s part of the day is used', () => {
+  assert.equal(YADORE_ASK, 100, 'the most the API gives');
+  assert.equal(YADORE_SHOWN, 24);
+  assert.equal(YADORE_SHOWN_PRODUCT, 12);
+  assert.equal(YADORE_PER_STORE, 4);
   const mk = (s, n) => Array.from({ length: n }, (_, i) => ({ store: s, title: `${s} ${i}` }));
-  const cap = { site: 15, store: 5 };
+  const cap = { site: 20, store: 20 };
   const none = { total: 0, byStore: new Map() };
-  const picked = pickOffers([[...mk('a.gr', 3), ...mk('b.gr', 3)], [...mk('c.gr', 3), ...mk('d.gr', 2), ...mk('e.gr', 2)]], none, cap);
-  assert.equal(picked.length, 8);
-  for (const s of ['a.gr', 'b.gr', 'c.gr', 'd.gr', 'e.gr']) assert.ok(picked.filter(o => o.store === s).length <= 2, s);
-  assert.deepEqual(picked.slice(0, 2).map(o => o.title), ['a.gr 0', 'c.gr 0'], 'the words in turn');
-  const full = pickOffers([mk('a.gr', 2), mk('b.gr', 2)], { total: 5, byStore: new Map([['a.gr', 5]]) }, cap);
+  const stores = 'abcdefghij'.split('').map(x => `${x}.gr`);
+  const picked = pickOffers([stores.slice(0, 5).flatMap(s => mk(s, 6)), stores.slice(5).flatMap(s => mk(s, 6))], none, cap);
+  assert.equal(picked.length, YADORE_SHOWN);
+  for (const s of stores) assert.ok(picked.filter(o => o.store === s).length <= YADORE_PER_STORE, s);
+  assert.deepEqual(picked.slice(0, 2).map(o => o.title), ['a.gr 0', 'f.gr 0'], 'the words in turn');
+  assert.equal(pickOffers([stores.flatMap(s => mk(s, 6))], none, cap, YADORE_SHOWN_PRODUCT).length, YADORE_SHOWN_PRODUCT);
+  const full = pickOffers([mk('a.gr', 2), mk('b.gr', 2)], { total: 5, byStore: new Map([['a.gr', 20]]) }, cap);
   assert.deepEqual(full.map(o => o.store), ['b.gr', 'b.gr']);
-  assert.deepEqual(pickOffers([mk('a.gr', 2)], { total: 15, byStore: new Map() }, cap), [], 'the site\'s clicks of the day used up');
+  assert.deepEqual(pickOffers([mk('a.gr', 2)], { total: 20, byStore: new Map() }, cap), [], 'the site\'s part of the day used up');
   assert.deepEqual(pickOffers([mk('a.gr', 2)], none, null), [], 'no cap = before the start');
 });
 
-test('L235: the market: the key, the day, a Yadore market of ours, stores on its list and words for the category', () => {
+test('L235/L269: the market: the key, the day, a Yadore market of ours (GR; the UK and Cyprus from 4 Dec 17:00), stores and words for the category', () => {
   const cat = tgw.categories[0];
   const env = { YADORE_API_KEY: KEY };
+  const FRI = Date.parse('2026-12-05T10:00:00Z');
   assert.equal(yadoreMarket(tgw, env, cat, 'GR', DAY), 'gr');
   assert.equal(yadoreMarket(tgw, {}, cat, 'GR', DAY), '', 'no key');
   assert.equal(yadoreMarket(tgw, { YADORE_API_KEY: 'short' }, cat, 'GR', DAY), '', 'not a key');
   assert.equal(yadoreMarket(tgw, env, cat, 'GR', YADORE_FROM - 1), '', 'not before 2 Dec 18:00');
-  for (const cc of ['GB', 'CY', 'US', 'DE', '', null]) assert.equal(yadoreMarket(tgw, env, cat, cc, DAY), '', String(cc));
+  for (const cc of ['GB', 'CY', 'US', 'DE', '', null]) assert.equal(yadoreMarket(tgw, env, cat, cc, DAY), '', `${cc}: not on 3 Dec`);
+  useYadoreStores(YADORE_STORES);
+  assert.equal(yadoreMarket(tgw, env, cat, 'GB', FRI), 'uk');
+  assert.equal(yadoreMarket(tgw, env, cat, 'CY', FRI), 'cy', 'Cyprus has its own market, never gr');
+  for (const cc of ['US', 'DE', 'FR', '']) assert.equal(yadoreMarket(tgw, env, cat, cc, FRI), '', cc);
+  useYadoreStores(STORES);
   const agw = config.agw;
-  assert.equal(yadoreMarket(agw, env, agw.categories.find(c => c.slug === 'tyres-wheels'), 'GR', DAY), '', 'AGW tyres: no words (Manager, 25 Nov)');
+  assert.equal(yadoreMarket(agw, env, agw.categories.find(c => c.slug === 'tyres-wheels'), 'GR', DAY), 'gr', 'every category now (L269)');
   useYadoreStores({ gr: [] });
   assert.equal(yadoreMarket(tgw, env, cat, 'GR', DAY), '', 'no store on the list: nothing');
   useYadoreStores(STORES);
   assert.equal(placementId(tgw, 'gr', cat), `tgw-gr-${cat.slug}`);
+  assert.equal(placementId(tgw, 'gr', cat, 'p'), `tgw-gr-p-${cat.slug}`);
 });
 
-test('L235: words exactly for the Manager\'s list (25 Nov): CGW, Pets, Gaming, Biker, Sporty, Travel, Tech, AGW but tyres, GGW furniture/buildings/power tools, Smart Home, Kids Tech', () => {
-  const all = s => config[s].categories.map(c => c.slug);
-  const expected = {
-    cgw: all('cgw'), zgw: all('zgw'), pgw: all('pgw'), bgw: all('bgw'), sgw: all('sgw'), vgw: all('vgw'), tgw: all('tgw'),
-    agw: all('agw').filter(x => x !== 'tyres-wheels'),
-    ggw: ['power-garden-tools', 'garden-furniture-outdoor-living', 'garden-buildings-fencing-storage'],
-    hgw: ['smart-home'], kgw: ['kids-tech']
-  };
-  assert.deepEqual(Object.keys(YADORE_WORDS.gr).sort(), Object.keys(expected).sort(), 'no words for MGW and WGW (Greek retailers)');
-  for (const [s, slugs] of Object.entries(expected)) {
+test('L269: words for EVERY category of the 13 sites, in Greek (gr, and Cyprus), at most 2, none with an L107 word', () => {
+  const sites = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
+  assert.deepEqual(Object.keys(YADORE_WORDS.gr).sort(), sites);
+  assert.deepEqual({ ...WORDS_OF_MARKET }, { cy: 'gr' });
+  for (const s of sites) {
     const site = config[s];
-    assert.deepEqual(Object.keys(YADORE_WORDS.gr[s]).sort(), [...slugs].sort(), s);
+    assert.deepEqual(Object.keys(YADORE_WORDS.gr[s]).sort(), site.categories.map(c => c.slug).sort(), s);
     for (const c of site.categories) {
       const w = categoryWords(site, c, 'gr');
-      if (!slugs.includes(c.slug)) { assert.deepEqual(w, [], `${s}/${c.slug}: no box`); continue; }
       assert.ok(w.length >= 1 && w.length <= 2, `${s}/${c.slug}`);
       for (const x of w) assert.ok(!L107_WORDS.test(x) && x.length <= 60, `${s}/${c.slug}: ${x}`);
+      assert.deepEqual(categoryWords(site, c, 'cy'), w, `${s}/${c.slug}: Cyprus searches the Greek words`);
     }
   }
-  for (const s of ['mgw', 'wgw']) for (const c of config[s].categories) assert.deepEqual(categoryWords(config[s], c, 'gr'), [], `${s}/${c.slug}`);
 });
 
-test('L235 (30 Nov 2026): the UK words are the same categories as the Greek ones, in English; the UK is a market, Cyprus not yet', () => {
+test('L269: the UK words are the same categories in English; the three markets and their start', () => {
   assert.deepEqual(Object.keys(YADORE_WORDS.uk).sort(), Object.keys(YADORE_WORDS.gr).sort());
   for (const s of Object.keys(YADORE_WORDS.gr)) {
     assert.deepEqual(Object.keys(YADORE_WORDS.uk[s]).sort(), Object.keys(YADORE_WORDS.gr[s]).sort(), s);
     for (const c of config[s].categories) {
       const w = categoryWords(config[s], c, 'uk');
-      if (!YADORE_WORDS.gr[s][c.slug]) { assert.deepEqual(w, [], `${s}/${c.slug}`); continue; }
       assert.ok(w.length >= 1 && w.length <= 2, `${s}/${c.slug}`);
       for (const x of w) assert.ok(/^[a-z0-9 ]+$/.test(x) && !L107_WORDS.test(x) && x.length <= 60, `${s}/${c.slug}: ${x}`);
     }
   }
-  // GB: the UK market (owner, 30 Nov 2026), from a week after Greece (owner, 2 Dec 2026, L265). Cyprus waits for
-  // Yadore's answer (no Cyprus market).
   assert.deepEqual(Object.fromEntries(Object.entries(YADORE_MARKETS).map(([k, v]) => [k, { ...v }])), {
     GR: { market: 'gr', from: '2026-12-02T18:00:00Z' },
-    GB: { market: 'uk', from: '2026-12-09T18:00:00Z' }
-  });
-  assert.equal(YADORE_MARKETS.CY, undefined);
+    GB: { market: 'uk', from: '2026-12-04T17:00:00Z' },
+    CY: { market: 'cy', from: '2026-12-04T17:00:00Z' }
+  }, 'the UK and Cyprus with the ALL UPDATES of Fri 4 Dec 17:30 (owner, 3 Dec 2026)');
 });
 
 test('L235: links are signed with a key made from the API key and the site, carry only a Yadore address, and fail when changed', async () => {
@@ -248,7 +263,9 @@ test('L235: links are signed with a key made from the API key and the site, carr
   const payload = { u: 'https://api.yadore.com/v2/r/abc?x=1', m: 'Άλφα.gr', c: 'laptops-computing', k: 'gr', t: Math.floor(DAY / 1000) };
   const token = await signLink(key, payload);
   assert.match(token, /^[A-Za-z0-9_-]{40,}$/);
-  assert.deepEqual(await readLink(key, token), { url: payload.u, store: 'Άλφα.gr', category: 'laptops-computing', market: 'gr', at: payload.t * 1000 });
+  assert.deepEqual(await readLink(key, token), { url: payload.u, store: 'Άλφα.gr', category: 'laptops-computing', market: 'gr', at: payload.t * 1000, where: '' });
+  assert.equal((await readLink(key, await signLink(key, { ...payload, w: 'p' }))).where, 'p', 'a link of a product page box (L269)');
+  assert.equal((await readLink(key, await signLink(key, { ...payload, w: 'x' }))).where, '', 'only p');
   assert.equal(await readLink(other, token), null, 'another key');
   assert.equal(await readLink(pgwKey, token), null, 'a TGW link does not work on PGW');
   const flip = (t, i) => t.slice(0, i) + (t[i] === 'A' ? 'B' : 'A') + t.slice(i + 1);
@@ -271,7 +288,7 @@ test('L235: links are signed with a key made from the API key and the site, carr
   assert.equal(await readLink(key, 'not-a-token'), null);
 });
 
-test('L235: a Greek visitor on an empty TGW category gets the box: 2 per store, sponsored links, the note and the date', async () => {
+test('L235/L269: a Greek visitor on an empty TGW category gets the box: up to 4 per store, sponsored links, the note and the date', async () => {
   N = 0;
   const api = yadoreApi(fullAnswer);
   const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: api, CLICK_LOG: '', FX_FETCH: async () => { throw new Error('offline'); } };
@@ -284,9 +301,10 @@ test('L235: a Greek visitor on an empty TGW category gets the box: 2 per store, 
   assert.match(b, /These offers come through <span translate="no">Yadore<\/span>, which pays us for each click, at no extra cost to you\. Prices checked 3 Dec 2026, may change\./);
   assert.match(b, /data-i18n-1-date="2026-12-03"/);
   const cards = b.split('<article class="label-card">').length - 1;
-  assert.equal(cards, 6, 'alpha 2, beta 2 (www.Beta.gr is the same store), gamma 2; public, amazon, other and shopflix never');
+  assert.equal(cards, 10, 'two words x 10 offers: alpha 4 (of 6), beta 4 (www.Beta.gr is the same store), gamma 2; public, amazon, other and shopflix never');
   const names = [...b.matchAll(/<span class="retailer" translate="no">([^<]+)<\/span>/g)].map(m => storeKey(m[1]));
-  assert.deepEqual(names.slice().sort(), ['alpha.gr', 'alpha.gr', 'beta.gr', 'beta.gr', 'gamma.gr', 'gamma.gr']);
+  assert.ok(names.every(n => ['alpha.gr', 'beta.gr', 'gamma.gr'].includes(n)), names.join());
+  for (const n of new Set(names)) assert.ok(names.filter(x => x === n).length <= YADORE_PER_STORE, n);
   // Every link: our own /out/y/, sponsored nofollow, a new tab; no Yadore address, no iframe, no L107 word, no old price.
   assert.equal((b.match(/rel="sponsored nofollow noopener" target="_blank"/g) || []).length, cards * 2, 'button and photo');
   assert.ok(!/api\.yadore\.com|<iframe/i.test(b));
@@ -303,7 +321,7 @@ test('L235: a Greek visitor on an empty TGW category gets the box: 2 per store, 
     assert.equal(c.url.origin + c.url.pathname, 'https://api.yadore.com/v2/offer');
     assert.equal(c.url.searchParams.get('market'), 'gr');
     assert.equal(c.url.searchParams.get('placementId'), 'tgw-gr-laptops-computing');
-    assert.equal(c.url.searchParams.get('limit'), '30');
+    assert.equal(c.url.searchParams.get('limit'), '100', 'the most the API gives (L269)');
     assert.equal(c.headers['API-Key'], KEY);
     assert.ok(!c.url.toString().includes(KEY), 'never in the address');
   }
@@ -345,7 +363,8 @@ test('L235 (owner, 30 Nov 2026): a UK visitor gets the box of the UK market, wit
     assert.ok(b, 'the UK box');
     assert.match(b, /data-yadore="uk"/);
     const names = [...b.matchAll(/<span class="retailer" translate="no">([^<]+)<\/span>/g)].map(m => storeKey(m[1]));
-    assert.deepEqual(names, ['zeta.co.uk', 'zeta.co.uk'], 'only the UK list of the site: no Greek store, never Amazon');
+    assert.ok(names.length >= 2 && names.every(n => n === 'zeta.co.uk'), `only the UK stores: no Greek store, never Amazon (${names})`);
+    assert.ok(names.length <= YADORE_PER_STORE);
     assert.match(b, /£/, 'the prices in pounds as Yadore gives them');
     assert.ok(api.calls.length >= 1);
     for (const c of api.calls) {
@@ -391,14 +410,14 @@ test('L235: with our own products on the page the box goes above our list, apart
   assert.equal(box(uk), '');
 });
 
-test('L235: a category with no words (HGW furniture, every MGW and WGW category) never asks Yadore', async () => {
-  const api = yadoreApi(fullAnswer);
-  const env = { DB: memD1(read('tests/fixtures/ggw-legacy-schema.sql'), read('tests/fixtures/ggw-seed.sql')), YADORE_API_KEY: KEY, YADORE_FETCH: api, FX_FETCH: async () => { throw new Error('offline'); } };
+test('L269: every category of every site gets the box now (HGW furniture, MGW watches, WGW shoes, GGW BBQ, AGW tyres), with its own words', () => {
+  const env = { YADORE_API_KEY: KEY };
   for (const [site, slug] of [[config.hgw, 'furniture'], [config.mgw, 'watches'], [config.wgw, 'shoes'], [config.ggw, 'bbq-outdoor-cooking'], [config.agw, 'tyres-wheels']]) {
-    const r = await createWorker(site).fetch(request(site, `/category/${slug}/`), env, { waitUntil: p => p });
-    assert.equal(box(await r.text()), '', `${site.code} ${slug}`);
+    const cat = site.categories.find(c => c.slug === slug);
+    assert.equal(yadoreMarket(site, env, cat, 'GR', DAY), 'gr', `${site.code} ${slug}`);
+    assert.ok(categoryWords(site, cat, 'gr').length >= 1);
+    assert.ok(categoryWords(site, cat, 'uk').length >= 1);
   }
-  assert.equal(api.calls.length, 0);
 });
 
 test('L235: a slow, failing or strange Yadore never breaks the page', async () => {
@@ -504,24 +523,22 @@ test('L235: a click goes to the store through Yadore once recorded; a bot, the U
   assert.equal(new URL(head.headers.get('Location')).pathname, back);
 });
 
-test('L235: few and steady clicks: 5 a day per store and 15 per site, then the box leaves that store out and its links go back', async () => {
+test('L269: few and steady clicks: the site\'s part of the network\'s day (15 on 3 Dec), then no box and every link goes back', async () => {
   N = 0;
   const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer), FX_FETCH: async () => { throw new Error('offline'); } };
   const ins = env.DB.sql.prepare("INSERT INTO affiliate_clicks (product_id, awin_advertiser_id, retailer, category_slug, page_path, country_code, click_ref, clicked_at) VALUES (0, 0, ?, 'x', '', 'GR', 'x', ?)");
-  for (let i = 0; i < 4; i++) ins.run(`${CLICK_PREFIX}alpha.gr`, '2026-12-03 08:00:00');
+  assert.equal(capsFor(DAY).site, 15);
+  for (let i = 0; i < 13; i++) ins.run(`${CLICK_PREFIX}alpha.gr`, '2026-12-03 08:00:00');
   ins.run(`${CLICK_PREFIX}alpha.gr`, '2026-12-02 23:59:59');
   const toks = await pageTokens(tgw, env, '/category/laptops-computing/');
   const first = await click(tgw, env, toks[0]);
-  assert.match(first.headers.get('Location'), /^https:\/\/api\.yadore\.com\//, 'the 5th click of today (yesterday\'s does not count)');
-  const sixth = await click(tgw, env, toks[1]);
-  assert.equal(new URL(sixth.headers.get('Location')).pathname, '/category/laptops-computing/', 'the 6th of the same store goes back');
-  // A new page copy leaves alpha.gr out of the box.
-  const names = [...box((await get(tgw, env, '/category/audio/')).text).matchAll(/<span class="retailer" translate="no">([^<]+)<\/span>/g)].map(m => storeKey(m[1]));
-  assert.ok(names.length && !names.includes('alpha.gr'), names.join(','));
-  // The site's 15 of the day: no box at all, and every link goes back.
-  for (let i = 0; i < 10; i++) ins.run(`${CLICK_PREFIX}beta.gr`, '2026-12-03 09:00:00');
-  assert.equal(box((await get(tgw, env, '/category/gaming/')).text), '');
-  for (const t of toks) assert.equal(new URL((await click(tgw, env, t)).headers.get('Location')).pathname, '/category/laptops-computing/');
+  assert.match(first.headers.get('Location'), /^https:\/\/api\.yadore\.com\//, 'the 14th click of today (yesterday\'s does not count)');
+  const second = await click(tgw, env, toks[1]);
+  assert.match(second.headers.get('Location'), /^https:\/\/api\.yadore\.com\//, 'the 15th');
+  const third = await click(tgw, env, toks[2]);
+  assert.equal(new URL(third.headers.get('Location')).pathname, '/category/laptops-computing/', 'the 16th goes back');
+  assert.equal(box((await get(tgw, env, '/category/gaming/')).text), '', 'no box once the part of the day is used');
+  for (const tk of toks) assert.equal(new URL((await click(tgw, env, tk)).headers.get('Location')).pathname, '/category/laptops-computing/');
 });
 
 test('L235: an older site (GGW, older database layout) shows the box and records the click in its own click table', async () => {
@@ -682,7 +699,7 @@ test('L235 review: prefetch, another site\'s page, a failing click log, the same
     // A click from our own page, then the same link again from the same person: once.
     assert.equal(where(await click(tgw, env, toks[0], { headers: { ...ip('192.0.2.1'), 'Sec-Fetch-Site': 'same-origin' } })), 'yadore');
     assert.equal(where(await click(tgw, env, toks[0], { headers: ip('192.0.2.1') })), back, 'the same link twice');
-    assert.equal(toks.length, 6, '6 offers, one link each (button and photo)');
+    assert.equal(toks.length, 10, '10 offers, one link each (button and photo)');
     assert.equal(where(await click(tgw, env, toks[1], { headers: ip('192.0.2.1') })), 'yadore');
     assert.equal(where(await click(tgw, env, toks[2], { headers: ip('192.0.2.1') })), 'yadore', 'the 3rd click of the day');
     assert.equal(where(await click(tgw, env, toks[3], { headers: ip('192.0.2.1') })), back, 'the 4th of the same person');
@@ -712,16 +729,18 @@ test('L235 review 2: clicks at the same moment never pass the caps (one statemen
     const rows = () => env.DB.sql.prepare("SELECT retailer, COUNT(*) AS n FROM affiliate_clicks WHERE retailer LIKE 'Yadore%' GROUP BY retailer").all();
     assert.equal(sent, 1, `${site.code}: one click of the burst`);
     assert.equal(rows().reduce((a, r) => a + r.n, 0), 1);
-    // Then steady clicks, 30 seconds apart: at most 5 per store and 15 for the site, every one sent is recorded.
+    // Then steady clicks, 30 seconds apart: at most the site's part of the day (15 on 3 Dec: 195 / 13), every one sent
+    // is recorded (L269: no separate store limit).
     let more = 0;
     for (let i = 0; i < 40; i++) {
       const r = await click(site, env, toks[i % toks.length], { headers: { 'CF-Connecting-IP': `203.0.113.${i + 1}` } });
       if (/^https:\/\/api\.yadore\.com\//.test(r.headers.get('Location'))) more++;
     }
     const all = rows();
-    assert.ok(all.every(r => r.n <= 5), `${site.code}: at most 5 per store (${JSON.stringify(all)})`);
+    assert.ok(all.every(r => r.n <= capsFor(NOW).store), `${site.code}: at most the site's part per store (${JSON.stringify(all)})`);
     assert.equal(1 + more, all.reduce((a, r) => a + r.n, 0), `${site.code}: every click sent to Yadore is recorded, none more`);
-    assert.equal(1 + more, 15, `${site.code}: 15 for the site`);
+    assert.equal(1 + more, capsFor(NOW).site, `${site.code}: the site's part of the day`);
+    assert.equal(capsFor(NOW).site, 15);
   }
 });
 
@@ -793,85 +812,69 @@ test('L235 review 4: one offer link per visitor even across new page copies, and
   }
 });
 
-test('L235: a store shows only on its sites (owner, 27 Nov 2026), and a site without a store gets no box at all', () => {
+test('L269: every store of the market, never a never store, a paused one, or our own retailer on that site (sources.json, kept in yadore-own.js)', async () => {
   useYadoreStores(null);
   try {
     const env = { YADORE_API_KEY: 'k'.repeat(32) };
     assert.equal(storeAllowed(env, 'gr', 'intersport.gr', 'sgw'), true);
-    assert.equal(storeAllowed(env, 'gr', 'www.Intersport.gr', 'VGW'), true);
-    assert.equal(storeAllowed(env, 'gr', 'intersport.gr', 'bgw'), false, 'not on Biker');
+    assert.equal(storeAllowed(env, 'gr', 'intersport.gr', 'bgw'), true, 'every site now');
+    assert.equal(storeAllowed(env, 'gr', 'drele.com', 'sgw'), true);
+    assert.equal(storeAllowed(env, 'gr', 'some-new-store.gr', 'wgw'), true, 'any store of the market');
     assert.equal(storeAllowed(env, 'gr', 'autodoc.gr', 'agw'), false, 'not on Car: Autodoc GR is ours there through Linkwise');
     assert.equal(storeAllowed(env, 'gr', 'autodoc.gr', 'bgw'), true);
-    assert.equal(storeAllowed(env, 'gr', 'drele.com', 'tgw'), true);
-    assert.equal(storeAllowed(env, 'gr', 'drele.com', 'sgw'), false);
+    assert.equal(storeAllowed(env, 'gr', 'vour.gr', 'tgw'), false, 'Vour is our own retailer on Technology');
     assert.equal(storeAllowed(env, 'gr', 'lovesexshop.gr', 'sgw'), false, 'never');
-    assert.equal(storeAllowed(env, 'gr', 'autodoc.gr'), false, 'no site, no store');
+    assert.equal(storeAllowed(env, 'gr', 'amazon.de', 'sgw'), false, 'never');
     assert.equal(storeAllowed({ ...env, YADORE_PAUSE: 'autodoc.gr' }, 'gr', 'autodoc.gr', 'cgw'), false, 'paused');
-    for (const code of ['agw', 'hgw', 'kgw', 'mgw', 'wgw', 'zgw']) {
-      const site = { code };
-      const words = YADORE_WORDS.gr[code] || {};
-      const slug = Object.keys(words)[0];
-      if (slug) assert.equal(yadoreMarket(site, env, { slug }, 'GR', DAY), '', `${code}: no box`);
-    }
-    const sgwSlug = Object.keys(YADORE_WORDS.gr.sgw)[0];
-    assert.equal(yadoreMarket({ code: 'sgw' }, env, { slug: sgwSlug }, 'GR', DAY), 'gr', 'Sporty: the box');
-    // The UK (owner, 30 Nov 2026): 11 sites, never Men's or Women's, never Cyprus yet; a UK store never in Greece.
     assert.equal(storeAllowed(env, 'uk', 'OnBuy.com', 'zgw'), true);
+    assert.equal(storeAllowed(env, 'uk', 'tooledup.com', 'cgw'), false, 'Tooled Up is ours on Construction');
     assert.equal(storeAllowed(env, 'uk', 'autodoc.co.uk', 'agw'), true, 'Car in the UK: Autodoc UK is not ours');
-    assert.equal(storeAllowed(env, 'uk', 'miinto.co.uk', 'cgw'), false, 'no fashion on workwear');
-    assert.equal(storeAllowed(env, 'uk', 'gameseal.com', 'tgw'), false, 'no game codes');
-    assert.equal(storeAllowed(env, 'gr', 'onbuy.com', 'tgw'), false, 'per market');
-    assert.equal(storeAllowed(env, 'uk', 'lovesexshop.co.uk', 'tgw'), false, 'never');
-    for (const code of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw']) {
-      const slug = Object.keys(YADORE_WORDS.uk[code])[0];
-      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', UK_DAY), 'uk', `${code}: the UK box`);
-      assert.equal(yadoreMarket({ code }, env, { slug }, 'CY', UK_DAY), '', `${code}: not Cyprus yet`);
-      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', Date.parse('2026-12-09T18:00:00Z') - 1), '', `${code}: not before 9 Dec 18:00 (L265)`);
-      assert.equal(yadoreMarket({ code }, env, { slug }, 'GB', DAY), '', `${code}: Greece first, the UK a week later (L265)`);
-    }
-    for (const code of ['mgw', 'wgw']) for (const c of config[code].categories) assert.equal(yadoreMarket({ code }, env, c, 'GB', UK_DAY), '', `${code}: no box`);
+    assert.equal(storeAllowed(env, 'cy', 'stephanis.com.cy', 'tgw'), true, 'Cyprus: its own stores');
+    assert.equal(storeAllowed(env, 'xx', 'onbuy.com', 'tgw'), false, 'not a market of ours');
+    // The table of the live code is exactly what sources.json gives.
+    const { moduleText, ownTable } = await import('../../tools/yadore-own.mjs');
+    assert.equal(read('src/lib/yadore-own.js'), moduleText(ownTable()), 'run node tools/yadore-own.mjs write');
+    useYadoreOwn({ gr: { sgw: ['alpha'] } });
+    assert.equal(storeAllowed(env, 'gr', 'alpha.gr', 'sgw'), false);
+    assert.equal(storeAllowed(env, 'gr', 'alpha.gr', 'tgw'), true);
   } finally {
+    useYadoreOwn(null);
     useYadoreStores(STORES);
   }
 });
 
-// ---- L265 (owner, 2 Dec 2026, chat 1 plan block «2/12 ~13:15»): Greece first, the UK one week later, then one country a
-// week, each from its own date in the code.
-
-test('L265: every Yadore country opens on its own Wednesday at 18:00 UK time, at most one new country a week, and nothing before the first', () => {
-  const london = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+test('L265/L269: every Yadore country opens at its own moment (GR 2 Dec 18:00; the UK and Cyprus with the ALL UPDATES of Fri 4 Dec), nothing before the first', () => {
   const starts = [];
   for (const [cc, m] of Object.entries(YADORE_MARKETS)) {
     assert.match(cc, /^[A-Z]{2}$/, cc);
     assert.ok(Object.isFrozen(m), `${cc}: frozen`);
     assert.ok(Object.keys(YADORE_STORES).includes(m.market), `${cc}: a market with its store list (${m.market})`);
     assert.match(m.from, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z$/, `${cc}: a UTC time`);
-    const t = Date.parse(m.from);
-    assert.equal(london.format(t), 'Wed 18:00', `${cc}: a Wednesday at 18:00 UK time (${m.from})`);
-    starts.push(t);
+    starts.push(Date.parse(m.from));
   }
   assert.equal(YADORE_FROM, Math.min(...starts), 'YADORE_FROM is the first country\'s start');
-  const days = [...new Set(starts)].sort((a, b) => a - b);
-  assert.equal(days.length, starts.length, 'one new country per date');
-  for (let i = 1; i < days.length; i++) assert.ok(days[i] - days[i - 1] >= 7 * 86400000, `at most one new country a week: ${new Date(days[i]).toISOString()}`);
+  assert.notEqual(YADORE_MARKETS.CY.market, 'gr', 'a visitor in Cyprus never gets the Greek stores (Anna, 3 Dec 2026)');
 });
 
-test('L265: the market of a country only from its own moment; Greece is not held back by the UK, the UK not opened by Greece', () => {
+test('L265/L269: the market of a country only from its own moment; Greece is not held back, the UK and Cyprus not opened early', () => {
   const ukFrom = Date.parse(YADORE_MARKETS.GB.from);
+  const cyFrom = Date.parse(YADORE_MARKETS.CY.from);
   const grFrom = Date.parse(YADORE_MARKETS.GR.from);
   assert.equal(marketOf('GR', grFrom - 1), '');
   assert.equal(marketOf('GR', grFrom), 'gr');
   assert.equal(marketOf('gr', DAY), 'gr', 'lower case too');
-  assert.equal(marketOf('GB', DAY), '', 'the UK a week after Greece');
+  assert.equal(marketOf('GB', DAY), '', 'not yet on 3 Dec');
   assert.equal(marketOf('GB', ukFrom - 1), '');
   assert.equal(marketOf('GB', ukFrom), 'uk');
-  for (const cc of ['CY', 'US', 'DE', '', null, undefined, 'constructor', '__proto__', 'toString']) assert.equal(marketOf(cc, UK_DAY), '', String(cc));
+  assert.equal(marketOf('CY', cyFrom - 1), '');
+  assert.equal(marketOf('CY', cyFrom), 'cy');
+  for (const cc of ['US', 'DE', '', null, undefined, 'constructor', '__proto__', 'toString']) assert.equal(marketOf(cc, UK_DAY), '', String(cc));
   const env = { YADORE_API_KEY: KEY };
   const cat = { slug: Object.keys(YADORE_WORDS.uk.tgw)[0] };
   useYadoreStores({ ...STORES, uk: { tgw: ['zeta.co.uk'] } });
   try {
-    assert.equal(yadoreMarket(tgw, env, cat, 'GB', ukFrom - 1), '', 'no UK box before 9 Dec 18:00');
-    assert.equal(yadoreMarket(tgw, env, cat, 'GB', ukFrom), 'uk', 'the UK box from 9 Dec 18:00');
+    assert.equal(yadoreMarket(tgw, env, cat, 'GB', ukFrom - 1), '', 'no UK box before its moment');
+    assert.equal(yadoreMarket(tgw, env, cat, 'GB', ukFrom), 'uk', 'the UK box from its moment');
   } finally {
     useYadoreStores(STORES);
   }
@@ -922,5 +925,102 @@ test('L265 (2 Dec 2026): a box photo is the store\'s own picture when Kelkoo\'s 
     assert.equal(out[0].image, own);
   } finally {
     useYadoreStores(STORES);
+  }
+});
+
+// ---- L269 (owner, 3 Dec 2026, «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ», plan blocks «Πέμ 3/12 ~13:45» and «~13:55»): the UK and Cyprus
+// with Greece, every category and product page of the 13 sites, as many offers as the API gives, every store of the
+// visitor's own market, one ceiling a day for the network.
+
+test('L269: the word of a product page is its name without brackets, codes and punctuation, at most 6 words and 60 characters', () => {
+  assert.equal(productKeyword({ product_name: 'Alder 14-inch Laptop 16GB RAM 512GB SSD' }), 'Alder 14-inch Laptop 16GB RAM 512GB');
+  assert.equal(productKeyword({ product_name: 'Garmin Forerunner 265 (Black, 46mm) | GPS Running Watch' }), 'Garmin Forerunner 265 GPS Running Watch');
+  assert.equal(productKeyword({ product_name: '[UK plug] Dyson V8 Absolute, cordless' }), 'Dyson V8 Absolute cordless');
+  assert.ok(productKeyword({ product_name: 'A'.repeat(40) + ' ' + 'B'.repeat(40) }).length <= 60);
+  assert.equal(productKeyword({ product_name: '()' }), '');
+  assert.equal(productKeyword(null), '');
+});
+
+test('L269: a product page, and one whose product is not for this visitor, gets the box: the product\'s own words first, then the category\'s, at most 12, its own placement, and the click records "-p-"', async () => {
+  N = 0;
+  const api = yadoreApi(fullAnswer);
+  const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: api, CLICK_LOG: '', FX_FETCH: async () => { throw new Error('offline'); } };
+  const path = '/product/alder-14-inch-laptop-16gb-ram-512gb-ssd-1/';
+  const { res, text } = await get(tgw, env, path);
+  assert.equal(res.status, 200);
+  const b = box(text);
+  assert.ok(b, 'the box on the product page');
+  assert.match(b, /data-yadore="gr"/);
+  const cards = b.split('<article class="label-card">').length - 1;
+  assert.ok(cards >= 1 && cards <= YADORE_SHOWN_PRODUCT, String(cards));
+  assert.deepEqual(api.calls.map(c => c.url.searchParams.get('keyword')), ['Alder 14-inch Laptop 16GB RAM 512GB', 'laptop']);
+  for (const c of api.calls) {
+    assert.equal(c.url.searchParams.get('placementId'), 'tgw-gr-p-laptops-computing');
+    assert.equal(c.url.searchParams.get('limit'), String(YADORE_ASK));
+  }
+  assert.ok(api.merchantCalls.length >= 1 && api.merchantCalls.every(c => c.url.searchParams.get('market') === 'gr' && c.headers['API-Key'] === KEY));
+  // A click from the product page: to Yadore, recorded with "-p-".
+  const tk = tokens(b)[0];
+  const r = await click(tgw, env, tk);
+  assert.match(r.headers.get('Location'), /^https:\/\/api\.yadore\.com\//);
+  const row = env.DB.sql.prepare("SELECT click_ref FROM affiliate_clicks WHERE retailer LIKE 'Yadore%'").get();
+  assert.equal(row.click_ref, 'tgw-yd-gr-p-laptops-computing');
+  // Google, a UK visitor before 4 Dec 17:00, and a HEAD never ask Yadore for a product page.
+  const before = api.calls.length;
+  assert.equal(box((await get(tgw, env, path, { ua: GOOGLEBOT })).text), '');
+  assert.equal(box((await get(tgw, env, path, { country: 'GB' })).text), '');
+  const head = await createWorker(tgw).fetch(new Request(`https://${tgw.domain}${path}`, { method: 'HEAD', headers: { 'User-Agent': BROWSER } }), env, { waitUntil: p => p });
+  assert.equal(head.status, 200);
+  assert.equal(api.calls.length, before);
+});
+
+test('L269: a visitor in Cyprus gets the Cyprus market (cy) with the Greek words, only stores of cy, never a Greek store', async () => {
+  N = 0;
+  const FRI = Date.parse('2026-12-05T10:00:00Z');
+  NOW = FRI;
+  useYadoreStores({ ...STORES, cy: ['kappa.com.cy'] });
+  try {
+    const cyAnswer = () => ({ offers: [offer('kappa.com.cy'), offer('kappa.com.cy'), offer('alpha.gr'), offer('public.gr')] });
+    const api = yadoreApi(cyAnswer);
+    const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: api, CLICK_LOG: '', FX_FETCH: async () => { throw new Error('offline'); } };
+    const b = box((await get(tgw, env, '/category/laptops-computing/', { country: 'CY' })).text);
+    assert.match(b, /data-yadore="cy"/);
+    const names = [...b.matchAll(/<span class="retailer" translate="no">([^<]+)<\/span>/g)].map(m => storeKey(m[1]));
+    assert.ok(names.length && names.every(n => n === 'kappa.com.cy'), names.join());
+    for (const c of api.calls) {
+      assert.equal(c.url.searchParams.get('market'), 'cy');
+      assert.ok(YADORE_WORDS.gr.tgw['laptops-computing'].includes(c.url.searchParams.get('keyword')), 'the Greek words');
+      assert.equal(c.url.searchParams.get('placementId'), 'tgw-cy-laptops-computing');
+    }
+    // A Cyprus link clicked from Greece goes back (a click from another country is not valid, Anna, 3 Dec 2026).
+    const tk = tokens(b)[0];
+    const fromGr = await click(tgw, env, tk, { country: 'GR' });
+    assert.equal(new URL(fromGr.headers.get('Location')).pathname, '/category/laptops-computing/');
+    const fromCy = await click(tgw, env, tk, { country: 'CY', headers: { 'CF-Connecting-IP': '192.0.2.77' } });
+    assert.match(fromCy.headers.get('Location'), /^https:\/\/api\.yadore\.com\//);
+  } finally {
+    NOW = DAY;
+    useYadoreStores(STORES);
+  }
+});
+
+test('L269: a store that does not allow SEO traffic (Yadore\'s merchant list) never shows; without the list there is no box at all', async () => {
+  N = 0;
+  const rules = { merchants: [
+    { name: 'alpha.gr', trafficTypes: [{ type: 'seo', permission: 'not_allowed' }, { type: 'sem', permission: 'allowed' }] },
+    { name: 'beta.gr', trafficTypes: [{ type: 'seo', permission: 'allowed' }] },
+    { name: 'gamma.gr', trafficTypes: [] }
+  ] };
+  assert.deepEqual([...seoBlocked(rules)], ['alpha.gr']);
+  assert.deepEqual([...seoBlocked({ merchants: [{ name: 'Delta.GR', trafficTypes: [{ type: 'SEO', permission: 'pending' }] }] })], ['delta.gr'], 'anything but allowed');
+  const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer, rules), FX_FETCH: async () => { throw new Error('offline'); } };
+  const b = box((await get(tgw, env, '/category/laptops-computing/')).text);
+  const names = [...b.matchAll(/<span class="retailer" translate="no">([^<]+)<\/span>/g)].map(m => storeKey(m[1]));
+  assert.ok(names.length && !names.includes('alpha.gr'), names.join());
+  for (const broken of [new Response('no', { status: 500 }), { nothing: true }]) {
+    const env2 = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer, broken), FX_FETCH: async () => { throw new Error('offline'); } };
+    const r = await get(tgw, env2, '/category/laptops-computing/');
+    assert.equal(r.res.status, 200, 'the page still works');
+    assert.equal(box(r.text), '', 'no box when the merchant list cannot be read');
   }
 });

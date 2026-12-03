@@ -251,6 +251,12 @@ export function createWorker(site) {
 
     m = path.match(/^\/product\/([a-z0-9-]*)-(\d+)\/$/);
     if (m) {
+      // Yadore on product pages too (lessons L269): the market of the visitor's own country, worked out like the category
+      // page's before the page copy is looked up (one copy per market), the category's words checked once the product
+      // (and so its category) is read.
+      const ydPerson = method === 'GET' && (!isBot(request) || QA_BOT.test(request.headers.get('user-agent') || '')) && !isPreviewHost(host, site.domain);
+      const ydCountry = ydPerson && !browsing ? requestCountry(request, url) : '';
+      const ydAny = ydCountry ? yadoreMarket(site, env, null, ydCountry, at, { anyCategory: true }) : '';
       return cached(request, env, ctx, async () => {
         // photos: the product's extra photos for the gallery (lessons L206), only on this page.
         const product = await db.getProduct(env.DB, Number(m[2]), { photos: true });
@@ -263,7 +269,10 @@ export function createWorker(site) {
         // Not for this visitor (another country's retailer, or a price older than 30 days): the old link still opens,
         // with a notice, no price or button, noindex, and nothing else read (lessons L107).
         const reason = hiddenReason(view, product);
-        if (reason) return htmlResponse(hiddenProductPage(shown, product, categories.get(product.category_slug), reason), { method });
+        const pcat = categories.get(product.category_slug);
+        const ydMarket = ydAny && pcat ? yadoreMarket(site, env, pcat, ydCountry, at) : '';
+        const ydFor = (own) => ydMarket ? yadoreBox(env, ctx, { site, cat: pcat, market: ydMarket, own, at, origin: url.origin, product }) : null;
+        if (reason) return htmlResponse(hiddenProductPage(shown, product, pcat, reason, await ydFor([])), { method });
         // "Remind me on 27 Nov" (lessons L182): only with the "Get deal updates" box (Hub link and Turnstile sitekey),
         // until 27 Nov 06:00 (London), and while the Hub's list is open; asked at the same time as the database.
         const askHub = Boolean(shown.dealTurnstileKey) && at <= REMIND_UNTIL;
@@ -273,8 +282,9 @@ export function createWorker(site) {
         marked(view, [product]);
         marked(view, similar);
         marked(view, offers);
-        return htmlResponse(productPage(shown, product, categories.get(product.category_slug), similar, offers), { method });
-      }, view);
+        const yd = await ydFor([product, ...offers, ...similar]);
+        return htmlResponse(productPage(shown, product, pcat, similar, offers, yd), { method });
+      }, view, ydAny ? `yd-${ydAny}` : '');
     }
 
     if (path === '/compare/' || path === '/compare') {

@@ -7,6 +7,7 @@ import { REMIND_UNTIL_ISO, REMIND_PATH } from '../lib/remind.js';
 import { titleName } from '../lib/title.js';
 import { noAlerts } from '../lib/retailer-terms.js';
 import { parseImages } from '../lib/photos.js';
+import { yadoreSection } from './listing.js';
 
 function specsList(product) {
   let specs = {};
@@ -30,7 +31,9 @@ function specsList(product) {
 // no button to the retailer and noindex. notice: 'country' or 'stale'. The page is cached per country group (many
 // countries share one copy), so it never names a country: "does not deliver to your country", next to the line that
 // says where the retailer does deliver.
-export function hiddenProductPage(site, product, category, notice) {
+// yd (lessons L269): the box of offers from other stores through Yadore, for a visitor of a Yadore market (GR, UK, CY);
+// on a page whose product is not for this visitor it is what they can still use.
+export function hiddenProductPage(site, product, category, notice, yd = null) {
   const path = productPath(product);
   const crumbs = [
     { name: 'Home', path: '/' },
@@ -64,6 +67,7 @@ export function hiddenProductPage(site, product, category, notice) {
       </ul>
     </div>
   </article>
+  ${yadoreSection(site, yd)}
 </div>`;
   return page(site, {
     title: `${truncate(product.product_name, 70)} | ${site.name}`,
@@ -129,7 +133,7 @@ function photoGallery(product, extras) {
     </div>`;
 }
 
-export function productPage(site, product, category, similar, offers = []) {
+export function productPage(site, product, category, similar, offers = [], yd = null) {
   const photos = productPhotos(product);
   const path = productPath(product);
   const price = formatPrice(product.price, product.currency || site.currency, site.locale);
@@ -234,6 +238,8 @@ export function productPage(site, product, category, similar, offers = []) {
     <h2 id="spec-h">Specifications</h2>
     <dl class="spec-sheet" translate="no">${rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>
   </section>` : ''}
+
+  ${yadoreSection(site, yd)}
 
   ${similar.length ? html`<section class="section" aria-labelledby="sim-h">
     <h2 id="sim-h">Similar products</h2>

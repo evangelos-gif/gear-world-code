@@ -2,11 +2,32 @@
 // the most typical product of the category. Greek market first: ONLY the categories of the Manager's list of 25 Nov 2026,
 // the ones with no Greek retailer in the Greek view (their pages there show retailers that deliver mostly to the UK):
 // CGW, Pets, Gaming, Biker, Sporty, Travel, Tech, AGW without tyres, GGW furniture / buildings and storage / power garden
-// tools, HGW Smart Home, KGW Kids Tech. A category with no words here never gets the box (MGW, WGW and the other
-// categories of HGW, KGW and GGW have Greek retailers). A new category = a new line, with the Manager's decision.
+// tools, HGW Smart Home, KGW Kids Tech. «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ» (owner, 3 Dec 2026, L269): every category of the 13
+// sites, in Greek (gr, and cy, whose stores write in Greek) and English (uk); a category with no words never gets the box,
+// so every category of every site has its words here (tests/worker/yadore.test.mjs checks it).
 // Checked against the live API with the read-only tools/yadore.ps1 -Step plan (offers and stores per word).
 export const YADORE_WORDS = Object.freeze({
   gr: Object.freeze({
+    wgw: {
+      clothing: ['γυναικείο φόρεμα', 'γυναικείο μπουφάν'],
+      watches: ['γυναικείο ρολόι', 'smartwatch'],
+      jewellery: ['γυναικείο κολιέ', 'σκουλαρίκια'],
+      shoes: ['γυναικεία sneakers', 'γυναικείες μπότες'],
+      'bags-accessories': ['γυναικεία τσάντα', 'γυναικείο πορτοφόλι'],
+      'beauty-fragrances': ['γυναικείο άρωμα', 'κρέμα προσώπου'],
+      'everyday-essentials': ['γυναικεία πιτζάμα', 'κάλτσες'],
+      'gifts-for-her': ['δώρο για γυναίκα', 'γυναικείο άρωμα']
+    },
+    mgw: {
+      clothing: ['ανδρικό μπουφάν', 'ανδρικό πουκάμισο'],
+      watches: ['ανδρικό ρολόι', 'smartwatch'],
+      jewellery: ['ανδρικό βραχιόλι', 'ανδρική αλυσίδα'],
+      shoes: ['ανδρικά sneakers', 'ανδρικά παπούτσια'],
+      'everyday-carry': ['σουγιάς', 'ανδρικό πορτοφόλι'],
+      'bags-accessories': ['ανδρικό σακίδιο', 'ανδρική ζώνη'],
+      'grooming-fragrances': ['ανδρικό άρωμα', 'ξυριστική μηχανή'],
+      'gifts-for-him': ['δώρο για άντρα', 'ανδρικό άρωμα']
+    },
     cgw: {
       'power-tools': ['δραπανοκατσάβιδο', 'γωνιακός τροχός'],
       'hand-tools': ['σετ εργαλείων', 'κατσαβίδια'],
@@ -18,13 +39,36 @@ export const YADORE_WORDS = Object.freeze({
     ggw: {
       'power-garden-tools': ['χλοοκοπτική μηχανή', 'θαμνοκοπτικό'],
       'garden-furniture-outdoor-living': ['έπιπλα κήπου', 'ξαπλώστρα'],
-      'garden-buildings-fencing-storage': ['αποθήκη κήπου', 'περίφραξη']
+      'garden-buildings-fencing-storage': ['αποθήκη κήπου', 'περίφραξη'],
+      'garden-tools': ['κλαδευτήρι', 'τσουγκράνα'],
+      'bbq-outdoor-cooking': ['ψησταριά κάρβουνου', 'ψησταριά υγραερίου'],
+      'watering-irrigation': ['λάστιχο ποτίσματος', 'σύστημα ποτίσματος'],
+      'plants-growing-garden-care': ['γλάστρα', 'λίπασμα'],
+      'outdoor-lighting-garden-electrical': ['ηλιακά φωτιστικά κήπου', 'φωτιστικό εξωτερικού χώρου']
     },
     hgw: {
-      'smart-home': ['έξυπνη λάμπα', 'κάμερα ασφαλείας wifi']
+      'smart-home': ['έξυπνη λάμπα', 'κάμερα ασφαλείας wifi'],
+      furniture: ['καναπές', 'τραπεζαρία'],
+      'kitchen-dining': ['σετ μαχαιριών', 'αντικολλητικό τηγάνι'],
+      'home-appliances': ['air fryer', 'σκούπα'],
+      'bedding-bath': ['σεντόνια', 'πετσέτες μπάνιου'],
+      'home-decor': ['καθρέφτης τοίχου', 'χαλί'],
+      lighting: ['φωτιστικό οροφής', 'επιτραπέζιο φωτιστικό'],
+      'storage-organisation': ['κουτιά αποθήκευσης', 'ραφιέρα'],
+      'cleaning-laundry': ['ρομποτική σκούπα', 'σίδερο ατμού'],
+      'home-office': ['καρέκλα γραφείου', 'γραφείο']
     },
     kgw: {
-      'kids-tech': ['παιδικό smartwatch', 'παιδικό tablet']
+      'kids-tech': ['παιδικό smartwatch', 'παιδικό tablet'],
+      clothing: ['παιδικό μπουφάν', 'παιδικές φόρμες'],
+      'baby-toddler': ['καρότσι μωρού', 'κάθισμα αυτοκινήτου παιδικό'],
+      'toys-games': ['lego', 'επιτραπέζιο παιχνίδι'],
+      'sports-outdoors': ['παιδικό ποδήλατο', 'πατίνι παιδικό'],
+      'bedroom-home': ['παιδικό κρεβάτι', 'παιδικά σεντόνια'],
+      accessories: ['παιδικό καπέλο', 'παιδικό παγούρι'],
+      shoes: ['παιδικά παπούτσια', 'παιδικά sneakers'],
+      'gifts-for-kids': ['παιχνίδι δώρο', 'lego'],
+      'school-backpacks': ['σχολική τσάντα', 'κασετίνα']
     },
     agw: {
       'garage-tools-equipment': ['γρύλος αυτοκινήτου', 'κομπρεσέρ αέρος'],
@@ -35,7 +79,8 @@ export const YADORE_WORDS = Object.freeze({
       'interior-comfort': ['πατάκια αυτοκινήτου', 'καλύμματα καθισμάτων αυτοκινήτου'],
       'roof-towing-exterior': ['μπαγκαζιέρα οροφής', 'μπάρες οροφής'],
       'ev-charging': ['φορτιστής ηλεκτρικού αυτοκινήτου'],
-      'safety-winter': ['αλυσίδες χιονιού', 'τρίγωνο ασφαλείας']
+      'safety-winter': ['αλυσίδες χιονιού', 'τρίγωνο ασφαλείας'],
+      'tyres-wheels': ['ελαστικά αυτοκινήτου', 'ζάντες αλουμινίου']
     },
     bgw: {
       helmets: ['κράνος μηχανής'],
@@ -111,6 +156,26 @@ export const YADORE_WORDS = Object.freeze({
   // it goes well"): the same categories as the Greek market, in English, for the read-only plan of tools/yadore.ps1
   // -Market uk. Live from Wed 2 Dec 2026 18:00 with the UK stores of YADORE_STORES.uk (the owner, 30 Nov 2026).
   uk: Object.freeze({
+    wgw: {
+      clothing: ['womens dress', 'womens coat'],
+      watches: ['womens watch', 'smartwatch'],
+      jewellery: ['womens necklace', 'earrings'],
+      shoes: ['womens trainers', 'womens boots'],
+      'bags-accessories': ['womens handbag', 'womens purse'],
+      'beauty-fragrances': ['womens perfume', 'face cream'],
+      'everyday-essentials': ['womens pyjamas', 'socks'],
+      'gifts-for-her': ['gift for her', 'womens perfume']
+    },
+    mgw: {
+      clothing: ['mens jacket', 'mens shirt'],
+      watches: ['mens watch', 'smartwatch'],
+      jewellery: ['mens bracelet', 'mens chain necklace'],
+      shoes: ['mens trainers', 'mens boots'],
+      'everyday-carry': ['pocket knife', 'mens wallet'],
+      'bags-accessories': ['mens backpack', 'mens belt'],
+      'grooming-fragrances': ['mens aftershave', 'beard trimmer'],
+      'gifts-for-him': ['gift for him', 'mens aftershave']
+    },
     cgw: {
       'power-tools': ['cordless drill', 'angle grinder'],
       'hand-tools': ['tool set', 'screwdriver set'],
@@ -122,13 +187,36 @@ export const YADORE_WORDS = Object.freeze({
     ggw: {
       'power-garden-tools': ['lawn mower', 'hedge trimmer'],
       'garden-furniture-outdoor-living': ['garden furniture set', 'sun lounger'],
-      'garden-buildings-fencing-storage': ['garden shed', 'garden storage box']
+      'garden-buildings-fencing-storage': ['garden shed', 'garden storage box'],
+      'garden-tools': ['secateurs', 'garden rake'],
+      'bbq-outdoor-cooking': ['charcoal bbq', 'gas bbq'],
+      'watering-irrigation': ['garden hose', 'watering system'],
+      'plants-growing-garden-care': ['plant pot', 'plant feed'],
+      'outdoor-lighting-garden-electrical': ['solar garden lights', 'outdoor wall light']
     },
     hgw: {
-      'smart-home': ['smart bulb', 'wifi security camera']
+      'smart-home': ['smart bulb', 'wifi security camera'],
+      furniture: ['sofa', 'dining table'],
+      'kitchen-dining': ['knife set', 'non stick frying pan'],
+      'home-appliances': ['air fryer', 'vacuum cleaner'],
+      'bedding-bath': ['duvet cover set', 'bath towels'],
+      'home-decor': ['wall mirror', 'rug'],
+      lighting: ['ceiling light', 'table lamp'],
+      'storage-organisation': ['storage boxes', 'shelving unit'],
+      'cleaning-laundry': ['robot vacuum', 'steam iron'],
+      'home-office': ['office chair', 'desk']
     },
     kgw: {
-      'kids-tech': ['kids smartwatch', 'kids tablet']
+      'kids-tech': ['kids smartwatch', 'kids tablet'],
+      clothing: ['kids coat', 'kids tracksuit'],
+      'baby-toddler': ['pushchair', 'baby car seat'],
+      'toys-games': ['lego', 'board game'],
+      'sports-outdoors': ['kids bike', 'kids scooter'],
+      'bedroom-home': ['kids bed', 'kids bedding'],
+      accessories: ['kids hat', 'kids water bottle'],
+      shoes: ['kids shoes', 'kids trainers'],
+      'gifts-for-kids': ['toy gift', 'lego'],
+      'school-backpacks': ['school bag', 'pencil case']
     },
     agw: {
       'garage-tools-equipment': ['trolley jack', 'air compressor'],
@@ -139,7 +227,8 @@ export const YADORE_WORDS = Object.freeze({
       'interior-comfort': ['car mats', 'car seat covers'],
       'roof-towing-exterior': ['roof box', 'roof bars'],
       'ev-charging': ['ev charger'],
-      'safety-winter': ['snow chains', 'warning triangle']
+      'safety-winter': ['snow chains', 'warning triangle'],
+      'tyres-wheels': ['car tyres', 'alloy wheels']
     },
     bgw: {
       helmets: ['motorcycle helmet'],
