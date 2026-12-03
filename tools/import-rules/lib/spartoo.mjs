@@ -1,4 +1,4 @@
-// Spartoo's Dutch-language shops on Awin (Spartoo BE 8299 feed 31087, spartoo.be; Spartoo NL 8412 feed 113551, spartoo.nl):
+// Spartoo's Dutch-language shops on Awin (Spartoo BE 8299 feed 20059 since 3 Dec 2026 (31087 was not refreshed), spartoo.be; Spartoo NL 8412 feed 113551, spartoo.nl):
 // shoes, clothes and bags of many brands, one row per size. The shared part of tools/import-rules/we-spartoo-be.mjs and
 // we-spartoo-nl.mjs. Thursday 3 Dec 2026 command (the feed profile of 1 Dec 2026 22:39, plan block «1/12 ~22:50»), chat 3,
 // lessons L267.
@@ -8,8 +8,8 @@
 //   (chat 4, L193). One shoe page can be sold for men and for women (the same x-number with ?sx=H and ?sx=F), so one card
 //   is one page AND one audience ("x95-H" for men, "x95-K" for boys and girls together), and its link keeps ?sx=
 //   (RULES.keepQuery) so the visitor lands on the men's or the children's sizes.
-// - Where it goes is the shop's folder ("Schoenen > Sneakers > Heren sneakers"): Spartoo BE writes it in merchant_category,
-//   Spartoo NL only in merchant_product_category_path (rowInfo). Beauty, home textiles, sport accessories, luggage and
+// - Where it goes is the shop's folder ("Schoenen > Sneakers > Heren sneakers"), read from merchant_product_category_path
+//   (rowInfo) first: Spartoo BE feed 20059 writes only the last folder in merchant_category, Spartoo NL only the path. Beauty, home textiles, sport accessories, luggage and
 //   shoe-care items stay out (no place on these sites); men's perfume goes to MGW Grooming & Fragrances > Fragrance.
 // - The card name puts the brand first, as the NL feed already does ("Hoge Sneakers Converse  CHUCK TAYLOR" -> "Converse
 //   Hoge Sneakers CHUCK TAYLOR"); a missing model ("Sneakers Joma  -") leaves "Joma Sneakers".
@@ -116,7 +116,8 @@ export function spartooShop(o) {
     if (sx === 'F') return { reject: "a women's product (Women's Gear World's lines wait, L193)" };
     const site = SITE_OF[sx];
     if (!site) return { reject: 'no men\'s or children\'s mark in the link (?sx=)' };
-    const folder = folderOf(feedCategory || (info && info.path) || '');
+    // The full folder path first (Spartoo BE feed 20059 writes only the last folder, "Nette schoenen", in merchant_category).
+    const folder = folderOf((info && info.path) || feedCategory || '');
     if (!folder) return { reject: 'no shop folder' };
     for (const [re, men, kids, why] of PLACES) {
       if (!re.test(folder)) continue;
