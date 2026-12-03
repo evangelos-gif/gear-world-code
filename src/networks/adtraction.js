@@ -56,6 +56,13 @@ export function adtractionRow(r, nowIso) {
   }, nowIso);
 }
 
+// Adtraction's answer for a window without sales: an object with only a "no transactions" message (and its status).
+export function isNoTransactions(json) {
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return false;
+  const keys = Object.keys(json).filter(k => k !== 'status');
+  return keys.length === 1 && keys[0] === 'message' && /^no transactions found\.?$/i.test(String(json.message).trim());
+}
+
 export const adtraction = {
   id: 'adtraction',
   label: 'Adtraction',
@@ -73,6 +80,8 @@ export const adtraction = {
         body: JSON.stringify({ fromDate: atDate(w.start), toDate: atDate(w.end), transactionStatus: 0 })
       });
       const { json, text } = await readJson(res);
+      // A window without sales (3 Dec 2026): 200 with {"message":"No transactions found.","status":200} instead of [].
+      if (res.status === 200 && isNoTransactions(json)) continue;
       // Strict (L197): an answer that is not a list of transactions stops this network; never rows from a guess.
       if (res.status !== 200 || !Array.isArray(json)) throw new Error(`Adtraction answered ${res.status} without a list of transactions: ${String(text).slice(0, 100)}`);
       for (const r of json) { const row = adtractionRow(r, ctx.nowIso); if (row) rows.push(row); }

@@ -653,7 +653,7 @@ test('bol.com setup key test: accepted, refused (401), no Reporting API access (
 import { admitad, admitadRow, admitadStatus, AD_LIMIT } from '../../src/networks/admitad.js';
 import { yadore, yadoreRows, YADORE_FIRST_DAY } from '../../src/networks/yadore.js';
 import { rakuten, rakutenRow } from '../../src/networks/rakuten.js';
-import { adtraction, adtractionRow, adtractionStatus } from '../../src/networks/adtraction.js';
+import { adtraction, adtractionRow, adtractionStatus, isNoTransactions } from '../../src/networks/adtraction.js';
 import { admitadTest, yadoreTest, rakutenProbe, adtractionProbe } from '../../tools/network-sales.mjs';
 
 const AD = { ADMITAD_CLIENT_ID: 'adClient-0001', ADMITAD_CLIENT_SECRET: 'adSecret-abcdef123456' };
@@ -769,6 +769,12 @@ test('Adtraction (L270): v2 transactions per 31-day window, statuses 1/2/4/5, ep
     assert.equal(b.transactionStatus, 0);
     assert.match(b.fromDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+0000$/); assert.match(b.toDate, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+0000$/);
   }
+  // A window without sales (the first sync, 3 Dec 2026): {"message":"No transactions found.","status":200} = no rows.
+  assert.equal(isNoTransactions({ message: 'No transactions found.', status: 200 }), true);
+  assert.equal(isNoTransactions({ message: 'No transactions found.', transactions: [atTx('X')] }), false);
+  const none = fakeNet({ 'api.adtraction.net/v2/partner/transactions/': json({ message: 'No transactions found.', status: 200 }) });
+  const rn = await syncOne(adtraction, { ADTRACTION_TOKEN: 'atToken-1234567890abcd', SALES_DB: db }, { fetchFn: none.fetchFn, now: NOW, db });
+  assert.equal(rn.state, 'ok', rn.message);
   // Not a list (an error page or another shape): this network fails, no rows from a guess, the key never in the message.
   const bad = fakeNet({ 'api.adtraction.net/': json({ status: 400, error: 'Bad Request atToken-1234567890abcd' }, 400) });
   const r2 = await syncOne(adtraction, { ADTRACTION_TOKEN: 'atToken-1234567890abcd', SALES_DB: db }, { fetchFn: bad.fetchFn, now: NOW, db });
