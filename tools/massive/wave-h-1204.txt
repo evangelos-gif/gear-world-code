@@ -1,0 +1,9 @@
+# Wave H (chat 3, 3 Dec 2026, lessons L272): UK shops of the approvals of 1-3 Dec 2026 on the older sites. UK shops need
+# no delivery line (the sites' default is GB), so no ALL UPDATES is needed before this import. Dry runs of 3 Dec 2026 on
+# the feeds downloaded 2-3 Dec 2026 (Awin -AllJoined -OnlyMissing).
+wh-lights-co-uk:hgw
+wh-lights-co-uk:ggw
+wh-didriksons-uk:mgw
+wh-didriksons-uk:kgw
+wh-angel-rocket-uk:kgw
+wh-mojofun-uk:kgw

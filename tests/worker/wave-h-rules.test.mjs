@@ -1,0 +1,53 @@
+// Wave H (chat 3, 3 Dec 2026, lessons L272): the UK shops of the approvals of 1-3 Dec 2026 on the older sites. UK shops need
+// no delivery line (the sites' default is GB), so their import needs no ALL UPDATES first.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+const load = k => import(`../../tools/import-rules/${k}.mjs`);
+
+test('L272: Lights.co.uk: indoor lights on HGW, outdoor lights on GGW, parts and other folders out', async () => {
+  const l = await load('wh-lights-co-uk');
+  const at = (name, f = 'Lighting') => l.classify({ name, feedCategory: f });
+  assert.deepEqual([at('Konstsmide Modena outdoor wall light, 2-bulb, white').site, at('Konstsmide Modena outdoor wall light, 2-bulb, white').subcategory], ['ggw', 'Wall lights']);
+  assert.equal(at('Lindby solar path light Sola, steel').subcategory, 'Solar lights');
+  assert.deepEqual([at('FEISS Pickering Lane pendant light, 3-bulb, brass').site, at('FEISS Pickering Lane pendant light, 3-bulb, brass').subcategory], ['hgw', 'Pendant Light']);
+  // "8-bulb" counts the lights; IP44 alone is a bathroom light, not an outdoor one.
+  assert.equal(at('Lucande Carlea hanging lamp 8-bulb black/nickel').subcategory, 'Pendant Light');
+  assert.equal(at('Sylvania Start Surface Slim ceiling lamp, Ø 22 cm, IP54, dimmable.').site, 'hgw');
+  assert.equal(at('SLV Horn recessed lamp, QPAR51, white, aluminium, Ø 10.5 cm').subcategory, 'Ceiling Light');
+  assert.equal(at('OSRAM LED bulb E27 17W Classic A opal 2700K').subcategory, 'Light Bulb');
+  assert.ok(at('GLOBAL Noa 3-circuit multi-adapter, capacity 10 kg, black').reject);
+  assert.ok(at('Westinghouse Ceiling fan Flora Royale with light', 'Heating & Cooling').reject);
+  assert.equal(l.RULES.maxPerSubcategory, 4000);
+});
+
+test('L272, L193: Didriksons UK: men to MGW, kids and youths to KGW, women out', async () => {
+  const d = await load('wh-didriksons-uk');
+  const m = d.classify({ name: "Ven Men's Hoodie Embroidery", feedCategory: 'Men > Tops > Hoodies & sweatshirts' });
+  assert.deepEqual([m.site, m.siteCategory, m.subcategory, m.name], ['mgw', 'Clothing', 'Hoodies', 'Ven Hoodie Embroidery']);
+  assert.equal(d.classify({ name: 'Sander Jacket', feedCategory: 'Men > Jackets > Waterproof jackets' }).subcategory, 'Jackets');
+  const k = d.classify({ name: "Slush Kids' Boots", feedCategory: 'Kids > Accessories > Rubber boots' });
+  assert.deepEqual([k.site, k.siteCategory, k.subcategory, k.name], ['kgw', 'Shoes', 'Winter Boots', 'Slush Boots']);
+  assert.equal(d.classify({ name: "Plommon Kid's Cap", feedCategory: 'Kids > Accessories > Hats & caps' }).name, 'Plommon Cap');
+  assert.match(d.classify({ name: 'Tuva Parka', feedCategory: 'Women > Jackets > Autumn jackets' }).reject, /women/);
+  assert.match(d.classify({ name: 'Luna Parka', feedCategory: 'Archive Sale > Women' }).reject, /women/);
+  assert.equal(d.classify({ name: "Grinda Men's Boots", feedCategory: 'Archive Sale > Men' }).site, 'mgw');
+});
+
+test('L272: Angel and Rocket: children only (adult sizes not read), the card name without shop and size', async () => {
+  const a = await load('wh-angel-rocket-uk');
+  const c = a.classify({ name: 'Girls White Piped Bow Dress | Angel & Rocket / 3 yrs', feedCategory: 'Dresses' });
+  assert.deepEqual([c.site, c.siteCategory, c.subcategory, c.name], ['kgw', 'Clothing', 'Clothing', 'Girls White Piped Bow Dress']);
+  assert.equal(a.classify({ name: 'Mary Jane Silver Shimer Bow Shoes | Kids Footwear by Angel & Rocket / 11 EU 29', feedCategory: 'Shoes' }).siteCategory, 'Shoes');
+  assert.equal(a.classify({ name: 'Girls Pink Star Pyjama Set | Angel & Rocket / 5 yrs', feedCategory: 'Pyjama Sets' }).subcategory, 'Nightwear & Loungewear');
+  const row = { product_name: 'Cream Family Fairisle Knit Jumper | Angel & Rocket / M', merchant_product_id: 'x1' };
+  assert.equal(a.field('merchant_product_id', c2 => row[c2] || ''), '');
+  const kid = { product_name: 'Cream Family Fairisle Knit Jumper | Angel & Rocket / 5-6 yrs', merchant_product_id: 'x2' };
+  assert.equal(a.field('merchant_product_id', c2 => kid[c2] || ''), 'x2');
+});
+
+test('L272: MojoFun: figures and playsets on KGW Toys & Games', async () => {
+  const m = await load('wh-mojofun-uk');
+  assert.deepEqual([m.classify({ name: 'Bengal Tiger' }).site, m.classify({ name: 'Bengal Tiger' }).subcategory], ['kgw', 'Action & Toy Figures']);
+  assert.equal(m.classify({ name: 'Western Ranch Cattle Pen Playset' }).subcategory, 'Dolls, Playsets & Toy Figures');
+});
