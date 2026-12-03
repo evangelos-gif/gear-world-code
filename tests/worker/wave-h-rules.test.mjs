@@ -51,3 +51,12 @@ test('L272: MojoFun: figures and playsets on KGW Toys & Games', async () => {
   assert.deepEqual([m.classify({ name: 'Bengal Tiger' }).site, m.classify({ name: 'Bengal Tiger' }).subcategory], ['kgw', 'Action & Toy Figures']);
   assert.equal(m.classify({ name: 'Western Ranch Cattle Pen Playset' }).subcategory, 'Dolls, Playsets & Toy Figures');
 });
+
+test('L272: Dream Home Store (Rakuten 54397): furniture on HGW by the name, radiator covers out', async () => {
+  const d = await load('wh-dreamhome-uk');
+  assert.equal(d.RULES.network, 'rakuten');
+  const b = d.classify({ name: 'Sunrise Silver Crushed Velvet Ottoman Storage Bed', feedCategory: 'Beds & Bed Frames' });
+  assert.deepEqual([b.site, b.siteCategory, b.subcategory], ['hgw', 'Furniture', 'Bed Frame']);
+  assert.equal(d.classify({ name: 'Blythe 3 Drawer Chest - Small Chest of Drawers', feedCategory: 'Dressers' }).subcategory, 'Chest Of Drawers');
+  assert.ok(d.classify({ name: 'Chelsea White Radiator Cover, Vertical Wooden Slats', feedCategory: 'Heating Radiator Accessories' }).reject);
+});
