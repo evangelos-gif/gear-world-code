@@ -14,10 +14,10 @@ export const displayName = name => noSale(name);
 export function displayBrand() { return 'Kaiia'; }
 
 const FOLDER = [
-  [/joggers|leggings/i, 'Clothing', 'Trousers & Leggings'],
-  [/trousers/i, 'Clothing', 'Trousers & Leggings'],
-  [/sweatshirts|hoodies/i, 'Clothing', 'Hoodies & Sweatshirts'],
-  [/knitwear/i, 'Clothing', 'Jumpers & Cardigans'],
+  [/joggers|leggings/i, 'Clothing', 'Leggings'],
+  [/trousers/i, 'Clothing', 'Trousers'],
+  [/sweatshirts|hoodies/i, 'Clothing', 'Hoodies'],
+  [/knitwear/i, 'Clothing', 'Knitwear'],
   [/outerwear|jackets/i, 'Clothing', 'Jackets & Coats'],
   [/shorts/i, 'Clothing', 'Shorts'],
   [/pyjamas/i, 'Clothing', 'Nightwear'],
@@ -28,7 +28,12 @@ export function classify({ name, feedCategory = '' }) {
   const n = displayName(name);
   if (!n) return { reject: 'no name' };
   if (SERVICE.test(n)) return { reject: 'gift card or service' };
-  if (/kidswear/i.test(feedCategory) || /\bkids?\b|\bmini\b|\bbaby\b|\bchildren/i.test(n)) return { reject: "kids' (Kids' Gear World)" };
+  // "Baby Blue", "Baby Tee" and "Mini Shorts" are women's (colour or cut): only the Kidswear folder and the words
+  // kids/children/girls/boys are kids' (4 Dec 2026: 63 women's cards had been left out as kids').
+  if (/kidswear/i.test(feedCategory) || /\bkids?\b|\bchildren|\bgirls?\b|\bboys?\b/i.test(n)) return { reject: "kids' (Kids' Gear World)" };
+  // "Fluffy Knit Beanie" and "Knit Mittens" are hats and gloves, not knitwear.
+  if (/\bbeanies?\b|\bbucket hats?\b|\bhats?\b/i.test(n)) return { site: 'wgw', siteCategory: 'Bags & Accessories', subcategory: 'Hats', name: n };
+  if (/\bmittens?\b|\bgloves?\b/i.test(n)) return { site: 'wgw', siteCategory: 'Bags & Accessories', subcategory: 'Gloves', name: n };
   if (/\bmen'?s\b/i.test(n)) return { reject: "men's" };
   const p = wgwFashion(n, feedCategory);
   if (p) return { site: 'wgw', ...p, name: n };
