@@ -83,5 +83,18 @@ test('L272: Gini London, Kaiia, Goddiva: women\'s clothes on WGW, kids out, Godd
   assert.equal(d.subcategory, 'Dresses');
   assert.equal(god.displayName('Goddiva Velvet Off Shoulder Pleated A Line Maxi Dress - Burgundy'), 'Velvet Off Shoulder Pleated A Line Maxi Dress - Burgundy');
   assert.notEqual(god.classify({ name: 'High Neck Open Back Lace Up Scuba Corset Top - Black by Goddiva', feedCategory: 'Women > Shoes > Shoe' }).siteCategory, 'Shoes');
+  // After the first import (owner's report of 4 Dec 2026 22:35): colours and cuts are not kids', singular names are read,
+  // phone straps are not necklaces, and the shop's line name leaves the card name.
+  assert.equal(kaiia.classify({ name: 'Kaiia Contrast Panel Baby Tee Brown & Red', feedCategory: 'Tops & Bralets' }).site, 'wgw');
+  assert.equal(kaiia.classify({ name: 'Kaiia Chrome Logo Mini Shorts Lemon', feedCategory: 'Shorts' }).site, 'wgw');
+  assert.equal(kaiia.classify({ name: 'Kaiia Logo Fluffy Knit Beanie Cream', feedCategory: 'Accessories' }).subcategory, 'Hats');
+  assert.equal(kaiia.classify({ name: 'Kaiia Logo Fluffy Knit Mittens Black', feedCategory: 'Accessories' }).subcategory, 'Gloves');
+  assert.match(kaiia.classify({ name: 'Kaiia Kids Slogan Oversized Hoodie Chalk', feedCategory: 'Kidswear' }).reject, /kids/);
+  assert.equal(gini.classify({ name: 'Black Wide Leg Belted Tailoring Trouser' }).subcategory, 'Trousers');
+  assert.equal(gini.classify({ name: 'Blue Pleat Wide Leg Jean' }).subcategory, 'Jeans');
+  assert.equal(gini.classify({ name: 'Camel Tailored Button-Up Waistcoat' }).subcategory, 'Jackets & Coats');
+  assert.match(god.classify({ name: 'Acrylic Chain Phone Strap - Brown Mix by Goddiva Accessories', feedCategory: 'Accessories' }).reject, /phone/);
+  assert.equal(god.displayName('Straight Leg Denim Jeans - Blue by Goddiva denim'), 'Straight Leg Denim Jeans - Blue');
+  assert.equal(god.classify({ name: 'Bootcut Scalloped Lace Trouser - Black by Goddiva', feedCategory: 'Clothing' }).subcategory, 'Trousers');
   for (const m of [gini, kaiia, god]) { assert.deepEqual(m.RULES.sites, ['wgw']); assert.equal(m.RULES.currency, 'GBP'); }
 });

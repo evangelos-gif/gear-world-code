@@ -1,6 +1,8 @@
 # Evening 4 Dec 2026 (chat 3, lessons L272, owner: «mas loipou giro sta 570 retailers»): the three women's UK shops of
 # «Λείπουν 4-12» group B with a feed. Dry runs of 4 Dec 2026: Gini London 547, Kaiia the Label 882, Goddiva 1,830 (WGW).
-# UK shops: no delivery line, so no ALL UPDATES before the import.
+# UK shops: no delivery line, so no ALL UPDATES before the import. Imported 4 Dec 2026 22:35-22:37 (550, 882, 1,815).
+# Fixed the same night (re-import = the same list): Kaiia 1,012 ("Baby Blue", "Baby Tee", "Mini Shorts" are women's),
+# Gini London 568 (singular "Trouser", "Jean", "Waistcoat"), Goddiva 1,817 (phone straps out, singular trousers in).
 wh-gini-london-uk:wgw
 wh-kaiia-uk:wgw
 wh-goddiva-uk:wgw

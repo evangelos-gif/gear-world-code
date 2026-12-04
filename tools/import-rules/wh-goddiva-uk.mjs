@@ -7,11 +7,13 @@
 //  - The card name without " by Goddiva" and without the shop name in front. A dress shop: up to 1,600 dresses (not the
 //    usual 400 per subcategory), because the dresses are what the shop is.
 import { rulesOf, shopOf, noSale, SERVICE, COSTUME, wgwFashion } from './lib/wave-a.mjs';
+import { single } from './wh-gini-london-uk.mjs';
 
 export const RULES = rulesOf({ key: 'wh-goddiva-uk', advertiserId: 2894, retailer: 'Goddiva', currency: 'GBP',
   shop: shopOf('goddiva.co.uk'), sites: ['wgw'], minPrice: 8, maxPrice: 400, maxPerSubcategory: 1600, joinSameNameAcrossFeeds: true });
 
-export const displayName = name => noSale(String(name || '').replace(/\s+by Goddiva\b/i, '').replace(/^Goddiva\s+/i, ''));
+// "... - Blue by Goddiva denim" / "... - Black by Goddiva Accessories": the shop's line name goes too.
+export const displayName = name => noSale(String(name || '').replace(/\s+by Goddiva(?:\s+(?:denim|accessories))?\b/i, '').replace(/^Goddiva\s+/i, ''));
 export function displayBrand() { return 'Goddiva'; }
 
 export function classify({ name, feedCategory = '' }) {
@@ -20,12 +22,14 @@ export function classify({ name, feedCategory = '' }) {
   if (SERVICE.test(n)) return { reject: 'gift card or service' };
   if (COSTUME.test(n)) return { reject: 'costume' };
   if (/\bmen'?s\b|\bkids?\b|\bgirls?\b/i.test(n)) return { reject: "not women's" };
+  // Phone straps are not jewellery (4 were placed as necklaces on 4 Dec 2026; they leave with the next import).
+  if (/phone strap|phone charm|phone chain/i.test(n)) return { reject: 'phone accessory' };
   if (/dresses|maxi|midi|mini|midaxi/i.test(feedCategory) && !/co ?ord|jumpsuit|playsuit|skirt|top\b|trousers/i.test(n))
     return { site: 'wgw', siteCategory: 'Clothing', subcategory: 'Dresses', name: n };
   // The feed's "Shoes" folder also holds corsets and dresses: the place comes from the name, not that folder.
   // "Lace Up" on a corset, top or dress is not a shoe.
   const garment = /corset|dress|\btops?\b|skirt|jumpsuit|playsuit|co ?ord|bodysuit/i.test(n);
-  const p = wgwFashion(garment ? n.replace(/lace[- ]?up/gi, '') : n);
+  const p = wgwFashion(garment ? n.replace(/lace[- ]?up/gi, '') : n) || single(n);
   if (!p) return { reject: "not women's fashion the site lists" };
   return { site: 'wgw', ...p, name: n };
 }
