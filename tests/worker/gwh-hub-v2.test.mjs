@@ -164,7 +164,7 @@ test('hub v2: the page keeps every id and class the other scripts need, and load
   // language of the links to the sites (L174), 18/11/2026 the Black Friday link (L188), the Mega Stores bar (L192), the
   // Google Play row (L218), 24/11/2026 the texts of the Featured pick gone (L222), 30/11/2026 the Christmas delivery link (L254),
   // 1/12/2026 Polish, the 12th language (L255).
-  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl)\d+" defer><\/script>/);
+  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l)\d+" defer><\/script>/); // 4/12/2026 L275: no "sale" word
   assert.ok(html.indexOf('/gear-world-camera.js?v=') < html.indexOf('/hub-v2.js?v='), 'hub-v2.js after the camera script');
   assert.ok(!html.includes('/styles.css'), 'the old styles.css is not loaded');
   assert.ok(!html.includes('gwh-hero.png'), 'the 2.8 MB picture is gone from the page');

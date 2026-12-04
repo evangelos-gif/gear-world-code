@@ -88,7 +88,8 @@ test('L255: one list of 12 languages, Polish last, in every script, the Worker, 
   assert.deepEqual(options.map(m => m[1]), LOCALES, 'the language menu, in the same order');
   assert.equal(options[PL][2], 'Polski');
   // A new ?v= for every script that changed (L31).
-  for (const f of ['translations.js', 'email-signup.js', 'gear-world-camera.js', 'hub-v2.js']) assert.ok(html.includes(`/${f}?v=20261201-pl1"`), f);
+  for (const f of ['translations.js', 'email-signup.js', 'gear-world-camera.js']) assert.ok(html.includes(`/${f}?v=20261201-pl1"`), f);
+  assert.ok(/\/hub-v2\.js\?v=(20261201-pl1|20261204-l275)"/.test(html), 'hub-v2.js: Polish, or a later version (L275)');
   assert.ok(pub('about/index.html').includes('/about/about.js?v=20261201-pl1"'));
 });
 

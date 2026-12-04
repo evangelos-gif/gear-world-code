@@ -149,7 +149,7 @@ test('L166: the home page has the Stores card after the 13 worlds, in 12 languag
   assert.match(index, /src="\/hub-stores\.jpg"/);
   assert.ok(!/gwh-image-world-(title|cta|description)[^>]*data-gwh2="stores/.test(index), 'own classes: the world cards are counted by class');
   assert.match(index, /\/hub-v2\.css\?v=(20261116-stores|20261120-popup|20261123-mega|20261123-app)\d+/);
-  assert.match(index, /\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1)/); // L174, L188, L192: the Featured pick, the language of the links, the Black Friday link, the Mega Stores bar
+  assert.match(index, /\/hub-v2\.js\?v=(20261118-bf1|20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275)/); // L174, L188, L192: the Featured pick, the language of the links, the Black Friday link, the Mega Stores bar
   const hjs = readFileSync(`${PUB}/hub-v2.js`, 'utf8');
   for (const key of ['storesTitle', 'storesDesc', 'storesCta']) {
     const arr = JSON.parse(hjs.match(new RegExp(`${key}: (\\[[^\\]]+\\])`))[1]);
@@ -172,4 +172,26 @@ test('L166: every new file is in the Hub allowlist (L04), and the Hub tool knows
   assert.ok(tool.includes("href=\"/stores/\" data-world=\"STORES\"") && tool.includes("'/stores/'"), 'the live check opens /stores/');
   assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\n\| L166 \|/);
   assert.equal(ASSETS.retailersCss.startsWith('/stores/stores.css?v='), true);
+});
+
+// Lessons L275 (owner's rule L107, Manager's check of 3-4 Dec 2026): the Hub said "sales" on the Stores card in 12
+// languages, "Sale" on the store-campaign cards of the home page and "Sales"/"Sale:" on the /stores/ pages. Now
+// "campaigns" / "Store campaign", and the word "sale" in any of the Hub's 12 languages never comes back there.
+const SALE_WORDS = /\bsales?\b|εκπτώσεις|\baktion(en)?\b|\bsoldes\b|\bsaldi\b|\brebajas\b|\bsaldos\b|uitverkoop|\bulje\b|\breduceri\b|распродаж|\bpromocj/i;
+test('L275: no "sale" word on the Stores card, the store-campaign cards or the /stores/ pages, in any language', () => {
+  const hjs = readFileSync(`${PUB}/hub-v2.js`, 'utf8');
+  for (const key of ['storesDesc', 'dealSale']) {
+    const arr = JSON.parse(hjs.match(new RegExp(`${key}: (\\[[^\\]]+\\])`))[1]);
+    assert.equal(arr.length, 12, key);
+    for (const s of arr) assert.ok(!SALE_WORDS.test(s), `${key}: ${s}`);
+  }
+  assert.equal(JSON.parse(hjs.match(/dealSale: (\[[^\]]+\])/)[1])[0], 'Store campaign');
+  const index = readFileSync(`${PUB}/index.html`, 'utf8');
+  assert.ok(index.includes('PCHUB.UK and more: codes, campaigns and where to find them.</small>'));
+  for (const [rel, html] of Object.entries(pages)) {
+    const text = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]*>/g, ' ');
+    const metas = [...html.matchAll(/<(?:title|meta[^>]+content=")([^<"]*)/g)].map(m => m[1]).join(' ');
+    assert.ok(!/\bsales?\b/i.test(text) && !/\bsales?\b/i.test(metas), `${rel}: no "sale" in the page or its title`);
+  }
+  assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\n\| L275 \|/);
 });

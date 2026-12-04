@@ -181,17 +181,17 @@ const offerCount = r => {
   const sales = r.offers.length - codes;
   const parts = [];
   if (codes) parts.push(`${codes} discount code${codes > 1 ? 's' : ''}`);
-  if (sales) parts.push(`${sales} sale${sales > 1 ? 's' : ''}`);
+  if (sales) parts.push(`${sales} store campaign${sales > 1 ? 's' : ''}`);
   return parts.join(' and ');
 };
 const onSites = r => `On ${r.sites.length} Gear World site${r.sites.length > 1 ? 's' : ''}`;
-// " · discount codes until 6 Dec 2026" / " · sales until 31 Dec 2026": each with the last end date of its kind, so
+// " · discount codes until 6 Dec 2026" / " · store campaigns until 31 Dec 2026" (L275: never "sale", L107): each with the last end date of its kind, so
 // stores.js hides it when that kind has ended (no count that could stay after an offer ended).
 const offerTags = r => ['code', 'sale'].map(kind => {
   const ends = r.offers.filter(o => o.kind === kind).map(o => o.end).sort();
   if (!ends.length) return '';
   const last = ends[ends.length - 1];
-  return `<span data-end="${last}"> · ${kind === 'code' ? 'discount codes' : 'sales'} until ${day(last)}</span>`;
+  return `<span data-end="${last}"> · ${kind === 'code' ? 'discount codes' : 'store campaigns'} until ${day(last)}</span>`;
 }).join('');
 // "12 Gear World sites list its products" / "1 Gear World site lists its products"
 const sitesList = r => (r.sites.length > 1 ? `${r.sites.length} Gear World sites list` : '1 Gear World site lists');
@@ -199,13 +199,13 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const offersTitle = r => {
   const codes = r.offers.some(o => o.kind === 'code');
   const sales = r.offers.some(o => o.kind === 'sale');
-  return codes && sales ? 'Discount codes and sales' : codes ? 'Discount codes' : 'Sales';
+  return codes && sales ? 'Discount codes and store campaigns' : codes ? 'Discount codes' : 'Store campaigns';
 };
 
 function offerItem(r, o) {
   const what = o.kind === 'code'
     ? `Code <strong class="rt-code" translate="no">${esc(o.code)}</strong>: ${esc(o.title)}`
-    : `Sale: ${esc(o.title)}`;
+    : `Store campaign: ${esc(o.title)}`;
   const how = o.kind === 'code' ? 'Copy the code on the site page' : 'No code needed';
   return `      <li class="gd-item rt-item rt-offer" data-end="${o.end}">
         <div class="gd-body">
@@ -298,7 +298,7 @@ export function indexPage(data) {
   const order = [...byCountry.keys()].sort((a, b) => (a === 'GB' ? -1 : b === 'GB' ? 1 : a.localeCompare(b)));
   const names = data.retailers.slice(0, 3).map(r => r.name).join(', ');
   const title = `Stores on Gear World: ${names} and more | Gear World Hub`;
-  const description = `${names} and other stores on the 13 Gear World sites: where each delivers, its codes and sales, and where to find its products.`;
+  const description = `${names} and other stores on the 13 Gear World sites: where each delivers, its codes and store campaigns, and where to find its products.`;
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'ItemList', name: 'Stores on Gear World', url: `${ORIGIN}/stores/`,
     numberOfItems: data.retailers.length,
@@ -324,7 +324,7 @@ ${byCountry.get(c).map(item).join('\n')}
   <nav class="lg-crumbs" aria-label="Breadcrumb"><a href="/">Home</a> <span aria-hidden="true">/</span> <span>Stores</span></nav>
   <article class="gd-article">
     <h1>Stores on Gear World</h1>
-    <p class="gd-lead">Big stores listed across the 13 Gear World sites: where each one delivers, its discount codes and sales with their end dates, and which Gear World sites list its products.</p>
+    <p class="gd-lead">Big stores listed across the 13 Gear World sites: where each one delivers, its discount codes and store campaigns with their end dates, and which Gear World sites list its products.</p>
     <p class="gd-checked">Checked ${day(data.checked)}.</p>${groups}
     <p class="gd-note">Looking for something else? <a href="/">Search every Gear World</a> from the home page.</p>
   </article>
