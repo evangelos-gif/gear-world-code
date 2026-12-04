@@ -90,7 +90,12 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
   })).filter(x => x.name);
   const byStore = new Map(merchants.map(x => [storeKey(x.name), { ...x, categories: new Set(), hits: 0 }]));
   const cats = [];
-  const words = YADORE_WORDS[market] || {};
+  // Cyprus (4 Dec 2026: no box at all from Cyprus on the first evening): its own words are the Greek ones (WORDS_OF_MARKET),
+  // and the plan also asks the first English word of each category, so the report shows which language the shops of
+  // the Cyprus market answer to ("el" / "en" counts on every category line).
+  const both = market === 'cy';
+  const words = YADORE_WORDS[WORDS_OF_MARKET[market] || market] || {};
+  const english = both ? (YADORE_WORDS.uk || {}) : {};
   const codes = Object.keys(words).filter(c => !sites || sites.includes(c));
   let calls = 0;
   for (const code of codes) {
@@ -98,12 +103,17 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
       const stores = new Map();
       let shown = 0;
       let failed = 0;
-      for (const keyword of list.slice(0, 2)) {
+      const byLang = { el: 0, en: 0 };
+      const asks = both
+        ? [[list[0], 'el'], [((english[code] || {})[slug] || [])[0], 'en']].filter(([w]) => w)
+        : list.slice(0, 2).map(w => [w, '']);
+      for (const [keyword, lang] of asks) {
         if (calls++) await sleep(wait);
         const r = await call(fetchFn, key, '/v2/offer', { market, keyword, precision: 'fuzzy', sort: 'rel_desc', limit: YADORE_ASK });
         if (!r.ok) { failed++; continue; }
         const offers = readOffers(r.body, {}, market, { anyStore: true });
         shown += offers.length;
+        if (lang) byLang[lang] += offers.length;
         for (const o of offers) {
           const k = storeKey(o.store);
           stores.set(k, (stores.get(k) || 0) + 1);
@@ -113,7 +123,7 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
           byStore.set(k, s);
         }
       }
-      cats.push({ site: code, slug, words: list, shown, failed, stores: [...stores.entries()].sort((a, b) => b[1] - a[1]) });
+      cats.push({ site: code, slug, words: asks.map(([w]) => w), shown, failed, byLang: both ? byLang : null, stores: [...stores.entries()].sort((a, b) => b[1] - a[1]) });
     }
   }
   // A store that is our own retailer on a site counts nowhere on that site (marked "*", never proposed there).
@@ -153,7 +163,11 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
   for (const c of cats) {
     if (!c.shown) empty++;
     const top = c.stores.slice(0, 3).map(([n, k]) => `${n}${ours(c.site, n) ? '*' : ''} ${k}`).join(', ');
-    lines.push(`  ${pad(`${c.site}/${c.slug}`, 46)} ${pad(c.shown, 3)} ${c.failed ? `(ΛΑΘΟΣ σε ${c.failed} λέξη) ` : ''}[${c.words.join(' | ')}] ${top}`);
+    lines.push(`  ${pad(`${c.site}/${c.slug}`, 46)} ${pad(c.shown, 3)} ${c.byLang ? `(el ${c.byLang.el} · en ${c.byLang.en}) ` : ''}${c.failed ? `(ΛΑΘΟΣ σε ${c.failed} λέξη) ` : ''}[${c.words.join(' | ')}] ${top}`);
+  }
+  if (both) {
+    const el = cats.reduce((t, c) => t + c.byLang.el, 0), en = cats.reduce((t, c) => t + c.byLang.en, 0);
+    lines.push('', `Κύπρος: προϊόντα με ελληνικές λέξεις ${el}, με αγγλικές ${en}.`);
   }
   if (cats.some(c => c.stores.some(([n]) => ours(c.site, n)))) lines.push('  * = δικό μας κατάστημα σε αυτό το site (feed στο sources.json): δεν προτείνεται εκεί.');
   lines.push('', `Κατηγορίες: ${cats.length}, χωρίς κανένα προϊόν: ${empty}. Κλήσεις στο Yadore: ${calls + 2} (μόνο ανάγνωση, κανένα κλικ).`);

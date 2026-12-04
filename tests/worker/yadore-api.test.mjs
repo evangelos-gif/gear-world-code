@@ -237,3 +237,23 @@ test('L265: the site check tries one box photo per site, once, as the check, and
   assert.match(no.lines.join('\n'), /Φωτογραφίες κουτιού \(μία ανά site\): 0 από 1 φορτώνουν/);
   assert.deepEqual(await imageCheck(async () => { throw new Error('never'); }, '/out/y/x'), { ok: false, text: '🟡 χωρίς διεύθυνση https' });
 });
+
+test('L269 helper (4 Dec 2026, no box from Cyprus): the Cyprus plan asks the Greek and the English word of each category and counts both', async t => {
+  useYadoreStores({ cy: [] });
+  t.after(() => useYadoreStores(null));
+  const api = fakeApi({
+    '/v2/markets': { markets: [{ id: 'gr' }, { id: 'uk' }, { id: 'cy' }] },
+    '/v2/merchant': { total: 1, merchants: [{ name: 'stephanis.com.cy', offerCount: 500 }] },
+    // Only words without Greek letters find something in this fake Cyprus market.
+    '/v2/offer': u => ({ offers: /[\u0370-\u03ff\u1f00-\u1fff]/.test(u.searchParams.get('keyword')) ? [] : [offer('stephanis.com.cy', 1)] })
+  });
+  const r = await plan(api, KEY, { market: 'cy', sites: ['tgw'], wait: 0 });
+  assert.equal(r.ok, true);
+  const asked = api.calls.filter(c => c.u.pathname === '/v2/offer');
+  assert.ok(asked.every(c => c.u.searchParams.get('market') === 'cy'));
+  assert.ok(asked.some(c => /[α-ω]/i.test(c.u.searchParams.get('keyword'))), 'a Greek word');
+  assert.ok(asked.some(c => /^[a-z0-9 &'-]+$/i.test(c.u.searchParams.get('keyword'))), 'an English word');
+  const text = r.lines.join('\n');
+  assert.match(text, /tgw\/audio\s+1\s+\(el 0 · en 1\) \[ακουστικά bluetooth \| bluetooth headphones\]/);
+  assert.match(text, /Κύπρος: προϊόντα με ελληνικές λέξεις \d+, με αγγλικές \d+\./);
+});
