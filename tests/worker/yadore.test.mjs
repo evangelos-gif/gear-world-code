@@ -12,7 +12,7 @@ import {
   YADORE_FROM, YADORE_STORES, YADORE_DAILY, YADORE_SITE_COUNT, YADORE_SHOWN, YADORE_SHOWN_PRODUCT, YADORE_PER_STORE, YADORE_ASK,
   ALL_STORES, useYadoreStores, useYadoreOwn, storeKey, neverStore, storeAllowed, readOffers, seoBlocked, productKeyword, WORDS_OF_MARKET,
   dedupe, pickOffers, capsFor, yadoreMarket, categoryWords, placementId, linkKey, signLink, readLink, yadoreClick, L107_WORDS,
-  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage
+  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage, onTopic
 } from '../../src/lib/yadore.js';
 import { YADORE_WORDS } from '../../src/lib/yadore-words.js';
 import { yadoreSection } from '../../src/pages/listing.js';
@@ -88,10 +88,15 @@ function yadoreApi(answer, merchants = { merchants: [] }) {
   fn.merchantCalls = merchantCalls;
   return fn;
 }
-const fullAnswer = () => ({ count: 9, total: 9, offers: [
-  offer('alpha.gr'), offer('alpha.gr'), offer('alpha.gr'), offer('beta.gr'), offer('www.Beta.gr'),
-  offer('gamma.gr'), offer('public.gr'), offer('amazon.de'), offer('other.gr'), offer('shopflix.gr')
-] });
+// The offers carry the word they were searched with (onTopic, 4 Dec 2026), like real ones.
+const fullAnswer = u => {
+  const k = (u && u.searchParams && u.searchParams.get('keyword')) || 'Laptop';
+  const o = store => offer(store, { title: `${k} Vector ${N + 1} 16GB 512GB` });
+  return { count: 9, total: 9, offers: [
+    o('alpha.gr'), o('alpha.gr'), o('alpha.gr'), o('beta.gr'), o('www.Beta.gr'),
+    o('gamma.gr'), o('public.gr'), o('amazon.de'), o('other.gr'), o('shopflix.gr')
+  ] };
+};
 
 function request(site, path, { country = 'GR', ua = BROWSER, headers = {}, host = site.domain } = {}) {
   const req = new Request(`https://${host}${path}`, { headers: { 'User-Agent': ua, ...headers } });
@@ -1025,4 +1030,20 @@ test('L269: a store that does not allow SEO traffic (Yadore\'s merchant list) ne
     assert.equal(r.res.status, 200, 'the page still works');
     assert.equal(box(r.text), '', 'no box when the merchant list cannot be read');
   }
+});
+
+test('L269 (4 Dec 2026, Greece): an offer stays only with a word of its search; clutch kits for "αλτήρες" and tyre sets for "καναπές" go', async () => {
+  const keep = [['energetics Σετ Αλτήρες 20kg BLACK NS', 'αλτήρες'], ['Καναπέδες γωνιακοί', 'καναπές'], ['Sony PlayStation 5 Slim', 'playstation 5'],
+    ['Samsung 55" Crystal UHD TV', '55 inch tv'], ['HXGN Pro Hex Dumbbells 2 x 17.5kg', 'dumbbells'], ['LEGO City Fire Station', 'lego'],
+    ['energetics Διάδρομος Γυμναστικής Power Run 80.1', 'διάδρομος γυμναστικής']];
+  const drop = [['LuK - 625 3056 09 - Σετ Συμπλέκτη - Κινητήρες Με Σφόνδυλο', 'αλτήρες'], ['KS TOOLS 150.1070 Σετ βουλκανισμού ελαστικών', 'καναπές'],
+    ['NISSENS - Ψυγείο Κινητήρα - Fiat Stilo Station', 'playstation 5'], ['Quiksilver Wave Station Wallet', 'κονσόλα'], ['Leggings black', 'lego']];
+  for (const [t, k] of keep) assert.ok(onTopic(t, k), `${k}: ${t}`);
+  for (const [t, k] of drop) assert.ok(!onTopic(t, k), `${k}: ${t}`);
+  // In the box: an answer of car parts for a Sporty word gives no box (and no Yadore link) at all.
+  N = 0;
+  const parts = u => ({ count: 3, total: 3, offers: [1, 2, 3].map(() => offer('autodoc.gr', { title: `RMS 10 068 ${N + 1} Πλήρες σετ στεγανοποίησης κινητήρας` })) });
+  const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(parts), CLICK_LOG: '', FX_FETCH: async () => { throw new Error('offline'); } };
+  const { text } = await get(tgw, env, '/category/laptops-computing/');
+  assert.equal(box(text), '', 'no box when no offer carries the word');
 });

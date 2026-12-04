@@ -248,6 +248,30 @@ export function productKeyword(product) {
 // Offers of one Yadore answer that may be shown: an https link of Yadore, a price, a photo, a title and store without an
 // L107 word, a store of the list, not out of stock. No promoText, no original price ("Was", L107), no CPC on the page.
 // anyStore (the read-only plan of tools/yadore-api.mjs only): every store but the never ones, to choose the list.
+// An offer must carry a word of its search (4 Dec 2026, live check from Greece: "αλτήρες" gave clutch kits and engine
+// gaskets of autodoc.gr, "καναπές" tyre repair sets, "κονσόλα" a radiator; 10 of 12 cards on Home furniture, 8 of 12 on
+// Gaming consoles had none of the words; the UK boxes had none of that). A word counts when a word of the title starts
+// with its stem: Greek words by their first 4 letters (καναπές, καναπέδες), others by their first 5 (dumbbell,
+// dumbbells), short words (lego, sofa) whole, two-letter words and numbers (tv, 55) only as the same word.
+const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
+const wordsOf = s => fold(s).split(/[^a-z0-9α-ω]+/).filter(Boolean);
+export function searchStems(keyword) {
+  const out = [];
+  for (const w of wordsOf(keyword)) {
+    if (w.length < 2) continue;
+    if (w.length <= 3) { out.push({ w, exact: true }); continue; }
+    const greek = /[α-ω]/.test(w);
+    out.push({ w: w.length <= 4 ? w : w.slice(0, greek ? 4 : 5), exact: false });
+  }
+  return out;
+}
+export function onTopic(title, keyword) {
+  const stems = searchStems(keyword);
+  if (!stems.length) return true;
+  const words = wordsOf(title);
+  return stems.some(s => words.some(t => (s.exact ? t === s.w : t.startsWith(s.w))));
+}
+
 export function readOffers(json, env, market, { anyStore = false, site = null } = {}) {
   const list = json && Array.isArray(json.offers) ? json.offers : [];
   const out = [];
@@ -474,7 +498,9 @@ export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin, 
   const [blocked, ...answers] = await Promise.all([merchantRules(env, ctx, { market, origin }),
     ...asks.map(a => askYadore(env, ctx, { market, keyword: a.keyword, placement, origin, at, timeout: a.timeout }))]);
   if (!blocked) return null;
-  const lists = answers.filter(Boolean).map(a => readOffers(a.json, env, market, { site }).filter(o => !blocked.has(storeKey(o.store))));
+  // Each answer keeps only the offers that carry a word of its own search (onTopic).
+  const lists = answers.map((a, i) => (a ? readOffers(a.json, env, market, { site })
+    .filter(o => !blocked.has(storeKey(o.store)) && onTopic(o.title, asks[i].keyword)) : null)).filter(Boolean);
   if (!lists.some(l => l.length)) return null;
   let counts;
   try { counts = await clicksToday(env.DB, at); } catch (err) { console.warn('yadore clicks', err && err.message); return null; }
