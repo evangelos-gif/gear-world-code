@@ -250,26 +250,50 @@ export function productKeyword(product) {
 // anyStore (the read-only plan of tools/yadore-api.mjs only): every store but the never ones, to choose the list.
 // An offer must carry a word of its search (4 Dec 2026, live check from Greece: "αλτήρες" gave clutch kits and engine
 // gaskets of autodoc.gr, "καναπές" tyre repair sets, "κονσόλα" a radiator; 10 of 12 cards on Home furniture, 8 of 12 on
-// Gaming consoles had none of the words; the UK boxes had none of that). A word counts when a word of the title starts
-// with its stem: Greek words by their first 4 letters (καναπές, καναπέδες), others by their first 5 (dumbbell,
-// dumbbells), short words (lego, sofa) whole, two-letter words and numbers (tv, 55) only as the same word.
+// Gaming consoles had none of the words; the UK boxes had none of that). Second round, same evening, after the first
+// ALL UPDATES (786 Greek cards checked one by one, 491 kept): "τραπεζαρία" still let in V-belts ("τραπεζοειδής"),
+// "γυναικείο κολιέ" every women's T-shirt, "σκούπα" a "σκούρο μπλε" jacket, "playstation 5" a "PlaySteam" pyjama,
+// "power bank" "POWERFUL" boxers; and car-parts stores turned up on furniture, consoles and pet pages.
 const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
 const wordsOf = s => fold(s).split(/[^a-z0-9α-ω]+/).filter(Boolean);
-export function searchStems(keyword) {
-  const out = [];
-  for (const w of wordsOf(keyword)) {
-    if (w.length < 2) continue;
-    if (w.length <= 3) { out.push({ w, exact: true }); continue; }
-    const greek = /[α-ω]/.test(w);
-    out.push({ w: w.length <= 4 ? w : w.slice(0, greek ? 4 : 5), exact: false });
+// Little words that never count; words for whom, what kind or what occasion count only when the search has nothing else
+// ("δώρο για γυναίκα", "gaming pc" keep their words; "γυναικείο κολιέ" is about the necklace, "gaming ποντίκι" the mouse).
+const STOP = new Set(['για', 'με', 'και', 'σε', 'απο', 'του', 'τησ', 'των', 'το', 'τα', 'οι', 'for', 'and', 'with', 'the', 'of', 'in', 'to']);
+const SOFT = new Set(['σετ', 'δωρο', 'set', 'gift', 'gifts', 'women', 'womens', 'woman', 'ladies', 'mens', 'men', 'kids', 'kid',
+  'childrens', 'baby', 'unisex', 'gaming']);
+const SOFT_STEM = /^(γυναικ|ανδρικ|αντρικ|παιδικ|μωρου|εξυπν|ηλεκτρικ|επιτραπεζ|αθλητικ|ηλιακ)/;
+const soft = w => SOFT.has(w) || SOFT_STEM.test(w);
+// A Greek word loses its ending (καναπ-ές/-έδες, σκούπ-α/-ες, κράν-ος/-η; never fewer than 4 letters: κολι-έ, not κολ-άν);
+// another word matches itself, its plural or its singular (power never powerful, playstation never PlaySteam).
+function stemOf(w) {
+  if (w.length <= 3 || /^[0-9]/.test(w)) return { w, exact: true };
+  if (/[α-ω]/.test(w)) {
+    const bare = w.replace(/σ$/, '').replace(/[αεηιουω]+$/, '');
+    return { w: bare.length >= 4 ? bare : w.slice(0, Math.min(w.length, 4)), exact: false };
   }
-  return out;
+  return { w, latin: true };
+}
+const latinForms = w => [w, `${w}s`, `${w}es`, w.endsWith('s') ? w.slice(0, -1) : '', w.endsWith('es') ? w.slice(0, -2) : '',
+  w.endsWith('ies') ? `${w.slice(0, -3)}y` : '', w.endsWith('y') ? `${w.slice(0, -1)}ies` : ''].filter(Boolean);
+export function searchStems(keyword) {
+  const words = wordsOf(keyword).filter(w => w.length >= 2 && !STOP.has(w));
+  const strong = words.filter(w => !soft(w));
+  return (strong.length ? strong : words).map(stemOf);
 }
 export function onTopic(title, keyword) {
   const stems = searchStems(keyword);
+  // Nothing left to test (an empty search): the offer stays.
   if (!stems.length) return true;
   const words = wordsOf(title);
-  return stems.some(s => words.some(t => (s.exact ? t === s.w : t.startsWith(s.w))));
+  const set = new Set(words);
+  return stems.some(s => (s.exact ? set.has(s.w) : s.latin ? latinForms(s.w).some(f => set.has(f)) : words.some(t => t.startsWith(s.w))));
+}
+// Car and motorbike parts stores: only on the sites where parts and tools are the subject (4 Dec 2026, the same check:
+// autodoc.gr and autodoc.co.uk offers turned up on furniture, consoles, kitchen and baby pages).
+const PARTS_STORES = /(^|\.)autodoc\./;
+const PARTS_SITES = new Set(['agw', 'bgw', 'cgw']);
+export function storeFitsSite(store, code) {
+  return !PARTS_STORES.test(storeKey(store)) || !code || PARTS_SITES.has(String(code).toLowerCase());
 }
 
 export function readOffers(json, env, market, { anyStore = false, site = null } = {}) {
@@ -500,7 +524,7 @@ export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin, 
   if (!blocked) return null;
   // Each answer keeps only the offers that carry a word of its own search (onTopic).
   const lists = answers.map((a, i) => (a ? readOffers(a.json, env, market, { site })
-    .filter(o => !blocked.has(storeKey(o.store)) && onTopic(o.title, asks[i].keyword)) : null)).filter(Boolean);
+    .filter(o => !blocked.has(storeKey(o.store)) && storeFitsSite(o.store, siteCode(site)) && onTopic(o.title, asks[i].keyword)) : null)).filter(Boolean);
   if (!lists.some(l => l.length)) return null;
   let counts;
   try { counts = await clicksToday(env.DB, at); } catch (err) { console.warn('yadore clicks', err && err.message); return null; }

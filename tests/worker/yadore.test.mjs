@@ -12,7 +12,7 @@ import {
   YADORE_FROM, YADORE_STORES, YADORE_DAILY, YADORE_SITE_COUNT, YADORE_SHOWN, YADORE_SHOWN_PRODUCT, YADORE_PER_STORE, YADORE_ASK,
   ALL_STORES, useYadoreStores, useYadoreOwn, storeKey, neverStore, storeAllowed, readOffers, seoBlocked, productKeyword, WORDS_OF_MARKET,
   dedupe, pickOffers, capsFor, yadoreMarket, categoryWords, placementId, linkKey, signLink, readLink, yadoreClick, L107_WORDS,
-  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage, onTopic
+  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage, onTopic, storeFitsSite
 } from '../../src/lib/yadore.js';
 import { YADORE_WORDS } from '../../src/lib/yadore-words.js';
 import { yadoreSection } from '../../src/pages/listing.js';
@@ -1046,4 +1046,25 @@ test('L269 (4 Dec 2026, Greece): an offer stays only with a word of its search; 
   const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(parts), CLICK_LOG: '', FX_FETCH: async () => { throw new Error('offline'); } };
   const { text } = await get(tgw, env, '/category/laptops-computing/');
   assert.equal(box(text), '', 'no box when no offer carries the word');
+});
+
+test('L269 (4 Dec 2026, second round): V-belts are not dining tables, a women\'s T-shirt is not a necklace, PlaySteam is not PlayStation; parts stores only on Car, Biker, Construction', () => {
+  const keep = [['Τραπεζαρία ξύλινη 6 θέσεων', 'τραπεζαρία'], ['Κολιέ με πέρλες', 'γυναικείο κολιέ'], ['Ασημένια σκουλαρίκια κρίκοι', 'σκουλαρίκια'],
+    ['Κράνη μηχανής', 'κράνος μηχανής'], ['Sony WH headphone', 'bluetooth headphones'], ['Silver necklaces', 'womens necklace'], ['Τηλεοράσεις 55', 'τηλεόραση 55']];
+  const drop = [['Bosch 1 987 947 754 Τραπεζοειδής ιμάντας', 'τραπεζαρία'], ['Adidas Run It Γυναικείο T-shirt', 'γυναικείο κολιέ'],
+    ['FMS Παιδική Πυτζάμα Αγόρι PlaySteam', 'playstation 5'], ['Salmon Arms Κλαστικά Μανίκια - Καναδάς', 'καναπές'], ['Funky Buddha Σκούφος beanie', 'σκουλαρίκια'],
+    ['Mens Jacket', 'womens dress']];
+  for (const [t, k] of keep) assert.ok(onTopic(t, k), `${k}: ${t}`);
+  for (const [t, k] of drop) assert.ok(!onTopic(t, k), `${k}: ${t}`);
+  assert.ok(onTopic('Γυναικείο άρωμα 50ml', 'δώρο για γυναίκα'), 'a search of soft words only keeps its words');
+  assert.ok(!onTopic('Anything at all', 'δώρο για γυναίκα'));
+  for (const [t, k] of [['Baya Κολάν Σκούρο Μπλε', 'σκούπα'], ['DIM POWERFUL BOXER x3', 'power bank'], ['Men\'s Crater Shirt XXL', 'dog crate'],
+    ['Survival Hike in Tyresta National Park', 'car tyres'], ['Ambassador Επιτραπέζιο Air Hockey', 'επιτραπέζιο φωτιστικό']])
+    assert.ok(!onTopic(t, k), `${k}: ${t}`);
+  for (const [t, k] of [['Σκούπες ρομπότ', 'ρομποτική σκούπα'], ['Xoopar Power Bank 5000', 'power bank'], ['Dumbbell 10kg', 'dumbbells'], ['Ρολόι / Μετρητής Polar', 'ανδρικό ρολόι'],
+    ['Large dog crates', 'dog crate'], ['Winter car tyre 205/55', 'car tyres']])
+    assert.ok(onTopic(t, k), `${k}: ${t}`);
+  for (const c of ['agw', 'bgw', 'cgw']) assert.ok(storeFitsSite('autodoc.gr', c), c);
+  for (const c of ['hgw', 'pgw', 'wgw', 'zgw', 'sgw']) { assert.ok(!storeFitsSite('autodoc.gr', c), c); assert.ok(!storeFitsSite('www.autodoc.co.uk', c), c); }
+  assert.ok(storeFitsSite('intersport.gr', 'hgw'));
 });
