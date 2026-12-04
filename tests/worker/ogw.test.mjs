@@ -158,9 +158,10 @@ test('without Amazon links no page says it links to marketplaces (claims that ar
   }
   const home = (await get('/', OFF)).text;
   assert.match(home, /<title>Stores and gift guides \| Mega Stores Gear World<\/title>/);
-  assert.match(home, /Every idea opens the matching category of a Gear World site/);
+  // Since L279 the hero has no paragraph: "How this site works" says where the ideas go.
+  assert.match(home, /Each idea opens the matching category of a Gear World site\./);
   assert.match((await get('/how-we-make-money/', OFF)).text, /this site has no affiliate links of its own/);
-  for (const env of [ON, PRE]) assert.match((await get('/', env)).text, /Every idea opens a search on a big marketplace/);
+  for (const env of [ON, PRE]) assert.match((await get('/', env)).text, /Each idea opens a search on a marketplace and the matching category of a Gear World site\./);
 });
 
 test('every idea links to a category page of a Gear World site that exists in that site\'s config', async () => {

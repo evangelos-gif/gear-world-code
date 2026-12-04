@@ -1850,6 +1850,9 @@ export function appRow(c) {
 </div>`;
 }
 
+// The hero starts with the countdown (owner, 4 Dec 2026: "I don't like the 'gift ideas first', remove it, go straight to
+// Christmas: 21 days to go", lessons L279): the page's h1 is the small line «Stores and gift guides · <country>», then the
+// buttons (the countdown first, full width), with no big title or paragraph before them, on a phone and on a computer.
 export function homePage(c, now = new Date(), storeData = {}) {
   const { site, t, tx, mode } = c;
   const all = [...site.guides, site.checks].filter(Boolean);
@@ -1865,14 +1868,8 @@ export function homePage(c, now = new Date(), storeData = {}) {
       : tx('Store pages with product photos from the Gear World sites, and Christmas gift ideas with the matching categories. Compare models, retailers and prices before you choose.'),
     path: '/',
     body: html`
-<section class="hero"><div class="wrap hero-grid">
-  <div class="hero-text">
-  <p class="eyebrow">${storesHere(c) ? t('Stores and gift guides') : t('Gift guides')}${where}</p>
-  <h1>${withMarkets(mode) ? t('Gift ideas first. Then compare on the big marketplaces.') : t('Gift ideas first. Then compare.')}</h1>
-  <p class="lede">${withMarkets(mode)
-    ? t('Short gift guides for Christmas and the winter. Every idea opens a search on a big marketplace and the matching category of a Gear World site, so you can compare models, sellers and prices before you choose.')
-    : t('Short gift guides for Christmas and the winter. Every idea opens the matching category of a Gear World site, where each product shows the retailer that sells it, its price and where it delivers.')}</p>
-  </div>
+<section class="hero"><div class="wrap hero-grid hero-start">
+  <h1 class="eyebrow">${storesHere(c) ? t('Stores and gift guides') : t('Gift guides')}${where}</h1>
   ${heroButtons(c, now)}
   ${c.app ? appRow(c) : ''}
 </div></section>
