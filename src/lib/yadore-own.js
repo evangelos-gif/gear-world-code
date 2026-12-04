@@ -12,7 +12,7 @@ export const YADORE_OWN = Object.freeze({
   }),
   uk: Object.freeze({
     agw: Object.freeze(['4x4predator', 'aliexpress', 'autovox', 'bol', 'gsworkwear', 'joybuy', 'mytoolshed', 'ottocast', 'rengasonline', 'sgsengineering', 'tooledup', 'tyres', 'vevor']),
-    bgw: Object.freeze(['aliexpress', 'alpinestars', 'bazta', 'chromeburner', 'ghostbikes', 'ihoverboard', 'isinwheel', 'joybuy', 'motardinn', 'mytoolshed', 'plusshop', 'sgsengineering', 'tooledup', 'vevor', 'webbsmotorcycles']),
+    bgw: Object.freeze(['aliexpress', 'alpinestars', 'bazta', 'chromeburner', 'ghostbikes', 'ihoverboard', 'iscooter', 'isinwheel', 'joybuy', 'motardinn', 'mytoolshed', 'plusshop', 'sgsengineering', 'tooledup', 'vevor', 'webbsmotorcycles']),
     cgw: Object.freeze(['backtotheoffice', 'grabo', 'gsworkwear', 'joybuy', 'mytoolshed', 'nebotools', 'redgorillainternational', 'sgsengineering', 'tooledup']),
     ggw: Object.freeze(['bazta', 'cronjager', 'gardenista', 'joybuy', 'lights4fun', 'mintoutdoor', 'mytoolshed', 'plusshop', 'tooledup']),
     hgw: Object.freeze(['backtotheoffice', 'bazta', 'beyondshakers', 'cronjager', 'gardenista', 'joybuy', 'plusshop', 'tado']),
