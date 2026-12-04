@@ -76,10 +76,9 @@ export const YADORE_PER_VISITOR = 3; // clicks in the box a day per visitor and 
 export const YADORE_SITE_COUNT = 13;
 export const YADORE_DAILY = Object.freeze([
   Object.freeze({ from: '2026-12-02', total: 195 }),
-  Object.freeze({ from: '2026-12-04', total: 260 }),
-  Object.freeze({ from: '2026-12-07', total: 390 }),
-  Object.freeze({ from: '2026-12-10', total: 520 }),
-  Object.freeze({ from: '2026-12-14', total: 780 })
+  // Held at 260 (plan 4/12 ~13:25 of chat 1): the steps 390 (7/12), 520 (10/12) and 780 (14/12) come back only after the
+  // email to Anna with the whole schedule (rule 20%+) has gone, with the Evangelos phrase.
+  Object.freeze({ from: '2026-12-04', total: 260 })
 ]);
 // The ceilings of a day: { total, site, store } (site = store = the site's equal part), or null before the start.
 export function capsFor(at) {
