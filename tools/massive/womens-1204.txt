@@ -1,8 +1,0 @@
-# Women's lines (chat 4, 4 Dec 2026, lessons L193, L272): UK shops on Women's Gear World. UK shops need no delivery line
-# (the sites' default is GB), so no ALL UPDATES is needed before this import. Feed sample of 4 Dec 2026 (Awin, downloaded
-# 3-4 Dec 2026): Goddiva 2894 (feeds 59769, 94129), Gini London 115405 (feed 101760), Kaiia 25820 (feed 63217),
-# Didriksons UK 127569 (feed 115771, the women's half; men and children are chat 3's wh-didriksons-uk).
-ww-goddiva-uk:wgw
-ww-gini-london-uk:wgw
-ww-kaiia-uk:wgw
-ww-didriksons-women-uk:wgw
