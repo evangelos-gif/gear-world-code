@@ -148,7 +148,11 @@ test('L235 helper: the live check reads the box as the site writes it, and every
   const yd = { market: 'gr', checked: '2026-12-03', offers: [1, 2].map(n => ({ title: `T${n}`, store: 'alpha.gr', price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` })) };
   const page = body => `<html><head><meta name="robots" content="noindex,follow"></head><body>${body}</body></html>`;
   const b = readBox(page(htmlText(yadoreSection(tgw, yd))));
-  assert.deepEqual({ ...b, images: undefined }, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [], images: undefined, market: 'gr' });
+  assert.deepEqual({ ...b, images: undefined }, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [], images: undefined, market: 'gr', kelkoo: false });
+  // Kelkoo in the same box (L276): the note of two networks is a note too, and the check says Kelkoo is there.
+  const both = readBox(page(htmlText(yadoreSection(tgw, { ...yd, networks: ['Yadore', 'Kelkoo'] }))));
+  assert.deepEqual(both.problems, []);
+  assert.equal(both.kelkoo, true);
   assert.equal(b.images.length, 2, 'the photos of the two cards');
   assert.equal(readBox(page('<main>no box</main>')), null);
   const broken = readBox(htmlText(yadoreSection(tgw, { ...yd, offers: [{ ...yd.offers[0], store: 'amazon.de', title: 'Big SALE' }] })).replace('rel="sponsored nofollow noopener"', 'rel="noopener"'));

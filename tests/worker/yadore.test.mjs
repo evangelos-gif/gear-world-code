@@ -268,7 +268,7 @@ test('L235: links are signed with a key made from the API key and the site, carr
   const payload = { u: 'https://api.yadore.com/v2/r/abc?x=1', m: 'Άλφα.gr', c: 'laptops-computing', k: 'gr', t: Math.floor(DAY / 1000) };
   const token = await signLink(key, payload);
   assert.match(token, /^[A-Za-z0-9_-]{40,}$/);
-  assert.deepEqual(await readLink(key, token), { url: payload.u, store: 'Άλφα.gr', category: 'laptops-computing', market: 'gr', at: payload.t * 1000, where: '' });
+  assert.deepEqual(await readLink(key, token), { url: payload.u, store: 'Άλφα.gr', category: 'laptops-computing', market: 'gr', at: payload.t * 1000, where: '', net: 'y', page: '' });
   assert.equal((await readLink(key, await signLink(key, { ...payload, w: 'p' }))).where, 'p', 'a link of a product page box (L269)');
   assert.equal((await readLink(key, await signLink(key, { ...payload, w: 'x' }))).where, '', 'only p');
   assert.equal(await readLink(other, token), null, 'another key');
@@ -568,7 +568,7 @@ test('L235: the box\'s texts and the new texts of the about, money, privacy and 
   const NEW = [
     'In some categories, a box marked "Sponsored" shows offers from other stores through Yadore, with the date their prices were checked.',
     'In some categories, a box marked "Sponsored" shows offers from other stores through Yadore (Yadore GmbH, Germany). Those stores pay Yadore for each click, and Yadore pays us a share. You pay the same price as you would if you went to the store directly.',
-    'On page 1 of some categories, a box marked "Sponsored" is shown above our own list and does not change it. Its offers come in Yadore\'s order for the words of the category, at most two per store, and when a store\'s offer comes twice we keep the copy that pays more per click.',
+    'On page 1 of some categories and on product pages, a box marked "Sponsored" is shown apart from our own list and does not change it. Its offers come in the order Yadore and Kelkoo give for the words of the page, the two in turn, at most four per store, and when a store\'s offer comes twice we keep the copy that pays more per click.',
     'We do not rank products by commission. The default order mixes products in stock first, and you can sort by price, newest or furthest below RRP at any time. A retailer cannot pay to change a price or a product\'s position in our own list.',
     'Sponsored offers.',
     'When you select a button in the box marked "Sponsored", we record the store, the page you were on, the date and your country in the same way, and you go to the store through Yadore (Yadore GmbH, Germany), which records the click so that the store pays for it. To keep these clicks real, a one-way scrambled (hashed) form of your IP address is kept in our hosting provider\'s cache until the end of that day, only to count your clicks in the box (legitimate interests).',

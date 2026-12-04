@@ -1347,7 +1347,8 @@ export async function logClick(db, row) {
 // (0 = a cap was reached). clicked_at is the engine's clock (the real time on the live site; the fixed day in the tests),
 // in the same text form as datetime('now'). gap: no other Yadore click of the site in the last `gap` seconds (no bursts:
 // clicks at the same moment, from one person or many, go one at a time; round 3 of the review).
-export async function logYadoreClick(db, row, { day, site, store, prefix, at, gap = 0 }) {
+// source: 'yadore_click' or 'kelkoo_click' (L276), the click table's source in the old layout.
+export async function logYadoreClick(db, row, { day, site, store, prefix, at, gap = 0, source = 'yadore_click' }) {
   const text = t => new Date(t).toISOString().replace('T', ' ').slice(0, 19);
   const when = text(at);
   const caps = 'WHERE (SELECT COUNT(*) FROM affiliate_clicks WHERE clicked_at >= ? AND retailer LIKE ?) < ? AND (SELECT COUNT(*) FROM affiliate_clicks WHERE clicked_at >= ? AND retailer = ?) < ? AND (SELECT COUNT(*) FROM affiliate_clicks WHERE clicked_at > ? AND retailer LIKE ?) < 1';
@@ -1356,9 +1357,10 @@ export async function logYadoreClick(db, row, { day, site, store, prefix, at, ga
   if (LAYOUT.legacy) {
     r = await db
       .prepare(`INSERT INTO affiliate_clicks (product_id, awin_product_id, retailer, brand, site_category, product_name,
-        page_path, language, display_currency, country_code, source, clicked_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'yadore_click', ? ${caps}`)
+        page_path, language, display_currency, country_code, source, clicked_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? ${caps}`)
       .bind(row.product_id, row.awin_product_id || '', row.retailer || '', row.brand || '', row.site_category || '',
-        row.product_name || '', row.page_path || '', row.language || '', row.display_currency || 'GBP', row.country_code || '', when, ...capArgs)
+        row.product_name || '', row.page_path || '', row.language || '', row.display_currency || 'GBP', row.country_code || '',
+        source === 'kelkoo_click' ? 'kelkoo_click' : 'yadore_click', when, ...capArgs)
       .run();
   } else {
     r = await db

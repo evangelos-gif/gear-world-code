@@ -7714,6 +7714,101 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 28. kelkoo.ps1 (Kelkoo in the Yadore box, lessons L276) with a fake wrangler (Windows only): the token goes to the 13
+# Workers only through wrangler's input (never a command line or the report), tested first, one phrase per step, the undo.
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'kelkoo.ps1 (fake wrangler)'
+    $kkTool = Join-Path (Join-Path $repo 'tools') 'kelkoo.ps1'
+    $kkHome = Join-Path $work 'kk-home'
+    $kkState = Join-Path $work 'kk-state'
+    $kkBin = Join-Path $work 'kk-bin'
+    $kkOut = Join-Path $kkHome 'gear-world-reports'
+    New-Item -ItemType Directory -Path $kkState, $kkBin -Force | Out-Null
+    $kkNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\npx.log"',
+        'if "%3"=="whoami" goto whoami',
+        'if "%3 %4"=="secret list" goto list',
+        'if "%3 %4"=="secret bulk" goto bulk',
+        'if "%3 %4"=="secret delete" goto del',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':whoami',
+        'echo You are logged in with an API Token, associated with the email test@example.com.',
+        'exit /b 0',
+        ':list',
+        'echo [{"name":"YADORE_API_KEY","type":"secret_text"}',
+        'if exist "%GW_FAKE_STATE%\%6.key" echo ,{"name":"KELKOO_API_KEY","type":"secret_text"}',
+        'if exist "%GW_FAKE_STATE%\%6.pause" echo ,{"name":"KELKOO_PAUSE","type":"secret_text"}',
+        'echo ]',
+        'exit /b 0',
+        ':bulk',
+        'findstr "^" > "%GW_FAKE_STATE%\%6.bulk"',
+        'findstr /C:"KELKOO_API_KEY" "%GW_FAKE_STATE%\%6.bulk" >nul && type nul > "%GW_FAKE_STATE%\%6.key"',
+        'findstr /C:"KELKOO_PAUSE" "%GW_FAKE_STATE%\%6.bulk" >nul && type nul > "%GW_FAKE_STATE%\%6.pause"',
+        'echo Success! Uploaded 1 secret',
+        'exit /b 0',
+        ':del',
+        'if "%5"=="KELKOO_API_KEY" del "%GW_FAKE_STATE%\%7.key" 2>nul',
+        'if "%5"=="KELKOO_PAUSE" del "%GW_FAKE_STATE%\%7.pause" 2>nul',
+        'echo Success! Deleted secret %5',
+        'exit /b 0'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $kkBin 'npx.cmd'), $kkNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    $kkLog = Join-Path $kkState 'npx.log'
+    $kkKey = 'kk-test-token-0123456789abcdef'
+    $env:GW_FAKE_STATE = $kkState
+    $env:GW_T_KELKOO_API_KEY = $kkKey
+    $env:GW_TEST_KELKOO_API = '{"ok":true,"countries":["gr","uk"],"lines":["Kelkoo ok"]}'
+    $env:GW_TEST_KELKOO_VERSION = ('ef' * 20)
+    $kkOldPath = $env:PATH
+    $env:PATH = $kkBin + ';' + $kkOldPath
+    $kkWorkers = @('construction-gear-uk', 'garden-gear-world', 'home-gear-world', 'kids-gear-world', 'mens-gear-world', 'womens-gear-world', 'car-gear-world', 'biker-gear-world', 'technology-gear-world', 'travel-gear-world', 'sporty-gear-world', 'gaming-gear-world', 'pets-gear-world')
+    function Run-KK([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $kkTool, '-PcHome', $kkHome, '-SkipInstall', '-NoClipboard', '-SecretEnvPrefix', 'GW_T_') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function KKLast([string]$filter) {
+        $f = @(Get-ChildItem -LiteralPath $kkOut -Filter $filter -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName)
+    }
+    function KKLog { if (Test-Path -LiteralPath $kkLog) { return [System.IO.File]::ReadAllText($kkLog) } else { return '' } }
+    function KKCount([string]$ext) { return @(Get-ChildItem -LiteralPath $kkState -Filter ('*.' + $ext) -ErrorAction SilentlyContinue).Count }
+    try {
+        Check ((Run-KK @('-Step', 'test')) -eq 0 -and -not ((KKLog) -match 'secret')) 'kelkoo test: read-only, the token tested, no Cloudflare call'
+        Check ((KKLast 'KELKOO_TEST_*.txt').Contains('Kelkoo ok') -and -not (KKLast 'KELKOO_TEST_*.txt').Contains($kkKey)) 'kelkoo test report: Kelkoo''s answer, never the token'
+        Check ((Run-KK @('-Step', 'keys')) -eq 0 -and (KKCount 'key') -eq 0 -and -not ((KKLog) -match 'secret bulk')) 'kelkoo keys without -Apply: the plan only, no secret set'
+        $r = KKLast 'KELKOO_KEYS_*.txt'
+        Check ($r.Contains('ΕΓΚΡΙΝΩ KELKOO ΚΛΕΙΔΙ') -and $r.Contains('-Step off') -and $r.Contains('TGW technology-gear-world') -and $r.Contains('KELKOO_API_KEY=όχι') -and -not $r.Contains($kkKey)) 'kelkoo keys plan: the phrase, the undo, the 13 Workers and what they have; never the token'
+        Check ((Run-KK @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ')) -eq 1 -and (KKCount 'key') -eq 0) 'kelkoo keys with Yadore''s phrase: nothing changes'
+        Check ((Run-KK @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ KELKOO ΚΛΕΙΔΙ')) -eq 0 -and (KKCount 'key') -eq 13) 'kelkoo keys with the phrase: the secret on the 13 Workers'
+        $log = KKLog
+        Check (-not $log.Contains($kkKey) -and @($kkWorkers | Where-Object { -not $log.Contains('secret bulk --name ' + $_) }).Count -eq 0) 'kelkoo keys: every Worker through secret bulk, the token never on a command line'
+        $b = [System.IO.File]::ReadAllText((Join-Path $kkState 'pets-gear-world.bulk'))
+        Check ($b.Contains('"KELKOO_API_KEY"') -and $b.Contains($kkKey)) 'kelkoo keys: the token went through wrangler''s input'
+        $r = KKLast 'KELKOO_KEYS_*.txt'
+        Check ($r.Contains('ΕΤΟΙΜΟ') -and $r.Contains('ίδια έκδοση') -and $r.Contains('-Step off -Apply') -and -not $r.Contains($kkKey)) 'kelkoo keys report: ready, the same code version, the undo, never the token'
+        Check ((Run-KK @('-Step', 'pause', '-Stores', 'Delta GR, https://www.epsilon.gr/x', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ KELKOO ΠΑΥΣΗ')) -eq 0 -and (KKCount 'pause') -eq 13) 'kelkoo pause: the secret KELKOO_PAUSE on the 13 Workers'
+        Check (([System.IO.File]::ReadAllText((Join-Path $kkState 'home-gear-world.bulk'))).Contains('"KELKOO_PAUSE":"delta gr,epsilon.gr"')) 'kelkoo pause: store names cleaned'
+        Check ((Run-KK @('-Step', 'pause', '-Clear', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ KELKOO ΠΑΥΣΗ')) -eq 0 -and (KKCount 'pause') -eq 0) 'kelkoo pause -Clear: the pause secret is deleted'
+        Check ((Run-KK @('-Step', 'off', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ KELKOO OFF')) -eq 0 -and (KKCount 'key') -eq 0) 'kelkoo off: the token deleted from every Worker'
+        Check ((KKLog).Contains('secret delete KELKOO_API_KEY --name pets-gear-world') -and -not (KKLog).Contains('secret delete YADORE')) 'kelkoo off: only Kelkoo''s secret, never Yadore''s'
+        $env:GW_TEST_KELKOO_API = '{"ok":false,"lines":["401"]}'
+        Check ((Run-KK @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ KELKOO ΚΛΕΙΔΙ')) -eq 5 -and (KKCount 'key') -eq 0) 'kelkoo keys: a token Kelkoo refuses goes nowhere (exit 5)'
+        $env:GW_TEST_KELKOO_API = '{"ok":true,"countries":["gr"],"lines":["Kelkoo ok"]}'
+        $env:GW_TEST_KELKOO_CHECK = '{"ok":true,"lines":["Σελίδες: 4, με πλαίσιο: 4 (από αυτές με Kelkoo: 3), με πρόβλημα: 0."]}'
+        Check ((Run-KK @('-Step', 'check')) -eq 0 -and (KKLast 'KELKOO_CHECK_*.txt').Contains('με Kelkoo: 3')) 'kelkoo check: read-only, the live check''s lines in the report'
+        Check ((Run-KK @('-Step', 'keys', '-Sites', 'xyz')) -eq 2) 'kelkoo: unknown site letters refused'
+        $env:GW_T_KELKOO_API_KEY = ''
+        Check ((Run-KK @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ KELKOO ΚΛΕΙΔΙ')) -eq 1 -and (KKCount 'key') -eq 0) 'kelkoo keys without a token: nothing changes'
+    } finally {
+        $env:PATH = $kkOldPath
+        foreach ($n in @('GW_FAKE_STATE', 'GW_T_KELKOO_API_KEY', 'GW_TEST_KELKOO_API', 'GW_TEST_KELKOO_VERSION', 'GW_TEST_KELKOO_CHECK')) { Remove-Item ('Env:\' + $n) -ErrorAction SilentlyContinue }
+    }
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''

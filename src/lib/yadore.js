@@ -22,6 +22,8 @@
 import { categoryPath } from './text.js';
 import { YADORE_WORDS } from './yadore-words.js';
 import { YADORE_OWN } from './yadore-own.js';
+import { KELKOO_NAME, KELKOO_CLICK_PREFIX, kelkooKey, kelkooCountry, kelkooCaps, kelkooStoreAllowed, kelkooHost, kelkooGoUrl,
+  askKelkoo, kelkooMerchantRules, readKelkooOffers } from './kelkoo.js';
 
 export const YADORE_API = 'https://api.yadore.com/v2/offer';
 export const YADORE_NAME = 'Yadore';
@@ -211,7 +213,8 @@ function siteCode(site) {
 // anyCategory (L269, a product page before its product is read): the market when the site has the box at all; the
 // category's own words are checked once the product is known.
 export function yadoreMarket(site, env, cat, country, at, { anyCategory = false } = {}) {
-  if (!yadoreKey(env) || !(at >= YADORE_FROM) || !capsFor(at)) return '';
+  // Yadore's key or Kelkoo's (L276: one box for both; each network still needs its own key for its offers).
+  if (!(yadoreKey(env) || kelkooKey(env)) || !(at >= YADORE_FROM) || !capsFor(at)) return '';
   const market = marketOf(country, at);
   if (!market || !storesOf(market, siteCode(site)).length) return '';
   if (anyCategory) return market;
@@ -366,15 +369,16 @@ export function pickOffers(lists, counts, cap, shown = YADORE_SHOWN) {
 // Clicks of today (UTC) to Yadore stores on this site: the click table of both database layouts has retailer and
 // clicked_at (with an index on clicked_at), and a Yadore click is kept as retailer "Yadore · <store>".
 export const CLICK_PREFIX = `${YADORE_NAME} · `;
-export async function clicksToday(db, at) {
+// Kelkoo's clicks (L276) the same way, as "Kelkoo · <store>" (prefix).
+export async function clicksToday(db, at, prefix = CLICK_PREFIX) {
   const day = new Date(at).toISOString().slice(0, 10);
   const counts = { total: 0, byStore: new Map() };
   const r = await db.prepare('SELECT retailer, COUNT(*) AS n FROM affiliate_clicks WHERE clicked_at >= ? AND retailer LIKE ? GROUP BY retailer')
-    .bind(day, `${CLICK_PREFIX}%`).all();
+    .bind(day, `${prefix}%`).all();
   for (const row of (r && r.results) || []) {
     const n = Number(row.n) || 0;
     counts.total += n;
-    const store = storeKey(String(row.retailer || '').slice(CLICK_PREFIX.length));
+    const store = storeKey(String(row.retailer || '').slice(prefix.length));
     counts.byStore.set(store, (counts.byStore.get(store) || 0) + n);
   }
   return counts;
@@ -488,34 +492,73 @@ export async function askYadore(env, ctx, { market, keyword, placement, origin, 
 // product (L269): the box of a product page: the product's own words first (a shorter wait: the page never waits long
 // for them), then the first word of its category; at most YADORE_SHOWN_PRODUCT offers.
 export const YADORE_PRODUCT_TIMEOUT_MS = 1500;
-export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin, product = null }) {
+// Kelkoo in the same box (owner, «ΕΓΚΡΙΝΩ KELKOO ΚΟΥΤΙ: Α», 4 Dec 2026, L276): the same words asked of Kelkoo too (Greece
+// and the UK: Kelkoo has no Cyprus), each network with its own rules of stores and its own clicks of the day, the same
+// product of the same store once across both (the link that pays more), at most YADORE_PER_STORE offers of one store in
+// the whole box, and the two networks in turn. page: the path of the page (Kelkoo's originReferer, kept in the link).
+// The box says which networks pay for its clicks (networks).
+export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin, product = null, page = '' }) {
   const cap = capsFor(at);
   if (!cap) return null;
+  const kcap = kelkooKey(env) ? kelkooCaps(at) : null;
+  const kcountry = kcap ? kelkooCountry(market) : '';
+  const ycap = yadoreKey(env) ? cap : null;
   const placement = placementId(site, market, cat, product ? 'p' : '');
   const asks = product
     ? [productKeyword(product), ...categoryWords(site, cat, market).slice(0, 1)].filter(Boolean).map((keyword, i) => ({ keyword, timeout: i === 0 ? YADORE_PRODUCT_TIMEOUT_MS : YADORE_TIMEOUT_MS }))
     : categoryWords(site, cat, market).map(keyword => ({ keyword, timeout: YADORE_TIMEOUT_MS }));
-  const [blocked, ...answers] = await Promise.all([merchantRules(env, ctx, { market, origin }),
-    ...asks.map(a => askYadore(env, ctx, { market, keyword: a.keyword, placement, origin, at, timeout: a.timeout }))]);
-  if (!blocked) return null;
-  // Each answer keeps only the offers that carry a word of its own search (onTopic).
-  const lists = answers.map((a, i) => (a ? readOffers(a.json, env, market, { site })
-    .filter(o => !blocked.has(storeKey(o.store)) && onTopic(o.title, asks[i].keyword)) : null)).filter(Boolean);
-  if (!lists.some(l => l.length)) return null;
+  const none = Promise.resolve(null);
+  const [blocked, kblocked, yAnswers, kAnswers] = await Promise.all([
+    ycap ? merchantRules(env, ctx, { market, origin }) : none,
+    kcountry ? kelkooMerchantRules(env, ctx, { country: kcountry, origin }) : none,
+    Promise.all(asks.map(a => (ycap ? askYadore(env, ctx, { market, keyword: a.keyword, placement, origin, at, timeout: a.timeout }) : none))),
+    Promise.all(asks.map(a => (kcountry ? askKelkoo(env, ctx, { country: kcountry, keyword: a.keyword, origin, at, timeout: a.timeout }) : none)))
+  ]);
+  // Each answer keeps only the offers that carry a word of its own search (onTopic). A network whose rules of stores
+  // could not be read gives nothing (a click it would not pay is never sent).
+  const yLists = blocked ? yAnswers.map((a, i) => (a ? readOffers(a.json, env, market, { site })
+    .filter(o => !blocked.has(storeKey(o.store)) && onTopic(o.title, asks[i].keyword)).map(o => ({ ...o, net: 'y' })) : null)).filter(Boolean) : [];
+  const kLists = kblocked ? kAnswers.map((a, i) => (a ? readKelkooOffers(a.json, env, market, { site, blocked: kblocked })
+    .filter(o => onTopic(o.title, asks[i].keyword)) : null)).filter(Boolean) : [];
+  if (![...yLists, ...kLists].some(l => l.length)) return null;
   let counts;
-  try { counts = await clicksToday(env.DB, at); } catch (err) { console.warn('yadore clicks', err && err.message); return null; }
-  const deduped = dedupe(lists.flat(), own);
-  const allowed = new Set(deduped);
-  const picked = pickOffers(lists.map(l => l.filter(o => allowed.has(o))), counts, cap, product ? YADORE_SHOWN_PRODUCT : YADORE_SHOWN);
+  let kcounts = { total: 0, byStore: new Map() };
+  try {
+    counts = await clicksToday(env.DB, at);
+    if (kLists.length) kcounts = await clicksToday(env.DB, at, KELKOO_CLICK_PREFIX);
+  } catch (err) { console.warn('yadore clicks', err && err.message); return null; }
+  const shown = product ? YADORE_SHOWN_PRODUCT : YADORE_SHOWN;
+  const allowed = new Set(dedupe([...yLists, ...kLists].flat(), own));
+  const ys = ycap ? pickOffers(yLists.map(l => l.filter(o => allowed.has(o))), counts, ycap, shown) : [];
+  const ks = kcap ? pickOffers(kLists.map(l => l.filter(o => allowed.has(o))), kcounts, kcap, shown) : [];
+  // The two networks in turn; one store at most YADORE_PER_STORE times in the whole box (its name in either network).
+  const picked = [];
+  const perStore = new Map();
+  for (let i = 0; i < Math.max(ys.length, ks.length) && picked.length < shown; i++) {
+    for (const o of [ys[i], ks[i]]) {
+      if (!o || picked.length >= shown) continue;
+      const k = storeLabel(o.store);
+      if ((perStore.get(k) || 0) >= YADORE_PER_STORE) continue;
+      perStore.set(k, (perStore.get(k) || 0) + 1);
+      picked.push(o);
+    }
+  }
   if (!picked.length) return null;
-  const fetchedAt = Math.min(...answers.filter(Boolean).map(a => a.at));
+  const used = [...yAnswers, ...kAnswers].filter(Boolean);
+  const fetchedAt = Math.min(...used.map(a => a.at));
   const signKey = await linkKey(env, site);
+  if (!signKey) return null;
+  const path = String(page || '').startsWith('/') ? String(page).slice(0, 200) : '';
   const offers = [];
   for (const o of picked) {
-    const token = await signLink(signKey, { u: o.click, m: o.store, c: cat.slug, k: market, t: Math.floor(fetchedAt / 1000), ...(product ? { w: 'p' } : {}) });
-    offers.push({ title: o.title, store: o.store, price: o.price, currency: o.currency, image: o.image, href: `/out/y/${token}` });
+    const kk = o.net === 'k';
+    const token = await signLink(signKey, { u: o.click, m: o.store, c: cat.slug, k: market, t: Math.floor(fetchedAt / 1000), ...(product ? { w: 'p' } : {}), ...(kk ? { n: 'k', r: path } : {}) });
+    offers.push({ title: o.title, store: o.store, price: o.price, currency: o.currency, image: o.image, href: `/out/y/${token}`, net: kk ? 'k' : 'y' });
   }
-  return { market, checked: new Date(fetchedAt).toISOString().slice(0, 10), offers };
+  const networks = [];
+  if (offers.some(o => o.net === 'y')) networks.push(YADORE_NAME);
+  if (offers.some(o => o.net === 'k')) networks.push(KELKOO_NAME);
+  return { market, checked: new Date(fetchedAt).toISOString().slice(0, 10), offers, networks };
 }
 
 // Clicks of one visitor in the box (independent review of L235: one person could use a site's clicks of the day, or click
@@ -600,7 +643,8 @@ function unb64url(text) {
   return Uint8Array.from(bin, c => c.charCodeAt(0));
 }
 export async function linkKey(env, site) {
-  const k = yadoreKey(env);
+  // Yadore's key (the links of the box since 2 Dec 2026 stay valid), else Kelkoo's (L276).
+  const k = yadoreKey(env) || kelkooKey(env);
   if (!k) return null;
   const code = String((site && site.code) || '').toLowerCase();
   const raw = await crypto.subtle.digest('SHA-256', enc.encode(`gw-yadore-link-v2|${code}|${k}`));
@@ -626,15 +670,19 @@ export async function readLink(key, token) {
     const p = JSON.parse(new TextDecoder().decode(plain));
     if (!p || typeof p !== 'object' || typeof p.u !== 'string' || typeof p.m !== 'string' || typeof p.k !== 'string' || !Number.isFinite(p.t)) return null;
     const u = httpsUrl(p.u);
-    if (!u || !/(^|\.)yadore\.com$/i.test(u.hostname)) return null;
-    return { url: u.toString(), store: p.m, category: typeof p.c === 'string' ? p.c : '', market: p.k, at: p.t * 1000, where: p.w === 'p' ? 'p' : '' };
+    const net = p.n === 'k' ? 'k' : 'y';
+    if (!u || !(net === 'k' ? kelkooHost(u) : /(^|\.)yadore\.com$/i.test(u.hostname))) return null;
+    const page = net === 'k' && typeof p.r === 'string' && p.r.startsWith('/') ? p.r : '';
+    return { url: u.toString(), store: p.m, category: typeof p.c === 'string' ? p.c : '', market: p.k, at: p.t * 1000, where: p.w === 'p' ? 'p' : '', net, page };
   } catch { return null; }
 }
 
-// Where a /out/y/ click goes. { to, log } : to = the store through Yadore, or back to the page; log = the click row to
-// keep (only for a click that goes to Yadore). Never to Yadore for a bot, a test address, another country's visitor, an
-// old link, a store no longer on the list, or once the day's clicks are used up.
-export async function yadoreClick({ env, site, token, country, bot, preview, at, categories }) {
+// Where a /out/y/ click goes. { to, log, reason, prefix, cap } : to = the store through Yadore or Kelkoo, or back to the
+// page; log = the click row to keep (only for a click that goes on); prefix and cap = that network's name in the click
+// table and its clicks of the day (for the one statement that records it). Never on for a bot, a test address, another
+// country's visitor, an old link, a store no longer allowed, or once the day's clicks are used up.
+// origin: this site's address (Kelkoo's originReferer is the full address of the page of the click, L276).
+export async function yadoreClick({ env, site, token, country, bot, preview, at, categories, origin = '' }) {
   const key = await linkKey(env, site);
   const link = key ? await readLink(key, token) : null;
   const back = link && link.category && categories.has(link.category) ? categoryPath(link.category) : '/';
@@ -647,26 +695,33 @@ export async function yadoreClick({ env, site, token, country, bot, preview, at,
   if (!own || own.market !== link.market) return no('country');
   if (!(at >= Date.parse(own.from))) return no('not yet');
   if (!(at - link.at <= YADORE_LINK_HOURS * 3600 * 1000) || link.at > at + 600000) return no('old link');
-  if (!storeAllowed(env, link.market, link.store, siteCode(site))) return no('store');
-  const cap = capsFor(at);
+  const kk = link.net === 'k';
+  const code = String(site.code).toLowerCase();
+  if (kk ? !(kelkooKey(env) && kelkooCountry(link.market)) : !yadoreKey(env)) return no('off');
+  if (kk ? !kelkooStoreAllowed(env, link.market, link.store, siteCode(site)) : !storeAllowed(env, link.market, link.store, siteCode(site))) return no('store');
+  const cap = kk ? kelkooCaps(at) : capsFor(at);
+  const prefix = kk ? KELKOO_CLICK_PREFIX : CLICK_PREFIX;
   let counts;
-  try { counts = await clicksToday(env.DB, at); } catch { return no('database'); }
+  try { counts = await clicksToday(env.DB, at, prefix); } catch { return no('database'); }
   if (!cap || counts.total >= cap.site || (counts.byStore.get(storeKey(link.store)) || 0) >= cap.store) return no('cap');
   const cat = categories.get(link.category);
+  const page = link.page || back;
   return {
-    to: link.url,
+    to: kk ? kelkooGoUrl(link.url, { origin, page, code }) : link.url,
     reason: '',
+    prefix,
+    cap,
     log: {
       product_id: 0,
       awin_advertiser_id: 0,
       awin_product_id: '',
-      retailer: `${CLICK_PREFIX}${storeKey(link.store)}`.slice(0, 120),
+      retailer: `${prefix}${storeKey(link.store)}`.slice(0, 120),
       brand: '',
       category_slug: link.category,
       site_category: cat ? cat.name : '',
-      product_name: `${YADORE_NAME} ${link.market}`,
-      source: 'yadore_click',
-      click_ref: `${String(site.code).toLowerCase()}-yd-${link.market}-${link.where ? `${link.where}-` : ''}${link.category}`.slice(0, 80)
+      product_name: `${kk ? KELKOO_NAME : YADORE_NAME} ${link.market}`,
+      source: kk ? 'kelkoo_click' : 'yadore_click',
+      click_ref: `${code}-${kk ? 'kk' : 'yd'}-${link.market}-${link.where ? `${link.where}-` : ''}${link.category}`.slice(0, 80)
     }
   };
 }
