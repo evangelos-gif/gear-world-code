@@ -36,8 +36,8 @@ export default [
           { name: 'Ghost Sweetheart Eau de Parfum 30ml Gift Set', cells: ['30 ml perfume, other items not listed', 'Eau de parfum'], units: 30, offers: { Joybuy: 28505 } }
         ],
         notes: [
-          'Price per ml uses the lowest price and the perfume only (not body wash).',
-          'An empty cell means that shop does not sell the set in the stores we compare.'
+          'Price per ml counts only the perfume (not body wash), at the smaller price in the row.',
+          'An empty cell means that retailer does not list the set in the feeds we compare.'
         ]
       },
       {

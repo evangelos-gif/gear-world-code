@@ -131,7 +131,7 @@ test('the same product at two retailers is one card, and its page compares both 
   assert.equal(api.products.filter(p => p.product_name.endsWith('Garden Hose 30m')).length, 1);
   const page = await (await get(`/product/${legacySlug(pair[1].product_name)}-${pair[1].id}/`, env)).text();
   assert.match(page, /Prices at 2 retailers/);
-  assert.match(page, /Lowest price/);
+  assert.doesNotMatch(page, /Lowest price/i, 'no "lowest price" claim on the price list (L107): the list is in price order');
   for (const o of pair) assert.ok(page.includes(`href="/out/${o.id}" rel="sponsored nofollow`), `button for ${o.retailer}`);
   const other = await (await get('/category/garden-tools/', env)).text();
   assert.ok(!/retailers<\/a>/.test(other), 'no "retailers" link when only one retailer sells it');

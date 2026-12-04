@@ -222,7 +222,7 @@ export function productPage(site, product, category, similar, offers = [], yd = 
     <h2 id="prices-h">${tr('Prices at {0} retailers', offers.length)}</h2>
     <ul class="offer-list">${offers.map((o, i) => html`<li class="offer-row${Number(o.id) === Number(product.id) ? ' offer-current' : ''}">
       <span class="offer-who"><span class="offer-retailer" translate="no">${o.retailer}${retailerFlag(site, o.retailer)}</span>${deliveryLine(site, o.retailer, { cls: 'offer-ship', tag: 'span', max: 0 })}</span>
-      <span class="offer-price">${priceTag(site, o.price, o.currency)}${i === 0 && Number(o.in_stock) === 1 && !o.checkRetailer ? html` <span class="tag-best">${tr('Lowest price')}</span>` : ''}</span>
+      <span class="offer-price">${priceTag(site, o.price, o.currency)}</span>
       ${stockText(o, 'span', 'offer-stock')}
       <a class="btn btn-deal" href="/out/${o.id}" rel="sponsored nofollow noopener" target="_blank">${viewAt(o.retailer)}</a>
     </li>`)}</ul>

@@ -47,7 +47,8 @@ test('the 143 dictionaries: the neutral texts in every language, and no shop, pa
       const d = JSON.parse(raw);
       for (const k of NEW) assert.ok(d[k] && d[k].trim() && d[k] !== k, `${c}/${lang}: "${k}"`);
       for (const k of GONE) assert.ok(!(k in d), `${c}/${lang}: old "${k}"`);
-      if (c === 'agw') assert.ok(d['Lowest price (retailers listed)'] && d['Lowest price (retailers listed)'] !== 'Lowest price (retailers listed)', `agw/${lang}: the guide row`);
+      if (c === 'agw') assert.ok(d['Price from (retailers listed)'] && d['Price from (retailers listed)'] !== 'Price from (retailers listed)', `agw/${lang}: the guide row`);
+      if (c === 'agw') assert.ok(!('Lowest price (retailers listed)' in d), `agw/${lang}: no "lowest price" row (L107)`);
       for (const k of NEW.filter(x => x.includes('{0}'))) assert.match(d[k], /\{0\}/, `${c}/${lang}: "${k}" keeps {0}`);
       for (const [k, v] of Object.entries(d)) {
         assert.ok(!SHOP_EN.test(k), `${c}/${lang}: key "${k}"`);
@@ -178,13 +179,14 @@ test('discount codes: neutral description, "published through their affiliate pr
   if (/with code/.test(bar)) assert.ok(bar.includes(`with code <span translate="no">${code}</span>`) || /data-i18n-keep="0 3"/.test(bar), bar);
 });
 
-test('the Car guide: "Lowest price (retailers listed)", not "From (our shops)"; its buttons keep the retailer name', async () => {
+test('the Car guide: "Price from (retailers listed)", not "From (our shops)" or "Lowest price" (L107); its buttons keep the retailer name', async () => {
   const agw = (await import('../../sites/agw/site.config.js')).default;
   const g = agw.guides[0];
   const products = guideProductIds(g).map(id => ({ id, product_name: `P ${id}`, product_slug: `p-${id}`, retailer: 'Tooled Up', price: g.prices[id], currency: 'GBP', image_url: 'https://img.example/x.jpg', in_stock: 1, last_seen_at: '2026-10-24 10:00:00' }));
   db.useLayout(agw);
   const html = guidePage(agw, g, products);
-  assert.match(html, /<th scope="row">Lowest price \(retailers listed\)<\/th>/);
+  assert.match(html, /<th scope="row">Price from \(retailers listed\)<\/th>/);
+  assert.ok(!/lowest price/i.test(html), 'no "lowest price" anywhere on the guide (L107)');
   assert.ok(!/our shops/.test(html));
   assert.ok(html.includes('<span data-i18n="View at {0}" data-i18n-0="Tooled Up" data-i18n-keep="0">View at <span translate="no">Tooled Up</span></span>'));
 });

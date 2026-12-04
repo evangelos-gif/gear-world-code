@@ -20,7 +20,7 @@ export function parseCompareIds(url) {
 
 const inStock = p => Number(p.in_stock) === 1 && !p.checkRetailer;
 
-// Our pick: only when all products are in the same category. In stock first, then the lowest price. We compare price
+// Our pick: only when all products are in the same category. In stock first, then by price (low to high). We compare price
 // and stock; we do not test products. The feed's RRP plays no part (lessons L107: an RRP is not a saving), and a price
 // last checked 14-30 days ago (checkRetailer) makes no stock claim, so it is never "in stock" here.
 export function comparePick(products) {
@@ -41,7 +41,8 @@ function pickText(site, pick) {
   if (pick.nextPrice === null) return tr('The only one of your products that is in stock.');
   const diff = pick.nextPrice - Number(pick.best.price);
   if (diff > 0) return tr('In stock and {0} cheaper than the next in-stock product you picked.', formatPrice(diff, cur, site.locale));
-  return tr('In stock, at the joint lowest price.');
+  // No "lowest price" claim (lessons L107): the same price as the next in-stock product, said as that.
+  return tr('In stock, at the same price as the next in-stock product you picked.');
 }
 
 export function comparePage(site, products, ids) {
@@ -94,7 +95,7 @@ export function comparePage(site, products, ids) {
   <p><a class="btn btn-gold" href="/#cats-h">Browse categories</a></p>` : ''}
   ${pickBox}
   ${table}
-  ${products.length >= 2 ? html`<p class="pick-rule"><strong>How we pick:</strong> only for products from the same category; products in stock first, then the lowest price. We compare price and stock from the retailers' feeds. We do not test products.</p>` : ''}
+  ${products.length >= 2 ? html`<p class="pick-rule"><strong>How we pick:</strong> only for products from the same category; products in stock first, then by price, from low to high. We compare price and stock from the retailers' feeds. We do not test products.</p>` : ''}
   <div data-compare-ids="${products.map(p => p.id).join(',')}" hidden></div>
 </div>`;
 

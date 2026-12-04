@@ -50,7 +50,7 @@ export default [
           { name: 'DeWalt DCB182 Battery', cells: ['Battery', '18 V XR; 4 Ah; Li-ion'], offers: { 'My Tool Shed': 26479 } },
           { name: 'Makita BL1850B Battery', cells: ['Battery', '18 V LXT; 5 Ah; Li-ion'], offers: { 'My Tool Shed': 37328 } }
         ],
-        notes: ['An empty cell means that shop does not sell the product in the stores we compare.']
+        notes: ['An empty cell means that retailer does not list the product in the feeds we compare.']
       },
       {
         type: 'picks',
