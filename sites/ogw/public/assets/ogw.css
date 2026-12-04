@@ -248,3 +248,13 @@ p { margin: 0 0 1em; }
 .cat-item { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .cat-brand { margin: 0; font-size: .78rem; color: var(--text-2); }
 .cat-pages { margin-top: 16px; }
+/* The search of every page (L278): one line under the brand on a phone, beside the menu on a wide screen; no script. */
+.site-search { display: flex; gap: 6px; flex: 1 1 100%; min-width: 0; }
+.site-search input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: inherit; }
+.site-search input::placeholder { color: var(--text-2); }
+.site-search button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--gold); color: var(--deep); font: inherit; font-weight: 700; cursor: pointer; }
+.site-search button:hover { background: #ffd27a; }
+@media (min-width: 900px) { .site-search { flex: 0 1 360px; } }
+.search-none { padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.from-guide { margin: 8px 0 0; font-size: .9rem; }
+.search-hub .btn { display: inline-flex; }

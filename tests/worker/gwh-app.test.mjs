@@ -50,7 +50,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.equal((body.match(/<a /g) || []).length, 1, 'one link');
   assert.ok(!/\/(out|go)\//.test(body), 'not a product link');
   assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=20261123-app1">/);
-  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275)" defer><\/script>/); // L222: a later version (the Featured pick gone)
+  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
 });
 
 test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, described by the Hub tool', () => {

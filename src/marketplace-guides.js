@@ -497,6 +497,7 @@ ${languageMenu(c)}
 <div class="wrap top-row">
   <a class="brand" href="${c.href('/')}"><img src="${asset(site, 'logo.svg')}" alt="" width="40" height="40"><span translate="no">${site.name}</span></a>
   <nav class="top-nav" aria-label="${tx('Main')}">${storesHere(c) ? html`<a class="top-link" href="${c.href('/#stores')}">${storesLabel(c)}</a>` : ''}<a class="top-link" href="${c.href('/#guides')}">${t('Gift guides')}</a></nav>
+  ${searchForm(c)}
 </div>
 <div class="hub-strip" data-gw-network><div class="wrap hub-row">
   <span class="hub-name" translate="no">${hubName}</span>
@@ -2084,6 +2085,98 @@ export function legalPage(c, path) {
   });
 }
 
+// ---------------- Search (Idea 19 of 28 Nov 2026, the owner: "we have not put the search in Mega Stores yet", 4 Dec
+// 2026, lessons L278) ----------------
+// A plain form (GET, no script: this site has none and sets no cookies) on every page. Its page, /search/ (and
+// /<edition>/search/), finds the stores and the gift ideas of this page's country and language whose names or words hold
+// every word typed (accents and case do not count), and under them a button to the search of Gear World Hub (all 13
+// sites). Never a price, a product list or a comparison here (the reason Amazon and the 5 big Linkwise stores accept this
+// site), never a word of L107; the page is noindex and private, and its address keeps only q (and lang).
+export const SEARCH_MAX = 60;
+export const SEARCH_IDEAS = 24;
+export function searchQuery(v) {
+  return String(v || '').replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, SEARCH_MAX).trim();
+}
+const foldText = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+export function searchWords(q) {
+  return [...new Set(foldText(q).split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 2))].slice(0, 6);
+}
+function searchHas(words, texts) {
+  const hay = foldText(texts.filter(Boolean).join(' \n '));
+  return words.length > 0 && words.every(w => hay.includes(w));
+}
+// The page's own words in its language, without noting a missing one (a text only searched is not a text shown).
+function searchLook(c) {
+  const dict = c.lang === BASE_LANG ? null : ((c.site.dictionaries || {})[c.lang] || {});
+  return k => (dict && k && Object.prototype.hasOwnProperty.call(dict, k) ? dict[k] : '');
+}
+function searchAction(c) {
+  return c.edition ? `${c.edition.prefix}/search/` : '/search/';
+}
+function searchForm(c) {
+  const { t, tx } = c;
+  return html`<form class="site-search" action="${searchAction(c)}" method="get" role="search" aria-label="${tx('Search the stores and gift guides')}">
+    <label class="visually-hidden" for="site-q">${t('Search the stores and gift guides')}</label>
+    <input id="site-q" name="q" type="search" maxlength="${SEARCH_MAX}" placeholder="${tx('What are you looking for?')}" value="${c.query || ''}" autocomplete="off" enterkeyhint="search">
+    ${c.chosen ? html`<input type="hidden" name="lang" value="${c.lang}">` : ''}
+    <button type="submit">${t('Search')}</button>
+  </form>`;
+}
+export function searchSite(c, q) {
+  const words = searchWords(q);
+  if (!words.length) return { words, stores: [], ideas: [] };
+  const { site } = c;
+  const tr = searchLook(c);
+  const here = shownStores(site, c.mode, c.country, c.lw);
+  const own = c.market && !here.some(s => s.amazon) ? (site.stores || []).filter(s => s.amazon) : [];
+  const stores = [...own, ...here].filter(s => searchHas(words, [s.name, String(s.slug || '').replace(/-/g, ' '), s.line, tr(s.line),
+    ...storeCategories(s).flatMap(k => [k.name, tr(k.name)])]));
+  const ideas = [];
+  for (const g of site.guides || []) {
+    for (const i of g.ideas || []) {
+      if (searchHas(words, [i.name, tr(i.name), i.q, i.why, tr(i.why), g.title, tr(g.title)])) ideas.push({ guide: g, idea: i });
+    }
+  }
+  return { words, stores, ideas: ideas.slice(0, SEARCH_IDEAS) };
+}
+export function searchPage(c, q) {
+  const { site, t, tx } = c;
+  c.query = q;
+  const found = searchSite(c, q);
+  const hubName = (site.hub && site.hub.name) || 'Gear World Hub';
+  const storeLink = s => (s.amazon && c.market ? `${c.edition.prefix}/stores/${s.slug}/` : c.href(`/stores/${s.slug}/`));
+  const none = found.words.length && !found.stores.length && !found.ideas.length;
+  return shell(c, {
+    title: `${tx('Search results')} | ${site.name}`,
+    description: tx('Search the stores and gift guides'),
+    path: '/search/',
+    robots: 'noindex, follow',
+    body: html`
+<section class="hero hero-small"><div class="wrap">
+  <h1>${q ? t('Results for “{0}”', keep(q)) : t('Search the stores and gift guides')}</h1>
+  ${q ? '' : html`<p class="lede">${t('Type a product, a kind of gift or a store.')}</p>`}
+</div></section>
+${none ? html`<section class="wrap section"><p class="search-none">${t('Nothing in the stores or gift guides matches “{0}”.', keep(q))}</p></section>` : ''}
+${found.stores.length ? html`<section class="wrap section search-stores">
+  <h2>${storesLabel(c)}</h2>
+  <ul class="cards">${found.stores.map(s => html`<li class="card"><h3><a href="${storeLink(s)}" translate="no">${s.name}</a></h3>${s.line ? html`<p>${t(s.line)}</p>` : ''}</li>`)}</ul>
+</section>` : ''}
+${found.ideas.length ? html`<section class="wrap section search-ideas">
+  <h2>${t('Gift ideas')}</h2>
+  ${disclosure(c)}
+  <ol class="ideas">${found.ideas.map(({ guide, idea }) => html`<li class="idea">
+    <h3>${t(idea.name)}</h3>
+    <p>${t(forCountry(c, idea.why, idea.whyAbroad))}</p>
+    ${ideaButtons(c, idea)}
+    <p class="from-guide"><a href="${c.href(`/guides/${guide.slug}/`)}">${t(guide.title)}</a></p>
+  </li>`)}</ol>
+</section>` : ''}
+${q ? html`<section class="wrap section search-hub">
+  <p><a class="btn btn-gw" href="${c.hub(`/?q=${encodeURIComponent(q)}`)}"><span>${t('Search all 13 Gear World sites on {0}', keep(hubName))}</span></a></p>
+</section>` : ''}`
+  });
+}
+
 function notFoundPage(c, path) {
   return shell(c, {
     title: `${c.tx('Page not found')} | ${c.site.name}`,
@@ -2244,6 +2337,11 @@ export function createGuidesWorker(site, deps = {}) {
         const rest = url.pathname.slice(ed.prefix.length);
         const edKeep = to => (asked ? edCtx('/').href(to) : edCtx('/').at(to));
         if (rest === '/stores' || rest === '/stores/') return redirect(`https://${site.domain}${edKeep('/#stores')}`, 302);
+        // The search of the edition (L278): its country's stores, in its language.
+        if (rest === '/search' || rest === '/search/') {
+          if (rest === '/search') { url.pathname = `${ed.prefix}/search/`; return redirect(url.toString(), 301); }
+          return page(searchPage(edCtx('/search/'), searchQuery(url.searchParams.get('q'))), 200, edCL);
+        }
         if (rest === '/guides' || rest === '/guides/') return redirect(`https://${site.domain}${edKeep('/#guides')}`, 302);
         if (rest === '/' || rest === '/index.html') {
           // The app row (L218) as on the home page: this visitor's own country and browser.
@@ -2323,6 +2421,9 @@ export function createGuidesWorker(site, deps = {}) {
         return page(homePage(home, new Date(nowMs()), await allStoreData(ctx, country, lw)));
       }
       if (url.pathname === '/guides' || url.pathname === '/guides/') return redirect(`https://${site.domain}${keepLang('/#guides')}`, 302);
+      // The search (L278): the stores and gift ideas of the visitor's country.
+      if (url.pathname === '/search') { url.pathname = '/search/'; return redirect(url.toString(), 301); }
+      if (url.pathname === '/search/') return page(searchPage(ctxFor('/search/'), searchQuery(url.searchParams.get('q'))));
       if (url.pathname === '/stores' || url.pathname === '/stores/') return redirect(`https://${site.domain}${keepLang('/#stores')}`, 302);
       // A store's own category (L242): /stores/<store>/<category>/, ?page=2..20.
       const km = url.pathname.match(/^\/stores\/([a-z0-9-]+)\/([a-z0-9-]+)\/?$/);

@@ -922,6 +922,11 @@
     const allowVideo = () => { seasonVideoAllowedAfterLoad = true; startSeasonVideo(); };
     if (document.readyState === "complete") allowVideo(); else window.addEventListener("load", allowVideo, { once: true });
     window.addEventListener("gwh-language-change", () => setTimeout(renderAll, 0));
+    // A search sent from another Gear World page (the search of Mega Stores, L278): /?q=<words> runs it once, as if
+    // typed in the Hub's own box (at most 60 characters; nothing for one letter).
+    let asked = "";
+    try { asked = (new URLSearchParams(location.search).get("q") || "").replace(/\s+/g, " ").trim().slice(0, 60); } catch (e) { asked = ""; }
+    if (asked.length >= 2) { runSearch(asked); scrollToSearch(); }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
