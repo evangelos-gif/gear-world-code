@@ -244,14 +244,18 @@ export function readBox(html) {
   const market = (/data-yadore="([a-z]{2})"/.exec(b) || [])[1] || '';
   const problems = [];
   if (!/data-i18n="Sponsored"/.test(b)) problems.push('χωρίς «Sponsored»');
-  if (!/which pays us for each click/.test(b)) problems.push('χωρίς σημείωση προμήθειας');
+  // One network: "which pays us"; Yadore and Kelkoo together (L276): "which pay us".
+  if (!/which pays? us for each click/.test(b)) problems.push('χωρίς σημείωση προμήθειας');
   if (!/Prices checked/.test(b)) problems.push('χωρίς ημερομηνία ελέγχου');
   if (links !== cards * 2 || sponsored !== cards * 2) problems.push('links χωρίς sponsored nofollow');
   if (/<iframe|api\.yadore\.com/i.test(b)) problems.push('iframe ή link του Yadore μέσα στη σελίδα');
+  if (/kelkoogroup\.net/i.test(b)) problems.push('link του Kelkoo μέσα στη σελίδα');
   if (L107_WORDS.test(b.replace(/<[^>]+>/g, ' '))) problems.push('λέξη L107');
   for (const s of stores) if (neverStore(s)) problems.push(`κατάστημα που απαγορεύεται: ${s}`);
   const images = [...b.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
-  return { cards, stores, problems, images, market };
+  // Kelkoo in the box (L276): its name in the note.
+  const kelkoo = /<span translate="no">Kelkoo<\/span>/.test(b);
+  return { cards, stores, problems, images, market, kelkoo };
 }
 // Does a box photo load (2 Dec 2026: Yadore's photos come from r.kelkoo.com, which answered "Access Denied" to our cloud
 // check, so the cards there showed the empty photo)? One GET of the public picture, as the check (QA user agent, no
@@ -287,6 +291,7 @@ export const CHECK_WAIT_MS = 3000;
 export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHECK_WAIT_MS, perSite = CHECK_CATEGORIES } = {}) {
   const lines = [`Έλεγχος μόνο ανάγνωσης: ${perSite} σελίδες κατηγοριών και μία σελίδα προϊόντος ανά site από την Ελλάδα, το ΗΒ και την Κύπρο (GearWorldQA-bot, X-GW-QA-Country). Κανένα link /out/.`];
   let shown = 0;
+  let withKelkoo = 0;
   let bad = 0;
   let pages = 0;
   let images = 0;
@@ -341,7 +346,8 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
           else if (list.length && !all && !list.includes(st)) problems.push(`κατάστημα εκτός λίστας: ${st}`);
         }
         if (problems.length) bad++;
-        lines.push(`  ${pad(name, 42)} ${problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards} · ${[...new Set(b.stores)].join(', ')}${problems.length ? ' · ' + problems.join(' · ') : ''}`);
+        if (b.kelkoo) withKelkoo++;
+        lines.push(`  ${pad(name, 42)} ${problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards}${b.kelkoo ? ' (μαζί με Kelkoo)' : ''} · ${[...new Set(b.stores)].join(', ')}${problems.length ? ' · ' + problems.join(' · ') : ''}`);
         if (!photo && b.images.length) {
           photo = true;
           images++;
@@ -354,7 +360,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
       }
     }
   }
-  lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown}, με πρόβλημα: ${bad}.`);
+  lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown} (από αυτές με Kelkoo: ${withKelkoo}), με πρόβλημα: ${bad}.`);
   if (images) lines.push(`Φωτογραφίες κουτιού (μία ανά site): ${imagesOk} από ${images} φορτώνουν από αυτή τη σύνδεση.`);
   return { ok: bad === 0, pages, shown, bad, images, imagesOk, lines };
 }

@@ -27,7 +27,8 @@ import { deliveryCountries } from './lib/delivery.js';
 import { remindProbe, REMIND_UNTIL, REMIND_URL, REMIND_PATH } from './lib/remind.js';
 import { noAlerts } from './lib/retailer-terms.js';
 import { COUNTRY_LANGUAGES, MULTI_LANGUAGE_COUNTRIES } from './lib/country-language.js';
-import { yadoreMarket, yadoreBox, yadoreClick, visitorGate, notAClick, capsFor, yadoreKey, CLICK_PREFIX, YADORE_GAP_SECONDS } from './lib/yadore.js';
+import { yadoreMarket, yadoreBox, yadoreClick, visitorGate, notAClick, yadoreKey, YADORE_GAP_SECONDS } from './lib/yadore.js';
+import { kelkooKey } from './lib/kelkoo.js';
 
 // Gear World Hub keeps the one list of members; sites reach it only through a service binding (lessons L92).
 // The address is not public: requests from the internet never carry this host name.
@@ -243,7 +244,7 @@ export function createWorker(site) {
         marked(view, result.products);
         // The box of offers from other stores: page 1 without filters, in a category of the Manager's list (yadore-words.js).
         const yd = ydMarket && p.page === 1 && !hasFilters(p)
-          ? await yadoreBox(env, ctx, { site, cat, market: ydMarket, own: result.products, at, origin: url.origin })
+          ? await yadoreBox(env, ctx, { site, cat, market: ydMarket, own: result.products, at, origin: url.origin, page: url.pathname })
           : null;
         return htmlResponse(categoryPage(shown, cat, p, result, facets, subCounts, yd), { method });
       }, view, ydMarket ? `yd-${ydMarket}` : '');
@@ -271,7 +272,7 @@ export function createWorker(site) {
         const reason = hiddenReason(view, product);
         const pcat = categories.get(product.category_slug);
         const ydMarket = ydAny && pcat ? yadoreMarket(site, env, pcat, ydCountry, at) : '';
-        const ydFor = (own) => ydMarket ? yadoreBox(env, ctx, { site, cat: pcat, market: ydMarket, own, at, origin: url.origin, product }) : null;
+        const ydFor = (own) => ydMarket ? yadoreBox(env, ctx, { site, cat: pcat, market: ydMarket, own, at, origin: url.origin, product, page: url.pathname }) : null;
         if (reason) return htmlResponse(hiddenProductPage(shown, product, pcat, reason, await ydFor([])), { method });
         // "Remind me on 27 Nov" (lessons L182): only with the "Get deal updates" box (Hub link and Turnstile sitekey),
         // until 27 Nov 06:00 (London), and while the Hub's list is open; asked at the same time as the database.
@@ -501,7 +502,7 @@ export function createWorker(site) {
     // A prefetch or prerender is no click: an answer the browser must not keep or reuse for the real click.
     if (notAClick(request.headers) === 'prefetch') return new Response(null, { status: 503, headers: secureHeaders({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }) });
     const r = await yadoreClick({
-      env, site, token, at, categories,
+      env, site, token, at, categories, origin: url.origin,
       country: String((request.cf && request.cf.country) || ''),
       bot: request.method !== 'GET' || isBot(request) || GOOGLE_CRAWLER.test(request.headers.get('user-agent') || '') || Boolean(notAClick(request.headers)),
       preview: isPreviewHost(url.hostname, site.domain) || env.CLICK_LOG === 'off'
@@ -510,7 +511,7 @@ export function createWorker(site) {
     // One person: at most YADORE_PER_VISITOR clicks a day on this site and one per offer link (a one-way hash, cache only).
     let cache = null;
     try { cache = typeof caches !== 'undefined' && caches.default && env.EDGE_CACHE !== 'off' ? caches.default : null; } catch { cache = null; }
-    const gate = await visitorGate({ origin: url.origin, site, ip: request.headers.get('cf-connecting-ip') || '', token: `${r.log.retailer}|${r.to}`, at, cache, secret: yadoreKey(env) });
+    const gate = await visitorGate({ origin: url.origin, site, ip: request.headers.get('cf-connecting-ip') || '', token: `${r.log.retailer}|${r.to}`, at, cache, secret: yadoreKey(env) || kelkooKey(env) });
     const toPage = redirect(new URL(r.log.category_slug && categories.has(r.log.category_slug) ? `/category/${r.log.category_slug}/` : '/', url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
     if (!gate.ok) return toPage;
     let pagePath = '';
@@ -520,11 +521,12 @@ export function createWorker(site) {
     } catch { /* no referer */ }
     // Recorded in one statement with the caps of the day (src/db.js logYadoreClick). Not recorded (a cap reached at the
     // same moment, or the database failing) = not counted, so it does not go to Yadore either.
-    const cap = capsFor(at);
+    // r.prefix and r.cap: the network of the click (Yadore or Kelkoo, L276), each with its own clicks of the day.
+    const cap = r.cap;
     let written = 0;
     try {
       written = await db.logYadoreClick(env.DB, { ...r.log, page_path: pagePath, country_code: String((request.cf && request.cf.country) || '').slice(0, 2).toUpperCase() },
-        { day: new Date(at).toISOString().slice(0, 10), site: cap ? cap.site : 0, store: cap ? cap.store : 0, prefix: CLICK_PREFIX, at, gap: YADORE_GAP_SECONDS });
+        { day: new Date(at).toISOString().slice(0, 10), site: cap ? cap.site : 0, store: cap ? cap.store : 0, prefix: r.prefix, at, gap: YADORE_GAP_SECONDS, source: r.log.source });
     } catch (err) {
       console.error('yadore click log failed', err && err.message);
       return toPage;
