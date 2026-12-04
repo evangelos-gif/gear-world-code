@@ -21,7 +21,7 @@ for (const s of SITES) config[s] = (await import(`../../sites/${s}/site.config.j
 const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
 
 test('L272: the wave H shops on the newer sites: one approved source each, UK shops without a line', () => {
-  const want = { bgw: ['Ghost Bikes'], sgw: ['Fytique', 'Gael Force Marine', 'AsVIVA DE'], tgw: ['Tech Trade'] };
+  const want = { bgw: ['Ghost Bikes', 'iScooter UK'], sgw: ['Fytique', 'Gael Force Marine', 'AsVIVA DE'], tgw: ['Tech Trade'] };
   for (const [s, names] of Object.entries(want)) {
     for (const n of names) {
       const src = sources(s).filter(x => x.retailer === n && x.approved);

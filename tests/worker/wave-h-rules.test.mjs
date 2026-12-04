@@ -70,3 +70,18 @@ test('L272: EMP UK: only "for Men" on MGW, the card name without sizes, colour a
   assert.ok(e.classify({ name: 'Iron Savior Reforged - MachineWorld CD multicolor', feedCategory: 'Media > Music & Sound Recordings' }).reject);
   assert.equal(e.RULES.maxPerSubcategory, 2500);
 });
+
+// Wave H part 4 (4 Dec 2026 evening, owner's request): the three women's UK shops with a fresh feed (group B of «Λείπουν 4-12»).
+test('L272: Gini London, Kaiia, Goddiva: women\'s clothes on WGW, kids out, Goddiva names without the shop', async () => {
+  const gini = await import('../../tools/import-rules/wh-gini-london-uk.mjs');
+  const kaiia = await import('../../tools/import-rules/wh-kaiia-uk.mjs');
+  const god = await import('../../tools/import-rules/wh-goddiva-uk.mjs');
+  assert.equal(gini.classify({ name: 'Mulberry Satin Wide Leg Trousers' }).site, 'wgw');
+  assert.equal(kaiia.classify({ name: 'Kaiia Logo Wide Leg Joggers Berry Brown & Pink', feedCategory: 'Joggers & Leggings' }).site, 'wgw');
+  assert.match(kaiia.classify({ name: 'Kaiia Mini Logo Joggers', feedCategory: 'Kidswear' }).reject, /kids/);
+  const d = god.classify({ name: 'Velvet Off Shoulder Pleated A Line Maxi Dress - Burgundy by Goddiva', feedCategory: 'Women > Dresses > Maxi' });
+  assert.equal(d.subcategory, 'Dresses');
+  assert.equal(god.displayName('Goddiva Velvet Off Shoulder Pleated A Line Maxi Dress - Burgundy'), 'Velvet Off Shoulder Pleated A Line Maxi Dress - Burgundy');
+  assert.notEqual(god.classify({ name: 'High Neck Open Back Lace Up Scuba Corset Top - Black by Goddiva', feedCategory: 'Women > Shoes > Shoe' }).siteCategory, 'Shoes');
+  for (const m of [gini, kaiia, god]) { assert.deepEqual(m.RULES.sites, ['wgw']); assert.equal(m.RULES.currency, 'GBP'); }
+});
