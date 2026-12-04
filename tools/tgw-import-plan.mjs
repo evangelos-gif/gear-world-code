@@ -229,6 +229,8 @@ const COLUMNS = {
   // "joinVariants" (AliExpress PL, L157): every colour and size is a row with its own merchant_product_id; the card is the
   // product (parent_product_id), at its cheapest variant.
   parentProductId: ['parent_product_id'],
+  // "joinByPage" (Ghost Bikes, 4 Dec 2026, lessons L272): the shop's own product page.
+  page: ['merchant_deep_link'],
   awinProductId: ['aw_product_id'],
   gtin: ['ean', 'product_gtin', 'upc', 'isbn'],
   mpn: ['mpn', 'model_number'],
@@ -401,6 +403,28 @@ export function tyreBracketProduct(name, brand, merchantCategory) {
   const xl = /(?:^|\s)XL(?:\s|$)/.test(s[3]) ? ' XL' : '';
   const b = tyreBrand(brand);
   return { ok: true, name: `${m[1]} ${s[1]} ${s[2].toUpperCase()}${xl}`.replace(/\s+/g, ' '), brand: b || m[1].split(' ')[0] };
+}
+
+// "stripCodePrefix" (lessons L272): a leading part number with at least one digit, then " - " (sometimes twice,
+// "GXR001 - GXR001 - Bobster ..."). A brand alone in front ("Alpinestars - ...") has no digit and stays.
+export function stripCodePrefix(name) {
+  let n = String(name || '');
+  for (let i = 0; i < 2; i++) n = n.replace(/^(?=\S*\d)[\w./-]+\.?\s+-\s+/, '');
+  return n.trim();
+}
+// "joinByPage" (lessons L272): the size word of the row ("Helmet XS Gloss Black", "Jacket Small - Black/Grey"): a size
+// letter in capitals or a size word anywhere, or a number just before " - colour" or at the end ("Boots 42").
+const SIZE_WORD = /\s(?:XXS|XS|S|M|L|XL|XXL|XXXL|[2-6]XL|[2-6]X-Large|X{1,3}-Small|X{1,3}-Large|[Ss]mall|[Mm]edium|[Ll]arge|Extra [Ll]arge|UK ?\d{1,2}(?:\.5)?|EU ?\d{2}(?:\.5)?|Size ?\d{1,2})(?=\s|$)/;
+const SIZE_NUMBER = /\s\d{2}(?=\s+-\s+|\s*$)/;
+export function dropSizeWord(name) {
+  const n = String(name || '');
+  return (SIZE_WORD.test(n) ? n.replace(SIZE_WORD, '') : n.replace(SIZE_NUMBER, '')).replace(/\s{2,}/g, ' ').trim();
+}
+// The page a row links to, as a short stable id: the path without query or "#" (lessons L272).
+export function pageKey(url) {
+  let path = '';
+  try { const u = new URL(String(url || '')); path = (u.hostname + u.pathname).toLowerCase().replace(/\/+$/, ''); } catch { return ''; }
+  return path ? `pg${keyRank(path).toString(16)}` : '';
 }
 
 // FNV-1a of a stable key: the order "maxProducts" keeps (the same products on every run).
@@ -847,6 +871,14 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
           const flat = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '');
           if (mpnCut && mpnCut.length <= 25 && !flat(name).includes(flat(mpnCut))) name = `${name} (${mpnCut})`;
         }
+        // "stripCodePrefix" (Ghost Bikes, 4 Dec 2026, lessons L272): names that start with the shop's part number,
+        // "2820-6223 - Icon Upstate Mesh CE Jacket ..." or "0022230.319. - Acerbis ...": the number (with a digit) leaves.
+        if (source.stripCodePrefix) name = stripCodePrefix(name);
+        // "nameDrop" (Fytique, lessons L272): the shop's own words at the end of its names (" | Home Fitness", "UK Delivery").
+        if (Array.isArray(source.nameDrop)) for (const r of source.nameDrop) name = name.replace(new RegExp(r, 'i'), '').trim();
+        // "joinByPage" (Ghost Bikes): one row per size, each with its own product id, all on the same product page. The card
+        // is the page, at its cheapest size in stock; the size word ("Small", "XL", "42") leaves the name.
+        if (source.joinByPage) name = dropSizeWord(name);
         let merchantCategory = cleanText(pick(rec, map.merchantCategory));
         const awinCategory = cleanText(pick(rec, map.awinCategory));
         let brand = cleanText(pick(rec, map.brand));
@@ -950,12 +982,13 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         let host = '';
         try { host = new URL(link).hostname.toLowerCase(); } catch { /* invalid */ }
         if (net ? !net.isLink(link) : !QUALITY.affiliateHosts.includes(host)) { reject(net ? `link is not a ${net.label} link` : 'link is not an Awin link', short); continue; }
-        const merchantProductId = (source.joinVariants && pick(rec, map.parentProductId)) || pick(rec, map.merchantProductId);
+        const merchantProductId = (source.joinVariants && pick(rec, map.parentProductId)) || (source.joinByPage && pageKey(pick(rec, map.page)))
+          || pick(rec, map.merchantProductId);
         if (!merchantProductId) { reject('no product id', short); continue; }
         const stableKey = `${shopId}:${merchantProductId}`;
         if (seenKeys.has(stableKey)) {
           // Google format: the other sizes and colours of a product already taken (the cheapest stays)
-          if ((google || source.joinVariants) && googleSeen.has(stableKey)) { const had = googleSeen.get(stableKey); if (price < had.price) had.price = price; stats.sizesJoined = (stats.sizesJoined || 0) + 1; continue; }
+          if ((google || source.joinVariants || source.joinByPage) && googleSeen.has(stableKey)) { const had = googleSeen.get(stableKey); if (price < had.price) had.price = price; stats.sizesJoined = (stats.sizesJoined || 0) + 1; continue; }
           reject('duplicate product id', short); continue;
         }
         seenKeys.add(stableKey);
@@ -1012,7 +1045,7 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         };
         if (source.network === 'bol' && (!bolOldest || p.last_seen_at < bolOldest)) bolOldest = p.last_seen_at;
         candidates.push({ p, short, loose, feedCategory: merchantCategory || awinCategory || '-', qtyZero: quantity === '0' });
-        if (google || source.joinVariants) googleSeen.set(stableKey, p);
+        if (google || source.joinVariants || source.joinByPage) googleSeen.set(stableKey, p);
       }
       feedInfo.push(`  rows read: ${rows}`);
       if (source.network === 'bol' && rows > 0 && bolTooOld(bolOldest || bolStamp('', found.mtime), now)) {

@@ -14,6 +14,8 @@
   refreshed "Watch Enclave" cards already show (lessons L84).
   -Rules nolink (any site): products whose Awin link opens no product page ("cread.php" without "ued=http"), e.g. the
   Juicy Couture UK cards on KGW and HGW (lessons L96). The report names each shop it would touch.
+  -Rules spartoo-nl-old (MGW, KGW): the Spartoo NL cards of 2 Dec 2026 that the import of 3 Dec 2026 from the full feed
+  19279 did not refresh, only once at least 3,000 new Spartoo NL cards are on the site (lessons L272).
 
   Without -Apply: READ-ONLY. Counts what WOULD be hidden, per reason and category, with samples. Changes nothing.
   With -Apply and the approval phrase (ΕΓΚΡΙΝΩ <RULES> CLEANUP <SITE>, e.g. ΕΓΚΡΙΝΩ INSTOCK CLEANUP MGW):
