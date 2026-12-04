@@ -309,7 +309,9 @@ test('L235/L269: a Greek visitor on an empty TGW category gets the box: up to 4 
   assert.equal((b.match(/rel="sponsored nofollow noopener" target="_blank"/g) || []).length, cards * 2, 'button and photo');
   assert.ok(!/api\.yadore\.com|<iframe/i.test(b));
   assert.ok(!L107.test(b.replace(/<[^>]+>/g, ' ')), 'no L107 word');
-  assert.ok(!/999|SALE|promo/i.test(b));
+  // The words and prices of the box, not its signed /out/y/ links: a token can hold "999" by chance (CI run 47384760156,
+  // 4 Dec 2026).
+  assert.ok(!/999|SALE|promo/i.test(b.replace(/\/out\/y\/[A-Za-z0-9_.-]+/g, '/out/y/T')));
   assert.equal(tokens(b).length, cards * 2);
   // The page itself: noindex (no own product), the "Coming soon" text after the box.
   assert.match(text, /<meta name="robots" content="noindex,follow">/);
