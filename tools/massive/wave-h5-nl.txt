@@ -1,0 +1,3 @@
+# After chat 4's ALL UPDATES with the NL line (sites/_shared/wave-h.js, lessons L165, L272): HoukemaTools NL on Construction
+# Gear World, shown only in the Netherlands. Dry run of 5 Dec 2026 on the feed of 4 Dec 2026: 956.
+wh-houkematools-nl:cgw
