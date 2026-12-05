@@ -26,7 +26,7 @@ export default {
   operatorName: 'Evangelos Kalogerakis, United Kingdom',
   // An address that receives mail (the Hub's; megastoresgearworld.com has no email).
   contactEmail: 'contact@gearworldhub.com',
-  assetVersion: '2026-12-05-ogw-17',
+  assetVersion: '2026-12-05-ogw-18',
   // The name of the stores part on every page, never translated (owner, 21 Nov 2026, lessons L208).
   storesLabel: 'Mega Stores',
   // The 12 languages of the 13 Gear World sites, the same codes and the same order as their menu (lessons L162, L195).
@@ -329,6 +329,9 @@ export default {
         ]
       } },
     { slug: 'tsakiris-mallas-gr', network: 'linkwise', name: 'Tsakiris Mallas GR', sites: ['MGW', 'WGW'], deliversTo: ['GR', 'CY'], line: 'Shoes and bags.', logo: 'logos/tsakiris-mallas-gr.png', logoSize: [120, 60],
+      // Its own announced perk (owner, 5 Dec 2026: «ναι να μπει», lessons L281): Linkwise «New offers», 3 Dec 2026,
+      // «Δωρεάν μεταφορικά σε όλες τις παραγγελίες!», expires 31/12/2026 22:00 (Athens) = 20:00 UTC. Greece only.
+      perks: [{ kind: 'free-delivery-gr', countries: ['GR'], from: '2026-12-03T00:00:00Z', until: '2026-12-31T20:00:00Z', day: '2026-12-31' }],
       showcase: {
         sets: [
           { site: 'WGW', title: { el: 'Για μια βραδινή έξοδο', en: 'For an evening out' }, line: { el: 'Γόβες, τσάντα χειρός και mules.', en: 'Heels, a handbag and mules.' }, picks: [['ΓΟΒΕΣ'], ['ΤΣΑΝΤΕΣ ΧΕΙΡΟΣ'], ['MULES']] },

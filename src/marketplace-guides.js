@@ -576,6 +576,24 @@ function offerText(c, p) {
   return Number(p.minSpend) > 0 ? c.t('{0} off when you spend {1}', amount, money(p.minSpend, p.currency)) : c.t('{0} off your order', amount);
 }
 
+// ---------------- A store's own announced perk (owner, 5 Dec 2026: «ναι να μπει», lessons L281) ----------------
+// Only what a store itself announced through its network, with its end (site.config.js perks[], from the network's
+// email, kept by the Gear World Manager): a known kind with its fixed wording (never free text, never a percentage or an
+// amount, L107), for the countries it names (inside the store's deliversTo), from "from" until "until" (ISO, UTC), shown
+// on the store's card and page as the store's line (class promo-offer, like a code's offer), with "Valid until <day>"
+// and the note that each store sets its own terms. Mega Stores only; nothing on the Gear World sites changes.
+export const PERK_TEXT = { 'free-delivery-gr': 'Free delivery on all orders in Greece' };
+export function storePerks(store, now = Date.now(), country = VIEW_BASE) {
+  const list = store && Array.isArray(store.perks) ? store.perks : [];
+  return list.filter(p => p && Object.prototype.hasOwnProperty.call(PERK_TEXT, p.kind)
+    && Array.isArray(p.countries) && p.countries.includes(country) && deliversHere(store, country)
+    && Date.parse(p.from) <= now && now < Date.parse(p.until));
+}
+function perkLines(c, p) {
+  return html`<p class="promo-offer">${c.t(PERK_TEXT[p.kind])}</p>
+  <p class="promo-valid">${c.t('Valid until {0}', c.validDate(p.day))}</p>`;
+}
+
 function codeCard(c, item, withStore = true) {
   const { t } = c;
   const p = item.promo;
@@ -1330,9 +1348,11 @@ const storeMark = (site, store) => storeLogo(site, store, 'store-logo') || html`
 
 const siteCount = (c, n) => (n === 1 ? c.t('On 1 Gear World site') : c.t('On {0} Gear World sites', n));
 
-function storeCard(c, store, products) {
+function storeCard(c, store, products, now = Date.now()) {
   const { site, t } = c;
   const thumbs = (products || []).slice(0, 3);
+  const perks = storePerks(store, now, c.country);
+  const perk = perks.length ? html`<div class="store-perk" data-end="${perks[0].until}">${perkLines(c, perks[0])}</div>` : '';
   if (isDirectStore(store)) {
     // Its own products, from its sets and ideas (L226): the card opens our page of the store, never the store itself.
     // For a direct store the home page's data is the list of its photos that did not open (directPhotos).
@@ -1342,6 +1362,7 @@ function storeCard(c, store, products) {
   <div class="store-mark">${storeMark(site, store)}</div>
   <h3><a class="store-link" href="${c.href(`/stores/${store.slug}/`)}"><span translate="no">${store.name}</span></a></h3>
   <p>${t(store.line)}</p>
+  ${perk}
   ${own.length ? html`<ul class="store-thumbs">${own.map(p => html`<li><img src="${p.image}" alt="" width="96" height="96" loading="lazy" decoding="async" referrerpolicy="no-referrer"></li>`)}</ul>` : ''}
   <p class="store-meta">${(store.direct.sets || []).length ? t('Sets and gift ideas from {0}', keep(store.name)) : t('Gift ideas from {0}', keep(store.name))}</p>
 </li>`;
@@ -1360,12 +1381,13 @@ function storeCard(c, store, products) {
   <div class="store-mark">${storeMark(site, store)}</div>
   <h3><a class="store-link" href="${c.href(`/stores/${store.slug}/`)}"><span translate="no">${store.name}</span></a></h3>
   <p>${t(store.line)}</p>
+  ${perk}
   ${thumbs.length ? html`<ul class="store-thumbs">${thumbs.map(p => html`<li><img src="${p.image}" alt="" width="96" height="96" loading="lazy" decoding="async" referrerpolicy="no-referrer"></li>`)}</ul>` : ''}
   <p class="store-meta">${siteCount(c, store.sites.length)}</p>
 </li>`;
 }
 
-function storesSection(c, data) {
+function storesSection(c, data, now = Date.now()) {
   const { site, t, mode } = c;
   const here = shownStores(site, mode, c.country, c.lw);
   // An edition with its own Amazon (L252): its Amazon card first, as Amazon UK on the UK page.
@@ -1388,7 +1410,7 @@ function storesSection(c, data) {
     : stores.some(isDirectStore)
       ? t('One page per store, with product photos from the Gear World sites or, for some stores, gift ideas that open the store’s own page. Prices, stock and delivery are on the page each button opens.')
       : t('One page per store, with product photos from the Gear World sites. Prices, stock and delivery are on the product page each button opens.')}</p>
-  <ul class="stores">${stores.map(s => storeCard(c, s, (data && data[s.slug]) || []))}</ul>
+  <ul class="stores">${stores.map(s => storeCard(c, s, (data && data[s.slug]) || [], now))}</ul>
 </section>`;
 }
 
@@ -1498,6 +1520,7 @@ export function storePage(c, store, products, now = Date.now(), showcase = null)
   const worlds = store.sites.map(gearWorldFor).filter(Boolean);
   const codes = storeCodes(site, now, store.slug, c.country);
   const started = earlyBlackFriday(site, now, c.country).find(r => r.slug === store.slug);
+  const perks = storePerks(store, now, c.country);
   // The products the showcase already shows are not listed twice (L221); the list then has its own heading.
   const inShowcase = showcaseNames(showcase);
   const listed = inShowcase.size ? products.filter(p => !inShowcase.has(String(p.name).toLowerCase())) : products;
@@ -1512,6 +1535,12 @@ export function storePage(c, store, products, now = Date.now(), showcase = null)
   <p class="lede">${t(store.line)} ${t('Each product opens its page on a Gear World site, which shows the price, the stock and where {0} delivers.', keep(store.name))}</p>
   ${started ? html`<p class="count bf-when" data-end="${started.hide}">${bfWhen(c, started)}</p>` : ''}
 </div></section>
+${perks.length ? html`<section class="wrap section store-perks">
+  <ul class="promo-list">${perks.map(p => html`<li class="promo-card perk-card" data-end="${p.until}">
+  ${perkLines(c, p)}
+</li>`)}</ul>
+  <p class="promo-note">${t('Each store sets its own terms: check them on its page before you pay.')}</p>
+</section>` : ''}
 <section class="wrap section">${storeDisclosure(c)}</section>
 ${storeCategorySection(c, store)}
 ${showcaseSections(c, store, showcase)}
@@ -1874,7 +1903,7 @@ export function homePage(c, now = new Date(), storeData = {}) {
   ${c.app ? appRow(c) : ''}
 </div></section>
 <section class="wrap section">${disclosure(c)}</section>
-${storesSection(c, storeData)}
+${storesSection(c, storeData, now instanceof Date ? now.getTime() : Number(now))}
 ${blackFridayBlock(c, now.getTime())}
 <section class="wrap section" id="guides">
   <h2>${t('Gift guides')}</h2>
