@@ -12,7 +12,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createWorker, QA_BOT, QA_COUNTRY_HEADER } from '../../src/engine.js';
 import * as db from '../../src/db.js';
 import { countryGroups, viewFor, homeView, visibleSql, hiddenReason, needsCheck, cacheKeyUrl, cleanCountry, useClock, needsUkBar,
-  strictCountries, EU_COUNTRIES, OWN_VIEW_COUNTRIES, HIDE_AFTER_DAYS, CHECK_AFTER_DAYS, retailerInView, hubViewFor, browseView } from '../../src/lib/visibility.js';
+  strictCountries, EU_COUNTRIES, OWN_VIEW_COUNTRIES, HIDE_AFTER_DAYS, CHECK_AFTER_DAYS, retailerInView, hubViewFor, browseView, viewGroupLimit, VIEW_GROUP_LIMIT } from '../../src/lib/visibility.js';
 import { OPEN_COUNTRIES, OPEN_RULE, openCheck } from '../../src/lib/open-countries.js';
 import { deliveryCountries } from '../../src/lib/delivery.js';
 import { deliveryText, UK_BAR_TEXT } from '../../src/pages/layout.js';
@@ -175,11 +175,11 @@ test('country groups (L151): the UK sees only what delivers there, the US its ow
   assert.equal(viewFor(config.zgw, 'GB', NOW).hidden.includes('Miscota UK'), false, 'ZGW UK view: the UK Miscota (L194)');
   // Few groups per site (one page copy each in the cache): the UK, all, the US, Poland (L157), and one per set of
   // countries that speak the language of a feed (L165), named lang-... HGW has 9 from 17 Nov 2026 (gb, all, us, pl and
-  // Westwing in Dutch, German, French, Italian and Spanish, Daisycon Wave 3, chat 9): the limit is 10 now (for chat 4 to confirm).
+  // Westwing in Dutch, German, French, Italian and Spanish, Daisycon Wave 3, chat 9): the limit was 10 until 5 Dec 2026, now viewGroupLimit (20; HGW and TGW 10, L280).
   for (const s of SITES) {
     const groups = countryGroups(config[s]).list;
     const list = groups.map(x => x.id);
-    assert.ok(list.length <= 10 && list[0] === 'gb' && groups.every(x => (x.language ? /^lang-/.test(x.id) : ['gb', 'all', 'us', 'pl', 'pl-us'].includes(x.id))), `${s}: ${list}`);
+    assert.ok(list.length <= viewGroupLimit(s) && list[0] === 'gb' && groups.every(x => (x.language ? /^lang-/.test(x.id) : ['gb', 'all', 'us', 'pl', 'pl-us'].includes(x.id))), `${s}: ${list}`);
   }
   assert.deepEqual(OWN_VIEW_COUNTRIES, ['GB', 'PL', 'US']);
   assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL']);
@@ -1074,4 +1074,10 @@ test('L160: browseView: only the retailers that deliver to that country, open or
 test('L160: the cookies page names gw_for', () => {
   // Since L176 a translated sentence with the cookie's name as a value kept as it is (translate="no").
   assert.match(readFileSync('src/pages/info.js', 'utf8'), /the cookie \{0\} keeps that country \(two letters, nothing else\) for one day, so every page shows only the products that deliver there\.', \{ text: 'gw_for', keep: true \}\)/);
+});
+
+test('L280 (owner, 5 Dec 2026): 20 page groups per site, HGW and TGW stay at 10 until the fix for the 503', () => {
+  assert.equal(VIEW_GROUP_LIMIT, 20);
+  for (const c of ['hgw', 'HGW', 'tgw']) assert.equal(viewGroupLimit(c), 10, c);
+  for (const c of ['agw', 'bgw', 'cgw', 'ggw', 'kgw', 'mgw', 'pgw', 'sgw', 'vgw', 'wgw', 'zgw']) assert.equal(viewGroupLimit(c), 20, c);
 });

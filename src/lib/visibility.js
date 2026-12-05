@@ -135,6 +135,16 @@ export function localOnlyRetailers(site) {
   return [...new Set([...byCountry, ...languageRetailers(site)])].sort();
 }
 
+// Page groups per site (each group is one cached copy of every page, L199): at most 10 until 5 Dec 2026, now 20 (owner,
+// 5 Dec 2026: «Ναι» to "20 on every site; new countries on HGW and TGW only after the fix for TGW's 503", block
+// «Σάβ 5/12 ~11:50 · 4 →», L280). HGW and TGW stay at 10 until then: a first (cold) page in a new country's copy is a
+// full D1 render, and on those two big databases that is where the 503s come from. Checked by the tests of every wave.
+export const VIEW_GROUP_LIMIT = 20;
+const VIEW_GROUP_HOLD = Object.freeze({ hgw: 10, tgw: 10 });
+export function viewGroupLimit(code) {
+  return VIEW_GROUP_HOLD[String(code || '').toLowerCase()] || VIEW_GROUP_LIMIT;
+}
+
 const groupCache = new WeakMap();
 export function countryGroups(site) {
   if (site && groupCache.has(site)) return groupCache.get(site);

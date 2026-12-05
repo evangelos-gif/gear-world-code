@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deliveryConfigProblems, deliveryCountries, shownCountries, feedLanguage, FEED_LANGUAGES, COUNTRY_NAMES } from '../../src/lib/delivery.js';
-import { viewFor, countryGroups, isShown, homeView } from '../../src/lib/visibility.js';
+import { viewFor, countryGroups, isShown, homeView, viewGroupLimit } from '../../src/lib/visibility.js';
 import { WAVE_A, WAVE_A_SITES, LEGACY_SITES, LEGACY_NAME, waveDelivery } from '../../sites/_shared/wave-a.js';
 import { TEST_DAY } from './test-clock.mjs';
 
@@ -79,7 +79,7 @@ test('L234: a Priority A shop is seen only where it delivers (and its feed langu
 test('L234, L199, L202: no site goes over 10 page groups', () => {
   for (const s of WAVE_A_SITES) {
     const { list } = countryGroups(config[s]);
-    assert.ok(list.length <= 10, `${s}: ${list.length} groups (${list.map(g => g.id).join(', ')})`);
+    assert.ok(list.length <= viewGroupLimit(s), `${s}: ${list.length} groups (${list.map(g => g.id).join(', ')})`);
     for (const g of list) assert.ok((g.hidden || g.only || []).length <= 600, `${s} ${g.id}: names in one statement`);
   }
 });
