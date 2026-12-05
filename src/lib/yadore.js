@@ -260,10 +260,11 @@ export function productKeyword(product) {
 const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ς/g, 'σ');
 const wordsOf = s => fold(s).split(/[^a-z0-9α-ω]+/).filter(Boolean);
 // Little words that never count; words for whom, what kind or what occasion count only when the search has nothing else
-// ("δώρο για γυναίκα", "gaming pc" keep their words; "γυναικείο κολιέ" is about the necklace, "gaming ποντίκι" the mouse).
+// ("δώρο για γυναίκα", "gaming pc" keep their words; "γυναικείο κολιέ" is about the necklace, "gaming ποντίκι" the mouse;
+// "mini pc" the PC, not an Instax Mini camera or a Mini vacuum: live check 5 Dec 2026 after ALL UPDATES 6e3d73ef).
 const STOP = new Set(['για', 'με', 'και', 'σε', 'απο', 'του', 'τησ', 'των', 'το', 'τα', 'οι', 'for', 'and', 'with', 'the', 'of', 'in', 'to']);
 const SOFT = new Set(['σετ', 'δωρο', 'set', 'gift', 'gifts', 'women', 'womens', 'woman', 'ladies', 'mens', 'men', 'kids', 'kid',
-  'childrens', 'baby', 'unisex', 'gaming']);
+  'childrens', 'baby', 'unisex', 'gaming', 'mini', 'pro', 'max', 'plus', 'ultra', 'lite', 'smart', 'wireless', 'portable', 'electric', 'new']);
 const SOFT_STEM = /^(γυναικ|ανδρικ|αντρικ|παιδικ|μωρου|εξυπν|ηλεκτρικ|επιτραπεζ|αθλητικ|ηλιακ)/;
 const soft = w => SOFT.has(w) || SOFT_STEM.test(w);
 // A Greek word loses its ending (καναπ-ές/-έδες, σκούπ-α/-ες, κράν-ος/-η; never fewer than 4 letters: κολι-έ, not κολ-άν);

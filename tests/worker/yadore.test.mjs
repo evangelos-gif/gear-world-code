@@ -1067,5 +1067,6 @@ test('L269 (4 Dec 2026, second round): V-belts are not dining tables, a women\'s
   for (const c of ['agw', 'bgw', 'cgw']) assert.ok(storeFitsSite('autodoc.gr', c), c);
   for (const c of ['hgw', 'pgw', 'wgw', 'zgw', 'sgw']) { assert.ok(!storeFitsSite('autodoc.gr', c), c); assert.ok(!storeFitsSite('www.autodoc.co.uk', c), c); }
   assert.ok(storeFitsSite('intersport.gr', 'hgw'));
+  assert.ok(!onTopic('Fujifilm Instax Mini 13 Frost Blue', 'mini pc') && onTopic('Apple Mac mini Mini PC 16GB', 'mini pc') && onTopic('Mini 13 instant camera', 'mini'));
   assert.ok(!storeFitsSite('Autodoc UK', 'pgw') && !storeFitsSite('AUTODOC', 'hgw') && storeFitsSite('Autodoc', 'agw') && storeFitsSite('autodocs-shop.com', 'hgw'));
 });
