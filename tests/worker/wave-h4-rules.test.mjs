@@ -58,3 +58,11 @@ test('L272 wave H4: mytyres.co.uk on AGW reads the English seasons, not the moto
   assert.equal(m.tyreBracket, true);
   assert.equal(m.deliversTo, undefined);
 });
+
+test('L272 wave H4: HoukemaTools NL: sealant cartridges are not a tool kit, sandpaper sets and tacker nails stay out', async () => {
+  const h = await import('../../tools/import-rules/wh-houkematools-nl.mjs');
+  assert.equal(h.classify({ name: 'Bison siliconenkit - sanitair Wit - 310ml' }).subcategory, 'Paint & Coatings');
+  assert.ok(h.classify({ name: 'Einhell Schuurpapierset - 5-delig - Ø150 mm' }).reject);
+  assert.ok(h.classify({ name: 'Spijkers/nagels tbv Tacker 1mm - 50m lang - 5000 Stuks' }).reject);
+  assert.equal(h.classify({ name: 'Stanley Klopboormachine FMEH850K- 850Watt' }).siteCategory, 'Power Tools');
+});
