@@ -1,0 +1,17 @@
+# Wave H part 4 (Sat 5 Dec 2026, chat 3, lessons L272): the Adtraction UK feeds of the morning (09:36) and two new Awin UK
+# feeds (Monbento UK 18179, The Great British Yarn Company 114768). Adtraction only on the legacy sites (L259). UK shops:
+# no delivery line, no ALL UPDATES before the import. Dry runs of 5 Dec 2026 on the same feeds.
+ha-bensons-uk:hgw        # Bensons for Beds (Adtraction 2039305618): beds, mattresses, headboards, wardrobes (910)
+ha-kitchenknives-uk:hgw  # Kitchen Knives (Adtraction 1734121041): knives, sharpeners, boards, cutlery (1,999)
+ha-chillys-uk:hgw        # Chilly's (Adtraction 2039338391): bottles, cups, food pots (176)
+ha-evesleep-uk:hgw       # eve sleep (Adtraction 2039306920): mattresses, bed frames, pillows (20, refurbished out)
+ha-hideaway-uk:hgw       # Hideaway Beds (Adtraction 1512218749): wall beds (18)
+ha-monbento-uk:hgw       # monbento (Awin 18179): bento and lunch boxes, bottles (168)
+ha-gbyarn-uk:hgw         # The Great British Yarn Company (Awin 114768): yarn (126)
+ka-dottyfish-uk:kgw      # Dotty Fish (Adtraction 1525876021): baby and toddler shoes, bibs, gift sets (139)
+ma-aldo-uk:mgw           # ALDO (Adtraction 2039342175): men's shoes, bags, sunglasses (533)
+ma-aldo-uk:wgw           # ALDO: women's shoes, handbags, jewellery, sunglasses (1,711; chat 4 told)
+ca-bradfords-uk:cgw      # Bradfords (Adtraction 2040572774): tools, fixings, materials, paint, workwear, safety boots (4,965)
+ca-bradfords-uk:ggw      # Bradfords: paving, decking, fencing, sheds (1,229)
+ca-mgmtimber-uk:cgw      # MGM Timber (Adtraction 2039701509): doors, timber, flooring, tools, site storage (3,992)
+ca-mgmtimber-uk:ggw      # MGM Timber: sheds, fencing, decking, planters, pergolas (2,570)
