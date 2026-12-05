@@ -191,7 +191,13 @@ test('L269 helper: the live check asks 3 categories and one product page per sit
   useYadoreStores(null);
   const own = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : init.headers['X-GW-QA-Country'] === 'GR' ? page('gr', 'vour.gr') : answer(init.headers['X-GW-QA-Country'])), { sites: ['tgw'], wait: 0 });
   assert.equal(own.ok, false);
-  assert.match(own.lines.join('\n'), /δικό μας κατάστημα σε αυτό το site: vour\.gr/);
+  assert.match(own.lines.join('\n'), /δικό μας κατάστημα σε αυτό το site: vour\.gr/);  // 5 Dec 2026: TGW's Greek pages came from the spare copy (X-GW-Stale, the database busy): said, not read as a good box.
+  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] }, cy: { tgw: ['kappa.com.cy'] } });
+  const old = await siteCheck(async (url, init) => url.endsWith('/api/version') ? new Response('{}')
+    : new Response(answer(init.headers['X-GW-QA-Country']), init.headers['X-GW-QA-Country'] === 'GR' ? { headers: { 'X-GW-Stale': '1' } } : {}), { sites: ['tgw'], wait: 0 });
+  assert.match(old.lines.join('\n'), /🟡 ΠΡΟΣΟΧΗ παλιό αντίγραφο/);
+  assert.match(old.lines.join('\n'), /από παλιό αντίγραφο \(απασχολημένη βάση\): 4/);
+  assert.equal(old.shown, old.pages - 4, '3 categories and the product page of Greece');
 });
 test('L265: the site check asks one page every 3 seconds and stops a site at its first busy answer, so it never holds a D1 busy', async () => {
   assert.equal(CHECK_WAIT_MS, 3000);

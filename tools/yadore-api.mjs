@@ -292,6 +292,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
   const lines = [`Έλεγχος μόνο ανάγνωσης: ${perSite} σελίδες κατηγοριών και μία σελίδα προϊόντος ανά site από την Ελλάδα, το ΗΒ και την Κύπρο (GearWorldQA-bot, X-GW-QA-Country). Κανένα link /out/.`];
   let shown = 0;
   let withKelkoo = 0;
+  let stale = 0;
   let bad = 0;
   let pages = 0;
   let images = 0;
@@ -299,7 +300,10 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
   const get = async (url, cc) => {
     try {
       const r = await fetchFn(url, { headers: { 'User-Agent': QA_UA, 'X-GW-QA-Country': cc }, redirect: 'manual' });
-      return { status: r.status, text: r.status === 200 ? await r.text() : '' };
+      // X-GW-Stale: the database was busy and the visitor got the spare copy of the page (src/lib/http.js withEdgeCache):
+      // no 503 for them, but a box as old as that copy (up to a day). Shown, so a busy site is not read as a good box.
+      const old = Boolean(r.headers && typeof r.headers.get === 'function' && r.headers.get('X-GW-Stale') === '1');
+      return { status: r.status, text: r.status === 200 ? await r.text() : '', stale: old };
     } catch { return { status: 0, text: '' }; }
   };
   const codes = [...new Set(CHECK_MARKETS.flatMap(([, m]) => Object.keys(YADORE_WORDS[WORDS_OF_MARKET[m] || m] || {})))].filter(c => !sites || sites.includes(c));
@@ -332,6 +336,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
         if (!isProduct && !productUrl && r.status === 200) productUrl = (/href="(\/product\/[a-z0-9-]+-\d+\/)"/.exec(r.text) || [])[1] || '';
         if (r.status === 503 || r.status === 429) { busy = r.status; bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status} (απασχολημένη βάση· οι υπόλοιπες σελίδες του site δεν ζητούνται)`); continue; }
         if (r.status !== 200) { bad++; lines.push(`  ${pad(name, 42)} 🔴 ΠΡΟΒΛΗΜΑ: απάντηση ${r.status}`); continue; }
+        if (r.stale) { stale++; lines.push(`  ${pad(name, 42)} 🟡 ΠΡΟΣΟΧΗ παλιό αντίγραφο της σελίδας (η βάση ήταν απασχολημένη· ο επισκέπτης είδε σελίδα, όχι 503, αλλά κουτί έως μίας μέρας)`); continue; }
         const b = readBox(r.text);
         if (!b) {
           lines.push(`  ${pad(name, 42)} χωρίς πλαίσιο (${list.length ? `πριν από ${opensAt(cc)}, χωρίς κλειδί, σε παύση, χωρίς προσφορά καταστήματος της λίστας ή όρια ημέρας` : 'κανένα κατάστημα σε αυτό το site: σωστό'})`);
@@ -360,7 +365,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
       }
     }
   }
-  lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown} (από αυτές με Kelkoo: ${withKelkoo}), με πρόβλημα: ${bad}.`);
+  lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown} (από αυτές με Kelkoo: ${withKelkoo}), με πρόβλημα: ${bad}${stale ? `, από παλιό αντίγραφο (απασχολημένη βάση): ${stale}` : ''}.`);
   if (images) lines.push(`Φωτογραφίες κουτιού (μία ανά site): ${imagesOk} από ${images} φορτώνουν από αυτή τη σύνδεση.`);
   return { ok: bad === 0, pages, shown, bad, images, imagesOk, lines };
 }
