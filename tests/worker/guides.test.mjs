@@ -72,7 +72,7 @@ test('guides: facts only. "tested" only as "not tested"/"do not test", no scores
         assert.ok(!/[<>]|https?:\/\//.test(w), `${g.slug}: no HTML or link inside "${w.slice(0, 60)}"`);
         // Lessons L107: the words never quote a price, a price difference or a price per ml (the tables do, from the
         // database), and make no "cheaper", "lowest price" or "for the money" claim that a new price could undo.
-        assert.ok(!/£|€|\d(\.\d)?p per|\d+p\b|cheaper|lowest price of|lowest-price|highest price|for the money|for less|biggest gap|budget/i.test(w.replace('Lowest price (retailers listed)', '').replace("from today's lowest price", '').replace('uses the lowest price', '')), `${g.slug}: no price in "${w.slice(0, 80)}"`);
+        assert.ok(!/£|€|\d(\.\d)?p per|\d+p\b|cheaper|lowest price of|lowest-price|highest price|for the money|for less|biggest gap|budget/i.test(w.replace('Price from (retailers listed)', '').replace("from today's lowest price", '').replace('uses the lowest price', '')), `${g.slug}: no price in "${w.slice(0, 80)}"`);
       }
       assert.match(g.howWeChose, /^We have not tested/);
     }

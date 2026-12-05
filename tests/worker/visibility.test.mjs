@@ -660,7 +660,7 @@ test('the Hub passes its visitor\'s country to every site (?deliver_to=), and on
 test('the dictionaries of the 13 sites have every new text (lessons L24, L107), and none of the old price-drop words', () => {
   const KEYS = ['RRP {0}', 'RRP', 'Check price and stock at the retailer', 'Below RRP', 'See all below RRP', 'Furthest below RRP',
     '{0} does not deliver to your country.', "We have no price check for this product from the last 30 days, so we don't show it.",
-    'No products below their RRP right now', 'In stock, at the joint lowest price.', '{0} sale', UK_BAR_TEXT];
+    'No products below their RRP right now', 'In stock, at the same price as the next in-stock product you picked.', '{0} sale', UK_BAR_TEXT];
   const OLD = /price drops?|previous price|Save \{0\}%|Biggest saving|^Below RRP today$|^\{0\} does not deliver to \{1\}\.$|^We no longer list this product|^Up to \{0\}% off$|up to \{1\}% off/i;
   let n = 0;
   for (const s of SITES) {

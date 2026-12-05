@@ -31,7 +31,7 @@ export default [
           ['How long', 'Hours, depending on amps and battery size', 'Seconds for each start'],
           ['Recharges the car battery', 'Yes', 'No'],
           ['Can stay connected', 'The smart chargers below say yes (maintenance mode)', 'No'],
-          ['Lowest price (retailers listed)', { lowest: [6391, 2965, 6500, 3074, 4948, 1522] }, { lowest: [8895, 6586, 3160, 6787, 3361] }]
+          ['Price from (retailers listed)', { lowest: [6391, 2965, 6500, 3074, 4948, 1522] }, { lowest: [8895, 6586, 3160, 6787, 3361] }]
         ]
       },
       {
@@ -47,7 +47,7 @@ export default [
           { name: 'Sealey RS600 Roadstart Lithium-Ion Jump Starter', cells: ['Jump starter', '600 A peak, 300 A cranking; about 4 L petrol or 2.5 L diesel; 0.36 kg'], offers: { 'My Tool Shed': 6586, 'Tooled Up': 3160 } },
           { name: 'Draper GT1200 Lithium Jump Starter', cells: ['Jump starter', '1,200 A peak, 600 A cranking; petrol up to 6 L, diesel up to 4 L; 489 g'], offers: { 'My Tool Shed': 6787, 'Tooled Up': 3361 } }
         ],
-        notes: ['An empty cell means that shop does not sell the product in the stores we compare.']
+        notes: ['An empty cell means that retailer does not list the product in the feeds we compare.']
       },
       {
         type: 'picks',

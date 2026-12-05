@@ -34,14 +34,21 @@ test('L272: the wave H shops on the newer sites: one approved source each, UK sh
   assert.ok(!sources('tgw').some(x => x.retailer === 'PAJ GPS UK'), 'PAJ GPS UK: 16 of 18 not tech, left out');
 });
 
-test('L165, L199, L272: AsVIVA DE: Germany only, in German, in deliversTo, and no site past 10 view groups', () => {
-  assert.equal(WAVE_H.length, 1);
+test('L165, L199, L272: AsVIVA DE (Germany, German) and HoukemaTools NL (Netherlands, Dutch): in deliversTo, and no site past 10 view groups', async () => {
+  assert.equal(WAVE_H.length, 2);
   for (const l of WAVE_H) {
     assert.ok(l.countries.every(cc => FEED_LANGUAGES[l.language].includes(cc)), `${l.retailer}: ${l.language} spoken there`);
     const before = withoutWaveA(l.site, config[l.site]).deliversTo.retailers || {};
     assert.ok(!Object.prototype.hasOwnProperty.call(before, l.retailer), `${l.site} ${l.retailer}: a new name`);
     assert.deepEqual(config[l.site].deliversTo.retailers[l.retailer], [...l.countries]);
     assert.equal((config[l.site].deliversTo.languages || {})[l.retailer], l.language);
+    if (l.site === 'cgw') {
+      // A legacy site: the shop is a rules file whose name is the line's name (wave H part 4, 5 Dec 2026).
+      const m = await import('../../tools/import-rules/wh-houkematools-nl.mjs');
+      assert.equal(m.RULES.retailer, l.retailer);
+      assert.deepEqual(m.RULES.sites, ['cgw']);
+      continue;
+    }
     const src = sources(l.site).find(x => x.retailer === l.retailer);
     assert.equal(src.language, l.language);
     assert.equal(src.sections, 'eu');

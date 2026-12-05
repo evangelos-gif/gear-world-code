@@ -47,7 +47,8 @@ test('the 143 dictionaries: the neutral texts in every language, and no shop, pa
       const d = JSON.parse(raw);
       for (const k of NEW) assert.ok(d[k] && d[k].trim() && d[k] !== k, `${c}/${lang}: "${k}"`);
       for (const k of GONE) assert.ok(!(k in d), `${c}/${lang}: old "${k}"`);
-      if (c === 'agw') assert.ok(d['Lowest price (retailers listed)'] && d['Lowest price (retailers listed)'] !== 'Lowest price (retailers listed)', `agw/${lang}: the guide row`);
+      if (c === 'agw') assert.ok(d['Price from (retailers listed)'] && d['Price from (retailers listed)'] !== 'Price from (retailers listed)', `agw/${lang}: the guide row`);
+      if (c === 'agw') assert.ok(!('Lowest price (retailers listed)' in d), `agw/${lang}: no "lowest price" row (L107)`);
       for (const k of NEW.filter(x => x.includes('{0}'))) assert.match(d[k], /\{0\}/, `${c}/${lang}: "${k}" keeps {0}`);
       for (const [k, v] of Object.entries(d)) {
         assert.ok(!SHOP_EN.test(k), `${c}/${lang}: key "${k}"`);
@@ -73,7 +74,7 @@ test('the site code and settings: no shop or partner wording in what pages show 
     assert.ok(!/visually-hidden">Buy</.test(code), `${f}: a hidden "Buy" header`);
   }
   for (const c of CODES) {
-    assert.match(readFileSync(`sites/${c}/site.config.js`, 'utf8'), new RegExp(`assetVersion: '(2026-11-08-${c}-(cleanup|security)|2026-11-09-${c}-compliance|2026-11-1[02]-${c}-codes|2026-11-14-${c}-boots|2026-11-15-${c}-pl|2026-11-16-${c}-lang|2026-11-17-${c}-legal|2026-11-19-${c}-popup|2026-11-20-${c}-photos|2026-11-21-${c}-au|2026-11-23-${c}-app|2026-12-02-${c}-yadore)-\\d+'`), `${c}: a new asset version for the new dictionaries (L31; -security- for L106, -codes- for L115)`);
+    assert.match(readFileSync(`sites/${c}/site.config.js`, 'utf8'), new RegExp(`assetVersion: '(2026-11-08-${c}-(cleanup|security)|2026-11-09-${c}-compliance|2026-11-1[02]-${c}-codes|2026-11-14-${c}-boots|2026-11-15-${c}-pl|2026-11-16-${c}-lang|2026-11-17-${c}-legal|2026-11-19-${c}-popup|2026-11-20-${c}-photos|2026-11-21-${c}-au|2026-11-23-${c}-app|2026-12-02-${c}-yadore|2026-12-05-${c}-kelkoo)-\\d+'`), `${c}: a new asset version for the new dictionaries (L31; -security- for L106, -codes- for L115)`);
     // The served script, stylesheet and icons have no shop words even in a comment, and no shopping-cart drawing.
     for (const f of ['site.js', 'site.css', 'icons.svg']) {
       const text = readFileSync(`sites/${c}/public/assets/${f}`, 'utf8');
@@ -178,13 +179,14 @@ test('discount codes: neutral description, "published through their affiliate pr
   if (/with code/.test(bar)) assert.ok(bar.includes(`with code <span translate="no">${code}</span>`) || /data-i18n-keep="0 3"/.test(bar), bar);
 });
 
-test('the Car guide: "Lowest price (retailers listed)", not "From (our shops)"; its buttons keep the retailer name', async () => {
+test('the Car guide: "Price from (retailers listed)", not "From (our shops)" or "Lowest price" (L107); its buttons keep the retailer name', async () => {
   const agw = (await import('../../sites/agw/site.config.js')).default;
   const g = agw.guides[0];
   const products = guideProductIds(g).map(id => ({ id, product_name: `P ${id}`, product_slug: `p-${id}`, retailer: 'Tooled Up', price: g.prices[id], currency: 'GBP', image_url: 'https://img.example/x.jpg', in_stock: 1, last_seen_at: '2026-10-24 10:00:00' }));
   db.useLayout(agw);
   const html = guidePage(agw, g, products);
-  assert.match(html, /<th scope="row">Lowest price \(retailers listed\)<\/th>/);
+  assert.match(html, /<th scope="row">Price from \(retailers listed\)<\/th>/);
+  assert.ok(!/lowest price/i.test(html), 'no "lowest price" anywhere on the guide (L107)');
   assert.ok(!/our shops/.test(html));
   assert.ok(html.includes('<span data-i18n="View at {0}" data-i18n-0="Tooled Up" data-i18n-keep="0">View at <span translate="no">Tooled Up</span></span>'));
 });
@@ -246,7 +248,7 @@ test('the Hub legal pages say what is there: no affiliate links on the Hub, who 
   // And on 9/11/2026 (Awin or CJ, L107), on 15/11/2026 (the cookie gw_for of the Group's country links, L160), and on
   // 17/11/2026 (translated, EU GDPR and EU consumer law, L176), and on 18/11/2026 (the small sign-up window and "Remind
   // me on 27 Nov", L182).
-  assert.match(readFileSync('src/pages/info.js', 'utf8'), /const UPDATED = '(18 November 2026';\nconst UPDATED_ISO = '2026-11-18|23 November 2026';\nconst UPDATED_ISO = '2026-11-23|2 December 2026';\nconst UPDATED_ISO = '2026-12-02)';/); // L218: the cookies page names the app row's browser storage; L235: the Yadore box
+  assert.match(readFileSync('src/pages/info.js', 'utf8'), /const UPDATED = '(18 November 2026';\nconst UPDATED_ISO = '2026-11-18|23 November 2026';\nconst UPDATED_ISO = '2026-11-23|2 December 2026';\nconst UPDATED_ISO = '2026-12-02|5 December 2026';\nconst UPDATED_ISO = '2026-12-05)';/); // L218: the cookies page names the app row's browser storage; L235: the Yadore box
 });
 
 function hub() {

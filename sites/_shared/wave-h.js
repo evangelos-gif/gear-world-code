@@ -9,4 +9,6 @@ const SRC = 'chat 3, 4 Dec 2026 (sites/sgw/sources.json, AsVIVA DE)';
 export const WAVE_H = Object.freeze([
   // SGW: AsVIVA's German shop (Awin 11908 feed 114030), home fitness machines, Germany only, in German.
   { site: 'sgw', retailer: 'AsVIVA DE', countries: ['DE'], language: 'de', source: SRC },
+  // Wave H part 4 (chat 3, 5 Dec 2026): HoukemaTools NL, Dutch tools on Construction Gear World, shown only in the Netherlands.
+  { site: 'cgw', retailer: 'HoukemaTools NL', countries: ['NL'], language: 'nl', source: 'chat 3, 5 Dec 2026 (tools/import-rules/wh-houkematools-nl.mjs, Daisycon 18769)' },
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));

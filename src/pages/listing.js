@@ -5,6 +5,7 @@ import { categoryPath, formatDate } from '../lib/text.js';
 import { SORT_OPTIONS } from '../db.js';
 import { page, productGrid, breadcrumbs, breadcrumbSchema, categoryImage, tr, keepName, viewAt, priceTag } from './layout.js';
 import { YADORE_NAME } from '../lib/yadore.js';
+import { KELKOO_NAME } from '../lib/kelkoo.js';
 
 export function readListingParams(url) {
   const sp = url.searchParams;
@@ -152,12 +153,17 @@ export function facetRows(facets) {
 // "Sponsored", apart from our own list (which it never changes), with
 // the date Yadore's prices were read and a note that we are paid for each click. Buttons and photos go through this
 // site's /out/y/ link (rel="sponsored nofollow"); no iframe, no price claim beyond the price, no L107 word.
+// Kelkoo in the same box (L276): the note names the network(s) of the offers shown (yd.networks).
 export function yadoreSection(site, yd) {
   if (!yd || !Array.isArray(yd.offers) || !yd.offers.length) return '';
   const checked = { text: formatDate(`${yd.checked} 12:00:00`, site.locale), date: yd.checked };
+  const nets = Array.isArray(yd.networks) && yd.networks.length ? yd.networks : [YADORE_NAME];
+  const note = nets.length > 1
+    ? tr('These offers come through {0} and {1}, which pay us for each click, at no extra cost to you. Prices checked {2}, may change.', keepName(YADORE_NAME), keepName(KELKOO_NAME), checked)
+    : tr('These offers come through {0}, which pays us for each click, at no extra cost to you. Prices checked {1}, may change.', keepName(nets[0] === KELKOO_NAME ? KELKOO_NAME : YADORE_NAME), checked);
   return html`<section class="yd-box" aria-labelledby="yd-h" data-yadore="${yd.market}">
   <h2 id="yd-h">${tr('More from other stores')} <span class="badge">${tr('Sponsored')}</span></h2>
-  <p class="category-note">${tr('These offers come through {0}, which pays us for each click, at no extra cost to you. Prices checked {1}, may change.', keepName(YADORE_NAME), checked)}</p>
+  <p class="category-note">${note}</p>
   <div class="label-grid">${yd.offers.map(o => html`<article class="label-card">
     <a class="label-photo" href="${o.href}" rel="sponsored nofollow noopener" target="_blank" tabindex="-1" aria-hidden="true">
       <img src="${o.image}" alt="" loading="lazy" decoding="async" width="240" height="240" referrerpolicy="no-referrer">

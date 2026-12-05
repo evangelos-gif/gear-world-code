@@ -148,7 +148,11 @@ test('L235 helper: the live check reads the box as the site writes it, and every
   const yd = { market: 'gr', checked: '2026-12-03', offers: [1, 2].map(n => ({ title: `T${n}`, store: 'alpha.gr', price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` })) };
   const page = body => `<html><head><meta name="robots" content="noindex,follow"></head><body>${body}</body></html>`;
   const b = readBox(page(htmlText(yadoreSection(tgw, yd))));
-  assert.deepEqual({ ...b, images: undefined }, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [], images: undefined, market: 'gr' });
+  assert.deepEqual({ ...b, images: undefined }, { cards: 2, stores: ['alpha.gr', 'alpha.gr'], problems: [], images: undefined, market: 'gr', kelkoo: false });
+  // Kelkoo in the same box (L276): the note of two networks is a note too, and the check says Kelkoo is there.
+  const both = readBox(page(htmlText(yadoreSection(tgw, { ...yd, networks: ['Yadore', 'Kelkoo'] }))));
+  assert.deepEqual(both.problems, []);
+  assert.equal(both.kelkoo, true);
   assert.equal(b.images.length, 2, 'the photos of the two cards');
   assert.equal(readBox(page('<main>no box</main>')), null);
   const broken = readBox(htmlText(yadoreSection(tgw, { ...yd, offers: [{ ...yd.offers[0], store: 'amazon.de', title: 'Big SALE' }] })).replace('rel="sponsored nofollow noopener"', 'rel="noopener"'));
@@ -236,4 +240,24 @@ test('L265: the site check tries one box photo per site, once, as the check, and
   assert.match(no.lines.join('\n'), /🟡 ΠΡΟΣΟΧΗ δεν φορτώνει από αυτή τη σύνδεση \(403, text\/html\)/);
   assert.match(no.lines.join('\n'), /Φωτογραφίες κουτιού \(μία ανά site\): 0 από 1 φορτώνουν/);
   assert.deepEqual(await imageCheck(async () => { throw new Error('never'); }, '/out/y/x'), { ok: false, text: '🟡 χωρίς διεύθυνση https' });
+});
+
+test('L269 helper (4 Dec 2026, no box from Cyprus): the Cyprus plan asks the Greek and the English word of each category and counts both', async t => {
+  useYadoreStores({ cy: [] });
+  t.after(() => useYadoreStores(null));
+  const api = fakeApi({
+    '/v2/markets': { markets: [{ id: 'gr' }, { id: 'uk' }, { id: 'cy' }] },
+    '/v2/merchant': { total: 1, merchants: [{ name: 'stephanis.com.cy', offerCount: 500 }] },
+    // Only words without Greek letters find something in this fake Cyprus market.
+    '/v2/offer': u => ({ offers: /[\u0370-\u03ff\u1f00-\u1fff]/.test(u.searchParams.get('keyword')) ? [] : [offer('stephanis.com.cy', 1)] })
+  });
+  const r = await plan(api, KEY, { market: 'cy', sites: ['tgw'], wait: 0 });
+  assert.equal(r.ok, true);
+  const asked = api.calls.filter(c => c.u.pathname === '/v2/offer');
+  assert.ok(asked.every(c => c.u.searchParams.get('market') === 'cy'));
+  assert.ok(asked.some(c => /[α-ω]/i.test(c.u.searchParams.get('keyword'))), 'a Greek word');
+  assert.ok(asked.some(c => /^[a-z0-9 &'-]+$/i.test(c.u.searchParams.get('keyword'))), 'an English word');
+  const text = r.lines.join('\n');
+  assert.match(text, /tgw\/audio\s+1\s+\(el 0 · en 1\) \[ακουστικά bluetooth \| bluetooth headphones\]/);
+  assert.match(text, /Κύπρος: προϊόντα με ελληνικές λέξεις \d+, με αγγλικές \d+\./);
 });

@@ -15,3 +15,5 @@ ca-bradfords-uk:cgw      # Bradfords (Adtraction 2040572774): tools, fixings, ma
 ca-bradfords-uk:ggw      # Bradfords: paving, decking, fencing, sheds (1,229)
 ca-mgmtimber-uk:cgw      # MGM Timber (Adtraction 2039701509): doors, timber, flooring, tools, site storage (3,992)
 ca-mgmtimber-uk:ggw      # MGM Timber: sheds, fencing, decking, planters, pergolas (2,570)
+
+# Needs the NL line of sites/_shared/wave-h.js live first (ALL UPDATES of chat 4, L165): HoukemaTools NL (Daisycon 18769), 956.

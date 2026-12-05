@@ -90,7 +90,12 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
   })).filter(x => x.name);
   const byStore = new Map(merchants.map(x => [storeKey(x.name), { ...x, categories: new Set(), hits: 0 }]));
   const cats = [];
-  const words = YADORE_WORDS[market] || {};
+  // Cyprus (4 Dec 2026: no box at all from Cyprus on the first evening): its own words are the Greek ones (WORDS_OF_MARKET),
+  // and the plan also asks the first English word of each category, so the report shows which language the shops of
+  // the Cyprus market answer to ("el" / "en" counts on every category line).
+  const both = market === 'cy';
+  const words = YADORE_WORDS[WORDS_OF_MARKET[market] || market] || {};
+  const english = both ? (YADORE_WORDS.uk || {}) : {};
   const codes = Object.keys(words).filter(c => !sites || sites.includes(c));
   let calls = 0;
   for (const code of codes) {
@@ -98,12 +103,17 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
       const stores = new Map();
       let shown = 0;
       let failed = 0;
-      for (const keyword of list.slice(0, 2)) {
+      const byLang = { el: 0, en: 0 };
+      const asks = both
+        ? [[list[0], 'el'], [((english[code] || {})[slug] || [])[0], 'en']].filter(([w]) => w)
+        : list.slice(0, 2).map(w => [w, '']);
+      for (const [keyword, lang] of asks) {
         if (calls++) await sleep(wait);
         const r = await call(fetchFn, key, '/v2/offer', { market, keyword, precision: 'fuzzy', sort: 'rel_desc', limit: YADORE_ASK });
         if (!r.ok) { failed++; continue; }
         const offers = readOffers(r.body, {}, market, { anyStore: true });
         shown += offers.length;
+        if (lang) byLang[lang] += offers.length;
         for (const o of offers) {
           const k = storeKey(o.store);
           stores.set(k, (stores.get(k) || 0) + 1);
@@ -113,7 +123,7 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
           byStore.set(k, s);
         }
       }
-      cats.push({ site: code, slug, words: list, shown, failed, stores: [...stores.entries()].sort((a, b) => b[1] - a[1]) });
+      cats.push({ site: code, slug, words: asks.map(([w]) => w), shown, failed, byLang: both ? byLang : null, stores: [...stores.entries()].sort((a, b) => b[1] - a[1]) });
     }
   }
   // A store that is our own retailer on a site counts nowhere on that site (marked "*", never proposed there).
@@ -153,7 +163,11 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
   for (const c of cats) {
     if (!c.shown) empty++;
     const top = c.stores.slice(0, 3).map(([n, k]) => `${n}${ours(c.site, n) ? '*' : ''} ${k}`).join(', ');
-    lines.push(`  ${pad(`${c.site}/${c.slug}`, 46)} ${pad(c.shown, 3)} ${c.failed ? `(ΛΑΘΟΣ σε ${c.failed} λέξη) ` : ''}[${c.words.join(' | ')}] ${top}`);
+    lines.push(`  ${pad(`${c.site}/${c.slug}`, 46)} ${pad(c.shown, 3)} ${c.byLang ? `(el ${c.byLang.el} · en ${c.byLang.en}) ` : ''}${c.failed ? `(ΛΑΘΟΣ σε ${c.failed} λέξη) ` : ''}[${c.words.join(' | ')}] ${top}`);
+  }
+  if (both) {
+    const el = cats.reduce((t, c) => t + c.byLang.el, 0), en = cats.reduce((t, c) => t + c.byLang.en, 0);
+    lines.push('', `Κύπρος: προϊόντα με ελληνικές λέξεις ${el}, με αγγλικές ${en}.`);
   }
   if (cats.some(c => c.stores.some(([n]) => ours(c.site, n)))) lines.push('  * = δικό μας κατάστημα σε αυτό το site (feed στο sources.json): δεν προτείνεται εκεί.');
   lines.push('', `Κατηγορίες: ${cats.length}, χωρίς κανένα προϊόν: ${empty}. Κλήσεις στο Yadore: ${calls + 2} (μόνο ανάγνωση, κανένα κλικ).`);
@@ -230,14 +244,18 @@ export function readBox(html) {
   const market = (/data-yadore="([a-z]{2})"/.exec(b) || [])[1] || '';
   const problems = [];
   if (!/data-i18n="Sponsored"/.test(b)) problems.push('χωρίς «Sponsored»');
-  if (!/which pays us for each click/.test(b)) problems.push('χωρίς σημείωση προμήθειας');
+  // One network: "which pays us"; Yadore and Kelkoo together (L276): "which pay us".
+  if (!/which pays? us for each click/.test(b)) problems.push('χωρίς σημείωση προμήθειας');
   if (!/Prices checked/.test(b)) problems.push('χωρίς ημερομηνία ελέγχου');
   if (links !== cards * 2 || sponsored !== cards * 2) problems.push('links χωρίς sponsored nofollow');
   if (/<iframe|api\.yadore\.com/i.test(b)) problems.push('iframe ή link του Yadore μέσα στη σελίδα');
+  if (/kelkoogroup\.net/i.test(b)) problems.push('link του Kelkoo μέσα στη σελίδα');
   if (L107_WORDS.test(b.replace(/<[^>]+>/g, ' '))) problems.push('λέξη L107');
   for (const s of stores) if (neverStore(s)) problems.push(`κατάστημα που απαγορεύεται: ${s}`);
   const images = [...b.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&'));
-  return { cards, stores, problems, images, market };
+  // Kelkoo in the box (L276): its name in the note.
+  const kelkoo = /<span translate="no">Kelkoo<\/span>/.test(b);
+  return { cards, stores, problems, images, market, kelkoo };
 }
 // Does a box photo load (2 Dec 2026: Yadore's photos come from r.kelkoo.com, which answered "Access Denied" to our cloud
 // check, so the cards there showed the empty photo)? One GET of the public picture, as the check (QA user agent, no
@@ -273,6 +291,7 @@ export const CHECK_WAIT_MS = 3000;
 export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHECK_WAIT_MS, perSite = CHECK_CATEGORIES } = {}) {
   const lines = [`Έλεγχος μόνο ανάγνωσης: ${perSite} σελίδες κατηγοριών και μία σελίδα προϊόντος ανά site από την Ελλάδα, το ΗΒ και την Κύπρο (GearWorldQA-bot, X-GW-QA-Country). Κανένα link /out/.`];
   let shown = 0;
+  let withKelkoo = 0;
   let bad = 0;
   let pages = 0;
   let images = 0;
@@ -327,7 +346,8 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
           else if (list.length && !all && !list.includes(st)) problems.push(`κατάστημα εκτός λίστας: ${st}`);
         }
         if (problems.length) bad++;
-        lines.push(`  ${pad(name, 42)} ${problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards} · ${[...new Set(b.stores)].join(', ')}${problems.length ? ' · ' + problems.join(' · ') : ''}`);
+        if (b.kelkoo) withKelkoo++;
+        lines.push(`  ${pad(name, 42)} ${problems.length ? '🔴 ΠΡΟΒΛΗΜΑ' : '🟢 ΕΝΤΑΞΕΙ'} πλαίσιο ${b.cards}${b.kelkoo ? ' (μαζί με Kelkoo)' : ''} · ${[...new Set(b.stores)].join(', ')}${problems.length ? ' · ' + problems.join(' · ') : ''}`);
         if (!photo && b.images.length) {
           photo = true;
           images++;
@@ -340,7 +360,7 @@ export async function siteCheck(fetchFn, { sites = null, root = '.', wait = CHEC
       }
     }
   }
-  lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown}, με πρόβλημα: ${bad}.`);
+  lines.push('', `Σελίδες: ${pages}, με πλαίσιο: ${shown} (από αυτές με Kelkoo: ${withKelkoo}), με πρόβλημα: ${bad}.`);
   if (images) lines.push(`Φωτογραφίες κουτιού (μία ανά site): ${imagesOk} από ${images} φορτώνουν από αυτή τη σύνδεση.`);
   return { ok: bad === 0, pages, shown, bad, images, imagesOk, lines };
 }
