@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { Product } from '@/lib/api';
 import { formatDay, formatPrice } from '@/lib/format';
+import { wordCut } from '@/lib/name-lines';
 import { useSaved } from '@/lib/saved-context';
 import { useI18n } from '@/i18n';
 import { R, S, themed, useColors } from '@/theme';
@@ -42,12 +44,16 @@ export function StockLine({ inStock, checkRetailer, size = 'small' }: { inStock:
  */
 // onImageError: the picks on Home leave out a product whose picture the retailer does not let the app show, as the Hub
 // does (hub-look.js badImages), so the next product of its Gear World takes its place.
-export function ProductCard({ product, showWorld, onImageError }: { product: Product; showWorld?: boolean; onImageError?: () => void }) {
+// nameLines: the lines for the name, cut at a whole word (the picks on Home: 2, as the Hub's small cards; elsewhere 3).
+export function ProductCard({ product, showWorld, onImageError, nameLines = 3 }: {
+  product: Product; showWorld?: boolean; onImageError?: () => void; nameLines?: 2 | 3;
+}) {
   const s = useS();
   const C = useColors();
   const { t, locale } = useI18n();
   const { isSaved, toggle } = useSaved();
   const saved = isSaved(product.key);
+  const [nameWidth, setNameWidth] = useState(0);
   const price = formatPrice(product.price, product.currency, locale);
   const checked = product.checked ? t('cardChecked', { date: formatDay(product.checked, locale, 'short') }) : '';
   const open = () => router.push({ pathname: '/product', params: { key: product.key } });
@@ -66,7 +72,9 @@ export function ProductCard({ product, showWorld, onImageError }: { product: Pro
         </View>
         <View style={s.body}>
           {showWorld ? <WorldTag worldKey={product.worldKey} name={product.worldName} /> : null}
-          <Txt style={s.name} numberOfLines={3}>{product.name}</Txt>
+          <Txt style={s.name} numberOfLines={nameLines} onLayout={e => setNameWidth(e.nativeEvent.layout.width)}>
+            {nameWidth ? wordCut(product.name, nameWidth, NAME_SIZE, nameLines) : product.name}
+          </Txt>
           {product.retailer ? <Txt v="small" numberOfLines={1}>{product.retailer}</Txt> : null}
           {price ? <Txt style={s.price}>{price}</Txt> : null}
           {checked ? <Txt v="small" style={s.checked}>{checked}</Txt> : null}
@@ -90,6 +98,8 @@ export function ProductCard({ product, showWorld, onImageError }: { product: Pro
   );
 }
 
+const NAME_SIZE = 14;
+
 const useS = themed(C => StyleSheet.create({
   card: { flex: 1, backgroundColor: C.card, borderRadius: R.lg, borderWidth: 1, borderColor: C.border, overflow: 'hidden' },
   main: { flex: 1 },
@@ -97,7 +107,7 @@ const useS = themed(C => StyleSheet.create({
   imageBox: { aspectRatio: 1, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   image: { width: '100%', height: '100%' },
   body: { padding: S.md, paddingBottom: S.sm, gap: 4, flex: 1 },
-  name: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  name: { fontSize: NAME_SIZE, lineHeight: 19, fontWeight: '700' },
   price: { fontSize: 18, fontWeight: '900', color: C.text, marginTop: 2 },
   checked: { color: C.faint },
   stock: { flexDirection: 'row', alignItems: 'center', gap: 4 },

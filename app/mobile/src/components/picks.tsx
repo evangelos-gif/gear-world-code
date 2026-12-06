@@ -53,7 +53,7 @@ export function Picks({ picks }: { picks: PicksData }) {
       <View style={s.grid}>
         {rows.map(row => (
           <View key={row.map(p => p.key).join('|')} style={s.row}>
-            {row.map(p => <View key={p.key} style={s.cell}><ProductCard product={p} showWorld onImageError={() => dropImage(p.key)} /></View>)}
+            {row.map(p => <View key={p.key} style={s.cell}><ProductCard product={p} showWorld nameLines={2} onImageError={() => dropImage(p.key)} /></View>)}
             {row.length === 1 ? <View style={s.cell} /> : null}
           </View>
         ))}

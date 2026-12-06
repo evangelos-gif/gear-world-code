@@ -38,7 +38,7 @@ export const LOOK_STRINGS: Record<string, Record<LookKey, string>> = {
     picksPrev: 'Produits précédents', picksNext: 'Produits suivants', myList: 'Ma liste'
   },
   'it-IT': {
-    viewProduct: 'Vedi il prodotto', saveCard: '+ Salva', savedCard: '✓ Salvato', cardChecked: 'Prezzo verificato il {date}',
+    viewProduct: 'Vedi il prodotto', saveCard: '+ Salva', savedCard: '✓ Salvato', cardChecked: 'Prezzo controllato il {date}',
     picksTitle: 'Scelti da {count} Gear Worlds',
     picksSub: 'Dai siti Gear World, per il tuo paese. Acquisti dal venditore, al suo prezzo.',
     picksAll: 'Tutti',

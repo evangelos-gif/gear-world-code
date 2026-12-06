@@ -20,6 +20,7 @@ import { RELEASE_KEYS, RELEASE_STRINGS } from '../src/i18n/release-strings.ts';
 import { FEATURE_KEYS, FEATURE_STRINGS } from '../src/i18n/feature-strings.ts';
 import { LOOK_KEYS, LOOK_STRINGS } from '../src/i18n/look-strings.ts';
 import { picksPage, PICKS_PER_PAGE } from '../src/lib/picks-pages.ts';
+import { wordCut, textEm } from '../src/lib/name-lines.ts';
 import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, MAX_SAVED } from '../src/lib/saved.ts';
 import { formatPrice } from '../src/lib/format.ts';
 import {
@@ -1105,6 +1106,49 @@ test('picks pages: 4 at a time as on the Hub, "All" one Gear World in turn, the 
   const eight = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   assert.equal(picksPage(eight.flatMap(w => [prod(w, 1), prod(w, 2)]), eight, 'all', 0).pages, 4);
   assert.deepEqual(picksPage([], [], 'all', 0), { products: [], page: 0, pages: 1 });
+});
+
+test('picks cards (Manager 6/12): «Price checked» only with the Hub\'s date, the product page\'s words; names in 2 lines cut at a whole word', () => {
+  // The card's line is the start of the product page's priceChecked, in every language.
+  for (const l of LOCALES) {
+    const card = LOOK_STRINGS[l.code].cardChecked;
+    const page = FEATURE_STRINGS[l.code].priceChecked;
+    assert.ok(page.startsWith(`${card},`), `${l.code}: «${card}» = the start of «${page}»`);
+  }
+  // From /api/picks: checked_at as it comes (ALL UPDATES of Wed 9/12); empty today, so no line.
+  setHiddenRetailers([]);
+  const row = (site: string, id: number, checked: string) => ({ id, site, site_name: site, site_url: `https://${site}.example.com`,
+    product_name: `Product ${id}`, retailer: 'Tooled Up', price: 9.99, currency: 'GBP', stock_status: 'in_stock',
+    image_url: `https://img.example.com/${id}.jpg`, page_url: `https://${site}.example.com/?highlight=${id}`, checked_at: checked });
+  const today = parsePicks({ ok: true, country_code: 'GB', results: [row('tgw', 1, ''), row('cgw', 2, '')] });
+  assert.deepEqual(today.products.map(p => p.checked), [null, null], 'no date: the line is not shown');
+  const sent = parsePicks({ ok: true, country_code: 'GB', results: [row('tgw', 1, '2026-12-05T19:20:00Z'), row('cgw', 2, '2026-12-04')] });
+  assert.deepEqual(sent.products.map(p => p.checked), ['2026-12-05', '2026-12-04'], 'with a date: the day of the check');
+  assert.equal(parsePicks({ ok: true, country_code: 'GB', results: [row('tgw', 1, '2999-01-01'), row('cgw', 2, '')] }).products[0].checked, null,
+    'a day after today is never shown');
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const card = read('../src/components/product-card.tsx');
+  assert.match(card, /product\.checked \? t\('cardChecked'/, 'the line only with a date');
+  assert.match(card, /\{price \? <Txt style=\{s\.price\}>[\s\S]*?\{checked \? <Txt v="small"/, 'right under the price');
+  assert.match(card, /numberOfLines=\{nameLines\}/);
+  assert.match(card, /wordCut\(product\.name, nameWidth, NAME_SIZE, nameLines\)/);
+  assert.match(read('../src/components/picks.tsx'), /<ProductCard [^>]*nameLines=\{2\}/, 'the picks: 2 lines');
+  // Whole words: what is kept is the name's first words, then «…»; a name that fits stays as it is.
+  const names = ['K50-TWS Wireless Earbuds - Metallic Design, Long Battery Life, Bluetooth 5.3',
+    'Bosch GSR 18V-45 Professional 45Nm 13mm Cordless Drill Driver (Bare Tool)',
+    'Feandrea Fluffy Dog Bed, Cat Bed, Doughnut Cushion, Washable', 'Ηλεκτρικό δράπανο μπαταρίας 18V με δύο μπαταρίες και θήκη'];
+  for (const n of names) for (const width of [120, 155, 200]) {
+    const cut = wordCut(n, width, 14, 2);
+    assert.ok(cut.endsWith('…'), `${width}: ${cut}`);
+    const kept = cut.slice(0, -1);
+    assert.ok(n.startsWith(kept) && /^[\s,;:\-–(]/.test(n.slice(kept.length)), `cut at a whole word: «${cut}»`);
+    assert.ok(!/[\s,\-–]$/.test(kept), `no comma or dash before «…»: «${cut}»`);
+    assert.ok(textEm(cut) <= (2 * width) / 14, `fits in 2 lines: «${cut}»`);
+  }
+  assert.equal(wordCut('K50-TWS Wireless Earbuds - Metallic Design', 155, 14, 2), 'K50-TWS Wireless Earbuds - Metallic…');
+  assert.equal(wordCut('Yoga Mat', 155, 14, 2), 'Yoga Mat', 'fits: unchanged');
+  assert.equal(wordCut('Yoga  Mat ', 0, 14, 2), 'Yoga Mat', 'before the card knows its width: the whole name');
+  assert.ok(wordCut(names[0], 155, 14, 3).length > wordCut(names[0], 155, 14, 2).length, '3 lines keep more words');
 });
 
 test('new look: one card everywhere with View product and + Save, the picks right under the search, the tab is My list', () => {
