@@ -8,7 +8,8 @@ import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../sr
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
-  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey, parsePicks, PICKS_URL, picksUrl
+  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey, parsePicks, PICKS_URL, picksUrl,
+  type Product
 } from '../src/lib/api.ts';
 import {
   clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
@@ -18,6 +19,7 @@ import { daysBetween, isFresh, setAlert, checkAlerts, keepSaved, parseAlerts, MA
 import { RELEASE_KEYS, RELEASE_STRINGS } from '../src/i18n/release-strings.ts';
 import { FEATURE_KEYS, FEATURE_STRINGS } from '../src/i18n/feature-strings.ts';
 import { LOOK_KEYS, LOOK_STRINGS } from '../src/i18n/look-strings.ts';
+import { picksPage, PICKS_PER_PAGE } from '../src/lib/picks-pages.ts';
 import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, MAX_SAVED } from '../src/lib/saved.ts';
 import { formatPrice } from '../src/lib/format.ts';
 import {
@@ -1086,7 +1088,26 @@ test('picks: the Hub\'s picks become product cards; away before the Hub has them
   assert.equal(parseSiteProduct({ id: 7, product_name: 'Drill', price_checked: '2026-12-03' }, { key: 'CGW', name: 'C', base: 'https://c.example.com' })!.checked, '2026-12-03');
 });
 
-test('new look: one card everywhere with View product and + Save, the picks after Mega Stores, the tab is My list', () => {
+test('picks pages: 4 at a time as on the Hub, "All" one Gear World in turn, the arrows go round', () => {
+  const prod = (world: string, n: number) => ({ key: `${world}:${n}`, worldKey: world }) as unknown as Product;
+  const worlds = ['TGW', 'CGW', 'HGW'];
+  const products = [prod('TGW', 1), prod('TGW', 2), prod('CGW', 3), prod('CGW', 4), prod('HGW', 5), prod('HGW', 6)];
+  assert.equal(PICKS_PER_PAGE, 4);
+  const first = picksPage(products, worlds, 'all', 0);
+  assert.deepEqual(first.products.map(p => p.key), ['TGW:1', 'CGW:3', 'HGW:5', 'TGW:2'], 'the first of each Gear World, then the second');
+  assert.deepEqual([first.page, first.pages], [0, 2]);
+  assert.deepEqual(picksPage(products, worlds, 'all', 1).products.map(p => p.key), ['CGW:4', 'HGW:6']);
+  assert.equal(picksPage(products, worlds, 'all', 2).page, 0, 'after the last page, the first');
+  assert.equal(picksPage(products, worlds, 'all', -1).page, 1, 'before the first page, the last');
+  const tab = picksPage(products, worlds, 'CGW', 5);
+  assert.deepEqual([tab.products.map(p => p.key), tab.page, tab.pages], [['CGW:3', 'CGW:4'], 0, 1], 'one Gear World: its products, one page');
+  // 8 Gear Worlds × 2 products (the Hub's picks): 4 pages, as «1 / 4» on the Hub.
+  const eight = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  assert.equal(picksPage(eight.flatMap(w => [prod(w, 1), prod(w, 2)]), eight, 'all', 0).pages, 4);
+  assert.deepEqual(picksPage([], [], 'all', 0), { products: [], page: 0, pages: 1 });
+});
+
+test('new look: one card everywhere with View product and + Save, the picks right under the search, the tab is My list', () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
   const card = read('../src/components/product-card.tsx');
   assert.match(card, /t\('viewProduct'\)/);
@@ -1099,7 +1120,13 @@ test('new look: one card everywhere with View product and + Save, the picks afte
   assert.match(card, /minHeight: 44/, 'buttons at least 44 px');
   for (const f of ['../src/app/search.tsx', '../src/app/world/[key].tsx', '../src/components/picks.tsx']) assert.match(read(f), /<ProductCard /, f);
   const home = read('../src/app/(tabs)/index.tsx');
-  assert.match(home, /<MegaStoresCard \/>[\s\S]*<Picks picks=\{picks\} \/>[\s\S]*<Deals /, 'Home: Mega Stores, then the picks, then the codes');
+  assert.match(home, /<SearchBox [\s\S]*?<\/View>\s*(\{\/\*[\s\S]*?\*\/\}\s*)?\{picks\.worlds\.length >= 2[\s\S]*<Picks picks=\{picks\} \/>[\s\S]*<SeasonBanner [\s\S]*<MegaStoresCard \/>[\s\S]*<Deals /,
+    'Home as the Hub from 7/12 (idea A): the search, right under it the picks, then the season, Mega Stores and the codes');
+  const picksCode = read('../src/components/picks.tsx');
+  assert.match(picksCode, /t\('picksPrev'\)[\s\S]*`\$\{shown\.page \+ 1\} \/ \$\{shown\.pages\}`[\s\S]*t\('picksNext'\)/, 'arrows with «1 / 4» between them, each with its words for a screen reader');
+  assert.match(picksCode, /width: 44, height: 44/, 'arrows at least 44 px');
+  assert.match(picksCode, /onImageError=\{\(\) => dropImage\(p\.key\)\}/, 'a picture that does not load: the next product takes its place, as the Hub');
+  assert.match(card, /onError=\{onImageError\}/);
   assert.match(home, /loadPicks\(\)/, 'pulling down reads the picks again');
   assert.ok(!/setInterval|setTimeout/.test(read('../src/components/picks.tsx')), 'nothing moves or changes by itself (L35)');
   assert.match(read('../src/app/(tabs)/_layout.tsx'), /title: t\('myList'\)/);

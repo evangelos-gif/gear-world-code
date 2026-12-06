@@ -77,17 +77,18 @@ export default function Home() {
             <SearchBox onSearch={q => router.push({ pathname: '/search', params: { q } })} tiles />
           </View>
 
-          <SeasonBanner hasDeals={shownDeals.length > 0} dealsLoaded={dealsLoaded} seasonsOn={seasonsOn} onTarget={goTo} />
-
-          {/* Mega Stores, high on Home with its own button (owner 27/11/2026); it opens the browser («Α»). */}
-          <MegaStoresCard />
-
-          {/* As on the Hub's new home page: the picks right after the search and the Mega Stores bar (L282). */}
+          {/* As on the Hub's home page from Mon 7/12/2026 (owner 6/12/2026: «ΕΠΙΛΟΓΕΣ ΟΠΩΣ ΣΤΟ HUB», idea A, L282): the picks
+              right under the search, 4 at a time, so the first screen shows products with their prices. */}
           {picks.worlds.length >= 2 ? (
             <View style={s.section}>
               <Picks picks={picks} />
             </View>
           ) : null}
+
+          <SeasonBanner hasDeals={shownDeals.length > 0} dealsLoaded={dealsLoaded} seasonsOn={seasonsOn} onTarget={goTo} />
+
+          {/* Mega Stores, high on Home with its own button (owner 27/11/2026); it opens the browser («Α»). */}
+          <MegaStoresCard />
 
           {shownDeals.length ? (
             <View style={s.section} onLayout={remember('deals')}>

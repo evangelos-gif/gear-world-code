@@ -40,7 +40,9 @@ export function StockLine({ inStock, checkRetailer, size = 'small' }: { inStock:
  * buttons, "View product" (the product screen) and "+ Save" (My list). Saved shows "✓ Saved": a sign and a word,
  * never colour alone (L35). A list, never a basket: no quantity, no total (L101).
  */
-export function ProductCard({ product, showWorld }: { product: Product; showWorld?: boolean }) {
+// onImageError: the picks on Home leave out a product whose picture the retailer does not let the app show, as the Hub
+// does (hub-look.js badImages), so the next product of its Gear World takes its place.
+export function ProductCard({ product, showWorld, onImageError }: { product: Product; showWorld?: boolean; onImageError?: () => void }) {
   const s = useS();
   const C = useColors();
   const { t, locale } = useI18n();
@@ -58,7 +60,8 @@ export function ProductCard({ product, showWorld }: { product: Product; showWorl
         style={({ pressed }) => [s.main, pressed && s.pressed]}>
         <View style={s.imageBox}>
           {product.image ? (
-            <Image source={{ uri: product.image }} style={s.image} contentFit="contain" transition={150} recyclingKey={product.key} />
+            <Image source={{ uri: product.image }} style={s.image} contentFit="contain" transition={150} recyclingKey={product.key}
+              onError={onImageError} />
           ) : <Ionicons name="pricetag-outline" size={36} color={C.faint} />}
         </View>
         <View style={s.body}>
