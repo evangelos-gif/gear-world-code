@@ -4808,8 +4808,9 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $r = VLast
         Check ($r.Contains('PRICE ') -and -not $r.Contains('NOTICE ') -and $r.Contains('Τίποτα δεν ανέβηκε live') -and $r.Contains('θα ενημερώσει τις τιμές των οδηγών') -and -not $r.Contains('ΕΤΟΙΜΟ')) 'hub v2 live: the report says in Greek that nothing went live and Claude will update the guide prices (L109)'
         Remove-Item -LiteralPath (Join-Path $vState 'price.flag') -Force
-        # L166: a code of the Stores pages that ended (UK day): the live step refuses (exit 24) before any change.
-        $env:GW_STORES_TODAY = '2026-12-07'
+        # L166: a code of the Stores pages that ended (UK day): the live step refuses (exit 24) before any change. The codes of
+        # 6/12/2026 left stores.json for the release of 7/12 (L282): the Joybuy campaigns end on 31/12, so the day after them.
+        $env:GW_STORES_TODAY = '2027-01-01'
         $vTreeR = Get-TreeHash $vHub
         Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB LOOK LIVE')) -eq 24 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeR -and (VLast).Contains('ENDED ') -and (VLast).Contains('Σελίδες Stores: ΠΡΟΒΛΗΜΑ')) 'L166: hub v2 live refused while a Stores code has ended (exit 24), nothing changed'
         $env:GW_STORES_TODAY = '2026-11-16'
