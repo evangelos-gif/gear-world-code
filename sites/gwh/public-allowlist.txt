@@ -93,3 +93,7 @@ play/google-play-pt.png
 play/google-play-nl.png
 play/google-play-ro.png
 play/google-play-ru.png
+theme.js
+hub-look.js
+hub-look.css
+my-list/index.html

@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Search every Gear World in one place: workwear and tools, tech, home and garden, fashion, kids, travel, car, sport and more. Find gift ideas and deals.">
   <meta name="theme-color" content="#08111f">
-  <title>Gear World Hub – Gear, Gifts &amp; Deals From Every Gear World</title>
+  <script src="/theme.js?v=20261207-look1"></script>
+  <title>Gear World Hub – Gear and Gift Ideas From Every Gear World</title>
   <link rel="canonical" href="https://gearworldhub.com/">
-  <link rel="stylesheet" href="/hub-v2.css?v=20261123-app1">
+  <link rel="stylesheet" href="/hub-v2.css?v=20261207-look1">
+  <link rel="stylesheet" href="/hub-look.css?v=20261207-look1">
 </head>
 
 <!-- GWH-HUB-V2 (27/10/2026): the "Combination" Hub. Search first, campaigns with arrows, 13 worlds (Biker Gear World and Gaming Gear World added 31/10/2026, Pets Gear World 1/11/2026), gift finder,
@@ -25,9 +27,33 @@
         </span>
       </a>
 
+      <!-- GWH-LOOK-1207 (owner, 4-5 Dec 2026, L282): "My list" (/my-list/, kept in this browser only) and "Settings" with the
+           page colours Dark / Light (theme.js, hub-look.js). The menu and the language are on the second row of the phone. -->
+      <div class="gwh3-tools">
+        <a class="gwh3-mylist" href="/my-list/" data-gwh3-list-link>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          <span class="gwh3-mylist-text" data-gwh3="myList">My list</span>
+          <span class="gwh3-count" data-gwh3-count hidden>0</span>
+        </a>
+        <div class="gwh3-settings">
+          <button type="button" class="gwh3-settings-btn" id="gwh3SettingsBtn" aria-expanded="false" aria-controls="gwh3SettingsPanel" data-gwh3-aria="settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+          <div class="gwh3-settings-panel" id="gwh3SettingsPanel" hidden>
+            <p class="gwh3-settings-title" data-gwh3="colours">Page colours</p>
+            <div class="gwh3-theme" role="radiogroup" data-gwh3-aria="colours" aria-label="Page colours">
+              <button type="button" role="radio" aria-checked="true" data-gwh3-theme="dark"><span class="gwh3-swatch gwh3-swatch-dark" aria-hidden="true"></span><span data-gwh3="dark">Dark</span></button>
+              <button type="button" role="radio" aria-checked="false" data-gwh3-theme="light"><span class="gwh3-swatch gwh3-swatch-light" aria-hidden="true"></span><span data-gwh3="light">Light</span></button>
+            </div>
+            <p class="gwh3-settings-note" data-gwh3="deviceOnly">Saved in this browser only, never in a cookie.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="gwh3-navrow">
       <nav class="main-nav" aria-label="Main">
         <a href="#worlds">Gear Worlds</a>
-        <a href="#deals" data-gwh2="navDeals" hidden>Deals</a>
+        <a href="#deals" data-gwh2="navDeals" hidden>Codes &amp; campaigns</a>
         <a href="#gifts" data-gwh2="navGifts">Gift finder</a>
         <a href="/about/">About</a>
       </nav>
@@ -46,12 +72,14 @@
         <option value="ru-RU">Русский</option>
         <option value="pl-PL">Polski</option>
       </select>
+      </div>
     </div>
   </header>
 
   <main>
 
-    <!-- Mega Stores (owner, 18/11/2026, «ΕΓΚΡΙΝΩ MEGA STORES ΜΠΑΡΑ», lessons L192): one big bar above everything, ONE plain
+    <!-- Mega Stores (owner, 18/11/2026, «ΕΓΚΡΙΝΩ MEGA STORES ΜΠΑΡΑ», lessons L192; smaller and without «Big stores in one
+         place» since 7/12/2026, L282): one bar above everything, ONE plain
          link to megastoresgearworld.com (a Gear World site; not an affiliate link, so no rel="sponsored"). The store names
          roll past (CSS only, paused on hover and focus, still with "reduce motion"); the moving strip is decorative
          (aria-hidden) and the hidden sentence gives screen readers the names once. Own classes: the 13 world cards and the
@@ -61,7 +89,6 @@
         <a class="gwh2-mega" href="https://megastoresgearworld.com/">
           <span class="gwh2-mega-head">
             <strong class="gwh2-mega-title" translate="no">Mega Stores</strong>
-            <span class="gwh2-mega-line" data-gwh2="megaLine">Big stores in one place →</span>
           </span>
           <span class="sr-only" data-gwh2="megaNames" data-gwh2-name="Amazon, AliExpress UK, Joybuy, Tooled Up, My Tool Shed, PCHUB.UK, GS Workwear, Back to the Office, DHgate">Stores: <span translate="no">Amazon, AliExpress UK, Joybuy, Tooled Up, My Tool Shed, PCHUB.UK, GS Workwear, Back to the Office, DHgate</span>.</span>
           <span class="gwh2-mega-strip" aria-hidden="true">
@@ -145,6 +172,18 @@
 
         <aside class="gwh2-campaigns" id="gwh2Campaigns" data-gwh2-aria="campaigns" aria-label="Campaigns"></aside>
 
+      </div>
+    </section>
+
+    <!-- «Picked from N Gear Worlds» (L282): drawn by hub-look.js from /api/picks; stays hidden when the sites do not answer. -->
+    <section class="gwh2-section gwh3-picks" id="gwh3Picks" aria-labelledby="gwh3PicksTitle" hidden>
+      <div class="container">
+        <div class="gwh2-head">
+          <h2 id="gwh3PicksTitle">Picked from 8 Gear Worlds</h2>
+          <span data-gwh3="picksSub">From the Gear World sites, for your country. You buy at the retailer, at its price.</span>
+        </div>
+        <div class="gwh3-pick-tabs" id="gwh3PickTabs"></div>
+        <div class="gwh3-pick-grid" id="gwh3PickGrid" aria-live="polite"></div>
       </div>
     </section>
 
@@ -330,7 +369,7 @@
     <section class="gwh2-section gwh2-band" id="deals" hidden>
       <div class="container">
         <div class="gwh2-head">
-          <h2 data-gwh2="dealsTitle">This week's deals</h2>
+          <h2 data-gwh2="dealsTitle">Retailer codes and campaigns</h2>
           <span data-gwh2="dealsSub">From retailers listed on Gear World, each with its end date.</span>
         </div>
         <div class="gwh2-deals" id="gwh2Deals"></div>
@@ -474,9 +513,9 @@
     </button>
   </div>
 
-  <script src="/translations.js?v=20261201-pl1"></script>
+  <script src="/translations.js?v=20261207-look1"></script>
 <script src="/email-signup.js?v=20261201-pl1"></script>
-<script src="/app.js?v=20261120-search1"></script>
+<script src="/app.js?v=20261207-look1"></script>
 <!-- GWH-ANALYTICS-CONSENT-START -->
 <div
   class="gwh-analytics-consent"
@@ -506,7 +545,8 @@
 <!-- GWH-ANALYTICS-CONSENT-END -->
   <script src="/analytics.js?v=20261103-ads2"></script>
 <script src="/gear-world-voice-v2.js" defer></script>
-<script src="/gear-world-camera.js?v=20261201-pl1" defer></script>
-<script src="/hub-v2.js?v=20261205-q1" defer></script>
+<script src="/gear-world-camera.js?v=20261207-look1" defer></script>
+<script src="/hub-look.js?v=20261207-look1" defer></script>
+<script src="/hub-v2.js?v=20261207-look1" defer></script>
 </body>
 </html>

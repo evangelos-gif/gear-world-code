@@ -446,6 +446,8 @@ const hubCore = {
               country_code: country,
               delivery_status: "UNKNOWN",
               product_url: `${site.base}/?search=${encodeURIComponent(searchQuery)}&highlight=${encodeURIComponent(String(product.id))}`,
+              // GWH-LOOK-1207 (L282): the product's own page on its Gear World site and the day its price was checked.
+              ...hubCardLinks(site.base, product),
               ...(site.key === "kgw" ? {
                 age_group: product.age_group || null,
                 age_min: product.age_min ?? null,
@@ -1567,6 +1569,119 @@ export function deliveryCodes(value) {
   return out.includes("WORLD") ? ["WORLD"] : out;
 }
 
+// GWH-LOOK-1207 (owner, 4-5 Dec 2026, proposals 3, 3b and 4; lessons L282): every product card of the Hub opens the product's
+// own page on its Gear World site (page_url), never a retailer: the Hub itself has no affiliate links (affiliate
+// disclosure and privacy pages, L22, L222). page_url is kept only when it is an https page of that same site and not one
+// of its /out/ or /go/ links; otherwise the card keeps product_url (the site's /?search=&highlight=, L22). checked_at is
+// the day the site last checked the price (YYYY-MM-DD), only when the site says it; no date is ever made up.
+export function hubCardLinks(siteBase, product) {
+  let host = "";
+  try { host = new URL(String(siteBase || "")).hostname; } catch (_) { host = ""; }
+  let pageUrl = "";
+  try {
+    const u = new URL(String((product && product.product_url) || ""));
+    if (host && u.protocol === "https:" && u.hostname === host && u.pathname.length > 1 && !/^\/(out|go)\//i.test(u.pathname) && !u.username && !u.password) pageUrl = u.toString();
+  } catch (_) { pageUrl = ""; }
+  const day = String((product && product.checked_at) || "").slice(0, 10);
+  return { page_url: pageUrl, checked_at: /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(day) ? day : "" };
+}
+
+// GWH-PICKS (L282): «Picked from 8 Gear Worlds» on the home page. One search per Gear World, chosen here by us (words and
+// a price range), answered live by the site for the visitor's country (deliver_to, as /api/search). The first 2 products
+// with a picture, a price and "in stock" are shown; nothing is invented, and a site that does not answer is left out.
+// Kept 3 hours per country in this data centre (15 minutes when a site was missing), so the sites are asked at most a few
+// times a day; the browser keeps it 10 minutes. Change the list here (and the test) when the season changes.
+export const HUB_PICKS = [
+  { site: "tgw", name: "Technology Gear World", domain: "technologygearworld.com", q: "wireless earbuds", max: 80 },
+  { site: "cgw", name: "Construction Gear World", domain: "constructiongearworld.com", q: "cordless drill", max: 150 },
+  { site: "hgw", name: "Home Gear World", domain: "homegearworld.com", q: "table lamp", max: 60 },
+  { site: "pgw", name: "Gaming Gear World", domain: "gaminggearworld.com", q: "gaming headset", max: 100 },
+  { site: "kgw", name: "Kids' Gear World", domain: "kidsgearworld.com", q: "lego", max: 70 },
+  { site: "sgw", name: "Sporty Gear World", domain: "sportygearworld.com", q: "yoga mat", max: 40 },
+  { site: "agw", name: "Car Gear World", domain: "cargearworld.com", q: "dash cam", max: 80 },
+  { site: "zgw", name: "Pets Gear World", domain: "petsgearworld.com", q: "dog bed", max: 40 }
+];
+const PICKS_VERSION = "1";
+
+export function pickProducts(pick, products, count = 2) {
+  const out = [];
+  const names = new Set();
+  const base = `https://${pick.domain}`;
+  for (const p of Array.isArray(products) ? products : []) {
+    if (out.length >= count) break;
+    if (!p || p.id === null || p.id === undefined || !/^\d{1,12}$/.test(String(p.id))) continue;
+    const price = Number(p.price);
+    const name = String(p.product_name || "").trim();
+    if (!Number.isFinite(price) || price <= 0 || name.length < 6) continue;
+    if (!/^https:\/\//.test(String(p.image_url || ""))) continue;
+    if (String(p.stock_status || "") !== "in_stock") continue;
+    const key = name.toLowerCase().slice(0, 40);
+    if (names.has(key)) continue;
+    names.add(key);
+    out.push({
+      id: p.id, product_id: p.id, site: pick.site, site_name: pick.name, site_url: base,
+      product_name: name, brand: p.brand || "", retailer: p.retailer || "",
+      category: p.site_category || "", subcategory: p.subcategory || "",
+      price: p.price, currency: p.currency || null, stock_status: "in_stock",
+      image_url: p.image_url, delivers_to: deliveryCodes(p.delivers_to),
+      product_url: `${base}/?search=${encodeURIComponent(pick.q)}&highlight=${encodeURIComponent(String(p.id))}`,
+      ...hubCardLinks(base, p)
+    });
+  }
+  return out;
+}
+
+export async function hubPicks(request, ctx, fetcher = fetch) {
+  const deliverTo = visitorCountry(request);
+  const answer = (body, status, browser) => new Response(JSON.stringify(body), {
+    status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": browser, "X-Content-Type-Options": "nosniff" }
+  });
+  const cache = defaultCache();
+  const key = new Request(`https://gearworldhub.com/__picks-${PICKS_VERSION}/${deliverTo}`);
+  try {
+    const hit = cache ? await cache.match(key) : null;
+    if (hit) return answer(await hit.json(), 200, "private, max-age=600");
+  } catch (_) { /* ask the sites below */ }
+  const ask = async (pick) => {
+    const endpoint = new URL("/api/products", `https://${pick.domain}`);
+    endpoint.searchParams.set("search", pick.q);
+    endpoint.searchParams.set("page", "1");
+    endpoint.searchParams.set("limit", "8");
+    endpoint.searchParams.set("deliver_to", deliverTo);
+    endpoint.searchParams.set("badges", "1");
+    endpoint.searchParams.set("translate", "0");
+    if (pick.min) endpoint.searchParams.set("min", String(pick.min));
+    if (pick.max) endpoint.searchParams.set("max", String(pick.max));
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const r = await fetcher(endpoint.toString(), { headers: { Accept: "application/json", "User-Agent": HUB_USER_AGENT }, signal: controller.signal });
+      if (!r.ok) return null;
+      const data = await r.json();
+      return pickProducts(pick, data && data.products);
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+  // At most 6 sites at a time (the Cloudflare limit of open requests, L74).
+  const answers = new Array(HUB_PICKS.length).fill(null);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(6, HUB_PICKS.length) }, async () => {
+    while (next < HUB_PICKS.length) { const i = next++; answers[i] = await ask(HUB_PICKS[i]); }
+  }));
+  const results = answers.flatMap(a => a || []);
+  if (!results.length) return answer({ ok: false, error: "Picks are not available right now." }, 503, "no-store");
+  const missing = answers.some(a => a === null);
+  const body = { ok: true, country_code: deliverTo, results };
+  if (cache) {
+    const put = cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${missing ? 900 : 10800}` } })).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(put); else await put;
+  }
+  return answer(body, 200, "private, max-age=600");
+}
+
 export function visitorCountry(request) {
   if (GOOGLE_CRAWLER.test(String(request.headers.get("User-Agent") || ""))) return "GB";
   const cc = String((request.cf && request.cf.country) || "").trim().toUpperCase();
@@ -1640,8 +1755,8 @@ export function countryLanguage(country, acceptLanguage = "") {
 }
 // Crawlers read English, Google's and every other one (a crawler in Russia would otherwise get Russian).
 export const ANY_CRAWLER = /(?<!cu)bot\b|bot\/|crawler|spider|slurp|bingpreview|facebookexternalhit|embedly|preview/i; // not Cubot phones
-// The home page, /about/ and the legal pages (L176: translated by legal.js); never the English-only pages (stores, guides).
-export const COUNTRY_LANGUAGE_PAGES = ["/", "/index.html", "/about/", "/about/index.html"].concat(
+// The home page, /about/, /my-list/ (L282) and the legal pages (L176: translated by legal.js); never the English-only pages (stores, guides).
+export const COUNTRY_LANGUAGE_PAGES = ["/", "/index.html", "/about/", "/about/index.html", "/my-list/", "/my-list/index.html"].concat(
   ["privacy", "cookies", "terms", "affiliate-disclosure", "contact"].flatMap(p => [`/${p}/`, `/${p}/index.html`]));
 export async function withCountryLanguage(request, response) {
   if (request.method !== "GET") return response;
@@ -2045,6 +2160,10 @@ async function hubFetch(request, env, ctx) {
   if (media) return addPreviewHeaders(media, env);
   if (url.pathname === "/api/photo-search") {
     return addPreviewHeaders(await handlePhotoSearch(request, env, ctx), env);
+  }
+  // GWH-PICKS (L282): «Picked from 8 Gear Worlds» of the home page.
+  if (url.pathname === "/api/picks" && (request.method === "GET" || request.method === "HEAD")) {
+    return addPreviewHeaders(await hubPicks(request, ctx), env);
   }
   return addPreviewHeaders(await hubCore.fetch(request, env), env);
 }

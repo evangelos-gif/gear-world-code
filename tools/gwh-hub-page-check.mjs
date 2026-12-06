@@ -6,8 +6,10 @@
 //   - nothing moves by itself: the season picture drops in once (ends within 3 s), and the slide stays the same
 //     until an arrow is used; with "reduce motion" nothing moves at all. The one exception the owner approved (L192):
 //     the store names of the Mega Stores bar roll past, paused on hover and focus, still with "reduce motion"
-//   - the Mega Stores bar (L192): first on the page, phone 1 world card tall and the 2 columns wide, PC (1280 px) half
-//     a card tall and the 7 columns wide (two rows of 7 cards on the PC)
+//   - the Mega Stores bar (L192): first on the page, as wide as the grid of world cards; smaller since L282 (46 px on
+//     the phone, 64 px on the PC, where the 13 worlds and the Stores card make two rows of 7)
+//   - the new look of 7/12/2026 (L282): the product card (the site's own page, "+ Save"), «Picked from N Gear Worlds»
+//     with tabs, My list (/my-list/, this browser only) and the page colours Dark / Light in Settings
 //   - the campaigns follow their dates (Black Friday only 27-30/11), the arrows go round
 //   - the gift finder asks only the Gear Worlds of the idea and the chosen price (no new database cost)
 //   - the deals come from hub-deals.json, keep their end date and link to a site page, never /go/ or /out/
@@ -71,9 +73,12 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
 // ---------- fixed test answers ----------
+// The real host of each Gear World: a card links only to a page of the product's own site (L282, hub-look.js).
+const HOSTS = { cgw: 'constructiongearworld.com', mgw: 'mensgearworld.com', wgw: 'womensgearworld.com', kgw: 'kidsgearworld.com', hgw: 'homegearworld.com', ggw: 'gardengearworld.com', tgw: 'technologygearworld.com', agw: 'cargearworld.com', vgw: 'travelgearworld.com', sgw: 'sportygearworld.com', bgw: 'bikergearworld.com', pgw: 'gaminggearworld.com', zgw: 'petsgearworld.com' };
 const product = (site, id, price, name) => ({
-  id, product_id: id, site, site_name: site.toUpperCase(), site_url: `https://${site}.example.invalid`, product_name: name,
-  brand: 'Test Brand', retailer: 'Test Shop', price, currency: 'GBP', image_url: '', product_url: `https://${site}.example.invalid/?search=x&highlight=${id}`,
+  id, product_id: id, site, site_name: site.toUpperCase(), site_url: `https://${HOSTS[site]}`, product_name: name,
+  brand: 'Test Brand', retailer: 'Test Shop', price, currency: 'GBP', image_url: '', product_url: `https://${HOSTS[site]}/?search=x&highlight=${id}`,
+  page_url: `https://${HOSTS[site]}/product/test-${id}`, checked_at: '2026-11-27',
   // Lessons L153: where the retailer delivers, as /api/search passes it on from the site.
   delivers_to: ['GB', 'IE', 'FR', 'DE']
 });
@@ -85,6 +90,9 @@ const searchAnswer = url => {
     .filter(p => !max || p.price <= max);
   return { ok: true, query: q, count: items.length, sites: {}, results: items, partial: false, failed_sites: [] };
 };
+
+// «Picked from N Gear Worlds» (L282): 2 products of each of 8 Gear Worlds.
+const PICKS = { ok: true, country_code: 'GB', results: ['tgw', 'cgw', 'hgw', 'pgw', 'kgw', 'sgw', 'agw', 'zgw'].flatMap((w, i) => [product(w, 500 + i * 2, 19.99, `Pick ${w} one`), product(w, 501 + i * 2, 29.99, `Pick ${w} two`)]) };
 
 const viewports = [
   { name: 'phone', width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -106,6 +114,7 @@ async function openPage(browser, vp, locale, { day = '2026-11-28', consent = 'de
     const url = new URL(route.request().url());
     if (url.origin !== base) return route.abort();
     if (url.pathname === '/api/search') { searches.push(url); return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(searchAnswer(url)) }); }
+    if (url.pathname === '/api/picks') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(PICKS) });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 404, contentType: 'application/json', body: '{"ok":false}' });
     return route.continue();
   });
@@ -235,13 +244,13 @@ try {
         await page.click('[data-gwh2-who="1"]');
         await page.click('[data-gwh2-budget="0"]');
         await page.click('[data-gwh2-idea="1"]');
-        await page.locator('#gwh2GiftResults .gwh-search-item').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+        await page.locator('#gwh2GiftResults .gwh3-card').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
         const last = searches[searches.length - 1];
         check(last && last.searchParams.get('q') === 'perfume' && last.searchParams.get('worlds') === 'wgw' && last.searchParams.get('max_price') === '25', `${tag}: gift finder asks only WGW, up to £25`, last ? last.search : 'no request');
-        const gifts = await page.$$eval('#gwh2GiftResults .gwh-search-item', els => els.length);
+        const gifts = await page.$$eval('#gwh2GiftResults .gwh3-card', els => els.length);
         check(gifts === 1, `${tag}: gift ideas within the price`, `${gifts} shown`);
         // L153: every card says where its retailer delivers, the retailer name untranslated, 3 countries then "+1".
-        const ship = await page.$$eval('#gwh2GiftResults .gwh-search-item', els => els.map(e => {
+        const ship = await page.$$eval('#gwh2GiftResults .gwh3-card', els => els.map(e => {
           const s = e.querySelector('.gwh-search-ship');
           const name = s && s.querySelector('[translate="no"]');
           return s ? { text: s.textContent.trim(), name: name ? name.textContent : '', codes: s.getAttribute('data-ship') } : null;
@@ -296,7 +305,7 @@ try {
   // Lessons L192 (owner, 18/11/2026): the Mega Stores bar. Phone 390x844: as wide as the 2 columns of world cards and as tall
   // as one card, above the search, which stays on the first screen. PC 1280x800 and 1440x900: as wide as the 7 columns (two rows of 7 cards), half a card tall.
   // The names move (CSS), stop on hover and keyboard focus, and do not move with "reduce motion". The link is not followed.
-  for (const [w, h, mobile, part] of [[390, 844, true, 1], [1280, 800, false, 0.5], [1440, 900, false, 0.5]]) {
+  for (const [w, h, mobile, tall] of [[390, 844, true, 46], [1280, 800, false, 64], [1440, 900, false, 64]]) {
     for (const reduce of [false, true]) {
       const tag = `Mega Stores bar ${w}x${h}${reduce ? ' reduce motion' : ''}`;
       const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, deviceScaleFactor: 1, reducedMotion: reduce ? 'reduce' : 'no-preference' });
@@ -318,7 +327,7 @@ try {
       check(m.first === 'gwh2-mega-wrap' && m.links === 1 && m.bar && m.field && m.bar.y + m.bar.h <= m.field.y, `${tag}: the bar is first, one link, above the search`, `${m.first} ${m.links} link(s)`);
       if (!reduce) {
         check(m.bar && m.grid && Math.abs(m.bar.w - m.grid.w) <= 1 && Math.abs(m.bar.x - m.grid.x) <= 1, `${tag}: as wide as the grid of world cards`, `bar ${show(m.bar)}, grid ${show(m.grid)}`);
-        check(m.bar && m.card && Math.abs(m.bar.h - m.card.h * part) <= 2, `${tag}: ${part === 1 ? 'as tall as one world card' : 'half as tall as a world card'}`, `bar ${show(m.bar)}, card ${show(m.card)}`);
+        check(m.bar && Math.abs(m.bar.h - tall) <= 1, `${tag}: ${tall} px tall (smaller since L282)`, `bar ${show(m.bar)}`);
         check(m.field && m.field.y + m.field.h <= h, `${tag}: the search is still on the first screen`, m.field ? `${Math.round(m.field.y)}-${Math.round(m.field.y + m.field.h)}px` : 'missing');
         check(m.list && m.strip && m.list.w >= m.strip.w, `${tag}: one list is at least as wide as the strip (the loop never shows a gap)`, `${Math.round(m.list ? m.list.w : 0)} >= ${Math.round(m.strip ? m.strip.w : 0)}`);
         check(m.imgs.length === 12 && m.imgs.every(i => i.ok && i.ratio < 0.05), `${tag}: the 6 logos (twice) load and keep their shape`, JSON.stringify(m.imgs.filter(i => !i.ok || i.ratio >= 0.05)));
@@ -340,6 +349,76 @@ try {
       check(errors.length === 0, `${tag}: no JavaScript errors`, errors.join(' | ').slice(0, 300));
       await context.close();
     }
+  }
+
+  // Lessons L282 (owner, 4-5 Dec 2026, proposals 3, 3b and 4): the new look on the phone and the PC. «Picked from N Gear
+  // Worlds» with tabs, the one product card (the product's page on its own Gear World site, never /out/ or a retailer),
+  // "+ Save" to My list (this browser only, never a cookie), the page colours Dark / Light in Settings (kept after a
+  // reload), and the My list page.
+  for (const vp of [viewports[0], viewports[2]]) {
+    const tag = `L282 ${vp.name}`;
+    const { context, page, errors } = await openPage(browser, vp, 'en-GB');
+    await page.locator('#gwh3PickGrid .gwh3-tile').first().waitFor({ timeout: 5000 }).catch(() => {});
+    const picks = await page.evaluate(() => ({
+      shown: !document.getElementById('gwh3Picks').hidden,
+      title: document.getElementById('gwh3PicksTitle').textContent,
+      tabs: [...document.querySelectorAll('#gwh3PickTabs [data-gwh3-tab]')].map(b => b.getAttribute('data-gwh3-tab')),
+      tiles: document.querySelectorAll('#gwh3PickGrid .gwh3-tile').length,
+      links: [...document.querySelectorAll('#gwh3PickGrid a[href]')].map(a => a.href)
+    }));
+    check(picks.shown && picks.title === 'Picked from 8 Gear Worlds' && picks.tiles === 8, `${tag}: «Picked from 8 Gear Worlds», one product of each on "All"`, JSON.stringify({ title: picks.title, tiles: picks.tiles }));
+    check(picks.tabs.join(',') === 'all,tgw,cgw,hgw,pgw,kgw,sgw,agw,zgw', `${tag}: a tab for each Gear World`, picks.tabs.join(','));
+    check(picks.links.length > 0 && picks.links.every(h => /^https:\/\/[a-z]+gearworld\.com\/product\/test-\d+$/.test(h)), `${tag}: every card opens the product's page on its Gear World site, never /out/ or a retailer`, picks.links[0] || '');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-home-dark.png`) });
+    await page.click('#gwh3PickTabs [data-gwh3-tab="tgw"]');
+    const tgw = await page.$$eval('#gwh3PickGrid .gwh3-tile', els => els.map(e => e.getAttribute('data-gwh3-key')));
+    check(tgw.join(',') === 'tgw:500,tgw:501', `${tag}: a Gear World's tab shows its products`, tgw.join(','));
+    await page.click('#gwh3PickGrid [data-gwh3-save="tgw:500"]');
+    const saved = await page.evaluate(() => {
+      const b = document.querySelector('[data-gwh3-save="tgw:500"]');
+      return { pressed: b.getAttribute('aria-pressed'), text: b.textContent, count: document.querySelector('[data-gwh3-count]').textContent, store: localStorage.getItem('gwh-my-list') || '', cookie: document.cookie };
+    });
+    check(saved.pressed === 'true' && saved.text === '✓ Saved' && saved.count === '1', `${tag}: "+ Save" becomes "✓ Saved" and My list counts 1`, JSON.stringify({ pressed: saved.pressed, text: saved.text, count: saved.count }));
+    check(saved.store.includes('"site":"tgw","id":"500"') && !saved.cookie.includes('my-list'), `${tag}: kept in this browser (localStorage), never a cookie`);
+    await page.fill('#hubSearchInput', 'drill');
+    await page.press('#hubSearchInput', 'Enter');
+    await page.locator('#hubSearchResults .gwh3-card').first().waitFor({ timeout: 5000 }).catch(() => {});
+    const res = await page.evaluate(() => {
+      const c = document.querySelector('#hubSearchResults .gwh3-card');
+      return c ? { view: c.querySelector('.gwh3-view').href, checked: (c.querySelector('.gwh3-checked') || {}).textContent || '', save: c.querySelector('.gwh3-save').textContent, ship: Boolean(c.querySelector('.gwh-search-ship')), flow: getComputedStyle(document.getElementById('hubSearchResults')).position } : null;
+    });
+    check(res && /^https:\/\/constructiongearworld\.com\/product\/test-\d+$/.test(res.view) && res.checked === 'Price checked 27 Nov 2026' && res.save === '+ Save' && res.ship && res.flow === 'static',
+      `${tag}: a search card opens the site's product page, says "Price checked", has "+ Save" and the delivery line; the results sit in the page`, JSON.stringify(res));
+    const outLinks = await page.$$eval('a[href]', els => els.map(a => a.getAttribute('href')).filter(h => /\/(out|go)\//.test(h)));
+    check(outLinks.length === 0, `${tag}: no /out/ or /go/ link anywhere (the Hub has no affiliate links)`, outLinks.join(' '));
+    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-search-dark.png`) });
+    await page.click('#gwh3SettingsBtn');
+    await page.click('[data-gwh3-theme="light"]');
+    const light = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-theme'), saved: localStorage.getItem('gwh-theme'), bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name="theme-color"]').content }));
+    check(light.attr === 'light' && light.saved === 'light' && light.bg === 'rgb(244, 246, 250)' && light.meta === '#f4f6fa', `${tag}: Settings → Light makes the page light`, JSON.stringify(light));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(300);
+    const kept = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-theme'), checked: (document.querySelector('[data-gwh3-theme="light"]') || {}).getAttribute ? document.querySelector('[data-gwh3-theme="light"]').getAttribute('aria-checked') : '', overflow: document.documentElement.scrollWidth - window.innerWidth }));
+    check(kept.attr === 'light' && kept.checked === 'true', `${tag}: the light colours stay after a reload (theme.js)`, JSON.stringify(kept));
+    check(kept.overflow <= 1, `${tag}: no sideways scrolling in the new header`, `${kept.overflow}px`);
+    const small = await page.$$eval('header button, .gwh3-card button, .gwh3-pick-tabs button', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.textContent.trim().slice(0, 20)));
+    check(small.length === 0, `${tag}: the new buttons are at least 44 px tall`, small.join(', '));
+    await page.locator('#gwh3PickGrid .gwh3-tile').first().waitFor({ timeout: 5000 }).catch(() => {});
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-home-light.png`) });
+    await page.goto(base + '/my-list/', { waitUntil: 'load' });
+    await page.waitForTimeout(300);
+    const list = await page.evaluate(() => ({ cards: document.querySelectorAll('#gwh3List .gwh3-card').length, link: (document.querySelector('#gwh3List .gwh3-view') || {}).href || '', meta: (document.querySelector('#gwh3List .gwh3-card-meta') || {}).textContent || '', summary: document.getElementById('gwh3ListSummary').textContent, theme: document.documentElement.getAttribute('data-theme'), robots: (document.querySelector('meta[name="robots"]') || {}).content || '' }));
+    check(list.cards === 1 && /^https:\/\/technologygearworld\.com\/product\/test-500$/.test(list.link) && list.meta === 'Saved on Technology Gear World' && list.summary === 'Products: 1 · Retailers: 1 · Gear Worlds: 1',
+      `${tag}: /my-list/ shows the saved product, its Gear World and its page`, JSON.stringify(list));
+    check(list.theme === 'light' && /noindex/.test(list.robots), `${tag}: /my-list/ in the chosen colours, not in Google (noindex)`, JSON.stringify({ theme: list.theme, robots: list.robots }));
+    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-mylist-light.png`) });
+    await page.click('#gwh3List [data-gwh3-remove]');
+    const empty = await page.evaluate(() => ({ text: (document.querySelector('.gwh3-list-empty') || {}).textContent || '', count: document.querySelector('[data-gwh3-count]').hidden }));
+    check(/^Your list is empty/.test(empty.text) && empty.count === true, `${tag}: "Remove" takes it off the list`, JSON.stringify(empty));
+    check(errors.length === 0, `${tag}: no JavaScript errors`, errors.join(' | ').slice(0, 300));
+    await context.close();
   }
 
   // The cookie notice (first visit): the dock never covers it.

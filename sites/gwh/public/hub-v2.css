@@ -61,24 +61,22 @@ svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-lin
 .gwh-language-select{height:44px;max-width:150px;padding:0 10px;border:1px solid var(--line-strong);border-radius:10px;background:#101c2e;color:var(--text);font-size:14px;font-weight:700;cursor:pointer;}
 .gwh-language-select option{background:#fff;color:#111;}
 
-/* ---------- Mega Stores bar (owner, 18/11/2026, L192): above everything, one link to megastoresgearworld.com. Phone: as wide
-   as the 2 columns of world cards and as tall as one world card (72 px). From 621 px: as wide as the grid of cards and
-   half as tall as a world card of the first row (252.8 px = 120 px picture + 130.8 px text + 2 px border, so 126 px).
-   From 980 px (the PC, owner 18/11/2026): the cards go 7 per row, every card 290 px tall (descriptions up to 3 lines), so
-   the 13 worlds and the Stores card make two rows of 7 under a bar of 145 px, as wide as the 7 cards.
+/* ---------- Mega Stores bar (owner, 18/11/2026, L192): above everything, one link to megastoresgearworld.com, as wide as
+   the grid of world cards. Smaller since 7/12/2026 (owner, 4/12/2026, L282: "smaller, without «Big stores in one place»,
+   the stores scrolling as a banner"): 46 px on the phone, 56 px from 621 px, 64 px on the PC (from 980 px), where the
+   13 worlds and the Stores card still make two rows of 7.
    The store names roll past: CSS only, a list shown twice and moved by half (seamless), paused on hover and focus, no
    movement with "reduce motion". Logos on white tiles, never stretched or cropped (object-fit:contain). ---------- */
 .gwh2-mega-wrap{background:var(--band);padding:12px 0 0;}
-.gwh2-mega{display:flex;align-items:center;gap:10px;height:72px;padding:6px 10px;overflow:hidden;border:1px solid rgba(255,180,0,.55);border-radius:14px;background:linear-gradient(90deg,#1a2d48 0%,var(--card) 60%);color:var(--text);text-decoration:none;}
+.gwh2-mega{display:flex;align-items:center;gap:10px;height:46px;padding:4px 8px;overflow:hidden;border:1px solid rgba(255,180,0,.55);border-radius:14px;background:linear-gradient(90deg,#1a2d48 0%,var(--card) 60%);color:var(--text);text-decoration:none;}
 .gwh2-mega:hover{border-color:var(--accent);background:var(--card-hover);}
-.gwh2-mega-head{flex:0 0 108px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;max-height:100%;overflow:hidden;}
-.gwh2-mega-title{color:var(--text);font-size:15px;line-height:1.15;font-weight:900;white-space:nowrap;}
-.gwh2-mega-line{color:var(--accent);font-size:11.5px;line-height:1.2;font-weight:800;overflow-wrap:anywhere;}
+.gwh2-mega-head{flex:0 0 auto;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;max-height:100%;overflow:hidden;}
+.gwh2-mega-title{color:var(--text);font-size:14px;line-height:1.15;font-weight:900;white-space:nowrap;}
 .gwh2-mega-strip{flex:1 1 auto;display:block;min-width:0;height:100%;overflow:hidden;container-type:inline-size;}
 .gwh2-mega-track{display:flex;width:max-content;height:100%;animation:gwh2Mega 24s linear infinite;}
 .gwh2-mega-list{flex:0 0 auto;display:flex;align-items:center;justify-content:space-around;gap:8px;min-width:100cqw;height:100%;padding-right:8px;}
-.gwh2-mega-pill{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:50px;padding:0 12px;border-radius:8px;background:#ffffff;color:#0b1626;font-size:15px;font-weight:900;white-space:nowrap;}
-.gwh2-mega-logo{padding:3px;}
+.gwh2-mega-pill{flex:0 0 auto;display:flex;align-items:center;justify-content:center;height:36px;padding:0 10px;border-radius:7px;background:#ffffff;color:#0b1626;font-size:13px;font-weight:900;white-space:nowrap;}
+.gwh2-mega-logo{padding:2px;}
 .gwh2-mega-logo img{display:block;width:auto;height:100%;max-width:none;object-fit:contain;}
 .gwh2-mega:hover .gwh2-mega-track,.gwh2-mega:focus .gwh2-mega-track,.gwh2-mega:focus-visible .gwh2-mega-track,.gwh2-mega:active .gwh2-mega-track{animation-play-state:paused;}
 @keyframes gwh2Mega{from{transform:translateX(0);}to{transform:translateX(-50%);}}
@@ -300,24 +298,23 @@ body.gwh2-dock-on{padding-bottom:84px;}
   .gwh-analytics-consent button{flex:0 0 auto;}
   .gwh2-dock{display:none !important;}
   body.gwh2-dock-on{padding-bottom:0;}
-  /* Mega Stores bar (L192): half a world card tall (126 px), the full width of the grid */
+  /* Mega Stores bar (L192, smaller since L282): 56 px, the full width of the grid */
   .gwh2-mega-wrap{padding-top:16px;}
-  .gwh2-mega{height:126px;gap:20px;padding:12px 18px;border-radius:16px;}
-  .gwh2-mega-head{flex-basis:230px;gap:6px;}
-  .gwh2-mega-title{font-size:26px;}
-  .gwh2-mega-line{font-size:15px;line-height:1.3;}
+  .gwh2-mega{height:56px;gap:14px;padding:5px 12px;border-radius:14px;}
+  .gwh2-mega-title{font-size:18px;}
   .gwh2-mega-track{animation-duration:34s;}
-  .gwh2-mega-list{gap:12px;padding-right:12px;}
-  .gwh2-mega-pill{height:76px;padding:0 20px;border-radius:10px;font-size:22px;}
-  .gwh2-mega-logo{padding:4px;}
+  .gwh2-mega-list{gap:10px;padding-right:10px;}
+  .gwh2-mega-pill{height:44px;padding:0 14px;border-radius:8px;font-size:16px;}
+  .gwh2-mega-logo{padding:3px;}
 }
 
 @media (min-width:980px){
   /* Owner, 18/11/2026 (L192): on the PC the 13 worlds and the Stores card in two rows of 7, under the Mega Stores bar */
   .gwh-quick-worlds{grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:290px;gap:12px;}
   .gwh-image-world-description,.gwh2-rc-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
-  /* Mega Stores bar (L192): half a world card (290 px) tall, as wide as the 7 cards */
-  .gwh2-mega{height:145px;}
+  /* Mega Stores bar (L192, smaller since L282): 64 px, as wide as the 7 cards */
+  .gwh2-mega{height:64px;}
+  .gwh2-mega-pill{height:52px;font-size:18px;}
   .gwh2-top-grid{flex-direction:row;align-items:stretch;gap:40px;}
   .hero-copy{flex:1 1 560px;justify-content:center;}
   .gwh2-campaigns{flex:1 1 420px;}

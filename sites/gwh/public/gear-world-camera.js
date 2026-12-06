@@ -489,6 +489,8 @@
     }
 
     function productHtml(product) {
+      // GWH-LOOK-1207 (L282): the new card of the Hub (hub-look.js), the same as the search and the gift finder.
+      if (typeof window.GWH_card === "function") { const card = window.GWH_card(product); if (card) return card; }
       const href = safeHttps(product.product_url) || "#";
       const imageUrl = String(product.image_url || "");
       const image = /^https?:\/\//i.test(imageUrl)

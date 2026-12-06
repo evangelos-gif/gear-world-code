@@ -347,7 +347,7 @@
       select.setAttribute("aria-label", tr("languageLabel"));
     }
 
-    document.title = "Gear World Hub \u2013 Gear, Gifts & Deals From Every Gear World";
+    document.title = "Gear World Hub \u2013 Gear and Gift Ideas From Every Gear World";
 
     const meta = document.querySelector('meta[name="description"]');
     if (meta) {

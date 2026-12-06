@@ -48,9 +48,9 @@ test('L176: every text of the dictionaries is on a legal page (or said by legal.
   for (const p of PAGES) {
     const h = read(`${p}/index.html`);
     assert.match(h, /<html lang="en" data-lg-i18n>/, p);
-    assert.match(h, /<script src="\/legal\/legal\.js\?v=(20261119-remind1|20261123-app1|20261124-legal1)" defer><\/script>/, p);
+    assert.match(h, /<script src="\/legal\/legal\.js\?v=(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1)" defer><\/script>/, p);
   }
-  assert.match(legalJs, /var VERSION = "(20261119-remind1|20261123-app1|20261124-legal1)";/, 'the dictionaries are asked with the same ?v= as the script (L180: the privacy sentence of 20/11/2026; L222: the texts without Sovrn)');
+  assert.match(legalJs, /var VERSION = "(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1)";/, 'the dictionaries are asked with the same ?v= as the script (L180: the privacy sentence of 20/11/2026; L222: the texts without Sovrn)');
   // The order of the language: the visitor's choice (English only with the mark of the menu), then the country.
   assert.match(legalJs, /LOCALES\.indexOf\(lang\) < 0 \|\| \(lang === "en-GB" && !chosen\)/);
   assert.match(legalJs, /document\.documentElement\.getAttribute\("data-country-lang"\)/);
@@ -66,7 +66,7 @@ test('L176: the cookies page lists the new browser storage of L175 and the seaso
   const c = read('cookies/index.html');
   for (const name of ['gwh-language', 'gwh-language-chosen', 'gwh2-season-paused', 'gwh_cookie_consent']) assert.ok(c.includes(`<code>${name}</code>`), name);
   // 18/11/2026: the browser storage of the small sign-up window (L182).
-  assert.match(c, /<p class="lg-updated">Last updated: (18|23|24) November 2026<\/p>/); // L218: 23/11, the app row's storage; L222: 24/11, no Sovrn
+  assert.match(c, /<p class="lg-updated">Last updated: ((18|23|24) November|7 December) 2026<\/p>/); // L218: 23/11, the app row's storage; L222: 24/11, no Sovrn; L282: 7/12, page colours and My list
   for (const name of ['gwh_popup_date', 'gwh_popup_done']) assert.ok(c.includes(`<code>${name}</code>`), name);
   const p = read('privacy/index.html');
   assert.match(p, /<li><strong>Language\.<\/strong> If you have not chosen a language, the Hub shows its pages in the language of your country, as reported by our hosting provider\. Your country is not stored\.<\/li>/);
@@ -120,11 +120,14 @@ test('L222: no Sovrn and no "Featured pick" in any language; the Hub has no affi
     for (const [k, v] of Object.entries(d)) assert.ok(!CARD_WORDS.test(k) && !CARD_WORDS.test(v), `${l}: ${k.slice(0, 80)}`);
     assert.equal(Object.values(d).filter(v => NO_LINKS.test(v)).length, 2, `${l}: the disclosure and privacy say the Hub has no affiliate links`);
     assert.equal(Object.keys(d).filter(k => /The Hub itself has no affiliate links/.test(k)).length, 2, `${l}: the two English texts`);
-    // The dates: the pages changed on 24/11/2026 and the dictionaries keep only the dates the pages show.
-    assert.deepEqual(Object.keys(d).filter(k => k.startsWith('Last updated:')).sort(), ['Last updated: 24 November 2026', 'Last updated: 7 November 2026'], l);
+    // The dates: the pages changed on 24/11/2026 (the cookies page again on 7/12/2026, L282: page colours and My list)
+    // and the dictionaries keep only the dates the pages show.
+    assert.deepEqual(Object.keys(d).filter(k => k.startsWith('Last updated:')).sort(), ['Last updated: 24 November 2026', 'Last updated: 7 December 2026', 'Last updated: 7 November 2026'], l);
+    assert.ok(d['Last updated: 7 December 2026'].includes('7') && d['Last updated: 7 December 2026'].includes('2026'), l);
     assert.ok(d['Last updated: 24 November 2026'].includes('24') && d['Last updated: 24 November 2026'].includes('2026'), l);
   }
-  for (const p of ['affiliate-disclosure', 'privacy', 'cookies']) assert.match(read(`${p}/index.html`), /<p class="lg-updated">Last updated: 24 November 2026<\/p>/, p);
+  for (const p of ['affiliate-disclosure', 'privacy']) assert.match(read(`${p}/index.html`), /<p class="lg-updated">Last updated: 24 November 2026<\/p>/, p);
+  assert.match(read('cookies/index.html'), /<p class="lg-updated">Last updated: 7 December 2026<\/p>/, 'cookies (L282)');
   const about = read('about/about.js');
   assert.ok(!CARD_WORDS.test(about), 'the /about/ lead no longer names Sovrn');
   assert.equal((about.match(/Awin/g) || []).length, 12, 'the /about/ lead still names Awin (and CJ) in the 12 languages (Polish since L255)');

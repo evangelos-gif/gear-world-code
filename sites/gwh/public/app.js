@@ -483,6 +483,9 @@ searchForm.addEventListener("submit", async (event) => {
     });
 
     const items = results.map(product => {
+      // GWH-LOOK-1207 (L282): the new card of the Hub (hub-look.js): the product's page on its Gear World site and "+ Save".
+      if (typeof window.GWH_card === "function") return window.GWH_card(product);
+
       const image = product.image_url
         ? `
           <img

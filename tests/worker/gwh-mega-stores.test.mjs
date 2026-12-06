@@ -36,7 +36,8 @@ test('L192: the bar is the first thing in <main>, above the search, and ONE plai
   assert.ok(!/<(button|input|select|form)\b/.test(bar), 'nothing to press inside the link');
   assert.ok(!/rel="|target="|\/(out|go)\/|awin|amazon\.co|tag=/i.test(bar), 'not an affiliate link');
   assert.match(bar, /<strong class="gwh2-mega-title" translate="no">Mega Stores<\/strong>/);
-  assert.match(bar, /<span class="gwh2-mega-line" data-gwh2="megaLine">Big stores in one place →<\/span>/);
+  // L282 (owner, 4/12/2026): smaller and without «Big stores in one place».
+  assert.ok(!/gwh2-mega-line|megaLine|Big stores in one place/.test(bar), 'no second line');
 });
 
 test('L192, L242: 9 store names in order, each with data-store, never translated; the copy and the strip are aria-hidden', () => {
@@ -106,13 +107,15 @@ test('L192: the strip moves with CSS only, by half its length (seamless), paused
   assert.ok(!/gwh2-mega/.test(js.replace(/\/\/[^\n]*/g, '')) || !/setInterval|requestAnimationFrame/.test(js), 'no JavaScript moves it');
 });
 
-test('L192: the sizes in the CSS: phone one world card tall (72 px), from 621 px half a first-row card (126 px), PC 7 cards per row and half a card (145 px), grid width', () => {
+test('L192, L282: the sizes in the CSS: the bar 46 px on the phone, 56 px from 621 px, 64 px on the PC (7 cards per row), grid width', () => {
   assert.match(css, /\.gwh-image-world,\.gwh2-stores-card\{display:flex;align-items:center;gap:8px;min-height:72px;/, 'a world card on the phone is 72 px');
-  assert.match(css, /\.gwh2-mega\{display:flex;align-items:center;gap:10px;height:72px;/);
-  assert.match(css, /@media \(min-width:621px\)\{[\s\S]*?\.gwh2-mega\{height:126px;[\s\S]*?\n\}/);
-  assert.match(css, /\.gwh2-world-img\{width:100%;height:120px;border-radius:0;\}/, 'the PC card picture the 126 px were measured with');
-  // The PC (owner, 18/11/2026): 7 cards per row, every card 290 px, the bar 145 px (half a card), two rows of 7.
-  assert.match(css, /@media \(min-width:980px\)\{[\s\S]*?\.gwh-quick-worlds\{grid-template-columns:repeat\(7,minmax\(0,1fr\)\);grid-auto-rows:290px;gap:12px;\}[\s\S]*?\.gwh2-mega\{height:145px;\}/);
+  // Smaller since 7/12/2026 (owner, 4/12/2026, L282): 46 px on the phone.
+  assert.match(css, /\.gwh2-mega\{display:flex;align-items:center;gap:10px;height:46px;/);
+  assert.match(css, /@media \(min-width:621px\)\{[\s\S]*?\.gwh2-mega\{height:56px;[\s\S]*?\n\}/);
+  assert.match(css, /\.gwh2-world-img\{width:100%;height:120px;border-radius:0;\}/);
+  // The PC (owner, 18/11/2026): 7 cards per row, every card 290 px, two rows of 7; the bar 64 px (L282).
+  assert.match(css, /@media \(min-width:980px\)\{[\s\S]*?\.gwh-quick-worlds\{grid-template-columns:repeat\(7,minmax\(0,1fr\)\);grid-auto-rows:290px;gap:12px;\}[\s\S]*?\.gwh2-mega\{height:64px;\}/);
+  assert.ok(!/gwh2-mega-line/.test(css), 'no style left for the second line');
   assert.match(css, /\.gwh-image-world-description,\.gwh2-rc-desc\{display:-webkit-box;-webkit-line-clamp:3;/, 'a long description never makes one card taller');
   assert.equal((html.match(/class="gwh-quick-world gwh-image-world"/g) || []).length + (html.match(/class="gwh-quick-world gwh2-stores-card"/g) || []).length, 14, '13 worlds and the Stores card: two rows of 7');
   // The bar sits in a .container like the grid of the cards: the same width.
@@ -127,7 +130,8 @@ test('L192: the sizes in the CSS: phone one world card tall (72 px), from 621 px
 
 test('L192: the texts in the 11 languages, translated, without shop, partner, deal, sale, saving or percentage words', () => {
   const h = hub();
-  for (const key of ['megaLine', 'megaNames']) {
+  assert.ok(!('megaLine' in h.strings), 'L282: the line «Big stores in one place» is gone');
+  for (const key of ['megaNames']) {
     const list = h.strings[key];
     assert.equal(list.length, 12, key);
     assert.equal(new Set(list).size, 12, `${key}: translated in every language`);
@@ -137,9 +141,7 @@ test('L192: the texts in the 11 languages, translated, without shop, partner, de
       assert.ok(!/Amazon|Joybuy|DHgate|Mega Stores/.test(t), `${key}: no store name inside a translated text`);
     }
   }
-  assert.ok(h.strings.megaLine.every(t => t.endsWith(' →')));
   assert.ok(h.strings.megaNames.every(t => t.includes('{name}')), 'the names go in their own translate="no"');
-  assert.equal(h.strings.megaLine[0], 'Big stores in one place →');
   const text = bar.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
   assert.ok(!BAD_WORDS.test(text) && !/official|partner|\bdeals?\b|\bsale\b|\bsave\b|lowest price/i.test(text), text.match(BAD_WORDS));
 });
@@ -150,8 +152,8 @@ test('L192: the Stores card and the 13 world cards are unchanged, and the new ?v
   assert.ok(html.includes('<a class="gwh-quick-world gwh2-stores-card" href="/stores/" data-world="STORES">'));
   assert.ok(html.includes('<small class="gwh2-rc-desc" data-gwh2="storesDesc" translate="no">Joybuy, Tooled Up, PCHUB.UK and more: codes, campaigns and where to find them.</small>'));
   assert.ok(!/gwh-quick-world|gwh-image-world|data-world=/.test(bar), 'the bar has its own classes: translations.js counts the world cards by class');
-  assert.match(html, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-mega1|20261123-app1)">/); // L218: a later version (the Google Play row)
-  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1)" defer><\/script>/);
+  assert.match(html, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-mega1|20261123-app1|20261207-look1)">/); // L218: a later version (the Google Play row)
+  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261123-mega1|20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1)" defer><\/script>/);
   const tool = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
   assert.ok(tool.includes('Μπάρα Mega Stores στην κορυφή (L192)'), 'the preview and live page check');
   assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\n\| L192 \|/);

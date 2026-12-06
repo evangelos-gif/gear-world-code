@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, follow">
+  <meta name="description" content="The products you saved on Gear World Hub, kept in this browser only.">
+  <meta name="theme-color" content="#08111f">
+  <script src="/theme.js?v=20261207-look1"></script>
+  <title>My list – Gear World Hub</title>
+  <link rel="canonical" href="https://gearworldhub.com/my-list/">
+  <link rel="stylesheet" href="/hub-v2.css?v=20261207-look1">
+  <link rel="stylesheet" href="/hub-look.css?v=20261207-look1">
+</head>
+
+<!-- GWH-LOOK-1207 "My list" (owner, 4-5 Dec 2026, proposal 4, lessons L282): the products the visitor saved with "+ Save",
+     read from this browser only (localStorage "gwh-my-list", drawn by hub-look.js). Nothing is sent to Gear World, there is
+     no quantity and no total (L101: a list, not a basket). Every link opens the product's page on its Gear World site. -->
+<body class="gwh2 gwh3-list-body">
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark">GW</span>
+        <span class="brand-name">
+          <strong>Gear World</strong>
+          <small>Hub</small>
+        </span>
+      </a>
+
+      <div class="gwh3-tools">
+        <a class="gwh3-mylist" href="/my-list/" aria-current="page" data-gwh3-list-link>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+          <span class="gwh3-mylist-text" data-gwh3="myList">My list</span>
+          <span class="gwh3-count" data-gwh3-count hidden>0</span>
+        </a>
+        <div class="gwh3-settings">
+          <button type="button" class="gwh3-settings-btn" id="gwh3SettingsBtn" aria-expanded="false" aria-controls="gwh3SettingsPanel" data-gwh3-aria="settings" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+          </button>
+          <div class="gwh3-settings-panel" id="gwh3SettingsPanel" hidden>
+            <p class="gwh3-settings-title" data-gwh3="colours">Page colours</p>
+            <div class="gwh3-theme" role="radiogroup" data-gwh3-aria="colours" aria-label="Page colours">
+              <button type="button" role="radio" aria-checked="true" data-gwh3-theme="dark"><span class="gwh3-swatch gwh3-swatch-dark" aria-hidden="true"></span><span data-gwh3="dark">Dark</span></button>
+              <button type="button" role="radio" aria-checked="false" data-gwh3-theme="light"><span class="gwh3-swatch gwh3-swatch-light" aria-hidden="true"></span><span data-gwh3="light">Light</span></button>
+            </div>
+            <p class="gwh3-settings-note" data-gwh3="deviceOnly">Saved in this browser only, never in a cookie.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container gwh3-listpage">
+    <a class="gwh3-back" href="/" data-gwh3="backHub">← Search all Gear Worlds</a>
+    <h1 data-gwh3="myList">My list</h1>
+    <p class="gwh3-list-summary" id="gwh3ListSummary" aria-live="polite"></p>
+    <p class="gwh3-list-note"><span data-gwh3="listNote">You buy at each retailer, at its price. We may earn a commission.</span> <a href="/affiliate-disclosure/" data-gwh3="howItWorks">How this works</a></p>
+    <div class="gwh3-list-stores" id="gwh3ListStores" hidden></div>
+    <div id="gwh3List"></div>
+    <p class="gwh3-list-device" data-gwh3="listDevice">Your list stays in this browser only. Nothing is sent to Gear World.</p>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <strong>Gear World Hub</strong>
+      <a href="mailto:contact@gearworldhub.com" class="footer-contact">contact@gearworldhub.com</a>
+      <span>&copy; 2026 Gear World · Run by Evangelos Kalogerakis, United Kingdom · We don't sell products: we link to retailers and may earn a commission.</span>
+      <nav class="footer-legal" aria-label="Legal"><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/terms/">Terms</a><a href="/affiliate-disclosure/">Affiliate disclosure</a><a href="/contact/">Contact</a></nav>
+    </div>
+  </footer>
+
+<script src="/hub-look.js?v=20261207-look1" defer></script>
+</body>
+</html>

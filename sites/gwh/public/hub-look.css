@@ -1,0 +1,164 @@
+/* Gear World Hub: the new look of 7 Dec 2026 (owner, 4-5 Dec 2026, proposals 3, 3b and 4; lessons L282), loaded after
+   hub-v2.css on the home page and on /my-list/. The header with "My list" and "Settings", the one product card of the
+   Hub, «Picked from N Gear Worlds», the results of the search in the page (not over it), the My list page, and the
+   light page colours (html[data-theme="light"], chosen in Settings, theme.js). No red or green (L35), buttons at least
+   44 px, nothing moves by itself. */
+
+/* ---------- header: brand, My list and Settings on the first row; the menu and the language on the second (phone) */
+.gwh3-tools{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.gwh3-mylist{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:10px;background:var(--accent);color:#06111f;font-size:14px;font-weight:800;text-decoration:none;white-space:nowrap;}
+.gwh3-mylist:hover{background:var(--accent-hover);}
+.gwh3-mylist svg{width:18px;height:18px;flex:0 0 auto;}
+.gwh3-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#06111f;color:#ffffff;font-size:12px;font-weight:900;}
+.gwh3-count[hidden]{display:none !important;}
+.gwh3-settings{position:relative;}
+.gwh3-settings-btn{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:1px solid var(--line-strong);border-radius:10px;background:transparent;color:var(--text);cursor:pointer;}
+.gwh3-settings-btn:hover,.gwh3-settings-btn[aria-expanded="true"]{border-color:var(--accent);}
+.gwh3-settings-btn svg{width:22px;height:22px;}
+.gwh3-settings-panel{position:absolute;z-index:1100;top:calc(100% + 8px);right:0;width:260px;padding:14px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);color:var(--text);box-shadow:0 18px 40px rgba(0,0,0,.35);}
+.gwh3-settings-title{margin:0 0 10px;font-size:14px;font-weight:800;}
+.gwh3-theme{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.gwh3-theme button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 10px;border:2px solid var(--line-strong);border-radius:12px;background:transparent;color:var(--text);font-size:15px;font-weight:800;cursor:pointer;}
+.gwh3-theme button[aria-checked="true"]{border-color:var(--blue);background:rgba(108,182,255,.16);}
+.gwh3-theme button[aria-checked="true"]::before{content:"✓";color:var(--blue);}
+.gwh3-swatch{display:inline-block;width:18px;height:18px;border:1px solid var(--line-strong);border-radius:50%;}
+.gwh3-swatch-dark{background:#08111f;}
+.gwh3-swatch-light{background:#ffffff;}
+.gwh3-settings-note{margin:10px 0 0;color:var(--muted);font-size:12.5px;line-height:1.4;}
+.gwh3-navrow{order:3;display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
+.gwh3-navrow .main-nav{order:0;flex:1 1 auto;width:auto;min-width:0;}
+.gwh3-navrow .gwh-language-select{flex:0 0 auto;max-width:120px;}
+@media (max-width:379px){.gwh3-mylist-text{position:absolute !important;width:1px !important;height:1px !important;overflow:hidden !important;clip:rect(0,0,0,0) !important;white-space:nowrap !important;}}
+
+/* ---------- top: the question on one line where it fits */
+.gwh2 .hero-copy h1{font-size:clamp(24px,7.2vw,34px);line-height:1.12;}
+
+/* ---------- the results of the search: in the page, under the search, in the page colours (proposal 3b) */
+.gwh2 .hub-search-results{position:static;grid-column:1 / -1;max-height:none;overflow:visible;margin-top:4px;border:1px solid var(--line-strong);background:var(--card);color:var(--text);box-shadow:none;}
+.gwh2 .gwh-search-summary{background:transparent;border-bottom:1px solid var(--line);color:var(--soft);}
+.gwh2 .gwh-understood{background:transparent;border-bottom:1px solid var(--line);color:var(--soft);}
+.gwh2 .gwh-understood-exact{color:var(--blue);}
+.gwh2 .gwh-search-empty,.gwh2 .gwh-search-error,.gwh2 .gwh-search-loading{color:var(--soft);}
+.gwh2 .gwh2-gift-results{background:var(--card);color:var(--text);border:1px solid var(--line-strong);}
+.gwh2 .gwh-search-ship{color:var(--soft);}
+
+/* ---------- the product card: a row (search, gift finder, photo search, My list) or a tile (picks) */
+.gwh3-card{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;padding:14px;border-bottom:1px solid var(--line);color:var(--text);}
+.gwh3-card:last-child{border-bottom:0;}
+.gwh3-card-img{display:flex;align-items:center;justify-content:center;width:84px;height:84px;border-radius:12px;background:#ffffff;overflow:hidden;text-decoration:none;}
+.gwh3-card-img img{width:100%;height:100%;object-fit:contain;}
+.gwh3-noimg{padding:4px;color:#4a5872;font-size:11px;font-weight:800;text-align:center;}
+.gwh3-card-body{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.gwh3-badge{align-self:flex-start;max-width:100%;padding:2px 8px;border:1px solid rgba(255,180,0,.55);border-radius:999px;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gwh3-card-name{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--text);font-size:15px;line-height:1.3;font-weight:800;text-decoration:none;}
+.gwh3-card-name:hover{text-decoration:underline;text-underline-offset:3px;}
+.gwh3-card-meta{color:var(--soft);font-size:13px;line-height:1.35;overflow-wrap:anywhere;}
+.gwh3-card .gwh-search-ship{margin:0;color:var(--soft);font-size:12.5px;}
+.gwh3-card-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:2px;}
+.gwh3-card-price strong{font-size:18px;font-weight:900;color:var(--text);}
+.gwh3-checked{color:var(--muted);font-size:12px;}
+.gwh3-viewed{color:var(--blue);font-size:12.5px;font-weight:700;}
+.gwh3-card-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;}
+.gwh3-view{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;background:var(--accent);color:#06111f;font-size:14px;font-weight:900;text-decoration:none;}
+.gwh3-view:hover{background:var(--accent-hover);}
+.gwh3-save,.gwh3-remove{min-height:44px;padding:0 14px;border:1px solid var(--line-strong);border-radius:10px;background:transparent;color:var(--text);font-size:14px;font-weight:800;cursor:pointer;}
+.gwh3-save:hover,.gwh3-remove:hover{border-color:var(--accent);}
+.gwh3-save[aria-pressed="true"]{border-color:var(--blue);color:var(--blue);background:rgba(108,182,255,.12);}
+
+.gwh3-tile{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card);}
+.gwh3-tile:last-child{border-bottom:1px solid var(--line);}
+.gwh3-tile .gwh3-card-img{width:100%;height:auto;aspect-ratio:1 / 1;}
+.gwh3-tile .gwh3-card-name{font-size:14px;-webkit-line-clamp:2;}
+.gwh3-tile .gwh3-card-meta{font-size:12.5px;}
+.gwh3-tile .gwh3-card-price strong{font-size:17px;}
+.gwh3-tile .gwh3-card-actions{flex-direction:column;margin-top:auto;}
+.gwh3-tile .gwh3-view,.gwh3-tile .gwh3-save{width:100%;}
+
+/* ---------- «Picked from N Gear Worlds» */
+.gwh3-picks .gwh2-head{margin-bottom:10px;}
+.gwh3-pick-tabs{display:flex;gap:8px;margin:0 0 14px;padding-bottom:4px;overflow-x:auto;scrollbar-width:none;}
+.gwh3-pick-tabs::-webkit-scrollbar{display:none;}
+.gwh3-pick-tabs .gwh2-chip{flex:0 0 auto;white-space:nowrap;}
+.gwh3-pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+
+/* ---------- the My list page */
+.gwh3-listpage{padding:22px 0 40px;}
+.gwh3-back{display:inline-flex;align-items:center;min-height:44px;color:var(--text);font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+.gwh3-listpage h1{margin:6px 0 4px;font-size:30px;line-height:1.1;font-weight:900;}
+.gwh3-list-summary{margin:0 0 6px;color:var(--soft);font-weight:700;}
+.gwh3-list-note{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--soft);font-size:14px;}
+.gwh3-list-note a{display:inline-flex;align-items:center;min-height:32px;color:var(--blue);font-weight:700;}
+.gwh3-list-stores{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;}
+.gwh3-group{margin:0 0 18px;border:1px solid var(--line-strong);border-radius:16px;background:var(--card);overflow:hidden;}
+.gwh3-group h2{margin:0;padding:12px 14px;border-bottom:1px solid var(--line);font-size:17px;font-weight:900;}
+.gwh3-group-n{color:var(--muted);font-weight:700;}
+.gwh3-list-empty{padding:22px 16px;border:1px dashed var(--line-strong);border-radius:16px;color:var(--soft);text-align:center;}
+.gwh3-list-device{margin:18px 0 0;color:var(--muted);font-size:13px;}
+
+@media (min-width:621px){
+  .gwh2 .hero-copy h1{font-size:44px;}
+  .gwh3-card{grid-template-columns:110px minmax(0,1fr);gap:16px;}
+  .gwh3-card-img{width:110px;height:110px;}
+  .gwh3-pick-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
+  .gwh3-tile .gwh3-card-img{width:100%;height:auto;}
+  .gwh3-tile .gwh3-card-actions{flex-direction:row;}
+  .gwh3-tile .gwh3-view,.gwh3-tile .gwh3-save{width:auto;flex:1 1 auto;}
+}
+@media (min-width:980px){
+  .gwh3-navrow{order:1;flex:1 1 auto;width:auto;justify-content:flex-end;}
+  .gwh3-navrow .main-nav{flex:0 1 auto;}
+  .gwh3-tools{order:2;margin-left:0;}
+  .gwh2 .hero-copy h1{font-size:52px;}
+}
+
+/* ---------- light page colours (Settings → Light). Gold stays for the buttons; text in amber and blue dark enough to read. */
+html[data-theme="light"]{
+  --bg:#f4f6fa;
+  --band:#ffffff;
+  --card:#ffffff;
+  --card-hover:#eef2f8;
+  --text:#0b1626;
+  --soft:#3d4b60;
+  --muted:#556377;
+  --blue:#0b57b5;
+  --line:rgba(11,22,38,.12);
+  --line-strong:rgba(11,22,38,.24);
+  color-scheme:light;
+}
+html[data-theme="light"] body{background:var(--bg);color:var(--text);}
+html[data-theme="light"] .site-header{background:#ffffff;}
+html[data-theme="light"] .main-nav a{color:#24324a;}
+html[data-theme="light"] .gwh-language-select{background:#ffffff;color:var(--text);}
+html[data-theme="light"] .eyebrow,html[data-theme="light"] .gwh2-eyebrow,html[data-theme="light"] .hero-copy h1 span,
+html[data-theme="light"] .gwh-image-world-code,html[data-theme="light"] .gwh2-rc-code,html[data-theme="light"] .gwh-image-world-cta,
+html[data-theme="light"] .gwh2-rc-cta,html[data-theme="light"] .gwh2-deal-retailer,html[data-theme="light"] .gwh2-deal-cta,
+html[data-theme="light"] .gwh-compact-how-grid strong,html[data-theme="light"] .gwh2-app-name,html[data-theme="light"] .gwh3-badge,
+html[data-theme="light"] .gwh2-gift-title svg{color:#8a5a00;}
+html[data-theme="light"] .gwh3-badge{border-color:rgba(138,90,0,.45);}
+html[data-theme="light"] .gwh-photo-gallery{color:#8a5a00 !important;}
+html[data-theme="light"] .gwh2-mega{background:linear-gradient(90deg,#eef2f8 0%,#ffffff 60%);border-color:rgba(138,90,0,.45);}
+html[data-theme="light"] .gwh2-mega:hover{background:#eef2f8;}
+html[data-theme="light"] .gwh2-mega-pill{border:1px solid rgba(11,22,38,.14);}
+html[data-theme="light"] .gwh2-field{background:#ffffff;border:1px solid rgba(11,22,38,.24);}
+html[data-theme="light"] .gwh2-photo{background:rgba(11,87,181,.08);}
+html[data-theme="light"] .gwh2-photo svg{color:#0b57b5;}
+html[data-theme="light"] .gwh2-round{border-color:rgba(11,22,38,.3);}
+html[data-theme="light"] .gwh2-world-img{background:#e6ebf2;}
+html[data-theme="light"] .gwh-image-world,html[data-theme="light"] .gwh2-stores-card,html[data-theme="light"] .gwh2-gift-box,
+html[data-theme="light"] .gwh2-deal,html[data-theme="light"] .gwh-email-box,html[data-theme="light"] .gwh2-campaigns{border:1px solid rgba(11,22,38,.12);}
+html[data-theme="light"] .gwh-compact-how-grid > div{background:#ffffff;}
+html[data-theme="light"] .gwh-email-row input[type="email"]{background:#ffffff;color:var(--text);}
+html[data-theme="light"] .gwh2-dock{background:rgba(255,255,255,.97);}
+html[data-theme="light"] .gwh2-dock-search{border:1px solid rgba(11,22,38,.24);}
+html[data-theme="light"] .gwh-pop{background:#ffffff;}
+html[data-theme="light"] .gwh-pop :focus-visible{outline-color:#0b57b5;}
+html[data-theme="light"] .gwh-analytics-consent{background:#ffffff;color:var(--text);}
+html[data-theme="light"] .gwh-analytics-consent button.secondary{color:var(--text);}
+html[data-theme="light"] .gwh3-settings-panel{box-shadow:0 18px 40px rgba(11,22,38,.18);}
+html[data-theme="light"] .gwh3-card-img{border:1px solid rgba(11,22,38,.12);}
+html[data-theme="light"] .gwh3-save[aria-pressed="true"]{background:rgba(11,87,181,.08);}
+html[data-theme="light"] .gwh3-theme button[aria-checked="true"]{background:rgba(11,87,181,.08);}
+/* the seasonal video keeps its own dark picture and white text in both colours */
+html[data-theme="light"] .gwh2-slide-video{color:#f5f7fb;}
+html[data-theme="light"] .gwh2-slide-video .gwh2-slide-text,html[data-theme="light"] .gwh2-slide-video .gwh2-slide-count{color:#d6deea;}
+html[data-theme="light"] .gwh2-slide-video .gwh2-round{color:#f5f7fb;border-color:rgba(255,255,255,.45);}

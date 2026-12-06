@@ -49,8 +49,8 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.ok(!L107.test(body.replace(/<[^>]+>/g, ' ')), 'no L107 word');
   assert.equal((body.match(/<a /g) || []).length, 1, 'one link');
   assert.ok(!/\/(out|go)\//.test(body), 'not a product link');
-  assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=20261123-app1">/);
-  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
+  assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-app1|20261207-look1)">/);
+  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
 });
 
 test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, described by the Hub tool', () => {
@@ -189,13 +189,14 @@ test('L218: the cookies page names gwh2-app-closed (11 languages) and a new date
   const c = read('cookies/index.html');
   assert.ok(c.includes('<tr><td data-label="Name"><span><code>gwh2-app-closed</code></span></td><td data-label="Type"><span>Browser storage, necessary</span></td><td data-label="What it does"><span>Remembers that you closed the Gear World app row on the home page</span></td><td data-label="How long"><span>Until you clear your browser data</span></td></tr>'));
   // 23/11/2026 (L218); 24/11/2026 the page changed again (L222: no Sovrn), so the date moved on with the text.
-  const date = c.match(/<p class="lg-updated">Last updated: (23|24) November 2026<\/p>/);
+  // 7/12/2026 (L282): the page colours and My list, a later date again.
+  const date = c.match(/<p class="lg-updated">Last updated: ((23|24) November|7 December) 2026<\/p>/);
   assert.ok(date, 'a date of 23/11 or later');
   for (const f of readdirSync(`${PUB}/legal/i18n`)) {
     const d = JSON.parse(read(`legal/i18n/${f}`));
     assert.ok(d['Remembers that you closed the Gear World app row on the home page'].includes('Gear World'), f);
-    assert.match(d[`Last updated: ${date[1]} November 2026`], new RegExp(date[1]), f);
+    assert.match(d[`Last updated: ${date[1]} 2026`], new RegExp(date[1].split(' ')[0]), f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "(20261123-app1|20261124-legal1)";/); // L222: a later version (no Sovrn)
+  assert.match(read('legal/legal.js'), /var VERSION = "(20261123-app1|20261124-legal1|20261207-look1)";/); // L222: a later version (no Sovrn)
   assert.ok(read('hub-v2.js').includes('localStorage.getItem("gwh2-app-closed")'), 'the name the script uses');
 });
