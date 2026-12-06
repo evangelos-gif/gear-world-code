@@ -1,7 +1,8 @@
 # Monday 7 Dec 2026, chat 3 (lessons L236, L248, L253, L272): ONE ALL IMPORTS for the night after the Hub release.
 # First the new UK shop of wave I (tools/massive/wave-i-1207.txt, dry run checked by chat 3 before -Apply), then the
-# weekly refresh of the shops of other networks on the six older sites (the 84 pairs of refresh-nonawin-1126.txt,
-# unchanged): run with -FreshHours, after fresh CJ and Daisycon downloads in the same paste, so a pair whose feed was not
+# weekly refresh of the shops of other networks on the six older sites (the 84 pairs of refresh-nonawin-1126.txt, but
+# not the 4 Bloomingdales pairs: Rakuten's catalogue 37206 is still the one of 24 Oct 2026, downloaded again on 6 Dec,
+# so a re-import would date October prices today): run with -FreshHours, after fresh CJ and Daisycon downloads in the same paste, so a pair whose feed was not
 # downloaded fresh changes nothing (L236). Wilson goes with -Sites 'sgw:23314' in the same run; the Awin shops of the six
 # older sites get their own -Stale refresh after this batch.
 wi-maqio-uk:kgw          # Maqio (Awin 22787): action figures, toy cars, LEGO, dolls, plush, card games (4,521 rows; books, bundles out)
@@ -12,10 +13,6 @@ baobab-eu:hgw  # daisycon 18705 Baobab Collection
 bcbabycare-us:kgw  # cj 7582444 BC Babycare
 bioethanol-uk:hgw  # daisycon 15514 Bioethanol-fireplace.co.uk
 bioethanol-uk:ggw  # daisycon 15514 Bioethanol-fireplace.co.uk
-bloomingdales-uk:wgw  # rakuten 37206 Bloomingdales
-bloomingdales-uk:mgw  # rakuten 37206 Bloomingdales
-bloomingdales-uk:hgw  # rakuten 37206 Bloomingdales
-bloomingdales-uk:kgw  # rakuten 37206 Bloomingdales
 clickandgrow:ggw  # cj 4297609 Click and Grow
 coofandy-us:mgw  # cj 7636568 COOFANDY
 cottonon-uk:wgw  # rakuten 41440 Cotton On

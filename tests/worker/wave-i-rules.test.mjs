@@ -84,11 +84,11 @@ test('L272 wave I: "joinByPage": "keep-name" joins the sizes of a page and keeps
   assert.equal(products.find(p => /Pro Staff/.test(p.product_name)).price, 239, 'the cheapest size');
 });
 
-test('L236 wave I: the Monday list = wave I first, then the 84 refresh pairs of 26 Nov unchanged; every pair has its rules', async () => {
+test('L236 wave I: the Monday list = wave I first, then the 84 refresh pairs of 26 Nov without Bloomingdales (old catalogue); every pair has its rules', async () => {
   const pairs = f => readFileSync(new URL(`../../tools/massive/${f}`, import.meta.url), 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
   const monday = pairs('monday-1207.txt');
-  assert.deepEqual(monday, [...pairs('wave-i-1207.txt'), ...pairs('refresh-nonawin-1126.txt')]);
-  assert.equal(monday.length, 85);
+  assert.deepEqual(monday, [...pairs('wave-i-1207.txt'), ...pairs('refresh-nonawin-1126.txt').filter(l => !l.startsWith('bloomingdales-uk:'))]);
+  assert.equal(monday.length, 81);
   assert.equal(new Set(monday).size, monday.length, 'no pair twice');
   for (const l of monday) {
     const [key, site] = l.split(':');
