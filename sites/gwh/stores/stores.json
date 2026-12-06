@@ -68,22 +68,7 @@
         "ggw",
         "bgw"
       ],
-      "offers": [
-        {
-          "kind": "code",
-          "code": "CLAIMFIFTY",
-          "title": "£50 off when you spend £500",
-          "site": "cgw",
-          "end": "2026-12-06"
-        },
-        {
-          "kind": "code",
-          "code": "CLAIMSEVFY",
-          "title": "£75 off when you spend £750",
-          "site": "cgw",
-          "end": "2026-12-06"
-        }
-      ],
+      "offers": [],
       "banner": null
     },
     {
@@ -143,22 +128,7 @@
         "cgw",
         "ggw"
       ],
-      "offers": [
-        {
-          "kind": "code",
-          "code": "CLAIMFIFTY",
-          "title": "£50 off when you spend £500",
-          "site": "cgw",
-          "end": "2026-12-06"
-        },
-        {
-          "kind": "code",
-          "code": "CLAIMSEVFY",
-          "title": "£75 off when you spend £750",
-          "site": "cgw",
-          "end": "2026-12-06"
-        }
-      ],
+      "offers": [],
       "banner": null
     },
     {

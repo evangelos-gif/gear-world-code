@@ -157,6 +157,10 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   assert.equal(nav[0], 'Codes & campaigns');
   assert.equal(title[0], 'Retailer codes and campaigns');
   for (const t of [...nav, ...title]) assert.ok(!/\bdeals?\b|προσφορ|Angebote|Offres|Offerte|Ofertas|Aanbieding|Скидк|Okazj/i.test(t), t);
+  // The description of the home page (12 languages) promises gift ideas, not deals or offers that come and go.
+  assert.match(HOME, /<meta name="description" content="[^"]*Find gift ideas for everyone\.">/);
+  const metaDesc = vm.runInNewContext(`[${read('translations.js').match(/metaDesc: \[([\s\S]*?)\n    \]/)[1]}]`);
+  for (const d of metaDesc) assert.ok(!/\bdeals?\b|προσφορ|Angebote|promos|offerte|ofertas|aanbieding|oferta\b|предложени|okazj/i.test(d), d);
 });
 
 test('L282: /my-list/ is not for Google, opens in the chosen colours and language, and is an allowed file', () => {

@@ -88,18 +88,18 @@
 
     // The meta description of the home page (Bing Webmaster Tools, 31/10/2026: 120-160 characters, no number of worlds).
     metaDesc: [
-      "Search every Gear World in one place: workwear and tools, tech, home and garden, fashion, kids, travel, car, sport and more. Find gift ideas and deals.",
-      "Αναζητήστε σε όλα τα Gear Worlds μαζί: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ. Δώρα και προσφορές.",
-      "Alle Gear Worlds an einem Ort: Arbeitskleidung und Werkzeug, Technik, Haus und Garten, Mode, Kinder, Reisen, Auto, Sport und mehr. Geschenkideen und Angebote.",
-      "Tous les Gear Worlds au même endroit : vêtements de travail et outils, high-tech, maison et jardin, mode, enfants, voyage, auto, sport. Idées cadeaux et promos.",
-      "Tutti i Gear World in un posto: abbigliamento da lavoro e attrezzi, tecnologia, casa e giardino, moda, bambini, viaggi, auto, sport. Idee regalo e offerte.",
-      "Todos los Gear Worlds en un lugar: ropa de trabajo y herramientas, tecnología, hogar y jardín, moda, niños, viajes, coche, deporte. Ideas de regalo y ofertas.",
+      "Search every Gear World in one place: workwear and tools, tech, home and garden, fashion, kids, travel, car, sport and more. Find gift ideas for everyone.",
+      "Αναζητήστε σε όλα τα Gear Worlds μαζί: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ. Ιδέες για δώρα.",
+      "Alle Gear Worlds an einem Ort: Arbeitskleidung und Werkzeug, Technik, Haus und Garten, Mode, Kinder, Reisen, Auto, Sport und mehr. Geschenkideen für alle.",
+      "Tous les Gear Worlds au même endroit : vêtements de travail et outils, high-tech, maison et jardin, mode, enfants, voyage, auto, sport. Idées cadeaux pour tous.",
+      "Tutti i Gear World in un posto: abbigliamento da lavoro e attrezzi, tecnologia, casa e giardino, moda, bambini, viaggi, auto, sport. Idee regalo per tutti.",
+      "Todos los Gear Worlds en un lugar: ropa de trabajo y herramientas, tecnología, hogar y jardín, moda, niños, viajes, coche, deporte. Ideas de regalo para todos.",
       "Todos os Gear Worlds num só lugar: roupa de trabalho e ferramentas, tecnologia, casa e jardim, moda, crianças, viagens, carro, desporto. Ideias de presentes.",
-      "Zoek in alle Gear Worlds op één plek: werkkleding en gereedschap, tech, huis en tuin, mode, kinderen, reizen, auto, sport. Cadeau-ideeën en aanbiedingen.",
-      "Të gjitha Gear Worlds në një vend: veshje pune dhe vegla, teknologji, shtëpi dhe kopsht, modë, fëmijë, udhëtime, makina, sport. Ide për dhurata dhe oferta.",
+      "Zoek in alle Gear Worlds op één plek: werkkleding en gereedschap, tech, huis en tuin, mode, kinderen, reizen, auto, sport. Cadeau-ideeën voor iedereen.",
+      "Të gjitha Gear Worlds në një vend: veshje pune dhe vegla, teknologji, shtëpi dhe kopsht, modë, fëmijë, udhëtime, makina, sport. Ide për dhurata për të gjithë.",
       "Toate Gear Worlds într-un singur loc: îmbrăcăminte de lucru și unelte, tehnologie, casă și grădină, modă, copii, călătorii, mașină, sport. Idei de cadouri.",
-      "Все Gear Worlds в одном месте: спецодежда и инструменты, техника, дом и сад, мода, дети, путешествия, авто, спорт и другое. Идеи подарков и предложения.",
-      "Wszystkie Gear Worlds w jednym miejscu: odzież robocza i narzędzia, technologia, dom i ogród, moda, dzieci, podróże, auto, sport i więcej. Prezenty i okazje."
+      "Все Gear Worlds в одном месте: спецодежда и инструменты, техника, дом и сад, мода, дети, путешествия, авто, спорт и другое. Идеи подарков для всех.",
+      "Wszystkie Gear Worlds w jednym miejscu: odzież robocza i narzędzia, technologia, dom i ogród, moda, dzieci, podróże, auto, sport i więcej. Pomysły na prezenty."
     ],
 
     searchPlaceholder: [

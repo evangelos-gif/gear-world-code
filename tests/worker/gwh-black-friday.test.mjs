@@ -11,7 +11,7 @@ const read = rel => readFileSync(new URL(`../../sites/gwh/${rel}`, import.meta.u
 const data = loadData();
 
 // The day the page in the Hub was last built (node tools/gwh-black-friday.mjs build, UK day): 1 Dec 2026, the L254 release.
-const BUILT = '2026-12-01';
+const BUILT = '2026-12-07'; // L282: built again for the Hub release of 7/12/2026, without the Tooled Up and My Tool Shed codes that ended on 6/12
 test('L188: the data is valid on its day, and the page in the Hub is exactly the one the tool builds', () => {
   assert.deepEqual(validate(data), []);
   assert.equal(read(`public/${PAGE}`), build(data, BUILT)[PAGE], 'node tools/gwh-black-friday.mjs build was run');

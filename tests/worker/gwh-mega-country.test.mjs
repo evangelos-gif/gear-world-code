@@ -6,13 +6,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ogw from '../../sites/ogw/site.config.js';
+import { build as buildBlackFriday, loadData as loadBlackFriday } from '../../tools/gwh-black-friday.mjs';
 import {
   MEGA_BAR_STORES, megaCountry, megaStoresFor, coversCountry, megaBarHtml, blackFridayHtml, withMegaCountry, elementEnd,
   BF_COUNTRY_NOTE, BF_NONE_HERE, QA_COUNTRY_HEADER, MEGA_HIDDEN_NETWORKS, megaHomeFor, megaCardNames, MEGA_EDITION_HOME, bfMegaNote
 } from '../../sites/gwh/worker.js';
 
 const HOME = readFileSync('sites/gwh/public/index.html', 'utf8');
-const BF = readFileSync('sites/gwh/public/black-friday/index.html', 'utf8');
+// The page as built on 1/12/2026, with its retailers and codes: the file itself lists none since the codes of 6/12 ended
+// (built again for the Hub release of 7/12/2026, L282). The UK file is still checked below where it matters.
+const BF = buildBlackFriday(loadBlackFriday(), '2026-12-01')['black-friday/index.html'];
 const WORKER = readFileSync('sites/gwh/worker.js', 'utf8');
 const BROWSER = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const QA = 'GearWorldQA-bot/1.0 (+read-only check)';

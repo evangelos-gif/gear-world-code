@@ -102,14 +102,21 @@ test('L166: the list groups the retailers by the country they deliver to, the UK
   // the title names UK retailers (a UK visitor reads it), and no count that could outlive an offer
   assert.match(html, /<title>Stores on Gear World: Joybuy, Tooled Up, PCHUB\.UK and more/);
   assert.ok(!/\d+ (discount codes?|sales?)\b/.test(html), 'no number of codes or sales on the list');
-  assert.match(html, /<span data-end="2026-12-06"> · discount codes until 6 Dec 2026<\/span>/);
+  // The Tooled Up and My Tool Shed codes ended on 6/12/2026 and left stores.json (L282); the Joybuy campaigns remain.
+  assert.match(html, /<span data-end="2026-12-31"> · store campaigns until 31 Dec 2026<\/span>/);
+  assert.ok(!/data-end="2026-12-06"|CLAIMFIFTY|CLAIMSEVFY/.test(html), 'nothing that ended on 6/12');
   assert.ok(!/added every week/.test(html), 'no promise nothing backs up (L107)');
 });
 
 test('L166: validate refuses an offer that ended on the UK day, so the Hub tool stops the live step (exit 24)', () => {
-  assert.deepEqual(validate(data, '2026-12-06'), [], 'the last day still counts');
-  const ended = validate(data, '2026-12-07');
-  assert.ok(ended.length >= 4 && ended.every(p => /ended on 2026-12-06/.test(p)), ended.join('; '));
+  // The codes of 6/12/2026 left stores.json for the Hub release of 7/12 (L282), so the check uses a copy whose offer ends that day.
+  const copy = clone();
+  const withOffer = copy.retailers.find(r => (r.offers || []).length);
+  withOffer.offers[0].end = '2026-12-06';
+  assert.deepEqual(validate(copy, '2026-12-06'), [], 'the last day still counts');
+  const ended = validate(copy, '2026-12-07');
+  assert.ok(ended.length >= 1 && ended.every(p => /ended on 2026-12-06/.test(p)), ended.join('; '));
+  assert.deepEqual(validate(data, '2026-12-07'), [], 'the real data is valid on the day of the Hub release (L282)');
   assert.deepEqual(validate(data, '2026-01-01'), [], 'a day before the data\'s own day is the data\'s day');
   const tool = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
   assert.ok(tool.includes("& node $tool validate") && tool.includes('Finish 24'));

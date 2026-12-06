@@ -251,7 +251,9 @@
   languages), «Picked from 8 Gear Worlds» (worker.js /api/picks: one search per Gear World for the visitor's country,
   kept 3 hours), the results of the search inside the page, the Mega Stores bar 46 px without «Big stores in one
   place», no «Deals» in the title or the menu (L107). Also goes live: ?q= from Mega Stores (L278) and no "sale" word
-  on the Stores pages (L275). Phrases of this release, in this order: ΕΓΚΡΙΝΩ HUB LOOK PREVIEW, ΕΓΚΡΙΝΩ HUB LOOK LIVE,
+  on the Stores pages (L275), and the Tooled Up / My Tool Shed codes that ended on 6/12 leave stores.json, the Stores
+  pages and /black-friday/ (built again for 7/12, so the validate step passes). Phrases of this release, in this order:
+  ΕΓΚΡΙΝΩ HUB LOOK PREVIEW, ΕΓΚΡΙΝΩ HUB LOOK LIVE,
   ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW.
   Report: <home>\gear-world-reports\GWH_HUB_V2_<STEP>_<time>.txt (also copied to the clipboard)
 #>
@@ -821,7 +823,9 @@ function Test-Site([string]$base, [bool]$isLive) {
     # file itself; from Greece the bar names the 7 Greek stores (no UK store), from the US there is no bar, and
     # /black-friday/ from Greece lists no UK retailer or code and says so. The bar's link is never opened.
     $enc8 = New-Object System.Text.UTF8Encoding($false)
-    $ukDelivers = $bfHtml.Contains('data-delivers="GB"')
+    # L282: after the season the page may list nothing at all (every code ended): then there is nothing to hide from Greece.
+    $bfItems = ([regex]::Matches($bfHtml, 'class="gd-item rt-item rt-offer"')).Count
+    $ukDelivers = ($bfItems -eq 0 -or $bfHtml.Contains('data-delivers="GB"'))
     $grHome = Get-Web ($base + '/?gwcheck=' + $stamp) 'GR'
     $grHtml = $enc8.GetString($grHome.bytes)
     $grUk = @($megaStores | Where-Object { $grHtml.Contains('data-store="' + $_ + '"') })
