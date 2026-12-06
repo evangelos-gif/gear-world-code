@@ -8,7 +8,7 @@ import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../sr
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
-  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey
+  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey, parsePicks, PICKS_URL
 } from '../src/lib/api.ts';
 import {
   clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
@@ -17,6 +17,7 @@ import {
 import { daysBetween, isFresh, setAlert, checkAlerts, keepSaved, parseAlerts, MAX_ALERTS } from '../src/lib/alerts.ts';
 import { RELEASE_KEYS, RELEASE_STRINGS } from '../src/i18n/release-strings.ts';
 import { FEATURE_KEYS, FEATURE_STRINGS } from '../src/i18n/feature-strings.ts';
+import { LOOK_KEYS, LOOK_STRINGS } from '../src/i18n/look-strings.ts';
 import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, MAX_SAVED } from '../src/lib/saved.ts';
 import { formatPrice } from '../src/lib/format.ts';
 import {
@@ -1015,4 +1016,87 @@ test('first start: a new install starts the newest code at once (owner 3/12/2026
   assert.ok(Date.now() - t0 < 180, 'gave up after the wait');
   await new Promise(r => setTimeout(r, 450));
   assert.ok(!f.calls.includes('reload'), 'no restart after the wait');
+});
+
+test('new look (7/12/2026, the Hub\'s card, L282): texts in 12 languages, no basket, shop, deals or discount words', () => {
+  const BAD = /\bshops?\b|shopping|\bcart\b|basket|checkout|\bdeals?\b|\bsale\b|discount|%|lowest|buy now|quantity|έκπτωσ|καλάθι|Rabatt|Warenkorb|réduction|panier|sconto|carrello|descuento|carrito|desconto|carrinho|korting|winkelwagen|zbritje|shport|reducere|coș|скидк|корзин|rabat|koszyk|zniżk/i;
+  for (const l of LOCALES) {
+    for (const k of LOOK_KEYS) {
+      const v = LOOK_STRINGS[l.code]?.[k];
+      assert.ok(typeof v === 'string' && v.trim(), `${l.code}.${k}`);
+      assert.deepEqual((v.match(/\{\w+\}/g) ?? []).sort(), (LOOK_STRINGS['en-GB'][k].match(/\{\w+\}/g) ?? []).sort(), `${l.code}.${k} placeholders`);
+      assert.ok(!BAD.test(v), `${l.code}.${k}: ${v}`);
+    }
+    assert.equal(Object.keys(LOOK_STRINGS[l.code]).length, LOOK_KEYS.length, `${l.code}: no extra keys`);
+    // A saved card says so with a sign and a word, never by colour alone (L35).
+    assert.match(LOOK_STRINGS[l.code].savedCard, /^✓ \S/, l.code);
+    assert.match(LOOK_STRINGS[l.code].saveCard, /^\+ \S/, l.code);
+  }
+  // The Hub's own words, so the app and gearworldhub.com say the same (sites/gwh/public/hub-look.js).
+  assert.equal(LOOK_STRINGS['en-GB'].myList, 'My list');
+  assert.equal(LOOK_STRINGS['el-GR'].myList, 'Η λίστα μου');
+  assert.equal(LOOK_STRINGS['el-GR'].viewProduct, 'Δείτε το προϊόν');
+});
+
+test('L107 (Manager 5/12/2026): "deals" is gone from every English text; codes and campaigns as on the Hub', () => {
+  const SEASONS = JSON.parse(readFileSync(new URL('../src/i18n/season-strings.json', import.meta.url), 'utf8'));
+  for (const [name, dict] of [['app', APP_STRINGS['en-GB']], ['features', FEATURE_STRINGS['en-GB']], ['release', RELEASE_STRINGS['en-GB']],
+    ['look', LOOK_STRINGS['en-GB']], ['hub', HUB['en-GB']], ['seasons', SEASONS['en-GB']]] as const) {
+    for (const [k, v] of Object.entries(dict as Record<string, unknown>)) {
+      const s = typeof v === 'string' ? v : JSON.stringify(v);
+      assert.ok(!/\bdeals?\b|\bsale\b/i.test(s), `${name}.${k}: ${s}`);
+    }
+  }
+  assert.equal(SEASONS['en-GB'].navDeals, 'Codes & campaigns');
+  assert.equal(SEASONS['el-GR'].navDeals, 'Κωδικοί & καμπάνιες');
+  assert.equal(SEASONS['en-GB'].dealsTitle, 'Retailer codes and campaigns');
+  for (const l of LOCALES) assert.ok(SEASONS[l.code].bfCta && SEASONS[l.code].bfCta !== SEASONS['en-GB'].bfCta || l.code === 'en-GB', `${l.code}.bfCta in its own language`);
+});
+
+test('picks: the Hub\'s picks become product cards; away before the Hub has them, for another delivery country, or with fewer than 2 worlds', () => {
+  setHiddenRetailers([]);
+  const row = (site: string, id: number, extra: Record<string, unknown> = {}) => ({
+    id, site, site_name: `${site.toUpperCase()} name`, site_url: `https://${site}.example.com`, product_name: `Product ${site} ${id}`,
+    retailer: 'Tooled Up', price: 19.99, currency: 'GBP', stock_status: 'in_stock', image_url: `https://img.example.com/${id}.jpg`,
+    page_url: `https://${site}.example.com/?highlight=${id}`, checked_at: '2026-12-05', ...extra
+  });
+  const data = { ok: true, country_code: 'GB', results: [row('tgw', 1), row('tgw', 2), row('cgw', 3), row('cgw', 3), row('hgw', 4, { image_url: '' }),
+    row('pgw', 5, { price: 0 }), row('kgw', 6, { retailer: 'Amazon' })] };
+  const p = parsePicks(data);
+  assert.equal(p.country, 'GB');
+  assert.deepEqual(p.products.map(x => x.key), ['TGW:1', 'TGW:2', 'CGW:3'], 'no picture, no price, a repeat or Amazon: left out');
+  assert.deepEqual(p.worlds, ['TGW', 'CGW']);
+  assert.equal(p.products[0].checked, '2026-12-05', 'the Hub\'s checked_at is the check day');
+  assert.equal(p.products[0].outUrl, 'https://tgw.example.com/out/1', 'the retailer opens through the site, as every card');
+  assert.deepEqual(parsePicks(data, 'GB').worlds, ['TGW', 'CGW']);
+  assert.deepEqual(parsePicks(data, 'GR').products, [], 'another delivery country: not shown');
+  assert.deepEqual(parsePicks({ ok: true, country_code: 'GB', results: [row('tgw', 1), row('tgw', 2)] }).products, [], 'one world: not shown');
+  assert.deepEqual(parsePicks({ ok: false, error: 'Picks are not available right now.' }).products, []);
+  assert.deepEqual(parsePicks(null).products, []);
+  assert.equal(PICKS_URL, 'https://gearworldhub.com/api/picks');
+  // A site answer with checked_at too (the sites' next release), and the older price_checked.
+  assert.equal(parseSiteProduct({ id: 7, product_name: 'Drill', checked_at: '2026-12-04' }, { key: 'CGW', name: 'C', base: 'https://c.example.com' })!.checked, '2026-12-04');
+  assert.equal(parseSiteProduct({ id: 7, product_name: 'Drill', price_checked: '2026-12-03' }, { key: 'CGW', name: 'C', base: 'https://c.example.com' })!.checked, '2026-12-03');
+});
+
+test('new look: one card everywhere with View product and + Save, the picks after Mega Stores, the tab is My list', () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const card = read('../src/components/product-card.tsx');
+  assert.match(card, /t\('viewProduct'\)/);
+  assert.match(card, /saved \? t\('savedCard'\) : t\('saveCard'\)/);
+  assert.match(card, /accessibilityState=\{\{ selected: saved \}\}/, 'a screen reader hears that it is saved');
+  assert.match(card, /t\('cardChecked', \{ date: formatDay\(product\.checked/);
+  assert.match(card, /toggle\(product\)/);
+  const code = card.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+  assert.ok(!/quantity|total|openSheet|outUrl|\/out\//.test(code), 'a list, never a basket; the card never opens a retailer');
+  assert.match(card, /minHeight: 44/, 'buttons at least 44 px');
+  for (const f of ['../src/app/search.tsx', '../src/app/world/[key].tsx', '../src/components/picks.tsx']) assert.match(read(f), /<ProductCard /, f);
+  const home = read('../src/app/(tabs)/index.tsx');
+  assert.match(home, /<MegaStoresCard \/>[\s\S]*<Picks picks=\{picks\} \/>[\s\S]*<Deals /, 'Home: Mega Stores, then the picks, then the codes');
+  assert.match(home, /loadPicks\(\)/, 'pulling down reads the picks again');
+  assert.ok(!/setInterval|setTimeout/.test(read('../src/components/picks.tsx')), 'nothing moves or changes by itself (L35)');
+  assert.match(read('../src/app/(tabs)/_layout.tsx'), /title: t\('myList'\)/);
+  assert.match(read('../src/app/(tabs)/saved.tsx'), /t\('myList'\)/);
+  // The light (cream) theme stays the first one (owner 6/12/2026: «ΚΡΕΜ ΠΡΩΤΟ»).
+  assert.equal(DEFAULT_THEME, 'light');
 });

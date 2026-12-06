@@ -7,6 +7,7 @@ import { AppState, RefreshControl, ScrollView, StyleSheet, View, type ScrollView
 import { Deals } from '@/components/deals';
 import { Footer } from '@/components/footer';
 import { Newsletter } from '@/components/newsletter';
+import { Picks } from '@/components/picks';
 import { SearchBox } from '@/components/search-box';
 import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
@@ -16,6 +17,7 @@ import { WorldCard } from '@/components/world-card';
 import { useI18n } from '@/i18n';
 import { activeDeals, DEALS_SHOWN, ukDay, type Target } from '@/lib/seasons';
 import { useDeals } from '@/lib/use-deals';
+import { usePicks } from '@/lib/use-picks';
 import { dayPart } from '@/lib/warm';
 import { INTERESTS } from '@/lib/worlds-meta';
 import { useWorlds } from '@/lib/worlds-context';
@@ -32,6 +34,8 @@ export default function Home() {
   const places = useRef<Record<string, number>>({});
   // The Hub's deals: read when the app starts, and again when the person pulls down to refresh.
   const { deals, seasonsOn, loaded: dealsLoaded, reload: loadDeals } = useDeals();
+  // «Picked from N Gear Worlds», the Hub's picks for the country (new look, 7/12/2026); away until the Hub has them.
+  const { picks, reload: loadPicks } = usePicks();
   // "Good morning!" by the phone's own clock, checked again when the app comes back to the screen (Idea 17 Α).
   const [part, setPart] = useState(() => dayPart(new Date().getHours()));
   useEffect(() => {
@@ -62,7 +66,7 @@ export default function Home() {
         ref={scroll}
         contentContainerStyle={s.scroll}
         keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { refresh(); loadDeals(); }} tintColor={C.gold} colors={[C.gold]} />}>
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => { refresh(); loadDeals(); loadPicks(); }} tintColor={C.gold} colors={[C.gold]} />}>
         <View style={s.inner}>
           <View style={s.hero}>
             <Txt v="eyebrow">{t('heroEyebrow')}</Txt>
@@ -77,6 +81,13 @@ export default function Home() {
 
           {/* Mega Stores, high on Home with its own button (owner 27/11/2026); it opens the browser («Α»). */}
           <MegaStoresCard />
+
+          {/* As on the Hub's new home page: the picks right after the search and the Mega Stores bar (L282). */}
+          {picks.worlds.length >= 2 ? (
+            <View style={s.section}>
+              <Picks picks={picks} />
+            </View>
+          ) : null}
 
           {shownDeals.length ? (
             <View style={s.section} onLayout={remember('deals')}>

@@ -255,7 +255,8 @@ export function parseHubResult(r: Record<string, unknown>): Product | null {
     currency: str(r.currency) || 'GBP',
     inStock: stock(r.stock_status),
     checkRetailer: checkRetailer(r.stock_status),
-    checked: checkedDay(r.price_checked ?? r.last_seen_at),
+    // The Hub's new look (L282, 7/12/2026) names the day as "checked_at"; older answers say "price_checked".
+    checked: checkedDay(r.checked_at ?? r.price_checked ?? r.last_seen_at),
     image: safeHttps(r.image_url) ?? '',
     productUrl: safeHttps(r.product_url) ?? base,
     outUrl: outUrl(base, id)
@@ -279,6 +280,47 @@ export function searchUrl(query: string): string {
 
 export async function searchAll(query: string): Promise<SearchResult> {
   return parseSearch(await fetchJson<HubSearchResponse>(searchUrl(query), {}, 20000));
+}
+
+// ---------- «Picked from N Gear Worlds» (the Hub's new look, 7/12/2026, lessons L282) ----------
+
+export const PICKS_URL = `${HUB_URL}/api/picks`;
+
+export type Picks = { country: string; products: Product[]; worlds: string[] };
+
+/**
+ * The Hub's picks: one search per Gear World chosen by the Hub, answered by the site for the country the Hub sees the
+ * phone in (2 products each). The Hub does not take a country here, so when the person chose another delivery country
+ * in Settings the picks are not shown (they could be products that are not delivered there). Fewer than 2 Gear Worlds,
+ * a bad answer or no endpoint yet (before the Hub's release): nothing is shown.
+ */
+export function parsePicks(data: unknown, chosenCountry: string = ''): Picks {
+  const none: Picks = { country: '', products: [], worlds: [] };
+  if (!data || typeof data !== 'object') return none;
+  const d = data as { ok?: unknown; country_code?: unknown; results?: unknown };
+  if (d.ok !== true || !Array.isArray(d.results)) return none;
+  const country = /^[A-Z]{2}$/.test(str(d.country_code)) ? str(d.country_code) : '';
+  if (chosenCountry && country !== chosenCountry) return none;
+  const seen = new Set<string>();
+  const products: Product[] = [];
+  for (const r of d.results) {
+    if (!r || typeof r !== 'object') continue;
+    const p = parseHubResult(r as Record<string, unknown>);
+    if (!p || !p.image || p.price === null || seen.has(p.key) || !isShown(p)) continue;
+    seen.add(p.key);
+    products.push(p);
+  }
+  const worlds = [...new Set(products.map(p => p.worldKey))];
+  return worlds.length >= 2 ? { country, products, worlds } : none;
+}
+
+export async function getPicks(): Promise<Picks> {
+  try {
+    return parsePicks(await fetchJson<unknown>(PICKS_URL, {}, 15000), deliveryCountry());
+  } catch {
+    // 404 before the Hub's release, 503 when no site answered: the section simply stays away.
+    return { country: '', products: [], worlds: [] };
+  }
 }
 
 // ---------- The Hub's file for the app: what to hide, changed on the Hub without a new app version (1.0.2) ----------
@@ -350,7 +392,7 @@ export function parseSiteProduct(p: Record<string, unknown>, world: Pick<World, 
     currency: str(p.currency) || 'GBP',
     inStock: stock(p.stock_status),
     checkRetailer: checkRetailer(p.stock_status),
-    checked: checkedDay(p.price_checked ?? p.last_seen_at),
+    checked: checkedDay(p.checked_at ?? p.price_checked ?? p.last_seen_at),
     image: safeHttps(p.image_url) ?? '',
     productUrl: safeHttps(p.product_url) ?? world.base,
     outUrl: outUrl(world.base, id)

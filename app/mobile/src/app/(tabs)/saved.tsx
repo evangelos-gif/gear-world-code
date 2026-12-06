@@ -13,7 +13,7 @@ import { useSaved } from '@/lib/saved-context';
 import { MAX_WIDTH, R, S, themed, useColors } from '@/theme';
 
 /**
- * Saved products (version 1.0.1). The list and the pictures are kept on the phone, so this tab opens without internet,
+ * Saved products, "My list" as on the Hub since the new look (7/12/2026; version 1.0.1). The list and the pictures are kept on the phone, so this tab opens without internet,
  * with the price and the day the site last checked it. Online, it asks each site for the newest price once per visit.
  */
 export default function SavedScreen() {
@@ -36,7 +36,7 @@ export default function SavedScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={C.gold} colors={[C.gold]} />}
         ListHeaderComponent={
           <View style={s.header}>
-            <Txt v="title">{t('savedTitle')}</Txt>
+            <Txt v="title">{t('myList')}</Txt>
             {offline ? (
               <View style={s.note} accessibilityLiveRegion="polite">
                 <Ionicons name="cloud-offline-outline" size={20} color={C.blue} />
