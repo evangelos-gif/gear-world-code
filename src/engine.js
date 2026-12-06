@@ -612,6 +612,9 @@ export function createWorker(site) {
         delivers_to: deliveryCountries(site, x.retailer),
         product_url: origin + productPath(x),
         affiliate_url: `${origin}/out/${x.id}`,
+        // The day the price was last checked (YYYY-MM-DD), as the product page says it: the Hub's cards show it as
+        // "Price checked <day>" (lessons L282, L107). Null when the row has none.
+        checked_at: /^\d{4}-\d{2}-\d{2}/.test(String(x.last_seen_at || '')) ? String(x.last_seen_at).slice(0, 10) : null,
         ...(photos && photos.has(Number(x.id)) ? { images: photos.get(Number(x.id)) } : {})
       })),
       pagination: { page: result.page, limit, total: result.total, has_more: result.page < result.pages }

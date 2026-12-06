@@ -384,6 +384,9 @@ test('AGW: a UK visitor never sees the Belgian tyres; a Belgian visitor sees the
   const badged = await hub('DE', '&badges=1');
   assert.equal(badged.products.length, 1, 'with badges: the all view');
   assert.deepEqual(badged.products[0].delivers_to, ['GB']);
+  // L282: the day of the last price check, for "Price checked <day>" on the Hub's cards.
+  assert.match(badged.products[0].checked_at, /^20\d\d-\d\d-\d\d$/);
+  assert.ok(badged.products[0].checked_at <= TEST_DAY, 'never a day after today');
   const tyres = await (await getAgw('/api/products?search=tyreco&limit=2&deliver_to=BE&badges=1', env, 'GB')).json();
   assert.deepEqual(tyres.products[0].delivers_to, ['BE']);
   // deliver_to counts only on /api/products: a page ignores it.
