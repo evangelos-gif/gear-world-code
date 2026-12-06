@@ -329,11 +329,12 @@ test('the Hub sitemap has /about/ (owner, 7/11/2026); the tools ask this release
   // L180 search typed as a sentence (Idea 9) of 20/11/2026: HUB SEARCH (L173-L177 HUB AI live 17/11/2026 18:39).
   // L271 (2/12/2026): NO TEMU, after L254 CHRISTMAS DELIVERY of 30/11/2026 (HUB SEARCH: L180 to L252).
   // L282 (7/12/2026): the new look, HUB LOOK (L271 HUB NO TEMU live 3/12/2026).
-  assert.ok(hubTool.includes("$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB LOOK PREVIEW'") && hubTool.includes("$PhraseLive = 'ΕΓΚΡΙΝΩ HUB LOOK LIVE'"));
-  assert.ok(!/\$Phrase(Preview|Live) = 'ΕΓΚΡΙΝΩ HUB (COMPLIANCE|SECURITY|ROBOTS|CLEANUP|WORDING|ADS|GUIDES|GUIDE PRICES|MITGO|SOVRN|IMPACT|BADGES|STORES|REGISTRY|AI|SEARCH|NO TEMU) /.test(hubTool), 'no phrase of an earlier release');
+  // L282 (6/12/2026): white first, HUB LIGHT (HUB LOOK live 6/12/2026 13:42).
+  assert.ok(hubTool.includes("$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB LIGHT PREVIEW'") && hubTool.includes("$PhraseLive = 'ΕΓΚΡΙΝΩ HUB LIGHT LIVE'"));
+  assert.ok(!/\$Phrase(Preview|Live) = 'ΕΓΚΡΙΝΩ HUB (COMPLIANCE|SECURITY|ROBOTS|CLEANUP|WORDING|ADS|GUIDES|GUIDE PRICES|MITGO|SOVRN|IMPACT|BADGES|STORES|REGISTRY|AI|SEARCH|NO TEMU|LOOK) /.test(hubTool), 'no phrase of an earlier release');
   assert.ok(hubTool.includes("$PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'"));
   const tests = readFileSync('tests/run-tests.ps1', 'utf8');
-  assert.ok(tests.includes("'egkrino hub look preview'") && tests.includes("'egkrino hub look live'") && !/HUB NO TEMU (PREVIEW|LIVE)|hub no temu (preview|live)|CHRISTMAS DELIVERY (PREVIEW|LIVE)|christmas delivery (preview|live)|HUB WORDING|hub wording|HUB CLEANUP|hub cleanup|HUB ROBOTS|hub robots|hub security (preview|live)|hub compliance (preview|live)|hub guide prices (preview|live)|hub mitgo (preview|live)|hub sovrn (preview|live)|hub impact (preview|live)|hub badges (preview|live)|hub stores (preview|live)|hub ai (preview|live)|HUB AI (PREVIEW|LIVE)/.test(tests));
+  assert.ok(tests.includes("'egkrino hub light preview'") && tests.includes("'egkrino hub light live'") && !/HUB LOOK (PREVIEW|LIVE)|hub look (preview|live)|HUB NO TEMU (PREVIEW|LIVE)|hub no temu (preview|live)|CHRISTMAS DELIVERY (PREVIEW|LIVE)|christmas delivery (preview|live)|HUB WORDING|hub wording|HUB CLEANUP|hub cleanup|HUB ROBOTS|hub robots|hub security (preview|live)|hub compliance (preview|live)|hub guide prices (preview|live)|hub mitgo (preview|live)|hub sovrn (preview|live)|hub impact (preview|live)|hub badges (preview|live)|hub stores (preview|live)|hub ai (preview|live)|HUB AI (PREVIEW|LIVE)/.test(tests));
   const sitesTool = readFileSync('tools/ads-fixes-sites.ps1', 'utf8');
   assert.ok(sitesTool.includes("$Phrase = 'ΕΓΚΡΙΝΩ ADS FIXES'"));
   assert.ok(sitesTool.includes("'Browse by category'") && sitesTool.includes('data-i18n-keep="0"'), 'the live check looks for the L103 wording');

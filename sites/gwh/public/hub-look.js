@@ -6,8 +6,8 @@
      affiliate links (affiliate disclosure, L22, L222). "View product", never "View at <retailer>" or "Buy" (L101).
    - "+ Save" keeps a product in "My list" (/my-list/): only in this browser (localStorage "gwh-my-list", at most 100
      products), never a cookie, never sent anywhere. No quantity, no total (L101: a list, not a basket).
-   - "Settings" in the header: page colours Dark (as always) or Light, kept in this browser (localStorage "gwh-theme",
-     applied before the page shows by theme.js).
+   - "Settings" in the header: page colours Light (first, owner 6 Dec 2026) or Dark, kept in this browser (localStorage
+     "gwh-theme", applied before the page shows by theme.js).
    - «Picked from N Gear Worlds» (/api/picks): one search per Gear World chosen by us, answered by the site for the
      visitor's country; tabs by Gear World, no timer, nothing moves by itself (L35).
    Texts of the 12 languages are here, one line per text in the order of LOCALES. No red or green (L35). */
@@ -246,11 +246,12 @@
 
   // ---------- page colours
   function currentTheme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
-  function setTheme(theme) {
+  // Saved only when the visitor picks one in Settings (the cookies page: "whether you chose"); light is shown without it.
+  function setTheme(theme, chosen) {
     const light = theme === "light";
     if (light) document.documentElement.setAttribute("data-theme", "light");
     else document.documentElement.removeAttribute("data-theme");
-    try { if (light) localStorage.setItem(THEME_KEY, "light"); else localStorage.removeItem(THEME_KEY); } catch (_) { /* private mode: this page only */ }
+    if (chosen) { try { localStorage.setItem(THEME_KEY, light ? "light" : "dark"); } catch (_) { /* private mode: this page only */ } }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", light ? "#f4f6fa" : "#08111f");
     document.querySelectorAll("[data-gwh3-theme]").forEach(b => b.setAttribute("aria-checked", b.getAttribute("data-gwh3-theme") === (light ? "light" : "dark") ? "true" : "false"));
@@ -269,7 +270,7 @@
     panel.addEventListener("click", (e) => {
       e.stopPropagation();
       const choice = e.target && e.target.closest ? e.target.closest("[data-gwh3-theme]") : null;
-      if (choice) setTheme(choice.getAttribute("data-gwh3-theme"));
+      if (choice) setTheme(choice.getAttribute("data-gwh3-theme"), true);
     });
     document.addEventListener("click", () => { if (!panel.hidden) close(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { close(); btn.focus(); } });

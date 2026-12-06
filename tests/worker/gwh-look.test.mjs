@@ -110,9 +110,10 @@ test('L282: the language follows the Hub: the visitor\'s choice, else the langua
   assert.match(plain.card(product()), /\+ Save/);
 });
 
-test('L282: theme.js in <head> before the styles, light only when chosen, never a cookie', () => {
+test('L282: theme.js in <head> before the styles, light for everyone (owner 6/12), dark only when chosen, never a cookie', () => {
   const head = HOME.slice(0, HOME.indexOf('</head>'));
-  assert.ok(head.indexOf('<script src="/theme.js?v=20261207-look1"></script>') > 0);
+  assert.ok(head.indexOf('<script src="/theme.js?v=20261206-light1"></script>') > 0);
+  assert.ok(HOME.includes('/hub-look.js?v=20261206-light1') && LIST.includes('/hub-look.js?v=20261206-light1'), 'new ?v= for the changed hub-look.js (L31)');
   assert.ok(head.indexOf('/theme.js?v=') < head.indexOf('/hub-v2.css?v='), 'before the styles: a light page never flashes dark');
   assert.ok(head.indexOf('/hub-v2.css?v=20261207-look1') < head.indexOf('/hub-look.css?v=20261207-look1'), 'hub-look.css after hub-v2.css');
   const run = (stored) => {
@@ -124,8 +125,9 @@ test('L282: theme.js in <head> before the styles, light only when chosen, never 
     return { attrs, meta: meta.content };
   };
   assert.deepEqual(run('light'), { attrs: { 'data-theme': 'light' }, meta: '#f4f6fa' });
-  assert.deepEqual(run(null), { attrs: {}, meta: '#08111f' });
-  assert.deepEqual(run('dark'), { attrs: {}, meta: '#08111f' });
+  assert.deepEqual(run(null), { attrs: { 'data-theme': 'light' }, meta: '#f4f6fa' }, 'nothing chosen: light (white) first');
+  assert.deepEqual(run(''), { attrs: { 'data-theme': 'light' }, meta: '#f4f6fa' });
+  assert.deepEqual(run('dark'), { attrs: {}, meta: '#08111f' }, 'dark only for a visitor who chose it');
   assert.ok(!/cookie/.test(read('theme.js').replace(/\/\*[\s\S]*?\*\//, '')));
 });
 
@@ -134,8 +136,8 @@ test('L282: the header has My list and Settings (Dark / Light); the menu and the
   assert.match(header, /<a class="gwh3-mylist" href="\/my-list\/" data-gwh3-list-link>/);
   assert.match(header, /<button type="button" class="gwh3-settings-btn" id="gwh3SettingsBtn" aria-expanded="false" aria-controls="gwh3SettingsPanel"/);
   assert.match(header, /<div class="gwh3-settings-panel" id="gwh3SettingsPanel" hidden>/);
-  assert.match(header, /role="radio" aria-checked="true" data-gwh3-theme="dark">[\s\S]*?<span data-gwh3="dark">Dark<\/span>/);
-  assert.match(header, /role="radio" aria-checked="false" data-gwh3-theme="light">[\s\S]*?<span data-gwh3="light">Light<\/span>/);
+  assert.match(header, /role="radio" aria-checked="false" data-gwh3-theme="dark">[\s\S]*?<span data-gwh3="dark">Dark<\/span>/);
+  assert.match(header, /role="radio" aria-checked="true" data-gwh3-theme="light">[\s\S]*?<span data-gwh3="light">Light<\/span>/);
   assert.ok(header.indexOf('<nav class="main-nav"') > header.indexOf('<div class="gwh3-navrow">') && header.indexOf('id="gwhLanguage"') > header.indexOf('<div class="gwh3-navrow">'));
   assert.match(header, /<a href="#deals" data-gwh2="navDeals" hidden>Codes &amp; campaigns<\/a>/, 'L107: shown only while a retailer code runs, and named for what it is');
   assert.ok(!/style=|\son[a-z]+="/i.test(header), 'CSP: no inline style or handler');
@@ -149,7 +151,7 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   assert.match(picks, /id="gwh3Picks" aria-labelledby="gwh3PicksTitle" hidden>/);
   assert.ok(picks.includes('id="gwh3PickTabs"') && picks.includes('id="gwh3PickGrid"'));
   assert.ok(HOME.indexOf('id="gwh3Picks"') > HOME.indexOf('<section class="gwh2-top">'), 'after the search');
-  assert.ok(HOME.indexOf('/hub-look.js?v=20261207-look1') < HOME.indexOf('/hub-v2.js?v=20261207-look1'), 'the card is ready before the gift finder and ?q= run');
+  assert.ok(HOME.indexOf('/hub-look.js?v=20261206-light1') < HOME.indexOf('/hub-v2.js?v=20261207-look1'), 'the card is ready before the gift finder and ?q= run');
   assert.ok(!/href="[^"]*\/(go|out)\//.test(HOME), 'no /go/ or /out/ link');
   const js = read('hub-v2.js');
   const nav = JSON.parse(js.match(/\n\s+navDeals: (\[[^\n]+\]),/)[1]);
@@ -166,9 +168,9 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
 test('L282: /my-list/ is not for Google, opens in the chosen colours and language, and is an allowed file', () => {
   assert.match(LIST, /<meta name="robots" content="noindex, follow">/);
   assert.match(LIST, /<link rel="canonical" href="https:\/\/gearworldhub\.com\/my-list\/">/);
-  assert.ok(LIST.indexOf('/theme.js?v=20261207-look1') < LIST.indexOf('/hub-v2.css?v=20261207-look1'));
+  assert.ok(LIST.indexOf('/theme.js?v=20261206-light1') < LIST.indexOf('/hub-v2.css?v=20261207-look1'));
   assert.match(LIST, /<body class="gwh2 gwh3-list-body">/);
-  assert.match(LIST, /<script src="\/hub-look\.js\?v=20261207-look1" defer><\/script>/);
+  assert.match(LIST, /<script src="\/hub-look\.js\?v=20261206-light1" defer><\/script>/);
   assert.match(LIST, /We don't sell products: we link to retailers and may earn a commission\./, 'the footer line (L101)');
   assert.match(LIST, /<a href="\/affiliate-disclosure\/" data-gwh3="howItWorks">How this works<\/a>/);
   assert.ok(!/style=|\son[a-z]+="|\/(out|go)\//.test(LIST));

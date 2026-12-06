@@ -392,11 +392,24 @@ try {
       `${tag}: a search card opens the site's product page, says "Price checked", has "+ Save" and the delivery line; the results sit in the page`, JSON.stringify(res));
     const outLinks = await page.$$eval('a[href]', els => els.map(a => a.getAttribute('href')).filter(h => /\/(out|go)\//.test(h)));
     check(outLinks.length === 0, `${tag}: no /out/ or /go/ link anywhere (the Hub has no affiliate links)`, outLinks.join(' '));
-    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-search-dark.png`) });
+    // Owner, 6 Dec 2026: "first I want the white to show": light for everyone, nothing saved until the visitor chooses.
+    const colours = () => page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-theme'), saved: localStorage.getItem('gwh-theme'), bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name="theme-color"]').content, light: (document.querySelector('[data-gwh3-theme="light"]') || {}).getAttribute ? document.querySelector('[data-gwh3-theme="light"]').getAttribute('aria-checked') : '' }));
+    const first = await colours();
+    check(first.attr === 'light' && first.saved === null && first.bg === 'rgb(244, 246, 250)' && first.meta === '#f4f6fa' && first.light === 'true', `${tag}: the page opens light (white) first, nothing saved`, JSON.stringify(first));
+    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-search-light.png`) });
+    await page.click('#gwh3SettingsBtn');
+    await page.click('[data-gwh3-theme="dark"]');
+    const dark = await colours();
+    check(dark.attr === null && dark.saved === 'dark' && dark.bg === 'rgb(8, 17, 31)' && dark.meta === '#08111f' && dark.light === 'false', `${tag}: Settings → Dark makes the page dark`, JSON.stringify(dark));
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForTimeout(300);
+    const darkKept = await colours();
+    check(darkKept.attr === null && darkKept.light === 'false', `${tag}: the dark colours stay after a reload (theme.js)`, JSON.stringify(darkKept));
+    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-home-dark.png`) });
     await page.click('#gwh3SettingsBtn');
     await page.click('[data-gwh3-theme="light"]');
-    const light = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-theme'), saved: localStorage.getItem('gwh-theme'), bg: getComputedStyle(document.body).backgroundColor, meta: document.querySelector('meta[name="theme-color"]').content }));
-    check(light.attr === 'light' && light.saved === 'light' && light.bg === 'rgb(244, 246, 250)' && light.meta === '#f4f6fa', `${tag}: Settings → Light makes the page light`, JSON.stringify(light));
+    const light = await colours();
+    check(light.attr === 'light' && light.saved === 'light' && light.bg === 'rgb(244, 246, 250)' && light.meta === '#f4f6fa', `${tag}: Settings → Light makes the page light again`, JSON.stringify(light));
     await page.reload({ waitUntil: 'load' });
     await page.waitForTimeout(300);
     const kept = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-theme'), checked: (document.querySelector('[data-gwh3-theme="light"]') || {}).getAttribute ? document.querySelector('[data-gwh3-theme="light"]').getAttribute('aria-checked') : '', overflow: document.documentElement.scrollWidth - window.innerWidth }));
