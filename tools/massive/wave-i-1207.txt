@@ -1,0 +1,4 @@
+# Wave I (chat 3, Sun 6 Dec 2026, lessons L248, L253, L272): approved UK shops still missing from the sites («Λείπουν 4-12»),
+# feeds of Sun 6 Dec 2026. UK shops: no delivery line, no ALL UPDATES before the import. The new-engine shop of the same
+# wave goes with -Sites 'sgw:23314' (Wilson, sites/sgw/sources.json).
+wi-maqio-uk:kgw          # Maqio (Awin 22787): action figures, toy cars, LEGO, dolls, plush, card games (4,521 rows; books, bundles out)
