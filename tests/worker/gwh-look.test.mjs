@@ -307,6 +307,19 @@ test('L282: «Picked from 8 Gear Worlds»: 8 different Gear Worlds, English word
   assert.equal(none.status, 503);
   assert.equal(none.headers.get('Cache-Control'), 'no-store');
   assert.equal(pickProducts(HUB_PICKS[0], [{ id: 'x', product_name: 'Bad id here', price: 5, image_url: 'https://i.example/a.jpg', stock_status: 'in_stock' }]).length, 0);
+  // ?country= (the app's delivery country, 6/12/2026): it wins over the visitor's country; a bad one is refused.
+  asked.length = 0;
+  const chosen = new Request('https://gearworldhub.com/api/picks?country=gr');
+  Object.defineProperty(chosen, 'cf', { value: { country: 'IE' } });
+  const rc = await hubPicks(chosen, null, fetcher);
+  assert.equal(rc.status, 200);
+  assert.equal((await rc.json()).country_code, 'GR');
+  assert.ok(asked.length > 0 && asked.every(u => u.searchParams.get('deliver_to') === 'GR'), 'the sites are asked for Greece');
+  asked.length = 0;
+  const bad = await hubPicks(new Request('https://gearworldhub.com/api/picks?country=GRC'), null, fetcher);
+  assert.equal(bad.status, 400);
+  assert.equal(bad.headers.get('Cache-Control'), 'no-store');
+  assert.equal(asked.length, 0, 'nothing asked for a bad country');
 });
 
 test('L282: the Worker routes /api/picks (GET only) and the camera, the search and the gift finder use the new card', () => {

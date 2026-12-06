@@ -1632,10 +1632,14 @@ export function pickProducts(pick, products, count = 2) {
 }
 
 export async function hubPicks(request, ctx, fetcher = fetch) {
-  const deliverTo = visitorCountry(request);
   const answer = (body, status, browser) => new Response(JSON.stringify(body), {
     status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": browser, "X-Content-Type-Options": "nosniff" }
   });
+  // ?country= (6/12/2026, for the app's delivery country in Settings): the country asked for, as /api/search takes it;
+  // without it, the visitor's country as before. The home page does not send it.
+  const countryRaw = String(new URL(request.url).searchParams.get("country") || "").trim().toUpperCase();
+  if (countryRaw && !/^[A-Z]{2}$/.test(countryRaw)) return answer({ ok: false, error: "Invalid country code." }, 400, "no-store");
+  const deliverTo = countryRaw || visitorCountry(request);
   const cache = defaultCache();
   const key = new Request(`https://gearworldhub.com/__picks-${PICKS_VERSION}/${deliverTo}`);
   try {
