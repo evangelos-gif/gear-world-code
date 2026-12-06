@@ -40,7 +40,8 @@ test('seasons: the owner\'s dates, every year by itself, the same calendar as th
   const h = hub();
   for (const year of [2026, 2027, 2028, 2029, 2030]) {
     const mine = seasonsOf(year).map(s => [s.id, s.start, s.end, s.countdownTo || '', s.file, !!s.mirror]);
-    const theirs = JSON.parse(JSON.stringify(h.seasonsOf(year).map(s => [s.id, s.start, s.end, s.countdownTo || '', s.file, !!s.mirror])));
+    // The Hub's New Year line (owner 6/12/2026) has no video and is the Hub's alone: the seasons with a video are shared.
+    const theirs = JSON.parse(JSON.stringify(h.seasonsOf(year).filter(s => s.file).map(s => [s.id, s.start, s.end, s.countdownTo || '', s.file, !!s.mirror])));
     assert.deepEqual(mine, theirs, `${year}: the sites and the Hub show the same season`);
   }
   assert.equal(SEASON_MEDIA_VERSION, h.seasonMediaVersion, 'the same files (?v=) as the Hub');

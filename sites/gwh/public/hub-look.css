@@ -80,6 +80,27 @@
 .gwh3-pick-tabs::-webkit-scrollbar{display:none;}
 .gwh3-pick-tabs .gwh2-chip{flex:0 0 auto;white-space:nowrap;}
 .gwh3-pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+/* next to the search (owner 6/12/2026, idea A): 4 products at a time, arrows under them; on the phone under the search */
+.gwh3-hero-picks{display:flex;flex-direction:column;gap:10px;min-width:0;}
+.gwh3-hero-picks-head h2{margin:0;font-size:20px;line-height:1.2;font-weight:900;color:var(--text);}
+.gwh3-hero-picks-head span{display:block;margin-top:2px;color:var(--soft);font-size:13.5px;}
+.gwh3-hero-picks .gwh3-pick-tabs{margin:0;}
+/* the retailer is named in the delivery line already (L153), so the tile beside the search keeps that one line only */
+.gwh3-hero-picks .gwh3-tile .gwh3-card-meta{display:none;}
+.gwh3-hero-picks .gwh3-tile .gwh-search-ship{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.gwh3-pick-pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;}
+.gwh3-pick-pager .gwh2-round,.gwh2-strip .gwh2-round{border-color:var(--line-strong);background:transparent;color:var(--text);}
+.gwh3-pick-pager .gwh2-round:hover,.gwh2-strip .gwh2-round:hover{border-color:var(--accent);}
+
+/* ---------- the season in one line of text under the products (owner 6/12/2026): no picture, both colours */
+.gwh2-strip-box{margin-top:18px;}
+.gwh2-strip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;height:auto;padding:12px 14px;border:1px solid var(--line-strong);border-radius:14px;background:var(--card);color:var(--text);}
+.gwh2-strip .gwh2-eyebrow{flex:1 0 100%;letter-spacing:.06em;}
+.gwh2-strip .gwh2-slide-title{font-size:17px;line-height:1.25;font-weight:900;text-shadow:none;}
+.gwh2-strip .gwh2-slide-text{flex:1 1 240px;color:var(--soft);font-size:14px;}
+.gwh2-strip .gwh2-season-count{min-height:30px;color:var(--text);}
+.gwh2-strip .gwh2-slide-foot{width:auto;margin:0 0 0 auto;padding:0;justify-content:flex-end;}
+.gwh2-strip .gwh2-btn{min-height:44px;font-size:15px;}
 
 /* ---------- the My list page */
 .gwh3-listpage{padding:22px 0 40px;}
@@ -105,6 +126,11 @@
   .gwh3-tile .gwh3-view,.gwh3-tile .gwh3-save{width:auto;flex:1 1 auto;}
 }
 @media (min-width:980px){
+  /* the picks beside the search: two rows of two, a lower picture so all 4 fit next to the search */
+  .gwh3-hero-picks{flex:1 1 460px;}
+  .gwh3-hero-picks .gwh3-pick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .gwh3-hero-picks .gwh3-tile{gap:6px;padding:8px 10px;}
+  .gwh3-hero-picks .gwh3-tile .gwh3-card-img{aspect-ratio:auto;height:96px;}
   .gwh3-navrow{order:1;flex:1 1 auto;width:auto;justify-content:flex-end;}
   .gwh3-navrow .main-nav{flex:0 1 auto;}
   .gwh3-tools{order:2;margin-left:0;}

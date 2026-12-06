@@ -30,7 +30,10 @@ export const SEASONS_ON = {
   christmas: true,
   'winter-sales': false,
   'new-year-fitness': false,
-  'valentines-day': false
+  'valentines-day': false,
+  // Owner, 6 Dec 2026: from 25/12 00:00 (UK) the Hub's season line counts down to New Year, to midnight of 1 January in
+  // the visitor's own time. Only the Hub has this season; the sites have no New Year banner.
+  'new-year': true
 };
 
 const JOYBUY = { retailer: 'Joybuy', slug: 'joybuy', awinMid: 123932, currency: 'GBP' };

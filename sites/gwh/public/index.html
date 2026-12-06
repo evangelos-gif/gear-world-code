@@ -9,7 +9,7 @@
   <title>Gear World Hub – Gear and Gift Ideas From Every Gear World</title>
   <link rel="canonical" href="https://gearworldhub.com/">
   <link rel="stylesheet" href="/hub-v2.css?v=20261207-look1">
-  <link rel="stylesheet" href="/hub-look.css?v=20261207-look1">
+  <link rel="stylesheet" href="/hub-look.css?v=20261206-light1">
 </head>
 
 <!-- GWH-HUB-V2 (27/10/2026): the "Combination" Hub. Search first, campaigns with arrows, 13 worlds (Biker Gear World and Gaming Gear World added 31/10/2026, Pets Gear World 1/11/2026), gift finder,
@@ -170,20 +170,24 @@
           <!-- GWH-APP-END -->
         </div>
 
-        <aside class="gwh2-campaigns" id="gwh2Campaigns" data-gwh2-aria="campaigns" aria-label="Campaigns"></aside>
+        <!-- «Picked from N Gear Worlds» (L282; owner 6/12/2026, idea A): 4 real products next to the search, in place of the
+             seasonal card, so the first screen shows products with their prices. Drawn by hub-look.js from /api/picks
+             (the visitor's country), 4 at a time with arrows; stays hidden when the sites do not answer. -->
+        <aside class="gwh3-picks gwh3-hero-picks" id="gwh3Picks" aria-labelledby="gwh3PicksTitle" hidden>
+          <div class="gwh3-hero-picks-head">
+            <h2 id="gwh3PicksTitle">Picked from 8 Gear Worlds</h2>
+            <span data-gwh3="picksSub">From the Gear World sites, for your country. You buy at the retailer, at its price.</span>
+          </div>
+          <div class="gwh3-pick-tabs" id="gwh3PickTabs"></div>
+          <div class="gwh3-pick-grid" id="gwh3PickGrid" aria-live="polite"></div>
+          <div class="gwh3-pick-pager" id="gwh3PickPager" hidden></div>
+        </aside>
 
       </div>
-    </section>
-
-    <!-- «Picked from N Gear Worlds» (L282): drawn by hub-look.js from /api/picks; stays hidden when the sites do not answer. -->
-    <section class="gwh2-section gwh3-picks" id="gwh3Picks" aria-labelledby="gwh3PicksTitle" hidden>
+      <!-- The season in one line of text under the products (owner 6/12/2026: "text strip"): Christmas, January sales,
+           Valentine's Day by their dates (hub-v2.js), with arrows when two run. No picture or video. -->
       <div class="container">
-        <div class="gwh2-head">
-          <h2 id="gwh3PicksTitle">Picked from 8 Gear Worlds</h2>
-          <span data-gwh3="picksSub">From the Gear World sites, for your country. You buy at the retailer, at its price.</span>
-        </div>
-        <div class="gwh3-pick-tabs" id="gwh3PickTabs"></div>
-        <div class="gwh3-pick-grid" id="gwh3PickGrid" aria-live="polite"></div>
+        <div class="gwh2-strip-box" id="gwh2Campaigns" data-gwh2-aria="campaigns" aria-label="Campaigns"></div>
       </div>
     </section>
 
@@ -547,6 +551,6 @@
 <script src="/gear-world-voice-v2.js" defer></script>
 <script src="/gear-world-camera.js?v=20261207-look1" defer></script>
 <script src="/hub-look.js?v=20261206-light1" defer></script>
-<script src="/hub-v2.js?v=20261207-look1" defer></script>
+<script src="/hub-v2.js?v=20261206-light1" defer></script>
 </body>
 </html>

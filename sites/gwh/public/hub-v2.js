@@ -42,6 +42,11 @@
     fitnessCta: ["See sport gear", "Δείτε τα αθλητικά", "Sport entdecken", "Voir le sport", "Vedi lo sport", "Ver deporte", "Ver desporto", "Bekijk sport", "Shiko sportin", "Vezi sport", "Смотреть спорт", "Zobacz sprzęt sportowy"],
     valEyebrow: ["VALENTINE'S DAY · 14 FEBRUARY", "ΑΓΙΟΣ ΒΑΛΕΝΤΙΝΟΣ · 14 ΦΕΒΡΟΥΑΡΙΟΥ", "VALENTINSTAG · 14. FEBRUAR", "SAINT-VALENTIN · 14 FÉVRIER", "SAN VALENTINO · 14 FEBBRAIO", "SAN VALENTÍN · 14 DE FEBRERO", "DIA DOS NAMORADOS · 14 DE FEVEREIRO", "VALENTIJNSDAG · 14 FEBRUARI", "SHËN VALENTINI · 14 SHKURT", "ZIUA ÎNDRĂGOSTIȚILOR · 14 FEBRUARIE", "ДЕНЬ СВЯТОГО ВАЛЕНТИНА · 14 ФЕВРАЛЯ", "WALENTYNKI · 14 LUTEGO"],
     valTitle: ["Gifts for him and for her", "Δώρα για εκείνον και για εκείνη", "Geschenke für ihn und für sie", "Des cadeaux pour lui et pour elle", "Regali per lui e per lei", "Regalos para él y para ella", "Presentes para ele e para ela", "Cadeaus voor hem en voor haar", "Dhurata për të dashurin dhe të dashurën", "Cadouri pentru el și pentru ea", "Подарки для него и для неё", "Prezenty dla niego i dla niej"],
+    newYearEyebrow: ["NEW YEAR", "ΠΡΩΤΟΧΡΟΝΙΑ", "NEUJAHR", "NOUVEL AN", "CAPODANNO", "AÑO NUEVO", "ANO NOVO", "NIEUWJAAR", "VITI I RI", "ANUL NOU", "НОВЫЙ ГОД", "NOWY ROK"],
+    newYearTitle: ["Counting down to New Year {year}", "Αντίστροφη μέτρηση για την Πρωτοχρονιά {year}", "Countdown bis Neujahr {year}", "Compte à rebours jusqu'au Nouvel An {year}", "Conto alla rovescia per il Capodanno {year}", "Cuenta atrás para el Año Nuevo {year}", "Contagem decrescente para o Ano Novo {year}", "Aftellen naar Nieuwjaar {year}", "Numërimi mbrapsht për Vitin e Ri {year}", "Numărătoarea inversă până la Anul Nou {year}", "Обратный отсчёт до Нового {year} года", "Odliczanie do Nowego Roku {year}"],
+    newYearCount: ["{d} d {h} h {m} min to go", "Απομένουν {d} ημ. {h} ώρ. {m} λεπ.", "Noch {d} T. {h} Std. {m} Min.", "Encore {d} j {h} h {m} min", "Mancano {d} g {h} h {m} min", "Faltan {d} d {h} h {m} min", "Faltam {d} d {h} h {m} min", "Nog {d} d {h} u {m} min", "Edhe {d} d {h} o {m} min", "Mai sunt {d} z {h} h {m} min", "Осталось {d} д {h} ч {m} мин", "Jeszcze {d} d {h} godz. {m} min"],
+    newYearCountHours: ["{h} h {m} min to go", "Απομένουν {h} ώρ. {m} λεπ.", "Noch {h} Std. {m} Min.", "Encore {h} h {m} min", "Mancano {h} h {m} min", "Faltan {h} h {m} min", "Faltam {h} h {m} min", "Nog {h} u {m} min", "Edhe {h} o {m} min", "Mai sunt {h} h {m} min", "Осталось {h} ч {m} мин", "Jeszcze {h} godz. {m} min"],
+    newYearHappy: ["Happy New Year {year}!", "Καλή χρονιά! Καλό {year}!", "Frohes neues Jahr {year}!", "Bonne année {year} !", "Buon anno {year}!", "¡Feliz Año Nuevo {year}!", "Feliz Ano Novo {year}!", "Gelukkig nieuwjaar {year}!", "Gëzuar Vitin e Ri {year}!", "La mulți ani {year}!", "С Новым {year} годом!", "Szczęśliwego Nowego Roku {year}!"],
     allEyebrow: ["13 GEAR WORLDS · ONE SEARCH", "13 GEAR WORLDS · ΜΙΑ ΑΝΑΖΗΤΗΣΗ", "13 GEAR WORLDS · EINE SUCHE", "13 GEAR WORLDS · UNE RECHERCHE", "13 GEAR WORLDS · UNA RICERCA", "13 GEAR WORLDS · UNA BÚSQUEDA", "13 GEAR WORLDS · UMA PESQUISA", "13 GEAR WORLDS · ÉÉN ZOEKOPDRACHT", "13 GEAR WORLDS · NJË KËRKIM", "13 GEAR WORLDS · O SINGURĂ CĂUTARE", "13 GEAR WORLDS · ОДИН ПОИСК", "13 GEAR WORLDS · JEDNO WYSZUKIWANIE"],
     allTitle: ["13 price-comparison sites, one search", "13 sites σύγκρισης τιμών, μία αναζήτηση", "13 Preisvergleichsseiten, eine Suche", "13 sites de comparaison de prix, une seule recherche", "13 siti di confronto prezzi, una sola ricerca", "13 comparadores de precios, una sola búsqueda", "13 sites de comparação de preços, uma só pesquisa", "13 prijsvergelijkers, één zoekopdracht", "13 faqe krahasimi çmimesh, një kërkim", "13 site-uri de comparare a prețurilor, o singură căutare", "13 сайтов сравнения цен, один поиск", "13 porównywarek cen, jedno wyszukiwanie"],
     allText: ["Choose a world or search them all at once.", "Διαλέξτε κόσμο ή ψάξτε σε όλους μαζί.", "Wählen Sie eine Welt oder durchsuchen Sie alle auf einmal.", "Choisissez un monde ou cherchez dans tous à la fois.", "Scegli un mondo o cerca in tutti insieme.", "Elige un mundo o busca en todos a la vez.", "Escolha um mundo ou pesquise em todos ao mesmo tempo.", "Kies een wereld of zoek in alle tegelijk.", "Zgjidh një botë ose kërko në të gjitha njëherësh.", "Alegeți o lume sau căutați în toate deodată.", "Выберите мир или ищите сразу во всех.", "Wybierz świat albo przeszukaj wszystkie naraz."],
@@ -152,7 +157,7 @@
   // one they show the e-mail sign-up text and button instead (campaignView, lessons L103). Add the next seasons here.
   // Seasons that may show at all (lessons L107): nothing seasonal switches on by its dates alone. Copied from
   // promos/promos.js SEASONS_ON by tools/gwh-deals.mjs (the tests check that both say the same); do not edit here.
-  const SEASONS_ON = {"halloween":false,"black-friday":false,"christmas":true,"winter-sales":false,"new-year-fitness":false,"valentines-day":false}; // gwh-deals.mjs
+  const SEASONS_ON = {"halloween":false,"black-friday":false,"christmas":true,"winter-sales":false,"new-year-fitness":false,"valentines-day":false,"new-year":true}; // gwh-deals.mjs
   // The season switch of each campaign slide ("Black Friday is coming" belongs to Black Friday).
   const CAMPAIGN_SEASON = { "black-friday-soon": "black-friday" };
   const seasonOn = id => SEASONS_ON[CAMPAIGN_SEASON[id] || id] === true;
@@ -323,14 +328,15 @@
   // Between seasons: the first 10 Gear Worlds side by side (5 x 2 pictures; their own pictures are right for "choose a world").
   const WORLD_PICTURES = ["cgw", "mgw", "wgw", "kgw", "hgw", "ggw", "tgw", "agw", "vgw", "sgw"];
   const mosaic = () => `<div class="gwh2-art gwh2-mosaic" aria-hidden="true">${WORLD_PICTURES.map(w => `<img src="/hub-${w}.jpg" alt="" width="700" height="420" loading="lazy" decoding="async">`).join("")}</div>`;
+  // The drawn pictures stay exported (tests check their colours) but the season strip (6/12/2026) shows none.
   const artFor = c => ART[c.art] || mosaic();
 
-  // ---------- seasonal video banner at the top of the deals (owner, 27/10/2026; files from the gearworld-media repo,
-  // served from our own domain). A calendar that repeats every year by itself (UK days):
+  // ---------- the seasons (owner, 27/10/2026). A calendar that repeats every year by itself (UK days):
   //   Halloween 20/10-31/10; Black Friday from 7 days before to 4 days after Black Friday (2026: 20/11-1/12) with a
-  //   countdown to the Monday after it, 23:59 UK time (2026: 30/11; November is always GMT); Christmas 2/12-24/12.
-  // Outside these days there is no banner. The video loops (muted) only when the visitor can afford it: with "reduce
-  // motion", Save-Data or a slow connection only the still picture shows, and the Pause button stops it.
+  //   countdown to the Monday after it, 23:59 UK time (2026: 30/11; November is always GMT); Christmas 1/11-24/12.
+  // Since 6/12/2026 (owner, idea A) the Hub shows a season as one line of text under the products, without its video.
+  // The video files (gearworld-media repo) stay in public/seasonal/ with this ?v=: the banners of the sites load them
+  // from the Hub (src/lib/seasons.js).
   const SEASON_MEDIA_VERSION = "29bd24c";
   function blackFridayDay(year) {
     const firstDay = new Date(Date.UTC(year, 10, 1)).getUTCDay();
@@ -346,7 +352,10 @@
       // Owner, 1/11/2026: the Christmas video (the fireplace) from 1 November; during Black Friday (listed first) that one shows.
       // Its button opens the gift finder, not the deals (owner, 1/11/2026: "See deals" led to the Joybuy Halloween codes).
       // Its title speaks of gifts, never of offers that may not exist (Google Ads review, 7/11/2026, L101).
-      { id: "christmas", start: `${year}-11-01`, end: `${year}-12-24`, file: "christmas", name: "xmasEyebrow", title: "xmasTitle", mirror: true, gifts: true }
+      { id: "christmas", start: `${year}-11-01`, end: `${year}-12-24`, file: "christmas", name: "xmasEyebrow", title: "xmasTitle", mirror: true, gifts: true },
+      // Owner, 6/12/2026: from 25/12 00:00 (UK day) a countdown to New Year, to midnight of 1 January in the visitor's
+      // own time (Greece is 2 hours before the UK); its button opens the 13 Gear Worlds. No video or picture.
+      { id: "new-year", start: `${year}-12-25`, end: `${year}-12-31`, name: "newYearEyebrow", title: "newYearTitle", newYear: year + 1, worlds: true }
     ];
   }
   function seasonFor(now) {
@@ -368,22 +377,20 @@
     return day ? Date.parse(`${day}T12:00:00Z`) : Date.now();
   }
   // The countdown text, or "" when the countdown is over (or the season has none).
+  // Milliseconds left: Black Friday to its UK end; New Year to midnight of 1 January in the visitor's own time.
+  function countdownLeft(season, now) {
+    if (season && season.newYear) return new Date(season.newYear, 0, 1, 0, 0, 0).getTime() - now;
+    if (season && season.countdownTo) return Date.parse(season.countdownTo) - now;
+    return NaN;
+  }
   function countdownText(season, now) {
-    if (!season || !season.countdownTo) return "";
-    const left = Date.parse(season.countdownTo) - now;
-    if (!(left > 0)) return "";
+    if (!season || !(season.countdownTo || season.newYear)) return "";
+    const left = countdownLeft(season, now);
+    if (!(left > 0)) return season.newYear ? tx("newYearHappy", { year: season.newYear }) : "";
     const mins = Math.floor(left / 60000);
     const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    if (season.newYear) return d > 0 ? tx("newYearCount", { d, h, m }) : tx("newYearCountHours", { h, m });
     return d > 0 ? tx("countdown", { d, h, m }) : tx("countdownHours", { h, m });
-  }
-  // Only the still picture: "reduce motion", Save-Data, or a slow connection.
-  function stillOnly() {
-    try {
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
-      const c = typeof navigator !== "undefined" && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
-      if (c && (c.saveData || /^(slow-2g|2g|3g)$/.test(String(c.effectiveType || "")))) return true;
-    } catch (_) { /* ignore */ }
-    return false;
   }
 
   // Lessons L174 (Linkwise, 17/11/2026): a visitor who reads the Hub in Greek opened a Gear World site in English,
@@ -417,7 +424,7 @@
     if (next !== href) link.setAttribute("href", next);
   }
 
-  window.GearWorldHubV2 = { siteHosts: SITE_HOSTS, withLanguage, seasonsOn: SEASONS_ON, heroSlides, campaignLabel, seasonFor, seasonsOf, blackFridayDay, countdownText, seasonMediaVersion: SEASON_MEDIA_VERSION, art: ART, artFor, locales: LOCALES, strings: T, sameAsEnglish: SAME_AS_ENGLISH, campaigns: CAMPAIGNS, fallbackCampaign: FALLBACK_CAMPAIGN, gifts: GIFTS, budgets: BUDGETS, popular: POPULAR, activeCampaigns, activeDeals, campaignView, hasRealDeals, giftSearchUrl, ukToday };
+  window.GearWorldHubV2 = { siteHosts: SITE_HOSTS, withLanguage, seasonsOn: SEASONS_ON, heroSlides, campaignLabel, seasonFor, seasonsOf, blackFridayDay, countdownText, countdownLeft, seasonMediaVersion: SEASON_MEDIA_VERSION, art: ART, artFor, locales: LOCALES, strings: T, sameAsEnglish: SAME_AS_ENGLISH, campaigns: CAMPAIGNS, fallbackCampaign: FALLBACK_CAMPAIGN, gifts: GIFTS, budgets: BUDGETS, popular: POPULAR, activeCampaigns, activeDeals, campaignView, hasRealDeals, giftSearchUrl, ukToday };
 
   // ------------------------------------------------------------ page
   const $ = (selector, root) => (root || document).querySelector(selector);
@@ -502,6 +509,10 @@
               <button type="button" class="gwh2-round" data-gwh2-slide="1" aria-label="${esc(tx("next"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
             </div>` : "");
 
+  // The season in one line of text under the products (owner, 6/12/2026, idea A: «text strip»): the season or campaign of
+  // the day with its days, its title and its button; arrows when two run. No picture or video any more in the hero (the
+  // fireplace card was too dark on the light page). The seasonal files stay in public/seasonal/: the sites' banners use
+  // them (src/lib/seasons.js, SEASON_MEDIA_VERSION).
   function renderCampaigns() {
     const box = document.getElementById("gwh2Campaigns");
     if (!box) return;
@@ -509,56 +520,44 @@
     if (slide >= list.length) slide = 0;
     const c = list[slide];
     if (c.season) {
-      // The seasonal video with its text on top (HTML, 12 languages), a dark shade at the bottom and on the left.
       const season = c.season;
       box.innerHTML = `
-      <div class="gwh2-slide gwh2-slide-video gwh2-season-${esc(season.id)}${season.mirror ? " gwh2-season-mirror" : ""}" data-campaign="${esc(c.id)}" role="group" aria-label="${esc(tx("seasonAria"))}">
-        <img class="gwh2-season-media" src="${esc(mediaUrl(season, "jpg"))}" alt="" width="960" height="528" decoding="async">
-        <div class="gwh2-season-shade"></div>
-        <div class="gwh2-season-text">
-          <span class="gwh2-eyebrow">${esc(`${tx(season.name)} · ${seasonRange(season)}`)}</span>
-          <strong class="gwh2-season-title">${esc(tx(season.title))}</strong>
-          <span class="gwh2-season-count" data-gwh2-count hidden></span>
-          <div class="gwh2-slide-foot">
-            ${season.gifts
-              ? `<a class="gwh2-btn" href="#gifts" data-gwh2-jump="#gifts">${esc(tx("xmasCta"))}</a>`
+      <div class="gwh2-slide gwh2-strip gwh2-strip-season" data-campaign="${esc(c.id)}" data-gwh2-season role="group" aria-label="${esc(tx("seasonAria"))}">
+        <span class="gwh2-eyebrow">${esc(`${tx(season.name)} · ${seasonRange(season)}`)}</span>
+        <strong class="gwh2-slide-title gwh2-season-title">${esc(tx(season.title, { year: season.newYear || "" }))}</strong>
+        <span class="gwh2-season-count" data-gwh2-count hidden></span>
+        <div class="gwh2-slide-foot">
+          ${season.gifts
+            ? `<a class="gwh2-btn" href="#gifts" data-gwh2-jump="#gifts">${esc(tx("xmasCta"))}</a>`
+            : season.worlds
+              ? `<a class="gwh2-btn" href="#worlds" data-gwh2-jump="#worlds">${esc(tx("allCta"))}</a>`
               : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
-            ${slideNav(list.length)}
-          </div>
+          ${slideNav(list.length)}
         </div>
-        <button type="button" class="gwh2-season-pause" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span></span></button>
       </div>`;
       updateCountdown();
-      if (seasonVideoAllowedAfterLoad) startSeasonVideo();
       return;
     }
     const view = campaignView(c, deals, dealsLoaded);
     const external = /^https:\/\//.test(view.href);
     const title = c.title ? tx(c.title) : c.titleText;
     box.innerHTML = `
-      <div class="gwh2-slide" data-campaign="${esc(c.id)}"${c.href === "#deals" ? " data-gwh2-deals-slide" : ""}>
-        ${artFor(c)}
-        <div class="gwh2-slide-body">
-          <span class="gwh2-eyebrow">${esc(tx(c.eyebrow))}</span>
-          <strong class="gwh2-slide-title">${esc(title)}</strong>
-          <span class="gwh2-slide-text">${esc(tx(view.text))}</span>
-          <div class="gwh2-slide-foot">
-            <a class="gwh2-btn" href="${esc(view.href)}"${external ? "" : ` data-gwh2-jump="${esc(view.href)}"`}>${esc(tx(view.cta))}</a>
-            ${slideNav(list.length)}
-          </div>
+      <div class="gwh2-slide gwh2-strip" data-campaign="${esc(c.id)}"${c.href === "#deals" ? " data-gwh2-deals-slide" : ""}>
+        <span class="gwh2-eyebrow">${esc(tx(c.eyebrow))}</span>
+        <strong class="gwh2-slide-title">${esc(title)}</strong>
+        <span class="gwh2-slide-text">${esc(tx(view.text))}</span>
+        <div class="gwh2-slide-foot">
+          <a class="gwh2-btn" href="${esc(view.href)}"${external ? "" : ` data-gwh2-jump="${esc(view.href)}"`}>${esc(tx(view.cta))}</a>
+          ${slideNav(list.length)}
         </div>
       </div>`;
   }
 
   // ---------- deals
-  // ---------- the seasonal video of the hero (video loop with the text on top, in HTML)
-  let seasonVideoAllowedAfterLoad = false;
+  // ---------- the season strip: its countdown (Black Friday), updated each minute
   let dealsLoaded = false;
-  const seasonBox = () => document.querySelector("#gwh2Campaigns .gwh2-slide-video");
+  const seasonBox = () => document.querySelector("#gwh2Campaigns [data-gwh2-season]");
   let countdownTimer = null;
-  const pausedByVisitor = () => { try { return localStorage.getItem("gwh2-season-paused") === "1"; } catch (_) { return false; } };
-  const rememberPaused = (yes) => { try { if (yes) localStorage.setItem("gwh2-season-paused", "1"); else localStorage.removeItem("gwh2-season-paused"); } catch (_) { /* ignore */ } };
-  const mediaUrl = (season, ext) => `/seasonal/${season.file}.${ext}?v=${SEASON_MEDIA_VERSION}`;
 
   function seasonRange(season) {
     const a = new Date(`${season.start}T12:00:00Z`), b = new Date(`${season.end}T12:00:00Z`);
@@ -580,65 +579,7 @@
     el.textContent = text;
     el.hidden = !text;
     // The next update at the next full minute (the countdown shows minutes, nothing ticks every second).
-    if (text && !previewDay()) countdownTimer = setTimeout(updateCountdown, 60000 - (Date.now() % 60000) + 50);
-  }
-
-  function setPauseButton(video) {
-    const box = seasonBox();
-    const btn = box && box.querySelector(".gwh2-season-pause");
-    if (!btn) return;
-    const paused = !video || video.paused;
-    btn.hidden = !video;
-    btn.setAttribute("aria-pressed", paused ? "true" : "false");
-    const label = btn.querySelector("span");
-    if (label) label.textContent = paused ? tx("play") : tx("pause");
-    btn.setAttribute("aria-label", paused ? tx("play") : tx("pause"));
-    btn.innerHTML = btn.innerHTML.replace(/<svg[\s\S]*?<\/svg>/, paused
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>');
-  }
-
-  // The video is made only after the page has loaded, and only when the visitor can afford it. It plays while the
-  // hero is on the screen; if the browser cannot play it, the still picture stays.
-  function startSeasonVideo() {
-    const box = seasonBox();
-    const season = seasonFor();
-    if (!box || !season || !seasonVideoAllowedAfterLoad || stillOnly() || box.querySelector("video")) return;
-    const video = document.createElement("video");
-    video.className = "gwh2-season-media";
-    video.muted = true;
-    video.defaultMuted = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = "none";
-    video.setAttribute("muted", "");
-    video.setAttribute("loop", "");
-    video.setAttribute("playsinline", "");
-    if (!pausedByVisitor()) video.setAttribute("autoplay", "");
-    video.setAttribute("preload", "none");
-    video.setAttribute("poster", mediaUrl(season, "jpg"));
-    video.setAttribute("aria-hidden", "true");
-    video.setAttribute("tabindex", "-1");
-    const source = document.createElement("source");
-    source.src = mediaUrl(season, "mp4");
-    source.type = "video/mp4";
-    video.appendChild(source);
-    const still = box.querySelector("img.gwh2-season-media");
-    const fail = () => { video.remove(); if (still) still.hidden = false; setPauseButton(null); };
-    source.addEventListener("error", fail);
-    video.addEventListener("error", fail);
-    video.addEventListener("playing", () => { if (still) still.hidden = true; setPauseButton(video); });
-    video.addEventListener("pause", () => setPauseButton(video));
-    box.insertBefore(video, box.firstChild);
-    setPauseButton(video);
-    const play = () => { const p = video.play(); if (p && typeof p.catch === "function") p.catch(() => setPauseButton(video)); };
-    if (typeof IntersectionObserver === "function") {
-      new IntersectionObserver(entries => {
-        const seen = entries.some(e => e.isIntersecting);
-        if (seen && !pausedByVisitor() && video.isConnected) play();
-        else if (!seen && !video.paused) { video.pause(); }
-      }, { rootMargin: "200px 0px" }).observe(box);
-    } else if (!pausedByVisitor()) play();
+    if (countdownLeft(season, seasonNow()) > 0 && !previewDay()) countdownTimer = setTimeout(updateCountdown, 60000 - (Date.now() % 60000) + 50);
   }
 
   let deals = [];
@@ -834,15 +775,6 @@
       if (again) again.focus();
       return;
     }
-    const pause = t.closest("#gwh2Campaigns .gwh2-season-pause");
-    if (pause) {
-      const video = document.querySelector("#gwh2Campaigns video");
-      if (!video) return;
-      if (video.paused) { rememberPaused(false); const p = video.play(); if (p && typeof p.catch === "function") p.catch(() => {}); }
-      else { rememberPaused(true); video.pause(); }
-      setPauseButton(video);
-      return;
-    }
     const jump = t.closest("[data-gwh2-jump]");
     if (jump) {
       // Black Friday without any deal running: the button goes to the e-mail sign-up instead.
@@ -919,9 +851,6 @@
     document.addEventListener("click", onClick);
     // L174: the Hub's language goes with the link at the moment it is used (tap, click, middle click, long press).
     for (const type of ["pointerdown", "click", "auxclick", "contextmenu"]) document.addEventListener(type, languageOnLink, true);
-    // The seasonal video starts only after the whole page has loaded.
-    const allowVideo = () => { seasonVideoAllowedAfterLoad = true; startSeasonVideo(); };
-    if (document.readyState === "complete") allowVideo(); else window.addEventListener("load", allowVideo, { once: true });
     window.addEventListener("gwh-language-change", () => setTimeout(renderAll, 0));
     // A search sent from another Gear World page (the search of Mega Stores, L278): /?q=<words> runs it once, as if
     // typed in the Hub's own box (at most 60 characters; nothing for one letter).

@@ -9,7 +9,8 @@
    - "Settings" in the header: page colours Light (first, owner 6 Dec 2026) or Dark, kept in this browser (localStorage
      "gwh-theme", applied before the page shows by theme.js).
    - «Picked from N Gear Worlds» (/api/picks): one search per Gear World chosen by us, answered by the site for the
-     visitor's country; tabs by Gear World, no timer, nothing moves by itself (L35).
+     visitor's country; next to the search, 4 at a time with arrows (owner 6/12/2026, idea A), tabs by Gear World, no
+     timer, nothing moves by itself (L35).
    Texts of the 12 languages are here, one line per text in the order of LOCALES. No red or green (L35). */
 (() => {
   "use strict";
@@ -31,6 +32,8 @@
     checked: ["Price checked {date}", "Έλεγχος τιμής {date}", "Preis geprüft am {date}", "Prix vérifié le {date}", "Prezzo verificato il {date}", "Precio comprobado el {date}", "Preço verificado a {date}", "Prijs gecontroleerd op {date}", "Çmimi u kontrollua më {date}", "Preț verificat pe {date}", "Цена проверена {date}", "Cena sprawdzona {date}"],
     picksTitle: ["Picked from {count} Gear Worlds", "Επιλογές από {count} Gear Worlds", "Ausgewählt aus {count} Gear Worlds", "Sélectionnés dans {count} Gear Worlds", "Scelti da {count} Gear Worlds", "Elegidos de {count} Gear Worlds", "Escolhidos de {count} Gear Worlds", "Gekozen uit {count} Gear Worlds", "Të zgjedhura nga {count} Gear Worlds", "Alese din {count} Gear Worlds", "Подборка из {count} Gear Worlds", "Wybrane z {count} Gear Worlds"],
     picksSub: ["From the Gear World sites, for your country. You buy at the retailer, at its price.", "Από τα sites του Gear World, για τη χώρα σας. Αγοράζετε από το κατάστημα, στη δική του τιμή.", "Von den Gear-World-Seiten, für Ihr Land. Sie kaufen beim Händler, zu dessen Preis.", "Depuis les sites Gear World, pour votre pays. Vous achetez chez le marchand, à son prix.", "Dai siti Gear World, per il tuo paese. Acquisti dal venditore, al suo prezzo.", "De los sitios Gear World, para tu país. Compras al vendedor, a su precio.", "Dos sites Gear World, para o seu país. Compra ao vendedor, ao preço dele.", "Van de Gear World-sites, voor uw land. U koopt bij de verkoper, tegen diens prijs.", "Nga faqet Gear World, për vendin tuaj. Blini te shitësi, me çmimin e tij.", "De pe site-urile Gear World, pentru țara dumneavoastră. Cumpărați de la comerciant, la prețul lui.", "С сайтов Gear World, для вашей страны. Вы покупаете у продавца по его цене.", "Ze stron Gear World, dla Twojego kraju. Kupujesz u sprzedawcy, po jego cenie."],
+    picksPrev: ["Previous products", "Προηγούμενα προϊόντα", "Vorherige Produkte", "Produits précédents", "Prodotti precedenti", "Productos anteriores", "Produtos anteriores", "Vorige producten", "Produktet e mëparshme", "Produsele anterioare", "Предыдущие товары", "Poprzednie produkty"],
+    picksNext: ["Next products", "Επόμενα προϊόντα", "Nächste Produkte", "Produits suivants", "Prodotti successivi", "Productos siguientes", "Produtos seguintes", "Volgende producten", "Produktet e radhës", "Produsele următoare", "Следующие товары", "Następne produkty"],
     tabAll: ["All", "Όλα", "Alle", "Tout", "Tutti", "Todo", "Tudo", "Alles", "Të gjitha", "Toate", "Все", "Wszystkie"],
     listSummary: ["Products: {products} · Retailers: {stores} · Gear Worlds: {worlds}", "Προϊόντα: {products} · Καταστήματα: {stores} · Gear Worlds: {worlds}", "Produkte: {products} · Händler: {stores} · Gear Worlds: {worlds}", "Produits : {products} · Marchands : {stores} · Gear Worlds : {worlds}", "Prodotti: {products} · Venditori: {stores} · Gear Worlds: {worlds}", "Productos: {products} · Vendedores: {stores} · Gear Worlds: {worlds}", "Produtos: {products} · Vendedores: {stores} · Gear Worlds: {worlds}", "Producten: {products} · Verkopers: {stores} · Gear Worlds: {worlds}", "Produkte: {products} · Shitës: {stores} · Gear Worlds: {worlds}", "Produse: {products} · Comercianți: {stores} · Gear Worlds: {worlds}", "Товары: {products} · Продавцы: {stores} · Gear Worlds: {worlds}", "Produkty: {products} · Sprzedawcy: {stores} · Gear Worlds: {worlds}"],
     listNote: ["You buy at each retailer, at its price. We may earn a commission.", "Αγοράζετε από κάθε κατάστημα, στη δική του τιμή. Μπορεί να κερδίσουμε προμήθεια.", "Sie kaufen bei jedem Händler zu dessen Preis. Wir erhalten eventuell eine Provision.", "Vous achetez chez chaque marchand, à son prix. Nous pouvons percevoir une commission.", "Acquisti da ogni venditore, al suo prezzo. Potremmo ricevere una commissione.", "Compras a cada vendedor, a su precio. Podemos recibir una comisión.", "Compra a cada vendedor, ao preço dele. Podemos receber uma comissão.", "U koopt bij elke verkoper, tegen diens prijs. Wij kunnen een commissie ontvangen.", "Blini te çdo shitës, me çmimin e tij. Mund të fitojmë një komision.", "Cumpărați de la fiecare comerciant, la prețul lui. Putem primi un comision.", "Вы покупаете у каждого продавца по его цене. Мы можем получить комиссию.", "Kupujesz u każdego sprzedawcy, po jego cenie. Możemy otrzymać prowizję."],
@@ -289,8 +292,10 @@
     updateCount();
   }
 
-  // ---------- «Picked from N Gear Worlds» (home page)
-  const picks = { results: [], tab: "all", loaded: false, badImages: new Set() };
+  // ---------- «Picked from N Gear Worlds» (home page): next to the search, 4 products at a time (owner, 6/12/2026, idea A:
+  // the first screen shows products with their prices); the arrows show the next 4, nothing turns by itself (L35).
+  const PICKS_PER_PAGE = 4;
+  const picks = { results: [], tab: "all", page: 0, loaded: false, badImages: new Set() };
   function renderPicks() {
     const section = document.getElementById("gwh3Picks");
     const tabs = document.getElementById("gwh3PickTabs");
@@ -309,11 +314,24 @@
       const label = s === "all" ? esc(tx("tabAll")) : esc(worldTitle(s));
       return `<button type="button" class="gwh2-chip" data-gwh3-tab="${esc(s)}" aria-pressed="${picks.tab === s ? "true" : "false"}">${label}</button>`;
     }).join("");
-    // "All": the first product of each Gear World; a Gear World's tab: its products.
-    const shown = picks.tab === "all"
-      ? sites.map(s => usable.find(p => p.site === s)).filter(Boolean)
-      : usable.filter(p => p.site === picks.tab);
-    grid.innerHTML = shown.map(p => card(p, { tile: true })).join("");
+    // "All": one product of each Gear World in turn (the first of each, then the second...); a Gear World's tab: its products.
+    let shown = [];
+    if (picks.tab === "all") {
+      const bySite = sites.map(s => usable.filter(p => p.site === s));
+      for (let i = 0; bySite.some(l => l[i]); i++) for (const l of bySite) if (l[i]) shown.push(l[i]);
+    } else shown = usable.filter(p => p.site === picks.tab);
+    const pages = Math.max(1, Math.ceil(shown.length / PICKS_PER_PAGE));
+    picks.page = ((picks.page % pages) + pages) % pages;
+    const from = picks.page * PICKS_PER_PAGE;
+    grid.innerHTML = shown.slice(from, from + PICKS_PER_PAGE).map(p => card(p, { tile: true })).join("");
+    const pager = document.getElementById("gwh3PickPager");
+    if (pager) {
+      pager.hidden = pages < 2;
+      pager.innerHTML = pages < 2 ? "" : `
+        <button type="button" class="gwh2-round" data-gwh3-page="-1" aria-label="${esc(tx("picksPrev"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <span class="gwh2-slide-count">${picks.page + 1} / ${pages}</span>
+        <button type="button" class="gwh2-round" data-gwh3-page="1" aria-label="${esc(tx("picksNext"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    }
   }
   async function loadPicks() {
     if (!document.getElementById("gwh3Picks") || typeof fetch !== "function") return;
@@ -405,7 +423,16 @@
       return;
     }
     const tab = t.closest("[data-gwh3-tab]");
-    if (tab) { picks.tab = tab.getAttribute("data-gwh3-tab"); renderPicks(); return; }
+    if (tab) { picks.tab = tab.getAttribute("data-gwh3-tab"); picks.page = 0; renderPicks(); return; }
+    const turn = t.closest("[data-gwh3-page]");
+    if (turn) {
+      const step = turn.getAttribute("data-gwh3-page");
+      picks.page += Number(step);
+      renderPicks();
+      const again = document.querySelector(`#gwh3PickPager [data-gwh3-page="${step}"]`);
+      if (again) again.focus();
+      return;
+    }
     const store = t.closest("[data-gwh3-store]");
     if (store) { listView.store = store.getAttribute("data-gwh3-store"); renderListPage(); return; }
     const link = t.closest(".gwh3-card a[href]");

@@ -38,7 +38,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.equal(HOME.split(APP_START).length, 2, 'once');
   const copy = HOME.indexOf('<div class="hero-copy">');
   assert.ok(HOME.indexOf(APP_START) > HOME.indexOf('<div class="gwh2-popular">') && HOME.indexOf(APP_START) > copy, 'after the popular searches, in the hero');
-  assert.ok(HOME.indexOf(APP_START) < HOME.indexOf('<aside class="gwh2-campaigns"'), 'before the campaigns');
+  assert.ok(HOME.indexOf(APP_START) < HOME.indexOf('<aside class="gwh3-picks gwh3-hero-picks"'), 'before the products beside the search (owner 6/12/2026, idea A)');
   assert.ok(row.includes('<div class="gwh2-app" id="gwh2App" hidden>'), 'hidden until hub-v2.js shows it');
   assert.ok(row.includes('<span class="gwh2-app-name" translate="no">Gear World app</span> <span data-gwh2="appLine">Search every Gear World from your phone.</span>'));
   assert.ok(row.includes(`<a class="gwh2-app-badge" href="${LINK}" target="_blank" rel="noopener" data-gwh2-aria="appBadge" aria-label="Get it on Google Play">`), 'the app\'s page, with the Hub in utm_source');
@@ -50,7 +50,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.equal((body.match(/<a /g) || []).length, 1, 'one link');
   assert.ok(!/\/(out|go)\//.test(body), 'not a product link');
   assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-app1|20261207-look1)">/);
-  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
+  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
 });
 
 test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, described by the Hub tool', () => {
@@ -171,7 +171,7 @@ test('L218: the Worker keeps the row for the UK, Greece, Cyprus, Poland and the 
   // Only the row goes: the rest of the page is the file.
   const cut = withoutAppRow(HOME);
   assert.equal(cut, HOME.slice(0, HOME.lastIndexOf('\n', HOME.indexOf(APP_START)) + 1) + HOME.slice(HOME.indexOf(APP_END) + APP_END.length + 1));
-  assert.ok(cut.includes('<div class="gwh2-chips" id="gwh2Popular"></div>') && cut.includes('<aside class="gwh2-campaigns"'));
+  assert.ok(cut.includes('<div class="gwh2-chips" id="gwh2Popular"></div>') && cut.includes('<aside class="gwh3-picks gwh3-hero-picks"') && cut.includes('id="gwh2Campaigns"'));
   assert.equal(withoutAppRow('<p>no row</p>'), '<p>no row</p>');
   // Other pages, methods and answers: untouched.
   const about = page('<html>about</html>');

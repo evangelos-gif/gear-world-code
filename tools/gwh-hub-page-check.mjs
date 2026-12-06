@@ -54,7 +54,7 @@ const REAL_SEASONS = { ...HUB.seasonsOn };
 const claims = savingClaims(publicDir);
 check(claims.length === 0, 'sites/gwh/public: no "previous price", <s> or gd-save anywhere (L107)', claims.slice(0, 5).join('; '));
 check(REAL_SEASONS['black-friday'] === false && REAL_SEASONS.halloween === false, 'the real hub-v2.js: Black Friday and Halloween switched off (L107)', JSON.stringify(REAL_SEASONS));
-const ALL_SEASONS = { halloween: true, 'black-friday': true, christmas: true, 'winter-sales': true, 'new-year-fitness': true, 'valentines-day': true };
+const ALL_SEASONS = { halloween: true, 'black-friday': true, christmas: true, 'winter-sales': true, 'new-year-fitness': true, 'valentines-day': true, 'new-year': true };
 const HUB_JS_ALL_ON = hubScriptWithSeasons(readFileSync(join(publicDir, 'hub-v2.js'), 'utf8'), ALL_SEASONS);
 
 // ---------- a tiny static server for the Hub files ----------
@@ -366,11 +366,35 @@ try {
       tiles: document.querySelectorAll('#gwh3PickGrid .gwh3-tile').length,
       links: [...document.querySelectorAll('#gwh3PickGrid a[href]')].map(a => a.href)
     }));
-    check(picks.shown && picks.title === 'Picked from 8 Gear Worlds' && picks.tiles === 8, `${tag}: «Picked from 8 Gear Worlds», one product of each on "All"`, JSON.stringify({ title: picks.title, tiles: picks.tiles }));
+    check(picks.shown && picks.title === 'Picked from 8 Gear Worlds' && picks.tiles === 4, `${tag}: «Picked from 8 Gear Worlds», 4 products at a time (owner 6/12/2026, idea A)`, JSON.stringify({ title: picks.title, tiles: picks.tiles }));
+    // Owner, 6/12/2026 (idea A): the products stand where the seasonal card was. On the PC beside the search, all 4 on the
+    // first screen; on the phone under the search, and the search itself stays on the first screen.
+    const place = await page.evaluate(() => {
+      const r = el => el.getBoundingClientRect();
+      const search = r(document.getElementById('hubSearchInput')), box = r(document.getElementById('gwh3Picks'));
+      const tiles = [...document.querySelectorAll('#gwh3PickGrid .gwh3-tile')].map(r);
+      const strip = document.querySelector('#gwh2Campaigns .gwh2-strip');
+      return { searchBottom: Math.round(search.bottom), searchRight: Math.round(r(document.querySelector('.hero-copy')).right), boxTop: Math.round(box.top), boxLeft: Math.round(box.left),
+        lastTileBottom: Math.round(Math.max(...tiles.map(x => x.bottom))), firstTileTop: Math.round(tiles[0] ? tiles[0].top : 99999), stripTop: strip ? Math.round(r(strip).top) : -1, boxBottom: Math.round(box.bottom), h: window.innerHeight,
+        once: document.querySelectorAll('#gwh3Picks').length, oldSection: !!document.querySelector('section.gwh3-picks'), video: !!document.querySelector('video') };
+    });
+    if (vp.isMobile) check(place.searchBottom <= place.h && place.boxTop >= place.searchBottom, `${tag}: on the phone the products come under the search, and the search stays on the first screen`, JSON.stringify(place));
+    else check(place.boxLeft >= place.searchRight && place.boxTop < place.h && place.lastTileBottom <= place.h, `${tag}: on the PC the 4 products stand beside the search, all on the first screen`, JSON.stringify(place));
+    check(place.once === 1 && !place.oldSection && place.stripTop >= place.boxBottom && !place.video, `${tag}: the picks once, the season strip under them, no video`, JSON.stringify(place));
+    const pager = await page.evaluate(() => ({ shown: !document.getElementById('gwh3PickPager').hidden, count: (document.querySelector('#gwh3PickPager .gwh2-slide-count') || {}).textContent || '' }));
+    check(pager.shown && pager.count === '1 / 4', `${tag}: arrows under the products, "1 / 4"`, JSON.stringify(pager));
+    const first4 = await page.$$eval('#gwh3PickGrid .gwh3-tile', els => els.map(e => e.getAttribute('data-gwh3-key')).join(','));
+    check(first4 === 'tgw:500,cgw:502,hgw:504,pgw:506', `${tag}: "All" starts with one product of each Gear World`, first4);
+    await page.click('#gwh3PickPager [data-gwh3-page="1"]');
+    const next4 = await page.$$eval('#gwh3PickGrid .gwh3-tile', els => els.map(e => e.getAttribute('data-gwh3-key')).join(','));
+    check(next4 === 'kgw:508,sgw:510,agw:512,zgw:514', `${tag}: the arrow shows the next 4`, next4);
+    await page.click('#gwh3PickPager [data-gwh3-page="-1"]');
+    const back4 = await page.$$eval('#gwh3PickGrid .gwh3-tile', els => els.map(e => e.getAttribute('data-gwh3-key')).join(','));
+    check(back4 === first4, `${tag}: the back arrow shows the first 4 again`, back4);
     check(picks.tabs.join(',') === 'all,tgw,cgw,hgw,pgw,kgw,sgw,agw,zgw', `${tag}: a tab for each Gear World`, picks.tabs.join(','));
     check(picks.links.length > 0 && picks.links.every(h => /^https:\/\/[a-z]+gearworld\.com\/product\/test-\d+$/.test(h)), `${tag}: every card opens the product's page on its Gear World site, never /out/ or a retailer`, picks.links[0] || '');
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-home-dark.png`) });
+    await page.screenshot({ path: join(shotsDir, `look-${vp.name}-home-first.png`) });
     await page.click('#gwh3PickTabs [data-gwh3-tab="tgw"]');
     const tgw = await page.$$eval('#gwh3PickGrid .gwh3-tile', els => els.map(e => e.getAttribute('data-gwh3-key')));
     check(tgw.join(',') === 'tgw:500,tgw:501', `${tag}: a Gear World's tab shows its products`, tgw.join(','));
@@ -458,15 +482,15 @@ try {
     await page.route('**/*', route => (new URL(route.request().url()).origin === base ? route.continue() : route.abort()));
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForTimeout(300);
-    const r = await page.evaluate(() => ({ still: !!document.querySelector('#gwh2Campaigns img.gwh2-season-media:not([hidden])'), video: !!document.querySelector('#gwh2Campaigns video'), running: document.getAnimations().filter(a => a.playState === 'running').length }));
-    check(r.still && !r.video && r.running === 0, 'reduce motion: the Halloween still picture shows in the hero and nothing moves', JSON.stringify(r));
+    const r = await page.evaluate(() => ({ strip: (document.querySelector('#gwh2Campaigns [data-gwh2-season] .gwh2-slide-title') || {}).textContent || '', video: !!document.querySelector('video'), running: document.getAnimations().filter(a => a.playState === 'running').length }));
+    check(r.strip.length > 5 && !r.video && r.running === 0, 'reduce motion: the Halloween strip shows under the products and nothing moves', JSON.stringify(r));
     await page.locator('#gwh2Campaigns').screenshot({ path: join(shotsDir, 'phone-halloween-reduce-motion.png') });
     await context.close();
   }
 
   // The campaigns follow their dates (UK days).
   // Owner, 1/11/2026: the Christmas video from 1 November (Black Friday first in its own days).
-  const days = { '2026-10-28': 'season-halloween', '2026-11-15': 'season-christmas,black-friday-soon', '2026-11-30': 'season-black-friday,christmas', '2026-12-10': 'season-christmas', '2027-01-05': 'winter-sales,new-year-fitness', '2027-02-20': 'all-worlds' };
+  const days = { '2026-12-25': 'season-new-year', '2026-12-31': 'season-new-year,winter-sales', '2026-10-28': 'season-halloween', '2026-11-15': 'season-christmas,black-friday-soon', '2026-11-30': 'season-black-friday,christmas', '2026-12-10': 'season-christmas', '2027-01-05': 'winter-sales,new-year-fitness', '2027-02-20': 'all-worlds' };
   for (const [day, want] of Object.entries(days)) {
     const { context, page } = await openPage(browser, viewports[0], 'en-GB', { day });
     const seen = [];
@@ -476,22 +500,22 @@ try {
       if (i < n - 1) await page.click('[data-gwh2-slide="1"]');
     }
     check(seen.join(',') === want, `campaigns on ${day}`, seen.join(','));
-    const pic = await page.evaluate(() => { const v = document.querySelector('#gwh2Campaigns .gwh2-slide-video'); if (v) return 'video-slide'; const a = document.querySelector('#gwh2Campaigns .gwh2-art'); return a ? a.tagName.toLowerCase() + (a.classList.contains('gwh2-mosaic') ? ':mosaic' : '') : ''; });
-    const last = want.split(',').pop();
-    const wantPic = last.startsWith('season-') ? 'video-slide' : last === 'all-worlds' ? 'div:mosaic' : 'svg';
-    check(pic === wantPic, `campaigns on ${day}: ${wantPic === 'video-slide' ? 'the seasonal video' : wantPic === 'svg' ? 'a drawn picture of the season' : 'the 10 worlds side by side'}`, pic);
+    const pic = await page.evaluate(() => { if (document.querySelector('#gwh2Campaigns video, #gwh2Campaigns img, #gwh2Campaigns .gwh2-slide-video')) return 'video-slide'; const a = document.querySelector('#gwh2Campaigns .gwh2-art'); return a ? a.tagName.toLowerCase() + (a.classList.contains('gwh2-mosaic') ? ':mosaic' : '') : ''; });
+    check(pic === '', `campaigns on ${day}: one line of text, no picture or video (owner 6/12/2026)`, pic);
     await page.waitForTimeout(2500);
     await page.locator('#gwh2Campaigns').screenshot({ path: join(shotsDir, `campaign-${day}.png`) });
     await context.close();
   }
-  // The seasonal video in the hero (video loop, or its still picture; text on top in HTML).
+  // The season strip under the products (owner, 6/12/2026, idea A): the season of the day first, its title and button in
+  // HTML, a countdown in the Black Friday days, no picture or video, in both page colours.
   for (const [day, want, vp, opts] of [
     ['2026-10-28', 'halloween', viewports[0], {}], ['2026-11-28', 'black-friday', viewports[2], {}], ['2026-12-10', 'christmas', viewports[0], {}],
-    ['2026-11-10', 'christmas', viewports[0], {}], ['2026-10-19', '', viewports[0], {}], ['2026-10-28', 'halloween', viewports[0], { reducedMotion: 'reduce' }]
+    ['2026-11-10', 'christmas', viewports[0], {}], ['2026-10-19', '', viewports[0], {}], ['2026-12-10', 'christmas', viewports[2], { dark: true }],
+    ['2026-12-25', 'new-year', viewports[0], {}], ['2026-12-31', 'new-year', viewports[2], { dark: true }]
   ]) {
-    const tag = `banner ${day} ${vp.name}${opts.reducedMotion ? ' reduce motion' : ''}`;
-    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch, deviceScaleFactor: 1, ...opts });
-    await context.addInitScript(() => { try { localStorage.setItem('gwh-language', 'en-GB'); localStorage.setItem('gwh_cookie_consent', 'denied'); } catch (_) { /* ignore */ } });
+    const tag = `season strip ${day} ${vp.name}${opts.dark ? ' dark' : ''}`;
+    const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.isMobile, hasTouch: vp.hasTouch, deviceScaleFactor: 1 });
+    await context.addInitScript((dark) => { try { localStorage.setItem('gwh-language', 'en-GB'); localStorage.setItem('gwh_cookie_consent', 'denied'); if (dark) localStorage.setItem('gwh-theme', 'dark'); } catch (_) { /* ignore */ } }, Boolean(opts.dark));
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(String(e.message || e)));
@@ -500,33 +524,29 @@ try {
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForTimeout(400);
     const info = await page.evaluate(() => {
-      const b = document.querySelector('#gwh2Campaigns .gwh2-slide-video');
-      return { shown: !!b, season: b ? (b.getAttribute('data-campaign') || '').replace('season-', '') : '', title: (b && b.querySelector('.gwh2-season-title') || {}).textContent || '',
-        count: (b && b.querySelector('[data-gwh2-count]:not([hidden])') || {}).textContent || '', video: !!(b && b.querySelector('video')),
-        first: document.querySelector('#gwh2Campaigns .gwh2-slide').getAttribute('data-campaign') };
+      const b = document.querySelector('#gwh2Campaigns [data-gwh2-season]');
+      const s = document.querySelector('#gwh2Campaigns .gwh2-strip');
+      const cs = s ? getComputedStyle(s) : null;
+      return { shown: !!b, season: b ? (b.getAttribute('data-campaign') || '').replace('season-', '') : '', title: (b && b.querySelector('.gwh2-slide-title') || {}).textContent || '',
+        count: (b && b.querySelector('[data-gwh2-count]:not([hidden])') || {}).textContent || '', media: !!document.querySelector('#gwh2Campaigns video, #gwh2Campaigns img'),
+        first: s ? s.getAttribute('data-campaign') : '', bg: cs ? cs.backgroundColor : '', color: cs ? cs.color : '', theme: document.documentElement.getAttribute('data-theme') || 'dark' };
     });
+    check(!info.media, `${tag}: no picture or video`, JSON.stringify(info));
+    check(opts.dark ? info.theme === 'dark' && info.bg === 'rgb(19, 34, 56)' : info.theme === 'light' && info.bg === 'rgb(255, 255, 255)' && info.color === 'rgb(11, 22, 38)', `${tag}: the strip in the page colours`, JSON.stringify({ theme: info.theme, bg: info.bg, color: info.color }));
     if (!want) {
-      check(!info.shown, `${tag}: no seasonal video outside the seasons (the drawn slides instead)`, JSON.stringify(info));
+      check(!info.shown && info.first.length > 0, `${tag}: no season outside the seasons (a campaign line instead)`, JSON.stringify(info));
     } else {
-      check(info.shown && info.season === want && info.first === `season-${want}` && info.title.length > 5, `${tag}: the ${want} video first in the hero, with its title on top`, `${info.season} "${info.title}"`);
+      check(info.shown && info.season === want && info.first === `season-${want}` && info.title.length > 5, `${tag}: the ${want} line first, with its title`, `${info.season} "${info.title}"`);
       if (want === 'black-friday') check(/^Ends in \d+ d \d+ h \d+ min$/.test(info.count), `${tag}: countdown to 30/11 23:59`, info.count);
-      else check(!info.count, `${tag}: no countdown`);
-      if (opts.reducedMotion) check(!info.video, `${tag}: only the still picture, no video`);
-      else {
-        await page.locator('#gwh2Campaigns').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(1500);
-        const v = await page.evaluate(() => { const x = document.querySelector('#gwh2Campaigns video'); const img = document.querySelector('#gwh2Campaigns img.gwh2-season-media'); return { video: !!x, muted: !!x && x.muted, loop: !!x && x.loop, inline: !!x && x.playsInline, preload: x ? x.getAttribute('preload') : '', poster: x ? x.getAttribute('poster') : '', src: x ? (x.querySelector('source') || {}).src || '' : '', still: !!img && !img.hidden, pause: !!document.querySelector('#gwh2Campaigns .gwh2-season-pause:not([hidden])') }; });
-        // The test browser may not play H.264: then the still picture must stay (and that is all right).
-        check((v.video && v.muted && v.loop && v.inline && v.preload === 'none' && /\/seasonal\/[a-z-]+\.jpg\?v=/.test(v.poster) && /\/seasonal\/[a-z-]+\.mp4\?v=/.test(v.src)) || (!v.video && v.still), `${tag}: muted looping video after the page loaded (or the still picture)`, JSON.stringify(v));
-        if (v.video && v.pause) {
-          const box = await page.locator('#gwh2Campaigns .gwh2-season-pause').boundingBox();
-          check(box && box.width >= 44 && box.height >= 44, `${tag}: Pause button at least 44 px`);
-          await page.click('#gwh2Campaigns .gwh2-season-pause');
-          check(await page.evaluate(() => document.querySelector('#gwh2Campaigns video').paused), `${tag}: Pause stops the video`);
-        }
-      }
-      await page.locator('#gwh2Campaigns').screenshot({ path: join(shotsDir, `hero-${want}-${vp.name}${opts.reducedMotion ? '-still' : ''}.png`) });
+      else if (want === 'new-year') {
+        // Owner, 6/12/2026: from 25/12 a countdown to midnight of 1 January (the visitor's own time); on 31/12 at noon, hours only.
+        check(day === '2026-12-25' ? /^\d+ d \d+ h \d+ min to go$/.test(info.count) : /^\d+ h \d+ min to go$/.test(info.count), `${tag}: countdown to New Year`, info.count);
+        check(info.title === 'Counting down to New Year 2027', `${tag}: the year in the title`, info.title);
+        const btn = await page.evaluate(() => { const a = document.querySelector('#gwh2Campaigns [data-gwh2-season] .gwh2-btn'); return a ? `${a.getAttribute('href')} ${a.textContent.trim()}` : ''; });
+        check(btn === '#worlds Choose a world', `${tag}: its button opens the 13 Gear Worlds`, btn);
+      } else check(!info.count, `${tag}: no countdown`);
     }
+    await page.locator('#gwh2Campaigns').screenshot({ path: join(shotsDir, `strip-${want || 'none'}-${vp.name}${opts.dark ? '-dark' : ''}.png`) });
     check(errors.length === 0, `${tag}: no JavaScript errors`, errors.join(' | ').slice(0, 300));
     await context.close();
   }
@@ -548,6 +568,8 @@ try {
     });
     await page.goto(base + '/', { waitUntil: 'load' });
     await page.waitForTimeout(600);
+    // From 25/12 the New Year line comes first (owner 6/12/2026); the winter line is the next one.
+    if (day === '2026-12-28') { await page.click('#gwh2Campaigns [data-gwh2-slide="1"]'); await page.waitForTimeout(200); }
     const v = await page.evaluate(() => {
       const slide = document.querySelector('#gwh2Campaigns .gwh2-slide');
       const btn = slide && slide.querySelector('.gwh2-btn');

@@ -23,7 +23,7 @@ function hub(locationLike, seasons = null) {
   vm.runInNewContext(seasons ? hubScriptWithSeasons(code, seasons) : code, context);
   return window.GearWorldHubV2;
 }
-const ALL_SEASONS = { halloween: true, 'black-friday': true, christmas: true, 'winter-sales': true, 'new-year-fitness': true, 'valentines-day': true };
+const ALL_SEASONS = { halloween: true, 'black-friday': true, christmas: true, 'winter-sales': true, 'new-year-fitness': true, 'valentines-day': true, 'new-year': true };
 const at = day => Date.parse(`${day}T12:00:00Z`);
 
 test('hub v2: every text in the 12 languages of the Hub, translated, with the same {placeholders}', () => {
@@ -164,7 +164,7 @@ test('hub v2: the page keeps every id and class the other scripts need, and load
   // language of the links to the sites (L174), 18/11/2026 the Black Friday link (L188), the Mega Stores bar (L192), the
   // Google Play row (L218), 24/11/2026 the texts of the Featured pick gone (L222), 30/11/2026 the Christmas delivery link (L254),
   // 1/12/2026 Polish, the 12th language (L255).
-  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look)\d+" defer><\/script>/); // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
+  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look|20261206-light)\d+" defer><\/script>/); // 6/12/2026: the season strip under the products (idea A) // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
   assert.ok(html.indexOf('/gear-world-camera.js?v=') < html.indexOf('/hub-v2.js?v='), 'hub-v2.js after the camera script');
   assert.ok(!html.includes('/styles.css'), 'the old styles.css is not loaded');
   assert.ok(!html.includes('gwh-hero.png'), 'the 2.8 MB picture is gone from the page');
@@ -218,8 +218,17 @@ test('hub v2: the seasonal video banner of the deals follows its own yearly cale
   const id = day => { const x = h.seasonFor(at(day)); return x ? x.id : ''; };
   // The owner's dates for 2026: Halloween 20/10-31/10, Black Friday 20/11-1/12 (countdown to 30/11 23:59), Christmas 1/11-24/12
   // (owner, 1/11/2026: the Christmas video from 1 November; in the Black Friday days that one shows).
-  assert.deepEqual(['2026-10-19', '2026-10-20', '2026-10-31', '2026-11-01', '2026-11-19', '2026-11-20', '2026-12-01', '2026-12-02', '2026-12-24', '2026-12-25'].map(id),
-    ['', 'halloween', 'halloween', 'christmas', 'christmas', 'black-friday', 'black-friday', 'christmas', 'christmas', '']);
+  // Owner, 6/12/2026: New Year 25/12-31/12 (a countdown to 1 January), nothing from 1 January.
+  assert.deepEqual(['2026-10-19', '2026-10-20', '2026-10-31', '2026-11-01', '2026-11-19', '2026-11-20', '2026-12-01', '2026-12-02', '2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01'].map(id),
+    ['', 'halloween', 'halloween', 'christmas', 'christmas', 'black-friday', 'black-friday', 'christmas', 'christmas', 'new-year', 'new-year', '']);
+  // New Year: to midnight of 1 January in the visitor's own time (here the test's), in minutes; then the greeting.
+  const ny = h.seasonsOf(2026).find(x => x.id === 'new-year');
+  assert.equal(ny.newYear, 2027);
+  const midnight = new Date(2027, 0, 1, 0, 0, 0).getTime();
+  assert.equal(h.countdownText(ny, midnight - (6 * 1440 + 12 * 60) * 60000), '6 d 12 h 0 min to go');
+  assert.equal(h.countdownText(ny, midnight - 90 * 60000), '1 h 30 min to go');
+  assert.equal(h.countdownText(ny, midnight + 1000), 'Happy New Year 2027!');
+  assert.ok(!(h.countdownLeft(ny, midnight + 1000) > 0), 'no more updates after midnight');
   const bf = h.seasonsOf(2026).find(x => x.id === 'black-friday');
   assert.equal(bf.countdownTo, '2026-11-30T23:59:00Z', '30/11 23:59 UK time (GMT in November)');
   // Every year by itself: Black Friday is the day after the 4th Thursday of November.
@@ -250,21 +259,19 @@ test('hub v2: the seasonal files are ready for the web and are served from the H
     assert.ok(allow.includes(`seasonal/${name}.mp4`) && allow.includes(`seasonal/${name}.jpg`), `${name}: in the allow-list (L04)`);
   }
   const js = read('public/hub-v2.js');
-  // The video: muted, loops, plays inline, nothing loaded before it is needed, the still picture as its poster.
-  for (const a of ['"muted"', '"loop"', '"playsinline"', '"autoplay"', '"preload", "none"', '"poster"']) assert.ok(js.includes(a), `video ${a}`);
-  assert.match(js, /\/seasonal\/\$\{season\.file\}\.\$\{ext\}\?v=\$\{SEASON_MEDIA_VERSION\}/, 'files from our own domain, with ?v= (L31)');
+  // The files keep their ?v= and are served from our own domain: the banners of the sites load them (src/lib/seasons.js).
+  assert.match(js, /const SEASON_MEDIA_VERSION = "[0-9a-f]{7}";/);
   assert.ok(!/raw\.githubusercontent|github\.com\/.*seasonal/.test(js), 'never straight from GitHub');
-  // Only the still picture with "reduce motion", Save-Data or a slow connection; a Pause button; starts after load.
-  assert.match(js, /prefers-reduced-motion: reduce/);
-  assert.match(js, /saveData/);
-  assert.match(js, /slow-2g\|2g\|3g/);
-  assert.match(js, /gwh2-season-pause/);
-  assert.match(js, /window\.addEventListener\("load", allowVideo/);
-  const css = read('public/hub-v2.css');
-  assert.match(css, /\.gwh2-season-pause\{[^}]*min-width:44px;min-height:44px;/);
-  assert.match(css, /\.gwh2-season-shade\{[^}]*linear-gradient\(0deg,[^}]*linear-gradient\(90deg,rgba\(5,8,16,\.7\)/, 'dark shade at the bottom and on the left, so the text reads');
+  // Owner, 6/12/2026 (idea A, «text strip»): the Hub shows the season as one line of text under the products, without
+  // its video or picture (the fireplace card was too dark on the light page), and nothing starts a video.
+  assert.ok(!/createElement\("video"\)|gwh2-season-pause|gwh2-season-media|allowVideo/.test(js), 'no video in the Hub hero');
+  assert.match(js, /<div class="gwh2-slide gwh2-strip gwh2-strip-season" data-campaign="\$\{esc\(c\.id\)\}" data-gwh2-season role="group"/);
+  assert.match(js, /<div class="gwh2-slide gwh2-strip" data-campaign="\$\{esc\(c\.id\)\}"/);
+  const look = read('public/hub-look.css');
+  assert.match(look, /\.gwh2-strip\{display:flex;flex-wrap:wrap;[^}]*border:1px solid var\(--line-strong\);[^}]*background:var\(--card\);color:var\(--text\);\}/, 'the strip takes the page colours (light and dark)');
   const html = read('public/index.html');
-  assert.ok(html.indexOf('id="gwh2Campaigns"') > html.indexOf('class="gwh2-top"') && html.indexOf('id="gwh2Campaigns"') < html.indexOf('id="worlds"'), 'the seasonal video is in the hero (owner, 27/10/2026)');
+  assert.ok(html.indexOf('id="gwh2Campaigns"') > html.indexOf('id="gwh3Picks"') && html.indexOf('id="gwh2Campaigns"') < html.indexOf('id="worlds"'), 'the season strip under the products, before the 13 worlds (owner, 6/12/2026)');
+  assert.match(html, /<div class="gwh2-strip-box" id="gwh2Campaigns" data-gwh2-aria="campaigns" aria-label="Campaigns"><\/div>/);
   assert.ok(!html.includes('id="gwh2Season"'), 'not a second time in the deals');
   // The hero: the seasonal video first in its days, then the other campaigns, without the drawn slide of the same season.
   const h = hub(null, ALL_SEASONS);
@@ -275,14 +282,16 @@ test('hub v2: the seasonal files are ready for the web and are served from the H
   assert.equal(ids('2026-11-20'), 'season-black-friday,christmas');
   assert.equal(ids('2026-12-01'), 'season-black-friday,christmas');
   assert.equal(ids('2026-12-10'), 'season-christmas');
-  assert.equal(ids('2026-12-25'), 'all-worlds');
+  assert.equal(ids('2026-12-25'), 'season-new-year');
+  assert.equal(ids('2026-12-28'), 'season-new-year,winter-sales');
   assert.equal(ids('2027-01-05'), 'winter-sales,new-year-fitness');
   // With the real switches (lessons L107): Black Friday off, so no Black Friday video, countdown or slide in its days.
   const real = hub();
   const realIds = day => real.heroSlides(at(day)).map(x => x.id).join(',');
   assert.equal(realIds('2026-11-15'), 'season-christmas');
   assert.equal(realIds('2026-11-28'), 'season-christmas');
-  assert.equal(realIds('2026-12-28'), 'all-worlds', 'the winter sales need their switch too');
+  assert.equal(realIds('2026-12-28'), 'season-new-year', 'the winter sales need their switch too; New Year is on (owner, 6/12/2026)');
+  assert.equal(realIds('2027-01-02'), 'all-worlds');
 });
 
 test('hub v2: the Worker answers byte ranges for the seasonal files (iPhone Safari needs 206), with a long cache', async () => {
