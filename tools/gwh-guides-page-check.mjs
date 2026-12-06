@@ -86,7 +86,8 @@ try {
       const tag = `${view.name} ${path}`;
       check(!m.sideways, `${tag}: no sideways scrolling`);
       check(m.edge.length === 0, `${tag}: texts and buttons at least 12 px from the edge`, m.edge.join('; '));
-      check(m.buttons > 0 && m.small === 0, `${tag}: buttons at least 44 px high`, `${m.small} smaller of ${m.buttons}`);
+      // /black-friday/ after the season may list nothing (every code ended, L282): no buttons then, and nothing to measure.
+      check((m.buttons > 0 || path === BF_PATH) && m.small === 0, `${tag}: buttons at least 44 px high`, `${m.small} smaller of ${m.buttons}`);
       const checked = checkedFor(path);
       check(m.checkedText.includes(checked), `${tag}: "${checked}" is on the page`);
       if (view.width < 500) check(m.checkedTop < view.height, `${tag}: the price-checked line is on the first screen`, `top ${Math.round(m.checkedTop)}`);
