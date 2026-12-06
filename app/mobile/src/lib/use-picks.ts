@@ -10,17 +10,19 @@ import { useSettings } from './settings-context';
 const FRESH_MS = 30 * 60 * 1000;
 const EMPTY: Picks = { country: '', products: [], worlds: [] };
 let cache: ({ at: number; chosen: string } & Picks) | null = null;
-let pending: Promise<Picks> | null = null;
+let pending: { chosen: string; promise: Promise<Picks> } | null = null;
 
 function fetchPicks(force: boolean, chosen: string): Promise<Picks> {
   if (!force && cache && cache.chosen === chosen && Date.now() - cache.at < FRESH_MS) return Promise.resolve(cache);
-  if (!pending) {
-    pending = getPicks()
+  // One read at a time per delivery country: a country changed in Settings while a read is on its way gets its own.
+  if (!pending || pending.chosen !== chosen) {
+    const promise: Promise<Picks> = getPicks()
       .then(p => { cache = { at: Date.now(), chosen, ...p }; rememberProducts(p.products); return p; })
       .catch(() => EMPTY)
-      .finally(() => { pending = null; });
+      .finally(() => { if (pending && pending.promise === promise) pending = null; });
+    pending = { chosen, promise };
   }
-  return pending;
+  return pending.promise;
 }
 
 export function usePicks() {
@@ -29,7 +31,7 @@ export function usePicks() {
   const load = useCallback((force = false) => {
     fetchPicks(force, country).then(setPicks);
   }, [country]);
-  // Read again when the delivery country changes in Settings (the Hub answers for where the phone is).
+  // Read again when the delivery country changes in Settings (it goes to the Hub as ?country=).
   useEffect(() => { load(false); }, [load]);
   return { picks, reload: () => load(true) };
 }

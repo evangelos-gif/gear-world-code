@@ -8,7 +8,7 @@ import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../sr
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
-  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey, parsePicks, PICKS_URL
+  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey, parsePicks, PICKS_URL, picksUrl
 } from '../src/lib/api.ts';
 import {
   clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
@@ -1074,6 +1074,13 @@ test('picks: the Hub\'s picks become product cards; away before the Hub has them
   assert.deepEqual(parsePicks({ ok: false, error: 'Picks are not available right now.' }).products, []);
   assert.deepEqual(parsePicks(null).products, []);
   assert.equal(PICKS_URL, 'https://gearworldhub.com/api/picks');
+  // The delivery country chosen in Settings goes to the Hub as ?country= (Hub 59e2e27), as for the search.
+  setDeliveryCountry('');
+  assert.equal(picksUrl(), 'https://gearworldhub.com/api/picks', 'no country chosen: the Hub answers for where the phone is');
+  setDeliveryCountry('GR');
+  assert.equal(picksUrl(), 'https://gearworldhub.com/api/picks?country=GR');
+  assert.equal(deliveryCountry(), 'GR');
+  setDeliveryCountry('');
   // A site answer with checked_at too (the sites' next release), and the older price_checked.
   assert.equal(parseSiteProduct({ id: 7, product_name: 'Drill', checked_at: '2026-12-04' }, { key: 'CGW', name: 'C', base: 'https://c.example.com' })!.checked, '2026-12-04');
   assert.equal(parseSiteProduct({ id: 7, product_name: 'Drill', price_checked: '2026-12-03' }, { key: 'CGW', name: 'C', base: 'https://c.example.com' })!.checked, '2026-12-03');

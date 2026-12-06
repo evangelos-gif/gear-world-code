@@ -289,10 +289,19 @@ export const PICKS_URL = `${HUB_URL}/api/picks`;
 export type Picks = { country: string; products: Product[]; worlds: string[] };
 
 /**
- * The Hub's picks: one search per Gear World chosen by the Hub, answered by the site for the country the Hub sees the
- * phone in (2 products each). The Hub does not take a country here, so when the person chose another delivery country
- * in Settings the picks are not shown (they could be products that are not delivered there). Fewer than 2 Gear Worlds,
- * a bad answer or no endpoint yet (before the Hub's release): nothing is shown.
+ * The Hub's picks with a chosen delivery country (Hub 59e2e27, live Mon 7/12/2026): ?country= as for the search;
+ * without one the Hub answers for where the phone is.
+ */
+export function picksUrl(): string {
+  const country = deliveryCountry();
+  return country ? `${PICKS_URL}?country=${country}` : PICKS_URL;
+}
+
+/**
+ * The Hub's picks: one search per Gear World chosen by the Hub, answered by the site for the delivery country (2
+ * products each). An answer for another country than the one chosen in Settings is not shown (a Hub before 7/12/2026
+ * ignores ?country= and answers for where the phone is; those products may not be delivered there). Fewer than 2 Gear
+ * Worlds, a bad answer or no endpoint: nothing is shown.
  */
 export function parsePicks(data: unknown, chosenCountry: string = ''): Picks {
   const none: Picks = { country: '', products: [], worlds: [] };
@@ -316,7 +325,7 @@ export function parsePicks(data: unknown, chosenCountry: string = ''): Picks {
 
 export async function getPicks(): Promise<Picks> {
   try {
-    return parsePicks(await fetchJson<unknown>(PICKS_URL, {}, 15000), deliveryCountry());
+    return parsePicks(await fetchJson<unknown>(picksUrl(), {}, 15000), deliveryCountry());
   } catch {
     // 404 before the Hub's release, 503 when no site answered: the section simply stays away.
     return { country: '', products: [], worlds: [] };
