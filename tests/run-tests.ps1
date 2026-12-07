@@ -5760,6 +5760,11 @@ Check ($frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ'
 Check ($frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ'") -and $frText.Contains('--var REFRESH_MODE:write') -and ([regex]::Matches($frText, 'REFRESH_MODE:write')).Count -eq 1 -and $frTpl.Contains('"FEED_WRITE_BUDGET": "1000000"') -and -not $frTpl.Contains('"REFRESH_MODE": "write"') -and $frJs.Contains("export const MODES = ['rehearsal', 'write'];")) 'feed refresh (L283): the write phrase, the write mode only as a deploy variable of -Step write, the template rehearsal with a write budget'
 $frMig2 = [System.IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path (Join-Path $repo 'sites') 'feed-refresh') 'migrations') '0002_feed_refresh_write.sql'))
 $frMig2Sql = (@($frMig2 -split "`n") | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+Check ($frMig2Sql.Contains('shown_at TEXT,') -and $frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΠΑΝΑΦΟΡΑ ΚΡΥΜΜΕΝΩΝ'") -and $frTpl.Contains('"FEED_HIDE_LIMIT": "20000"')) 'feed refresh (L283): shown_at in migration 0002, the unhide phrase, the nightly hide limit in the template'
+$frUnStart = $frText.IndexOf('# ================= unhide')
+$frUnEnd = $frText.IndexOf('# ================= write (PHASE 2')
+$frSiteCalls = @([regex]::Matches($frText, '\bInvoke-Site(Read|File) ') | ForEach-Object { $_.Index })
+Check ($frUnStart -gt 0 -and $frUnEnd -gt $frUnStart -and $frSiteCalls.Count -ge 3 -and @($frSiteCalls | Where-Object { $_ -lt $frUnStart -or $_ -gt $frUnEnd }).Count -eq 0) 'feed refresh tool (L283): a site database is read or written only in the unhide step'
 Check ($frMig2Sql.Contains('CREATE TABLE IF NOT EXISTS feed_refresh_hidden') -and $frMig2Sql.Contains('ALTER TABLE feed_refresh_plan ADD COLUMN applied INTEGER NOT NULL DEFAULT 0') -and -not ($frMig2Sql -match '(?i)\b(UPDATE|DELETE|DROP|INSERT)\s')) 'feed refresh (L283): migration 0002 only adds the hidden-rows table and the applied column'
 Check (-not $frText.Contains('secret put') -and -not $frText.Contains('Select-SiteDb') -and ([regex]::Matches($frText, "d1 execute \{0\}")).Count -ge 1 -and -not ($frText -match "d1 execute \{0\} --remote[^\r\n]*\`$s\.Db")) 'feed refresh tool: the key only through wrangler''s input (secret bulk); no query on a site database'
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
@@ -5783,6 +5788,9 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo %* | findstr /L /C:"whoami" >nul && goto whoami',
         'echo %* | findstr /L /C:"secret bulk" >nul && goto secretbulk',
         'echo %* | findstr /L /C:"secret list" >nul && goto secretlist',
+        'echo %* | findstr /L /C:"--remote --file" >nul && goto execfile',
+        'echo %* | findstr /L /C:"FROM products WHERE id IN" >nul && goto siterows',
+        'echo %* | findstr /L /C:"SELECT site, product_id, retailer" >nul && goto hiddenrows',
         'echo %* | findstr /L /C:"sqlite_master" >nul && goto tables',
         'echo %* | findstr /L /C:"INSERT INTO feed_refresh_meta" >nul && goto metaput',
         'echo %* | findstr /L /C:"json_extract" >nul && goto budget',
@@ -5841,10 +5849,27 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         ':budget',
         'if not exist "%GW_FAKE_STATE%\budget.flag" echo [{"results":[],"success":true}]',
         'if not exist "%GW_FAKE_STATE%\budget.flag" exit /b 0',
-        'echo [{"results":[{"cycle_at":"2026-12-05 01:37:00","used":250000,"total":1000000,"out_":0}],"success":true}]',
+        'echo [{"results":[{"cycle_at":"2026-12-05 01:37:00","used":250000,"total":1000000,"out_":0,"hidden":1200,"hide_limit":20000,"hides_out":0}],"success":true}]',
         'exit /b 0',
         ':hidden',
-        'echo [{"results":[{"site":"agw","n":3},{"site":"cgw","n":4}],"success":true}]',
+        'echo [{"results":[{"site":"agw","n":3,"shown":1},{"site":"cgw","n":4,"shown":0}],"success":true}]',
+        'exit /b 0',
+        ':hiddenrows',
+        'if exist "%GW_FAKE_STATE%\nohidden.flag" echo [{"results":[],"success":true}]',
+        'if exist "%GW_FAKE_STATE%\nohidden.flag" exit /b 0',
+        'echo [{"results":[{"site":"agw","product_id":21,"retailer":"Coes","hidden_at":"2026-12-05 01:41:00","old_date":"2026-11-20 00:00:00"},{"site":"cgw","product_id":11,"retailer":"Coes","hidden_at":"2026-12-05 01:40:00","old_date":"2026-11-01 00:00:00"},{"site":"cgw","product_id":12,"retailer":"Coes","hidden_at":"2026-12-05 01:40:00","old_date":"2026-11-01 00:00:00"},{"site":"cgw","product_id":13,"retailer":"Coes","hidden_at":"2026-12-05 01:40:00","old_date":"2026-11-01 00:00:00"},{"site":"cgw","product_id":14,"retailer":"Coes","hidden_at":"2026-12-05 01:40:00","old_date":"2026-11-01 00:00:00"}],"success":true}]',
+        'exit /b 0',
+        ':siterows',
+        'echo %* | findstr /L /C:"car-gear-world" >nul && goto siterowsagw',
+        'echo [{"results":[{"id":11,"retailer":"Coes","is_active":0,"d":"2026-12-05 01:40:00"},{"id":12,"retailer":"Other","is_active":0,"d":"2026-12-05 01:40:00"},{"id":13,"retailer":"Coes","is_active":1,"d":"2026-12-05 01:40:00"},{"id":14,"retailer":"Coes","is_active":0,"d":"2026-12-06 09:00:00"}],"success":true}]',
+        'exit /b 0',
+        ':siterowsagw',
+        'echo [{"results":[{"id":21,"retailer":"Coes","is_active":0,"d":"2026-12-05 01:41:00"}],"success":true}]',
+        'exit /b 0',
+        ':execfile',
+        'if exist "%GW_FAKE_STATE%\filefail.flag" echo X [ERROR] D1_ERROR: D1 DB is overloaded.',
+        'if exist "%GW_FAKE_STATE%\filefail.flag" exit /b 1',
+        'echo Executed the file',
         'exit /b 0',
         ':meta0',
         '>"%GW_FAKE_STATE%\enabled.txt" echo 0',
@@ -6187,6 +6212,52 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ($lastDeploy.Count -eq 1 -and -not $lastDeploy[0].Contains('REFRESH_MODE') -and $lastDeploy[0].Contains('--var GW_COMMIT:' + $frCommit)) 'feed refresh rehearsal: the template mode (no write variable), with its version'
         $r = FRLast 'FEED_REFRESH_REHEARSAL_*.txt'
         Check ($r.Contains('ΓΥΡΙΣΕ ΣΕ ΠΡΟΒΑ') -and $r.Contains('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΠΡΟΒΑ)') -and $r.Contains('δεν αλλάζουν πια: ο Worker γύρισε σε ΠΡΟΒΑ')) 'feed refresh rehearsal: the report says the Worker went back to rehearsal'
+        # ---- L283: the way back for hides (-Step unhide) and the nightly hide limit in check ----
+        $frUnhide = @('-Step', 'unhide', '-Cycle', '2026-12-05 01:37:00', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΠΑΝΑΦΟΡΑ ΚΡΥΜΜΕΝΩΝ')
+        $frUnChanges = '--remote --file|time-travel'
+        $before = FRCount $frUnChanges
+        Check ((Run-FR @('-Step', 'unhide', '-Cycle', '2026-12-05 01:37:00')) -eq 0 -and (FRCount $frUnChanges) -eq $before) 'feed refresh unhide without -Apply: the plan only, nothing changes'
+        $r = FRLast 'FEED_REFRESH_UNHIDE_*.txt'
+        Check ($r.Contains('CGW: κρυμμένα από την ανανέωση 4· ΘΑ ΞΑΝΑΦΑΝΟΥΝ 1· μένουν όπως είναι: ήδη ενεργά 1, άλλο όνομα καταστήματος 1, άλλη ημερομηνία από τότε 1, δεν υπάρχουν πια 0') -and $r.Contains('AGW: κρυμμένα από την ανανέωση 1· ΘΑ ΞΑΝΑΦΑΝΟΥΝ 1') -and $r.Contains('ΣΥΝΟΛΟ: θα ξαναφανούν 2 γραμμές') -and $r.Contains('-Step unhide -Apply και η φράση ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΠΑΝΑΦΟΡΑ ΚΡΥΜΜΕΝΩΝ')) 'feed refresh unhide: the plan per site, with why the others are left alone'
+        Check ((FRCount 'd1 execute construction-gear-customers --remote --json --command "SELECT id, retailer, is_active, updated_at AS d FROM products WHERE id IN \(11, 12, 13, 14\)"') -ge 1 -and (FRCount 'd1 execute car-gear-world --remote --json --command "SELECT id, retailer, is_active, last_seen_at AS d FROM products WHERE id IN \(21\)"') -ge 1 -and (FRCount 'd1 execute (?!gear-world-awin)[a-z\-]+ --remote --command') -eq 0) 'feed refresh unhide: the site rows of the records are only read for the plan'
+        Check ((Run-FR @('-Step', 'unhide', '-Cycle', '2026-12-05 01:37:00', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ')) -eq 1 -and (FRCount $frUnChanges) -eq $before) 'feed refresh unhide with another phrase: nothing changes (exit 1)'
+        Check ((Run-FR @('-Step', 'unhide', '-Cycle', '5 Dec')) -eq 2 -and (Run-FR @('-Step', 'unhide', '-Site', 'xyz')) -eq 2 -and (FRCount $frUnChanges) -eq $before) 'feed refresh unhide: a wrong -Cycle or -Site stops at once (exit 2)'
+        FRFlag 'ttfail.flag' $true
+        Check ((Run-FR $frUnhide) -eq 11 -and (FRCount '--remote --file') -eq 0) 'feed refresh unhide: no restore point, nothing written (exit 11)'
+        FRFlag 'ttfail.flag' $false
+        $callsBefore = (FRText $frCalls).Length
+        Check ((Run-FR $frUnhide) -eq 0) 'feed refresh unhide with approval: exit 0'
+        $c = (FRText $frCalls).Substring($callsBefore)
+        $iTtSales = $c.IndexOf('time-travel info gear-world-awin')
+        $iTtCgw = $c.IndexOf('time-travel info construction-gear-customers')
+        $iTtAgw = $c.IndexOf('time-travel info car-gear-world')
+        $iFile = $c.IndexOf('--remote --file')
+        Check ($iTtSales -ge 0 -and $iTtCgw -gt $iTtSales -and $iTtAgw -gt $iTtSales -and $iFile -gt $iTtCgw -and $iFile -gt $iTtAgw -and -not $c.Contains('time-travel info mens-gear-world') -and $c.Contains('construction-gear-customers --remote --file') -and $c.Contains('car-gear-world --remote --file') -and ([regex]::Matches($c, 'gear-world-awin --remote --file')).Count -eq 2) 'feed refresh unhide: restore points of gear-world-awin and of the 2 sites it changes first, then the guarded SQL and shown_at'
+        $ub = @(Get-ChildItem -LiteralPath (Join-Path $frWork 'backups') -Directory -Filter 'before-unhide-*' | Sort-Object Name | Select-Object -Last 1)
+        $uc = ''
+        $ua = ''
+        $urb = ''
+        if ($ub.Count -eq 1) { $uc = FRText (Join-Path $ub[0].FullName 'cgw-unhide-01.sql'); $ua = FRText (Join-Path $ub[0].FullName 'agw-unhide-01.sql'); $urb = FRText (Join-Path $ub[0].FullName 'rollback.txt') }
+        Check ($uc.Contains("UPDATE products SET is_active = 1, updated_at = CASE id WHEN 11 THEN '2026-11-01 00:00:00' ELSE updated_at END WHERE id IN (11) AND is_active = 0 AND retailer = 'Coes' AND updated_at = '2026-12-05 01:40:00';") -and -not ($uc -match 'WHEN 1[234] |id IN \([^)]*1[234]') -and $ua.Contains("AND last_seen_at = '2026-12-05 01:41:00';") -and $urb.Contains('agw-undo-01.sql') -and $urb.Contains($frBm)) 'feed refresh unhide: only the row that passed every guard, with its old date; the undo files and restore points in the dated folder'
+        $r = FRLast 'FEED_REFRESH_UNHIDE_*.txt'
+        Check ($r.Contains('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ: ξαναφάνηκαν έως 2 γραμμές του κύκλου 2026-12-05 01:37:00') -and $r.Contains('cgw-undo-01.sql') -and $r.Contains('time-travel restore construction-gear-customers --bookmark=') -and -not $r.Contains($frBm) -and -not $r.Contains($frIds['gear-world-awin'])) 'feed refresh unhide: ready; the undo in the report without bookmarks or ids'
+        $callsBefore = (FRText $frCalls).Length
+        Check ((Run-FR ($frUnhide + @('-Site', 'agw'))) -eq 0) 'feed refresh unhide -Site agw: exit 0'
+        $c = (FRText $frCalls).Substring($callsBefore)
+        Check ($c.Contains('car-gear-world --remote --file') -and -not $c.Contains('construction-gear-customers --remote') -and -not $c.Contains('time-travel info construction-gear-customers')) 'feed refresh unhide -Site agw: only that site is read and written'
+        FRFlag 'filefail.flag' $true
+        Check ((Run-FR $frUnhide) -eq 6 -and (FRLast 'FEED_REFRESH_UNHIDE_*.txt').Contains('ΠΡΟΒΛΗΜΑ: σταμάτησα στο')) 'feed refresh unhide: a file that fails stops there (exit 6)'
+        FRFlag 'filefail.flag' $false
+        FRFlag 'nohidden.flag' $true
+        Check ((Run-FR @('-Step', 'unhide')) -eq 0 -and (FRLast 'FEED_REFRESH_UNHIDE_*.txt').Contains('Κύκλος: 2026-12-05 09:37:00 UTC') -and (FRLast 'FEED_REFRESH_UNHIDE_*.txt').Contains('δεν έχει κρυμμένες γραμμές που περιμένουν')) 'feed refresh unhide without -Cycle: the last cycle; nothing waiting, nothing changes'
+        FRFlag 'nohidden.flag' $false
+        FRFlag 'planwrite.flag' $true
+        FRFlag 'budget.flag' $true
+        Check ((Run-FR @('-Step', 'check')) -eq 0) 'feed refresh check after unhide: exit 0'
+        $r = FRLast 'FEED_REFRESH_CHECK_*.txt'
+        Check ($r.Contains('Από αυτά ξαναφάνηκαν με -Step unhide: AGW 1') -and $r.Contains('Όριο αποκρύψεων της νύχτας (FEED_HIDE_LIMIT): κρύφτηκαν 1200 από 20000 (μένουν 18800)')) 'feed refresh check: the rows shown again and the night hide limit'
+        FRFlag 'planwrite.flag' $false
+        FRFlag 'budget.flag' $false
     } finally {
         $env:PATH = $oldPath
         foreach ($v in @('GW_FAKE_STATE', 'GW_TEST_AWIN_LIST', 'GW_TEST_FRK_AWIN_FEED_KEY', 'GW_TEST_FRS_AWIN_FEED_KEY')) { Remove-Item ('Env:\' + $v) -ErrorAction SilentlyContinue }

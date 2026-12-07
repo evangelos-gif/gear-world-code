@@ -4,7 +4,8 @@
 // gear-world-awin); the setup tool refuses any other value here. PHASE 2 (write: price, stock, date, never a picture)
 // is switched on only by the setup tool's write step, with its own phrase, as a deploy variable (--var REFRESH_MODE:write);
 // its apply/rehearsal step deploys this template again, which is the way back. FEED_WRITE_BUDGET: the estimated D1 row
-// writes of one night in write mode (10,000-5,000,000).
+// writes of one night in write mode (10,000-5,000,000). FEED_HIDE_LIMIT: the rows hidden in one night on all 13 sites
+// (0-200,000; 0 = hide nothing); above it the hides wait for the next night, prices, stock and dates go on.
 // No public address: no routes, workers.dev and preview addresses off. Cron every hour at :37, but it reads (Awin and
 // the sites) only in the night window FEED_CYCLE_HOUR + FEED_NIGHT_HOURS (01:00-07:00 UTC: runs 01:37-06:37); a cycle
 // starts at 01:37 and one the night could not finish gives its unread feeds first to the next night. Minute 37 never
@@ -25,7 +26,8 @@
     "FEED_CYCLE_HOUR": "1",
     "FEED_NIGHT_HOURS": "6",
     "FEED_MAX_SECONDS": "480",
-    "FEED_WRITE_BUDGET": "1000000"
+    "FEED_WRITE_BUDGET": "1000000",
+    "FEED_HIDE_LIMIT": "20000"
   },
   "d1_databases": [
     { "binding": "SALES_DB", "database_name": "gear-world-awin", "database_id": "REPLACE_WITH_DATABASE_ID_SALES", "migrations_dir": "migrations", "migrations_table": "d1_migrations_feed_refresh" },

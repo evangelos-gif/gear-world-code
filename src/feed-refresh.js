@@ -13,8 +13,11 @@
 //    batches (at most 50 statements, at most 92 values each, L193); an "overloaded"/busy D1 is waited for 2 s and the
 //    batch tried once more, then that site is left alone for the rest of the run and the feed is recorded as an error
 //    (the next night recomputes: only differences are ever written). A night has a WRITE BUDGET (FEED_WRITE_BUDGET,
-//    estimated row writes, L59): when it is used up the night stops and the unread feeds go first the next night. Every
-//    hidden row is recorded in feed_refresh_hidden (gear-world-awin) before it is hidden, so it can be shown and undone.
+//    estimated row writes, L59): when it is used up the night stops and the unread feeds go first the next night. A night
+//    also has a HIDE LIMIT (FEED_HIDE_LIMIT, rows hidden on all sites, default 20,000; 0 = hide nothing): above it the
+//    hides wait for the next night while prices, stock and dates go on. Every hidden row is recorded in
+//    feed_refresh_hidden (gear-world-awin) before it is hidden; the setup tool's unhide step can show it again
+//    (shown_at), and the Worker never hides such a row again while its record is kept (90 days).
 //
 // In both modes (L283, from the rehearsal nights of 5-7 Dec 2026): one shop on one site is processed by ONE feed per
 // cycle (the first one reached; later feeds of the same shop names are recorded as 'duplicate' and change nothing), and
@@ -233,6 +236,9 @@ export { inStockText };
 export const MODES = ['rehearsal', 'write'];
 // The night's write budget (estimated D1 row writes of the 13 sites, writeCosts): default 1,000,000, kept between these.
 export const WRITE_BUDGET = { def: 1000000, min: 10000, max: 5000000 };
+// The night's hide limit (rows hidden on the 13 sites in one night, FEED_HIDE_LIMIT; 0 = hide nothing): above it the
+// hides wait for the next night, while prices, stock and dates go on being written.
+export const HIDE_LIMIT = { def: 20000, min: 0, max: 200000 };
 export const STATEMENTS_PER_BATCH = 50;
 export const MAX_BINDS = 92;
 // Writing a feed may go on after FEED_MAX_SECONDS (a feed is never left half-planned for nothing), at most this long
@@ -264,9 +270,11 @@ export function siteCosts(indexRows, layout) {
 }
 
 // What one feed WILL write on one site (pure): the planner's decision within the budget left (maxWrites), never a
-// picture, then the "price checked" dates. hides false: nothing is hidden (a shop with several feeds). budgetOut: the
-// budget did not cover all of it (the night stops; the next night goes on, only the differences are left by then).
-export function planWrite({ rows, feed, indexRows, layout, now = new Date(), maxWrites, hides = true }) {
+// picture, then the "price checked" dates. hides false: nothing is hidden (a shop with several feeds). maxHides: the
+// night's hide limit left (the rest waits, hidesWaiting). keep: row ids the owner showed again (unhide step): never
+// hidden again. budgetOut: the budget did not cover all of it (the night stops; the next night goes on, only the
+// differences are left by then).
+export function planWrite({ rows, feed, indexRows, layout, now = new Date(), maxWrites, hides = true, maxHides = Infinity, keep = null }) {
   const costs = siteCosts(indexRows, layout);
   const budget = Math.max(0, Number(maxWrites) || 0);
   const p = planRefresh({ rows, feed, costs, maxWrites: budget, now });
@@ -277,7 +285,11 @@ export function planWrite({ rows, feed, indexRows, layout, now = new Date(), max
     delete set.image_url;
     if (Object.keys(set).length) changes.push({ ...c, set });
   }
-  const hideIds = hides ? p.hides.slice() : [];
+  let hideIds = hides ? p.hides.slice() : [];
+  let kept = 0, hidesWaiting = 0;
+  if (keep && keep.size) { const all = hideIds.length; hideIds = hideIds.filter(id => !keep.has(Number(id))); kept = all - hideIds.length; }
+  const cap = Math.max(0, Math.floor(Number(maxHides)));
+  if (hideIds.length > cap) { hidesWaiting = hideIds.length - cap; hideIds = hideIds.slice(0, cap); }
   let writes = changes.reduce((a, c) => a + c.writes, 0) + hideIds.length * costs.is_active;
   // The date only where the feed confirmed the price: not with a jump over 3 times, another currency or no price.
   const noDate = new Set([...p.bigPrice.map(b => Number(b.id)), ...p.currencySkip.map(c => Number(c.id))]);
@@ -286,7 +298,8 @@ export function planWrite({ rows, feed, indexRows, layout, now = new Date(), max
     const f = matchRow(r, feed);
     if (f && !(Number.isFinite(f.price) && f.price > 0)) noDate.add(Number(r.id));
   }
-  const cut = p.left.changes > 0 || (hides && p.left.hides > 0);
+  // Hides the write budget did not reach count as a budget stop only when the hide limit did not hold them anyway.
+  const cut = p.left.changes > 0 || (hides && p.left.hides > 0 && hidesWaiting === 0);
   const dateIds = [];
   let dateCut = 0;
   if (!p.stale && !cut) {
@@ -305,7 +318,8 @@ export function planWrite({ rows, feed, indexRows, layout, now = new Date(), max
   return {
     active: p.active, matched: p.matched, stale: p.stale, safe: p.safe, gone: p.gone, bigPrice: p.bigPrice.length, currencySkip: p.currencySkip.length,
     changes, hideIds, dateIds, noDate, costs, writes, budgetOut: cut || dateCut > 0,
-    left: { changes: p.left.changes, hides: hides ? p.left.hides : 0, dates: dateCut }, hidesHeld: hides ? 0 : p.hides.length
+    left: { changes: p.left.changes, hides: hides && hidesWaiting === 0 ? p.left.hides : 0, dates: dateCut }, hidesHeld: hides ? 0 : p.hides.length,
+    hidesWaiting, kept
   };
 }
 
@@ -377,7 +391,7 @@ export function hiddenStatements(sales, { site, cycleAt, fid, rows, at }) {
   return chunks(rows, 29).map(part => sales.prepare(`INSERT INTO feed_refresh_hidden (site, product_id, cycle_at, feed_id, retailer, hidden_at, old_date) VALUES
     ${part.map((_, i) => `(?1, ?${5 + 3 * i}, ?2, ?3, ?${6 + 3 * i}, ?4, ?${7 + 3 * i})`).join(', ')}
     ON CONFLICT (site, product_id) DO UPDATE SET cycle_at = excluded.cycle_at, feed_id = excluded.feed_id, retailer = excluded.retailer,
-    hidden_at = excluded.hidden_at, old_date = excluded.old_date`).bind(site, cycleAt, fid, at, ...part.flatMap(r => [Number(r.id), String(r.retailer || ''), r.site_date ?? null])));
+    hidden_at = excluded.hidden_at, old_date = excluded.old_date, shown_at = NULL`).bind(site, cycleAt, fid, at, ...part.flatMap(r => [Number(r.id), String(r.retailer || ''), r.site_date ?? null])));
 }
 
 // L283: the feeds of a cycle that belong to a shop with more than one feed (the same Awin programme, or the same shop
@@ -402,8 +416,10 @@ export function settingsOf(env) {
   // The write budget is kept inside its range (a value too small or too large becomes the nearest limit, not more).
   const b = Number.parseInt(String(env.FEED_WRITE_BUDGET ?? '').replace(/[\s,._]/g, ''), 10);
   const writeBudget = Number.isFinite(b) ? Math.min(WRITE_BUDGET.max, Math.max(WRITE_BUDGET.min, b)) : WRITE_BUDGET.def;
+  const h = Number.parseInt(String(env.FEED_HIDE_LIMIT ?? '').replace(/[\s,._]/g, ''), 10);
+  const hideLimit = Number.isFinite(h) ? Math.min(HIDE_LIMIT.max, Math.max(HIDE_LIMIT.min, h)) : HIDE_LIMIT.def;
   return { mode: String(env.REFRESH_MODE || 'rehearsal').trim(), cycleHour: int(env.FEED_CYCLE_HOUR, DEFAULTS.cycleHour, 0, 23),
-    nightHours: int(env.FEED_NIGHT_HOURS, DEFAULTS.nightHours, 1, 24), maxSeconds: int(env.FEED_MAX_SECONDS, DEFAULTS.maxSeconds, 30, 840), writeBudget };
+    nightHours: int(env.FEED_NIGHT_HOURS, DEFAULTS.nightHours, 1, 24), maxSeconds: int(env.FEED_MAX_SECONDS, DEFAULTS.maxSeconds, 30, 840), writeBudget, hideLimit };
 }
 // The night window (UTC): from FEED_CYCLE_HOUR for FEED_NIGHT_HOURS hours (01:00–07:00 by default, runs 01:37–06:37).
 // Outside it nothing is read, neither Awin nor a site database: the sites' D1 databases are busiest in the day and
@@ -485,7 +501,10 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
   }
   let cycle = null;
   const saveBudget = async () => {
-    try { await setMeta(sales, 'budget', JSON.stringify({ cycle_at: cycle.at, used: cycle.used, total: cycle.budget, out: Boolean(cycle.out) }), stamp(now())); } catch { /* shown next run */ }
+    try {
+      await setMeta(sales, 'budget', JSON.stringify({ cycle_at: cycle.at, used: cycle.used, total: cycle.budget, out: Boolean(cycle.out),
+        hidden: cycle.hidden, hide_limit: cycle.hideLimit, hides_out: Boolean(cycle.hidesOut) }), stamp(now()));
+    } catch { /* shown next run */ }
   };
   try {
     // Write mode needs its own record of hidden rows and the applied column (migration 0002): without them nothing is
@@ -493,9 +512,9 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     if (writing) {
       try {
         await sales.prepare('SELECT applied FROM feed_refresh_plan LIMIT 1').all();
-        await sales.prepare('SELECT site, product_id FROM feed_refresh_hidden LIMIT 1').all();
+        await sales.prepare('SELECT site, product_id, shown_at FROM feed_refresh_hidden LIMIT 1').all();
       } catch (e) {
-        run.state = 'error'; run.ok = 0; run.message = 'write mode needs migration 0002 (feed_refresh_hidden, feed_refresh_plan.applied): nothing read or written';
+        run.state = 'error'; run.ok = 0; run.message = 'write mode needs migration 0002 (feed_refresh_hidden with shown_at, feed_refresh_plan.applied): nothing read or written';
         return finish();
       }
     }
@@ -520,7 +539,8 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
       const left = new Set(cycle && Array.isArray(cycle.queue) ? cycle.queue.slice(Number(cycle.pos) || 0).map(j => j.fid) : []);
       const carried = queue.filter(j => left.has(j.fid));
       const ordered = carried.concat(queue.filter(j => !left.has(j.fid)));
-      cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, listed: feeds.length, carried: carried.length, used: 0, budget: set.writeBudget, claims: {} };
+      cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, listed: feeds.length, carried: carried.length, used: 0, budget: set.writeBudget,
+        hidden: 0, hideLimit: set.hideLimit, claims: {} };
       run.message = `new cycle: ${ordered.length} feeds of ${feeds.length} listed` + (carried.length ? `, ${carried.length} first (not reached last cycle)` : '');
       await setMeta(sales, 'cycle', JSON.stringify(cycle), stamp(t0));
       // Keep the newest cycles of the report only, and the hidden-rows record of the last HIDDEN_KEEP_DAYS.
@@ -534,15 +554,22 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     run.cycleAt = cycle.at;
     if (!cycle.claims || typeof cycle.claims !== 'object') cycle.claims = {};
     cycle.used = Number(cycle.used) || 0;
+    cycle.hidden = Number(cycle.hidden) || 0;
+    const keep = new Map(); // write mode: site -> ids the owner showed again (unhide step); the Worker never hides them again
     if (writing) {
-      // The budget of the night is the one set now (a redeploy may change it); used is the night's.
+      // The budget and the hide limit of the night are the ones set now (a redeploy may change them); used is the night's.
       cycle.budget = set.writeBudget;
+      cycle.hideLimit = set.hideLimit;
       if (cycle.out || cycle.used >= cycle.budget) {
         cycle.out = true;
         await saveBudget();
         run.state = 'held'; run.ok = 2; run.feedsLeft = cycle.queue.length - cycle.pos;
         run.message = `write budget of the night used (${cycle.used} of ${cycle.budget} row writes): the ${run.feedsLeft} feeds left go first next night`;
         return finish();
+      }
+      for (const r of (await sales.prepare('SELECT site, product_id FROM feed_refresh_hidden WHERE shown_at IS NOT NULL').all()).results || []) {
+        if (!keep.has(r.site)) keep.set(r.site, new Set());
+        keep.get(r.site).add(Number(r.product_id));
       }
     }
     const multi = multiFeeds(cycle.queue);
@@ -617,7 +644,8 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             const at = stamp(now());
             try {
               if (!costsBySite[s.code]) costsBySite[s.code] = await busyRetry(() => indexRowsOf(s.db), sleep);
-              plan = planWrite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], layout: s.layout, now: t0, maxWrites: room, hides: !multi.has(job.fid) });
+              plan = planWrite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], layout: s.layout, now: t0, maxWrites: room,
+                hides: !multi.has(job.fid), maxHides: Math.max(0, cycle.hideLimit - cycle.hidden), keep: keep.get(s.code) || null });
               statements = writeStatements({ layout: s.layout, names: s.names, plan, at });
             } catch (e) {
               msgs.push(`${s.code}: not planned (${short(e)})`); failed = true;
@@ -625,6 +653,8 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             }
             if (plan.stale) stale = true;
             if (plan.hidesHeld) msgs.push(`${s.code}: ${plan.hidesHeld} not hidden (the shop has several feeds)`);
+            if (plan.kept) msgs.push(`${s.code}: ${plan.kept} not hidden again (shown again by the owner)`);
+            if (plan.hidesWaiting) { cycle.hidesOut = true; msgs.push(`${s.code}: ${plan.hidesWaiting} to hide wait for the next night (hide limit ${cycle.hideLimit})`); }
             // The rows to hide are recorded FIRST; without the record nothing is hidden.
             if (plan.hideIds.length) {
               const byId = new Map(s.rows.map(r => [Number(r.id), r]));
@@ -639,6 +669,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             }
             const w = await runWrites(s.db, statements, { sleep, deadline, now });
             cycle.used += w.applied.writes;
+            cycle.hidden += w.applied.hides;
             run.writes += w.applied.writes;
             if (w.error) {
               msgs.push(`${s.code}: ${w.applied.statements} of ${statements.length} statements written, then stopped (${w.error})`);
@@ -687,7 +718,8 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     run.feedsLeft = cycle.queue.length - cycle.pos;
     if (writing) {
       await saveBudget();
-      run.message = [run.message, `wrote ~${run.writes} rows; night budget ${cycle.used} of ${cycle.budget}` + (cycle.out ? ': used up, the rest waits for the next night' : '')].filter(Boolean).join('; ');
+      run.message = [run.message, `wrote ~${run.writes} rows; night budget ${cycle.used} of ${cycle.budget}` + (cycle.out ? ': used up, the rest waits for the next night' : ''),
+        `hidden ${cycle.hidden} of ${cycle.hideLimit}` + (cycle.hidesOut ? ': the rest waits for the next night' : '')].filter(Boolean).join('; ');
     }
   } catch (e) {
     run.state = 'error'; run.ok = 0; run.message = String(e && e.message || e);

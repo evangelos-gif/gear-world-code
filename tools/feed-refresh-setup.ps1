@@ -44,6 +44,14 @@
                  -Step disable. The report prints every undo.
   -Step rehearsal  The same as apply (ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ): the Worker deployed again from the template, in
                  REHEARSAL; the way back from write.
+  -Step unhide   THE WAY BACK FOR HIDES (L283), one approval: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΠΑΝΑΦΟΡΑ ΚΡΥΜΜΕΝΩΝ. Shows again ONLY rows
+                 listed in feed_refresh_hidden for one cycle (-Cycle 'yyyy-MM-dd HH:mm:ss', default the last cycle; -Site
+                 cgw,agw for some sites), and only where the site row is still hidden, with the recorded shop name and
+                 the date the Worker wrote when it hid it (anything else is left alone, and every UPDATE says so in its
+                 WHERE); the row gets its old date back. The plan (counts per site) first; then a Time Travel restore point
+                 of gear-world-awin and of every site it changes; then the SQL (tools/feed-refresh-unhide.mjs: at most
+                 50 statements a file, 90 ids a statement) and shown_at in feed_refresh_hidden. The Worker never hides a
+                 row shown again. The SQL, its undo and the restore points stay in the dated backup folder.
   -Step keys     CHANGES THE WORKER'S KEY ONLY, one approval: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΚΛΕΙΔΙ. Step 4 alone, always with
                  the key of this PC (a new key after awin-feed-download). Needs the Worker and the tables.
   -Step disable  CHANGES ONE VALUE, one approval: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ. The switch off (feed_refresh_meta
@@ -52,8 +60,10 @@
   Report: <home>\gear-world-reports\FEED_REFRESH_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
-    [ValidateSet('check', 'apply', 'rehearsal', 'write', 'keys', 'disable', 'enable')]
+    [ValidateSet('check', 'apply', 'rehearsal', 'write', 'unhide', 'keys', 'disable', 'enable')]
     [string]$Step = 'check',
+    [string]$Cycle = '',
+    [string]$Site = '',
     [switch]$Apply,
     [string]$Approve = '',
     [string]$PcHome = '',
@@ -76,6 +86,9 @@ $PhraseOff = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ'
 $PhraseOn = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΝΑΡΞΗ'
 # Phase 2 (owner 7 Dec 2026, lessons L283): the Worker writes price, stock and the "price checked" date to the sites.
 $PhraseWrite = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ'
+# The way back for hides (L283): only rows the Worker recorded in feed_refresh_hidden, with every guard.
+$PhraseUnhide = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΠΑΝΑΦΟΡΑ ΚΡΥΜΜΕΝΩΝ'
+$UnhideCore = Join-Path (Join-Path $repo 'tools') 'feed-refresh-unhide.mjs'
 # -Step rehearsal is apply under its own name: the way back from write is the same deploy of the rehearsal template.
 $RehearsalStep = ($Step -eq 'rehearsal')
 if ($RehearsalStep) { $Step = 'apply' }
@@ -369,13 +382,18 @@ function Show-Mode([hashtable]$meta) {
 
 # The write budget of the night (meta 'budget', written by the Worker in write mode), read with json_extract (small).
 function Show-Budget([string]$folder) {
-    $b = Select-Db $folder 'SELECT json_extract(value, ''$.cycle_at'') AS cycle_at, json_extract(value, ''$.used'') AS used, json_extract(value, ''$.total'') AS total, json_extract(value, ''$.out'') AS out_ FROM feed_refresh_meta WHERE key = ''budget'''
+    $b = Select-Db $folder 'SELECT json_extract(value, ''$.cycle_at'') AS cycle_at, json_extract(value, ''$.used'') AS used, json_extract(value, ''$.total'') AS total, json_extract(value, ''$.out'') AS out_, json_extract(value, ''$.hidden'') AS hidden, json_extract(value, ''$.hide_limit'') AS hide_limit, json_extract(value, ''$.hides_out'') AS hides_out FROM feed_refresh_meta WHERE key = ''budget'''
     if ($null -eq $b) { Say '  Όριο εγγραφών της νύχτας: δεν διαβάστηκε' 'Yellow'; return }
     if ($b.Count -eq 0 -or $null -eq $b[0] -or -not [string]$b[0].cycle_at) { Say '  Όριο εγγραφών της νύχτας: καμία νύχτα ΕΓΓΡΑΦΗΣ ακόμα'; return }
     $x = $b[0]
     $state = 'μένουν {0}' -f ([long]$x.total - [long]$x.used)
     if ([string]$x.out_ -eq '1' -or [string]$x.out_ -eq 'True' -or [string]$x.out_ -eq 'true') { $state = '⏸ ΤΕΛΕΙΩΣΕ: η νύχτα σταμάτησε εκεί, τα υπόλοιπα feeds πάνε πρώτα την επόμενη νύχτα' }
     Say ('  Όριο εγγραφών της νύχτας {0} UTC: χρησιμοποιήθηκαν περίπου {1} από {2} ({3})' -f [string]$x.cycle_at, $x.used, $x.total, $state)
+    if ($null -ne $x.hide_limit -and [string]$x.hide_limit -ne '') {
+        $hstate = 'μένουν {0}' -f ([long]$x.hide_limit - [long]$x.hidden)
+        if ([string]$x.hides_out -eq '1' -or [string]$x.hides_out -eq 'True' -or [string]$x.hides_out -eq 'true') { $hstate = '⏸ ΕΦΤΑΣΕ ΤΟ ΟΡΙΟ: οι υπόλοιπες αποκρύψεις περιμένουν την επόμενη νύχτα· τιμές, απόθεμα και ημερομηνίες γράφονται κανονικά' }
+        Say ('  Όριο αποκρύψεων της νύχτας (FEED_HIDE_LIMIT): κρύφτηκαν {0} από {1} ({2})' -f $x.hidden, $x.hide_limit, $hstate)
+    }
 }
 
 function Write-Config([string]$path, [hashtable]$ids) {
@@ -448,10 +466,16 @@ function Show-Plan([string]$folder, [bool]$hasWrite) {
         }
     }
     if (-not $hasWrite) { return }
-    $hid = Select-Db $folder ("SELECT site, COUNT(*) AS n FROM feed_refresh_hidden WHERE cycle_at = {0} GROUP BY site ORDER BY site" -f $last)
+    $hid = Select-Db $folder ("SELECT site, COUNT(*) AS n, SUM(CASE WHEN shown_at IS NULL THEN 0 ELSE 1 END) AS shown FROM feed_refresh_hidden WHERE cycle_at = {0} GROUP BY site ORDER BY site" -f $last)
     if ($null -eq $hid) { Say '  Κρυμμένα του κύκλου: δεν διαβάστηκαν' 'Yellow'; return }
     if ($hid.Count -eq 0) { Say '  Κρυμμένα του κύκλου από την ανανέωση: κανένα'; return }
-    Say ('  Κρυμμένα του κύκλου από την ανανέωση (γραμμένα ένα-ένα στο feed_refresh_hidden της {0}, με την προηγούμενη ημερομηνία τους, για επαναφορά μόνο με έγκριση): {1}' -f $SalesDb, ((@($hid | Where-Object { $null -ne $_ } | ForEach-Object { '{0} {1}' -f ([string]$_.site).ToUpper(), $_.n })) -join ', '))
+    $hidRows = @($hid | Where-Object { $null -ne $_ })
+    Say ('  Κρυμμένα του κύκλου από την ανανέωση (γραμμένα ένα-ένα στο feed_refresh_hidden της {0}, με την προηγούμενη ημερομηνία τους, για επαναφορά μόνο με έγκριση): {1}' -f $SalesDb, ((@($hidRows | ForEach-Object { '{0} {1}' -f ([string]$_.site).ToUpper(), $_.n })) -join ', '))
+    $shownTot = [long]0
+    foreach ($h in $hidRows) { if ($null -ne $h.shown) { $shownTot += [long]$h.shown } }
+    $shownText = 'κανένα'
+    if ($shownTot -gt 0) { $shownText = ((@($hidRows | Where-Object { [long]$_.shown -gt 0 } | ForEach-Object { '{0} {1}' -f ([string]$_.site).ToUpper(), $_.shown })) -join ', ') }
+    Say ('  Από αυτά ξαναφάνηκαν με -Step unhide: {0} (ο Worker δεν τα ξανακρύβει)' -f $shownText)
 }
 
 function Show-Switch([hashtable]$meta) {
@@ -638,8 +662,25 @@ function Write-WritePlan {
     Say '  2. σημείο επαναφοράς (Time Travel, μόνο ανάγνωση) για ΚΑΘΕ μία από τις 13 βάσεις των sites, με τις ακριβείς εντολές επαναφοράς στον φάκελο του backup· αν λείπει έστω ένα, δεν αλλάζει τίποτα'
     Say ('  3. στη {0}: ο πίνακας feed_refresh_hidden (κάθε γραμμή που κρύβεται) και η στήλη applied (migration 0002)' -f $SalesDb)
     Say '  4. ο Worker ξανά, σε ΕΓΓΡΑΦΗ: από την επόμενη νυχτερινή εκτέλεση γράφει στα 13 sites ΜΟΝΟ τιμή, απόθεμα και ημερομηνία ελέγχου (και κρύβει ό,τι δεν έχει πια το feed, όπως η ανανέωση του υπολογιστή), ΠΟΤΕ εικόνα, νόμισμα ή νέο προϊόν'
-    Say '     Ασφάλειες: όριο εγγραφών τη νύχτα (FEED_WRITE_BUDGET, 1.000.000)· ένα feed ανά κατάστημα σε κάθε κύκλο· κατάστημα με πολλά feeds δεν κρύβει τίποτα· «overloaded» της D1: 2 δευτερόλεπτα και μία ακόμα δοκιμή, μετά εκείνο το site μένει για την επόμενη νύχτα· feeds μισά (L168), παλιά (L39) ή που λείπουν πάνω από τα μισά δεν κρύβουν τίποτα· άλμα τιμής ×3 δεν αλλάζει'
+    Say '     Ασφάλειες: όριο εγγραφών τη νύχτα (FEED_WRITE_BUDGET, 1.000.000)· όριο αποκρύψεων τη νύχτα (FEED_HIDE_LIMIT, 20.000· πάνω από αυτό περιμένουν την επόμενη νύχτα)· ένα feed ανά κατάστημα σε κάθε κύκλο· κατάστημα με πολλά feeds δεν κρύβει τίποτα· «overloaded» της D1: 2 δευτερόλεπτα και μία ακόμα δοκιμή, μετά εκείνο το site μένει για την επόμενη νύχτα· feeds μισά (L168), παλιά (L39) ή που λείπουν πάνω από τα μισά δεν κρύβουν τίποτα· άλμα τιμής ×3 δεν αλλάζει'
     Say ('  Πίσω στην ΠΡΟΒΑ με μία εντολή: -Step rehearsal -Apply (φράση {0}). Αμέσως σταμάτημα: -Step disable ({1}).' -f $PhraseApply, $PhraseOff)
+    Say ('  Ό,τι έκρυψε η ανανέωση ξαναφαίνεται με -Step unhide -Apply (φράση {0}), μόνο αν κανείς άλλος δεν το άλλαξε στο μεταξύ.' -f $PhraseUnhide)
+}
+
+# The unhide helper (tools/feed-refresh-unhide.mjs): SQL text in and out, never a connection.
+function Invoke-Unhide([string[]]$CoreArgs) {
+    $out = @(& node $UnhideCore @CoreArgs)
+    if ($LASTEXITCODE -ne 0) { throw ('feed-refresh-unhide.mjs failed: ' + $CoreArgs[1]) }
+    return (($out | ForEach-Object { "$_" }) -join "`n").Trim()
+}
+# The ONLY reads and writes of a site database in this tool, and only in the unhide step (L283): a SELECT of the
+# recorded rows, and the guarded SQL files. Every other step only reads the site databases' names.
+function Invoke-SiteRead([string]$database, [string]$sql) {
+    if ($sql -notmatch '^SELECT id, retailer, is_active, [a-z_]+ AS d FROM products WHERE id IN \([0-9, ]+\)$') { throw 'Only the unhide SELECT here' }
+    return (Invoke-Wrangler $cfgDir ('d1 execute {0} --remote --json --command "{1}"' -f $database, $sql) -Retry)
+}
+function Invoke-SiteFile([string]$database, [string]$file) {
+    return (Invoke-Wrangler $cfgDir ('d1 execute {0} --remote --file "{1}"' -f $database, $file) -Retry)
 }
 
 # The live-version guard (L156) of apply and write: a Worker that runs a version this one does not contain is never
@@ -807,6 +848,117 @@ if ($Step -eq 'keys') {
     Finish 8
 }
 
+# ================= unhide (the way back for hides, lessons L283) =================
+if ($Step -eq 'unhide') {
+    Say ''
+    Say ('ΕΠΑΝΑΦΟΡΑ ΚΡΥΜΜΕΝΩΝ (φράση: {0}): ξαναφαίνονται ΜΟΝΟ γραμμές του feed_refresh_hidden που είναι ακόμα κρυμμένες, με το ίδιο όνομα καταστήματος και την ημερομηνία που έγραψε ο Worker όταν τις έκρυψε· παίρνουν πίσω την παλιά τους ημερομηνία. Ό,τι άλλαξε κάποιος άλλος μένει όπως είναι.' -f $PhraseUnhide)
+    if (-not $hasWrite) { Say 'Ο πίνακας feed_refresh_hidden δεν υπάρχει (η ΕΓΓΡΑΦΗ δεν έχει στηθεί): δεν υπάρχει τίποτα να ξαναφανεί. Δεν άλλαξε τίποτα.' 'Yellow'; Finish 7 }
+    if ($missingDbs.Count -gt 0) { Say ('Λείπουν βάσεις sites ({0}). Δεν άλλαξε τίποτα.' -f ($missingDbs -join ', ')) 'Red'; Finish 5 }
+    if ($Cycle -and $Cycle -notmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$') { Say ('Το -Cycle γράφεται όπως 2026-12-13 01:37:00 (η ώρα UTC του κύκλου, όπως τη δείχνει το -Step check), όχι «{0}». Δεν άλλαξε τίποτα.' -f $Cycle) 'Red'; Finish 2 }
+    $only = New-Object System.Collections.Generic.List[string]
+    foreach ($part in @(([string]$Site) -split '[,;\s]+')) {
+        $code = $part.Trim().ToLowerInvariant()
+        if (-not $code) { continue }
+        if (@($Sites | Where-Object { $_.Code -eq $code }).Count -eq 0) { Say ('Άγνωστο site «{0}» στο -Site (γράψε π.χ. cgw ή cgw,agw). Δεν άλλαξε τίποτα.' -f $code) 'Red'; Finish 2 }
+        if (-not $only.Contains($code)) { $only.Add($code) }
+    }
+    $cyc = $Cycle
+    if (-not $cyc) {
+        $lastRun = Select-Db $cfgDir 'SELECT cycle_at FROM feed_refresh_runs WHERE cycle_at IS NOT NULL ORDER BY id DESC LIMIT 1'
+        if ($null -eq $lastRun) { Say 'Δεν διάβασα τον τελευταίο κύκλο. Δεν άλλαξε τίποτα.' 'Red'; Finish 5 }
+        foreach ($x in $lastRun) { if ($null -ne $x -and [string]$x.cycle_at) { $cyc = [string]$x.cycle_at } }
+        if ($cyc -and $cyc -notmatch '^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$') { Say 'Ο τελευταίος κύκλος δεν διαβάστηκε σωστά. Δεν άλλαξε τίποτα.' 'Red'; Finish 5 }
+    }
+    if (-not $cyc) { Say 'Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ: κανένας κύκλος ακόμα, τίποτα να ξαναφανεί. Δεν άλλαξε τίποτα.' 'Green'; Finish 0 }
+    $label = 'όλα τα sites'
+    if ($only.Count -gt 0) { $label = ((@($only) | ForEach-Object { $_.ToUpper() }) -join ', ') }
+    Say ('  Κύκλος: {0} UTC · sites: {1}' -f $cyc, $label)
+    $udir = Join-Path (Join-Path $WorkDir 'backups') ('before-unhide-' + $stamp)
+    New-Item -ItemType Directory -Path $udir -Force | Out-Null
+    $recArgs = @('--mode', 'records-sql', '--cycle', $cyc)
+    if ($only.Count -gt 0) { $recArgs += @('--sites', ($only -join ',')) }
+    $rq = Invoke-Wrangler $cfgDir ('d1 execute {0} --remote --json --command "{1}"' -f $SalesDb, (Invoke-Unhide $recArgs)) -Retry
+    if ($rq.code -ne 0) { Say 'Δεν διάβασα τις κρυμμένες γραμμές του κύκλου. Δεν άλλαξε τίποτα.' 'Red'; Finish 5 }
+    $recFile = Join-Path $udir 'records.json.txt'
+    [System.IO.File]::WriteAllText($recFile, $rq.text, (New-Object System.Text.UTF8Encoding($false)))
+    $at = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
+    $plans = New-Object System.Collections.ArrayList
+    $totalEligible = 0
+    Say ''
+    Say 'Πλάνο (ως εδώ μόνο ανάγνωση):'
+    foreach ($s in $Sites) {
+        if ($only.Count -gt 0 -and -not $only.Contains($s.Code)) { continue }
+        $queries = @(@((Invoke-Unhide @('--mode', 'select-sql', '--site', $s.Code, '--records', $recFile)) -split "`n") | Where-Object { $_.Trim() })
+        if ($queries.Count -eq 0) { continue }
+        $rowFiles = New-Object System.Collections.Generic.List[string]
+        $qi = 0
+        foreach ($qq in $queries) {
+            $qi++
+            $rr = Invoke-SiteRead $s.Db $qq.Trim()
+            if ($rr.code -ne 0) { Say ('  {0}: δεν διάβασα τις γραμμές του site. Δεν άλλαξε τίποτα.' -f $s.Code.ToUpper()) 'Red'; Finish 5 }
+            $rf = Join-Path $udir ('{0}-rows-{1}.json.txt' -f $s.Code, $qi)
+            [System.IO.File]::WriteAllText($rf, $rr.text, (New-Object System.Text.UTF8Encoding($false)))
+            $rowFiles.Add($rf)
+        }
+        $sum = (Invoke-Unhide @('--mode', 'plan', '--site', $s.Code, '--cycle', $cyc, '--at', $at, '--records', $recFile, '--rows', ($rowFiles -join ','), '--out-dir', $udir)) | ConvertFrom-Json
+        [void]$plans.Add(@{ site = $s; sum = $sum })
+        $totalEligible += [int]$sum.eligible
+        Say ('  {0}: κρυμμένα από την ανανέωση {1}· ΘΑ ΞΑΝΑΦΑΝΟΥΝ {2}· μένουν όπως είναι: ήδη ενεργά {3}, άλλο όνομα καταστήματος {4}, άλλη ημερομηνία από τότε {5}, δεν υπάρχουν πια {6}' -f $s.Code.ToUpper(), $sum.records, $sum.eligible, $sum.left.active, $sum.left.retailer, $sum.left.date, $sum.left.gone)
+    }
+    if ($plans.Count -eq 0) { Say ('Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ: ο κύκλος {0} δεν έχει κρυμμένες γραμμές που περιμένουν (ή ξαναφάνηκαν ήδη). Δεν άλλαξε τίποτα.' -f $cyc) 'Green'; Finish 0 }
+    Say ('  ΣΥΝΟΛΟ: θα ξαναφανούν {0} γραμμές' -f $totalEligible)
+    if ($totalEligible -eq 0) { Say 'Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ: τίποτα να ξαναφανεί (όσες έμειναν τις άλλαξε κάποιος άλλος και μένουν όπως είναι). Δεν άλλαξε τίποτα.' 'Green'; Finish 0 }
+    if (-not $Apply) { Say ''; Say ('Χωρίς -Apply δεν αλλάζει τίποτα. Για να ξαναφανούν: -Step unhide -Apply και η φράση {0}' -f $PhraseUnhide) 'Yellow'; Finish 0 }
+    if (-not (Confirm-Approval $PhraseUnhide)) { Say 'Δεν δόθηκε η σωστή φράση. Δεν άλλαξε τίποτα.' 'Yellow'; Finish 1 }
+    Say ''
+    Say 'Έγκριση: 🟢 ΕΝΤΑΞΕΙ.' 'Green'
+    # 1. a restore point of gear-world-awin and of every site that changes, before anything is written
+    Say '1. Σημεία επαναφοράς (Time Travel, μόνο ανάγνωση) πριν από κάθε αλλαγή:'
+    $affected = @($plans | Where-Object { [int]$_.sum.eligible -gt 0 })
+    $rpLines = New-Object System.Collections.Generic.List[string]
+    foreach ($dbName in (@($SalesDb) + @($affected | ForEach-Object { $_.site.Db }))) {
+        $tts = Invoke-Wrangler $cfgDir ('d1 time-travel info {0}' -f $dbName) -Retry
+        $sbm = [regex]::Match($tts.text, $BookmarkPattern)
+        if ($tts.code -ne 0 -or -not $sbm.Success) { Say ('   {0}: 🔴 ΠΡΟΒΛΗΜΑ: δεν πήρα σημείο επαναφοράς. ΣΤΑΜΑΤΗΣΑ: ΔΕΝ άλλαξα τίποτα.' -f $dbName) 'Red'; Finish 11 }
+        $rpLines.Add(('npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $dbName, $sbm.Value))
+        Say ('   {0}: 🟢 ΕΝΤΑΞΕΙ' -f $dbName)
+    }
+    [System.IO.File]::WriteAllText((Join-Path $udir 'unhide-restore-points.txt'), ((@(('Gear World - before showing again the rows hidden by the nightly refresh, cycle {0} ({1})' -f $cyc, (Get-Date -Format 'yyyy-MM-dd HH:mm')), 'ONLY in an emergency and with approval: each command takes that WHOLE database back to this moment.', ('Run in the folder: {0}' -f $cfgDir)) + @($rpLines)) -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    # 2. the guarded UPDATEs, site by site, then shown_at in feed_refresh_hidden
+    Say '2. Ξαναφανέρωμα, site προς site (κάθε UPDATE ελέγχει ξανά: κρυμμένη, ίδιο κατάστημα, ίδια ημερομηνία):'
+    $done = 0
+    $markFailed = 0
+    $failed = ''
+    $undoLines = New-Object System.Collections.Generic.List[string]
+    foreach ($p in $affected) {
+        $dbName = $p.site.Db
+        foreach ($f in @($p.sum.files)) {
+            $x = Invoke-SiteFile $dbName (Join-Path $udir $f.unhide)
+            if ($x.code -ne 0) { $failed = ('{0} ({1})' -f $dbName, $f.unhide); break }
+            $done += [int]$f.rows
+            $undoLines.Add(('npx wrangler d1 execute {0} --remote --file "{1}"' -f $dbName, (Join-Path $udir $f.undo)))
+            $undoLines.Add(('npx wrangler d1 execute {0} --remote --file "{1}"' -f $SalesDb, (Join-Path $udir $f.undoShown)))
+            $mk = Invoke-SiteFile $SalesDb (Join-Path $udir $f.shown)
+            if ($mk.code -ne 0) { $markFailed += [int]$f.rows }
+        }
+        if ($failed) { break }
+        Say ('   {0}: 🟢 ΕΝΤΑΞΕΙ (έως {1} γραμμές)' -f $p.site.Code.ToUpper(), $p.sum.eligible)
+    }
+    Say ''
+    Say 'Αν θελήσεις να το αναιρέσεις (μόνο με έγκριση):'
+    Say ('  Οι εντολές τρέχουν στον φάκελο: {0}  (πρώτα: cd "{0}")' -f $cfgDir)
+    if ($undoLines.Count -gt 0) { Say '  Ξανά κρυμμένες ακριβώς όσες ξαναφάνηκαν τώρα (και το σημάδι τους στο feed_refresh_hidden):'; foreach ($undoLine in $undoLines) { Say ('    ' + $undoLine) } }
+    Say '  ΜΟΝΟ σε ανάγκη, ολόκληρη η βάση όπως ήταν πριν (γυρίζει πίσω ΚΑΙ ό,τι άλλο έγινε μετά):'
+    foreach ($undoLine in $rpLines) { Say ('    ' + $undoLine) }
+    [System.IO.File]::WriteAllText((Join-Path $udir 'rollback.txt'), ((@(('Gear World - unhide of cycle {0} ({1})' -f $cyc, (Get-Date -Format 'yyyy-MM-dd HH:mm')), 'To undo (only with approval):', ('  run the commands in the folder: {0}' -f $cfgDir)) + @($undoLines) + @('Emergency only (whole databases):') + @($rpLines)) -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    Say ('  (όλα γραμμένα και στο {0})' -f (Join-Path $udir 'rollback.txt'))
+    Say ''
+    if ($failed) { Say ('Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ: σταμάτησα στο {0}. Ξαναφάνηκαν έως {1} γραμμές πριν από αυτό· οι υπόλοιπες έμειναν κρυμμένες. Ξανατρέξε την ίδια εντολή (ό,τι έγινε δεν ξαναγίνεται). Στείλε την αναφορά στο Claude.' -f $failed, $done) 'Red'; Finish 6 }
+    if ($markFailed -gt 0) { Say ('Αποτέλεσμα: 🟡 ΠΡΟΣΟΧΗ: ξαναφάνηκαν έως {0} γραμμές, αλλά για {1} δεν γράφτηκε το σημάδι στο feed_refresh_hidden: ο Worker μπορεί να τις ξανακρύψει. Ξανατρέξε την ίδια εντολή· στείλε την αναφορά στο Claude.' -f $done, $markFailed) 'Yellow'; Finish 6 }
+    Say ('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ: ξαναφάνηκαν έως {0} γραμμές του κύκλου {1}, με την παλιά τους ημερομηνία· ο Worker δεν τις ξανακρύβει. Το -Step check δείχνει πόσες ξαναφάνηκαν.' -f $done, $cyc) 'Green'
+    Finish 0
+}
+
 # ================= write (PHASE 2: the owner's decision of 7 Dec 2026, lessons L283) =================
 if ($Step -eq 'write') {
     Write-WritePlan
@@ -905,13 +1057,17 @@ if ($Step -eq 'write') {
     if ($first -le $nowUtc) { $first = $first.AddHours(1) }
     while ($first.Hour -lt 1 -or $first.Hour -ge 7) { $first = $first.AddHours(1) }
     $budgetText = '1000000'
-    $bt = [regex]::Match([System.IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $repo 'sites') 'feed-refresh') 'wrangler.jsonc.example')), '"FEED_WRITE_BUDGET"\s*:\s*"(\d+)"')
+    $hideText = '20000'
+    $tplText = [System.IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $repo 'sites') 'feed-refresh') 'wrangler.jsonc.example'))
+    $bt = [regex]::Match($tplText, '"FEED_WRITE_BUDGET"\s*:\s*"(\d+)"')
     if ($bt.Success) { $budgetText = $bt.Groups[1].Value }
+    $ht = [regex]::Match($tplText, '"FEED_HIDE_LIMIT"\s*:\s*"(\d+)"')
+    if ($ht.Success) { $hideText = $ht.Groups[1].Value }
     Say ''
     if (-not $workerOk) { Say 'Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ: ο Worker δεν βρέθηκε στον τελικό έλεγχο. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; Finish 9 }
     $note = ''
     if ($metaAfter.enabled -eq '0') { $note = (' Ο διακόπτης είναι ΚΛΕΙΣΤΟΣ: δεν θα γράψει τίποτα μέχρι το -Step enable (φράση {0}).' -f $PhraseOn) }
-    Say ('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΕΓΓΡΑΦΗ). Έγιναν: backup της {0}, σημεία επαναφοράς των 13 βάσεων των sites, ο πίνακας των κρυμμένων, ο Worker σε ΕΓΓΡΑΦΗ. Τα sites ΔΕΝ άλλαξαν ακόμα. Η πρώτη εκτέλεση που ΓΡΑΦΕΙ: {1:yyyy-MM-dd} στις {1:HH:mm} UTC (στην Αγγλία τον χειμώνα ίδια ώρα)· γράφει μόνο τιμή, απόθεμα και ημερομηνία ελέγχου, ποτέ εικόνα, έως {2} εγγραφές τη νύχτα. Το πρωί: -Step check δείχνει τι γράφτηκε.{3}' -f $SalesDb, $first, $budgetText, $note) 'Green'
+    Say ('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΕΓΓΡΑΦΗ). Έγιναν: backup της {0}, σημεία επαναφοράς των 13 βάσεων των sites, ο πίνακας των κρυμμένων, ο Worker σε ΕΓΓΡΑΦΗ. Τα sites ΔΕΝ άλλαξαν ακόμα. Η πρώτη εκτέλεση που ΓΡΑΦΕΙ: {1:yyyy-MM-dd} στις {1:HH:mm} UTC (στην Αγγλία τον χειμώνα ίδια ώρα)· γράφει μόνο τιμή, απόθεμα και ημερομηνία ελέγχου, ποτέ εικόνα, έως {2} εγγραφές και έως {4} αποκρύψεις τη νύχτα. Το πρωί: -Step check δείχνει τι γράφτηκε· ό,τι κρύφτηκε ξαναφαίνεται με -Step unhide.{3}' -f $SalesDb, $first, $budgetText, $note, $hideText) 'Green'
     Finish 0
 }
 

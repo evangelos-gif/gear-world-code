@@ -750,3 +750,164 @@ test('L283: runWrites counts only what D1 accepted, and stops after the second b
   assert.equal(calls, 3, 'first batch, second batch, its one more try');
   assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM products WHERE price = 20').get().n, 50);
 });
+
+// ================================================================ L283: the nightly hide limit, and the way back ======
+import { HIDE_LIMIT } from '../../src/feed-refresh.js';
+import * as unhide from '../../tools/feed-refresh-unhide.mjs';
+import { mkdtempSync, writeFileSync as writeFile, readFileSync as readFile } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as joinPath } from 'node:path';
+import { execFileSync } from 'node:child_process';
+
+test('L283: the night hide limit stops the hides, never the price, stock and date writes; 0 hides nothing', async () => {
+  const env = writeWorld({ FEED_HIDE_LIMIT: '2' });
+  for (let aw = 1; aw <= 8; aw++) addLegacy(env.DB_CGW, { aw });
+  addNative(env.DB_AGW, { aw: 50 });
+  addNative(env.DB_AGW, { aw: 51 });
+  const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }, { aw: 2, price: 12 }, { aw: 3 }, { aw: 50, price: 12 }] }]);
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: noSleep() });
+  assert.equal(r.state, 'ok', r.message);
+  const hiddenCgw = env.DB_CGW.sql.prepare('SELECT COUNT(*) AS n FROM products WHERE is_active = 0').get().n;
+  const hiddenAgw = env.DB_AGW.sql.prepare('SELECT COUNT(*) AS n FROM products WHERE is_active = 0').get().n;
+  assert.equal(hiddenCgw + hiddenAgw, 2, 'the limit of the night across the sites');
+  assert.equal(rowOf(env.DB_CGW, 1).price, 12);
+  assert.equal(rowOf(env.DB_CGW, 2).price, 12);
+  assert.equal(rowOf(env.DB_AGW, 50).price, 12, 'prices still written after the limit');
+  assert.equal(env.SALES_DB.sql.prepare('SELECT COUNT(*) AS n FROM feed_refresh_hidden').get().n, 2, 'only what was hidden is recorded');
+  const msg = env.SALES_DB.sql.prepare('SELECT state, message FROM feed_refresh_feeds').get();
+  assert.equal(msg.state, 'ok', 'waiting hides are not a problem');
+  assert.match(msg.message, /to hide wait for the next night \(hide limit 2\)/);
+  const b = JSON.parse(env.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'budget'").get().value);
+  assert.deepEqual([b.hidden, b.hide_limit, b.hides_out], [2, 2, true]);
+  assert.match(runsOf(env).pop().message, /hidden 2 of 2: the rest waits for the next night/);
+  // 0 = hide nothing
+  const none = writeWorld({ FEED_HIDE_LIMIT: '0' });
+  for (let aw = 1; aw <= 3; aw++) addLegacy(none.DB_CGW, { aw });
+  await refreshRun(none, { fetchFn: awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }]).fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: noSleep() });
+  assert.equal(none.DB_CGW.sql.prepare('SELECT COUNT(*) AS n FROM products WHERE is_active = 0').get().n, 0);
+  assert.equal(rowOf(none.DB_CGW, 1).price, 12);
+  assert.deepEqual([settingsOf({}).hideLimit, settingsOf({ FEED_HIDE_LIMIT: '0' }).hideLimit, settingsOf({ FEED_HIDE_LIMIT: '-5' }).hideLimit,
+    settingsOf({ FEED_HIDE_LIMIT: '999999' }).hideLimit, settingsOf({ FEED_HIDE_LIMIT: 'x' }).hideLimit], [20000, 0, 0, 200000, 20000]);
+  assert.deepEqual(HIDE_LIMIT, { def: 20000, min: 0, max: 200000 });
+  // planWrite: the limit cuts the hides only, and is not a budget stop
+  const rows = [row(1), row(2), row(3), row(4)];
+  const p = planWrite({ rows, feed: feedOf([fp(1, { price: 11 })]), indexRows: [], layout: 'legacy', now: NOW, maxWrites: 1e9, maxHides: 1 });
+  assert.deepEqual([p.changes.length, p.hideIds.length, p.hidesWaiting, p.budgetOut], [1, 1, 2, false]);
+});
+
+// A site with rows the Worker hid at HID (updated_at = HID), and their records as feed_refresh_hidden has them.
+const HID = '2026-12-05 01:40:00';
+function hiddenSite() {
+  const db = fakeD1(LEGACY, 'cgw');
+  const add = (aw, o) => addLegacy(db, { aw, active: 0, date: HID, ...o });
+  add(1, {});                                     // shown again
+  add(2, { retailer: 'Other' });                  // another shop name now: left alone
+  add(3, { active: 1 });                          // already shown by someone else: left alone
+  add(4, { date: '2026-12-06 09:00:00' });        // changed since (another date): left alone
+  add(6, { retailer: "O'Neill" });                // a name with an apostrophe: shown again
+  const idOf = aw => rowOf(db, aw).id;
+  const records = [
+    { site: 'cgw', product_id: idOf(1), retailer: 'Coes', hidden_at: HID, old_date: '2026-11-01 00:00:00' },
+    { site: 'cgw', product_id: idOf(2), retailer: 'Coes', hidden_at: HID, old_date: '2026-11-01 00:00:00' },
+    { site: 'cgw', product_id: idOf(3), retailer: 'Coes', hidden_at: HID, old_date: '2026-11-01 00:00:00' },
+    { site: 'cgw', product_id: idOf(4), retailer: 'Coes', hidden_at: HID, old_date: '2026-11-01 00:00:00' },
+    { site: 'cgw', product_id: 99999, retailer: 'Coes', hidden_at: HID, old_date: '2026-11-01 00:00:00' }, // row deleted since
+    { site: 'cgw', product_id: idOf(6), retailer: "O'Neill", hidden_at: HID, old_date: null }
+  ];
+  return { db, records, idOf };
+}
+const readRows = (db, layout, records) => unhide.selectSql(layout, records.map(r => r.product_id)).flatMap(sql => db.sql.prepare(sql).all().map(x => ({ ...x })));
+
+test('L283 unhide: only recorded rows still hidden, with the recorded shop name and the date the Worker wrote; their old date back', () => {
+  const { db, records, idOf } = hiddenSite();
+  const p = unhide.planFiles({ site: 'cgw', cycle: '2026-12-05 01:37:00', at: '2026-12-12 10:00:00', records, rows: readRows(db, 'legacy', records) });
+  assert.equal(p.eligible, 2);
+  assert.deepEqual(p.left, { gone: 1, active: 1, retailer: 1, date: 1 });
+  const before = Object.fromEntries([2, 3, 4].map(aw => [aw, JSON.stringify(rowOf(db, aw))]));
+  for (const f of p.files) db.sql.exec(f.unhide.text);
+  assert.deepEqual([rowOf(db, 1).is_active, rowOf(db, 1).updated_at], [1, '2026-11-01 00:00:00']);
+  assert.deepEqual([rowOf(db, 6).is_active, rowOf(db, 6).updated_at], [1, null], 'no old date on the older layout: empty again');
+  for (const aw of [2, 3, 4]) assert.equal(JSON.stringify(rowOf(db, aw)), before[aw], `row ${aw} left alone`);
+  for (const f of p.files) for (const line of f.unhide.text.trim().split('\n')) {
+    assert.match(line, /^UPDATE products SET is_active = 1, updated_at = CASE id .* END WHERE id IN \([\d, ]+\) AND is_active = 0 AND retailer = '.*' AND updated_at = '2026-12-05 01:40:00';$/);
+    assert.doesNotMatch(line, /image_url|price|currency|DELETE|INSERT/);
+  }
+  // The undo hides exactly those rows again, with the date of the hide.
+  for (const f of p.files) db.sql.exec(f.undo.text);
+  assert.deepEqual([rowOf(db, 1).is_active, rowOf(db, 1).updated_at, rowOf(db, 6).is_active], [0, HID, 0]);
+  assert.equal(idOf(1) > 0, true);
+});
+
+test('L283 unhide: the WHERE of every UPDATE guards too: a row changed between the plan and the write is left alone', () => {
+  const { db, records } = hiddenSite();
+  const rows = readRows(db, 'legacy', records);
+  const p = unhide.planFiles({ site: 'cgw', cycle: '2026-12-05 01:37:00', at: '2026-12-12 10:00:00', records, rows });
+  // After the plan: row 1 is imported again under another name, row 6 gets a new date from an import.
+  db.sql.prepare("UPDATE products SET retailer = 'Coes UK' WHERE awin_product_id = '1'").run();
+  db.sql.prepare("UPDATE products SET updated_at = '2026-12-12 09:59:00' WHERE awin_product_id = '6'").run();
+  for (const f of p.files) db.sql.exec(f.unhide.text);
+  assert.equal(rowOf(db, 1).is_active, 0);
+  assert.equal(rowOf(db, 6).is_active, 0);
+  // The new layout: last_seen_at, and a row without an old date keeps the date it has.
+  const n = fakeD1(NATIVE, 'agw');
+  addNative(n, { aw: 7, date: HID });
+  addNative(n, { aw: 8, date: HID });
+  n.sql.prepare('UPDATE products SET is_active = 0').run();
+  const recs = [{ site: 'agw', product_id: rowOf(n, 7).id, retailer: 'Coes', hidden_at: HID, old_date: '2026-11-20 00:00:00' },
+    { site: 'agw', product_id: rowOf(n, 8).id, retailer: 'Coes', hidden_at: HID, old_date: null }];
+  const pn = unhide.planFiles({ site: 'agw', cycle: '2026-12-05 01:37:00', at: '2026-12-12 10:00:00', records: recs, rows: readRows(n, 'native', recs) });
+  for (const f of pn.files) n.sql.exec(f.unhide.text);
+  assert.deepEqual([rowOf(n, 7).is_active, rowOf(n, 7).last_seen_at, rowOf(n, 8).is_active, rowOf(n, 8).last_seen_at], [1, '2026-11-20 00:00:00', 1, HID]);
+  assert.match(pn.files[0].unhide.text, /AND last_seen_at = '2026-12-05 01:40:00';/);
+});
+
+test('L283 unhide: at most 50 statements a file and 90 ids a statement; the shown and undo files hold the same rows; the CLI', () => {
+  const N = 5000;
+  const records = Array.from({ length: N }, (_, i) => ({ site: 'mgw', product_id: i + 1, retailer: i % 2 ? 'A' : 'B', hidden_at: HID, old_date: '2026-11-01 00:00:00' }));
+  const rows = records.map(r => ({ id: r.product_id, retailer: r.retailer, is_active: 0, d: HID }));
+  const p = unhide.planFiles({ site: 'mgw', cycle: '2026-12-05 01:37:00', at: '2026-12-12 10:00:00', records, rows });
+  assert.equal(p.eligible, N);
+  assert.equal(p.files.reduce((a, f) => a + f.rows, 0), N);
+  for (const f of p.files) {
+    const lines = f.unhide.text.trim().split('\n');
+    assert.ok(lines.length <= unhide.STATEMENTS_PER_FILE);
+    for (const l of lines) assert.ok(l.match(/WHERE id IN \(([^)]*)\)/)[1].split(',').length <= unhide.IDS_PER_STATEMENT);
+    const shownIds = [...f.shown.text.matchAll(/product_id IN \(([^)]*)\)/g)].flatMap(m => m[1].split(', ').map(Number)).sort((a, b) => a - b);
+    const unhideIds = [...f.unhide.text.matchAll(/WHERE id IN \(([^)]*)\)/g)].flatMap(m => m[1].split(', ').map(Number)).sort((a, b) => a - b);
+    assert.deepEqual(shownIds, unhideIds);
+  }
+  assert.throws(() => unhide.recordsSql("2026-12-05'; DROP"), /bad cycle/);
+  assert.throws(() => unhide.recordsSql('2026-12-05 01:37:00', ['xyz']), /unknown site/);
+  assert.equal(unhide.recordsSql('2026-12-05 01:37:00', ['cgw', 'agw']),
+    "SELECT site, product_id, retailer, hidden_at, old_date FROM feed_refresh_hidden WHERE cycle_at = '2026-12-05 01:37:00' AND shown_at IS NULL AND site IN ('cgw', 'agw') ORDER BY site, product_id");
+  assert.ok(unhide.selectSql('legacy', Array.from({ length: 900 }, (_, i) => i + 1)).length === 3);
+  assert.doesNotMatch(unhide.selectSql('native', [1, 2, '3; DROP'])[0], /DROP/);
+  // The CLI as the setup tool runs it: wrangler's --json answers in files, the SQL files and a JSON summary out.
+  const dir = mkdtempSync(joinPath(tmpdir(), 'gw-unhide-'));
+  const { db, records: recs } = hiddenSite();
+  writeFile(joinPath(dir, 'records.txt'), 'Executing on remote database gear-world-awin:\n' + JSON.stringify([{ results: recs, success: true }]));
+  const sel = execFileSync(process.execPath, ['tools/feed-refresh-unhide.mjs', '--mode', 'select-sql', '--site', 'cgw', '--records', joinPath(dir, 'records.txt')], { encoding: 'utf8' }).trim().split('\n');
+  writeFile(joinPath(dir, 'rows-1.txt'), JSON.stringify([{ results: sel.flatMap(s => db.sql.prepare(s).all().map(x => ({ ...x }))), success: true }]));
+  const out = JSON.parse(execFileSync(process.execPath, ['tools/feed-refresh-unhide.mjs', '--mode', 'plan', '--site', 'cgw', '--cycle', '2026-12-05 01:37:00', '--at', '2026-12-12 10:00:00',
+    '--records', joinPath(dir, 'records.txt'), '--rows', joinPath(dir, 'rows-1.txt'), '--out-dir', dir], { encoding: 'utf8' }));
+  assert.deepEqual([out.site, out.database, out.eligible, out.left.retailer, out.files.length], ['cgw', 'construction-gear-customers', 2, 1, 1]);
+  assert.match(readFile(joinPath(dir, out.files[0].shown), 'utf8'), /^UPDATE feed_refresh_hidden SET shown_at = '2026-12-12 10:00:00' WHERE site = 'cgw' AND cycle_at = '2026-12-05 01:37:00' AND shown_at IS NULL AND product_id IN \(/);
+});
+
+test('L283 unhide end to end: the Worker hides, the owner shows again, the next night does not hide it again', async () => {
+  const env = writeWorld();
+  for (const aw of [1, 2, 3, 4]) addLegacy(env.DB_CGW, { aw, date: '2026-11-01 00:00:00' });
+  const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1 }, { aw: 2 }, { aw: 3 }] }]);
+  await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: noSleep() });
+  assert.equal(rowOf(env.DB_CGW, 4).is_active, 0);
+  const records = env.SALES_DB.sql.prepare(unhide.recordsSql('2026-12-02 01:37:00')).all().map(x => ({ ...x }));
+  assert.equal(records.length, 1);
+  const p = unhide.planFiles({ site: 'cgw', cycle: '2026-12-02 01:37:00', at: '2026-12-02 10:00:00', records, rows: readRows(env.DB_CGW, 'legacy', records) });
+  for (const f of p.files) { env.DB_CGW.sql.exec(f.unhide.text); env.SALES_DB.sql.exec(f.shown.text); }
+  assert.deepEqual([rowOf(env.DB_CGW, 4).is_active, rowOf(env.DB_CGW, 4).updated_at], [1, '2026-11-01 00:00:00']);
+  assert.equal(env.SALES_DB.sql.prepare('SELECT shown_at FROM feed_refresh_hidden').get().shown_at, '2026-12-02 10:00:00');
+  assert.equal(env.SALES_DB.sql.prepare(unhide.recordsSql('2026-12-02 01:37:00')).all().length, 0, 'shown once: not listed again');
+  await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-03T01:37:00Z').now, sleepFn: noSleep() });
+  assert.equal(rowOf(env.DB_CGW, 4).is_active, 1, 'the next night does not hide a row the owner showed again');
+  assert.match(env.SALES_DB.sql.prepare('SELECT message FROM feed_refresh_feeds').get().message, /1 not hidden again \(shown again by the owner\)/);
+});

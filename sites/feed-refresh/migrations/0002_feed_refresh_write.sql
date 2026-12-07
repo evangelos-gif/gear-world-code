@@ -2,7 +2,8 @@
 -- Worker gear-world-feed-refresh may WRITE price, stock and the "price checked" date to the 13 site databases (never a
 -- picture). Two additions next to the phase 1 tables, nothing else changes:
 --  1. feed_refresh_hidden: every row the Worker hides, recorded BEFORE it is hidden, so the setup tool can show (and the
---     owner undo) exactly what the refresh hid. One row per product (the newest hide); kept 90 days.
+--     owner undo) exactly what the refresh hid. One row per product (the newest hide); kept 90 days. shown_at: when the
+--     setup tool's unhide step showed it again (the Worker never hides such a row again while the record is kept).
 --  2. feed_refresh_plan.applied: 1 when the row's numbers are what was actually WRITTEN to the site (write mode), 0 (the
 --     default, every row of phase 1) when they are what a rehearsal says WOULD change.
 -- Applied once, by the setup tool, through this Worker's own migrations list (d1_migrations_feed_refresh: wrangler runs
@@ -19,8 +20,11 @@ CREATE TABLE IF NOT EXISTS feed_refresh_hidden (
   retailer TEXT,                         -- the shop name of the row on the site
   hidden_at TEXT NOT NULL,
   old_date TEXT,                         -- the site's "price checked" date before (updated_at / last_seen_at)
+  shown_at TEXT,                         -- NULL; the time the unhide step showed it again (feed-refresh-setup -Step unhide)
   PRIMARY KEY (site, product_id)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS idx_feed_refresh_hidden_cycle ON feed_refresh_hidden (cycle_at, site);
+-- The rows shown again, read by the Worker at every run in write mode: only they are in this partial index.
+CREATE INDEX IF NOT EXISTS idx_feed_refresh_hidden_shown ON feed_refresh_hidden (site, product_id) WHERE shown_at IS NOT NULL;
 
 ALTER TABLE feed_refresh_plan ADD COLUMN applied INTEGER NOT NULL DEFAULT 0;
