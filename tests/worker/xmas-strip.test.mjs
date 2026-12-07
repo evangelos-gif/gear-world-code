@@ -38,33 +38,34 @@ test('shown from 9 Dec to the end of 24 Dec, London time', () => {
   assert.equal(xmasStripHtml(site, 'GB', XMAS_UNTIL), '');
 });
 
-test('the visitor\'s own dates, only while they have not passed; otherwise the plain line', () => {
+test('only while the visitor\'s country has a date still to come; never in Greece or Cyprus; no plain line (chat 1, 7 Dec)', () => {
   const uk = xmasStripHtml(site, 'GB', at('2026-12-10T10:00:00Z'));
   assert.match(uk, /data-i18n="Christmas delivery in the UK: Royal Mail&#39;s last posting dates are \{0\} to \{1\}\. Check the retailer&#39;s own dates\."/);
   assert.match(uk, /data-i18n-0-date="2026-12-18"/);
   assert.match(uk, /data-i18n-1-date="2026-12-23"/);
   assert.deepEqual(xmasDates('GB', at('2026-12-21T23:59:00Z')), ['2026-12-21', '2026-12-23'], 'a date counts to the end of its day');
-  assert.deepEqual(xmasDates('GB', at('2026-12-21T12:00:00Z')), ['2026-12-21', '2026-12-23']);
   assert.deepEqual(xmasDates('GB', at('2026-12-22T00:00:00Z')), ['2026-12-23']);
-  const ukOne = xmasStripHtml(site, 'GB', at('2026-12-22T09:00:00Z'));
-  assert.match(ukOne, /data-i18n="Christmas delivery in the UK: Royal Mail&#39;s last posting date is \{0\}\./);
+  assert.match(xmasStripHtml(site, 'GB', at('2026-12-22T09:00:00Z')), /data-i18n="Christmas delivery in the UK: Royal Mail&#39;s last posting date is \{0\}\./);
+  assert.equal(xmasStripHtml(site, 'GB', at('2026-12-24T09:00:00Z')), '', 'after the last UK date (23 Dec): no strip');
   const ie = xmasStripHtml(site, 'IE', at('2026-12-10T10:00:00Z'));
   assert.match(ie, /data-i18n="Christmas delivery to \{0\}: Royal Mail&#39;s last posting date is \{1\}\./);
   assert.match(ie, /data-i18n-0-country="IE"/);
   assert.match(ie, /data-i18n-1-date="2026-12-15"/);
-  // Greece: 9 Dec is its last date; on the 10th the plain line.
-  assert.match(xmasStripHtml(site, 'GR', at('2026-12-09T20:00:00Z')), /data-i18n-1-date="2026-12-09"/);
-  const grLater = xmasStripHtml(site, 'GR', at('2026-12-10T08:00:00Z'));
-  assert.match(grLater, /data-i18n="Christmas delivery: last posting dates by country\. Check the retailer&#39;s own dates\."/);
-  assert.ok(!/data-i18n-\d-date/.test(grLater));
-  // A country the page has without dates (Italy), and one it does not have (Norway): the plain line.
-  for (const cc of ['IT', 'NO', '']) assert.match(xmasStripHtml(site, cc, at('2026-12-10T10:00:00Z')), /last posting dates by country/, cc);
-  assert.equal(xmasStripHtml(site, 'GB', at('2026-12-24T23:00:00Z')).includes('last posting dates by country'), true, '24 Dec: plain line, still shown');
+  assert.equal(xmasStripHtml(site, 'IE', at('2026-12-16T00:00:00Z')), '', 'Ireland after 15 Dec: no strip');
+  // Greece and Cyprus: never the Royal Mail date from the UK (their visitors see mostly Greek retailers).
+  for (const day of ['2026-12-09T08:00:00Z', '2026-12-09T20:00:00Z', '2026-12-12T10:00:00Z']) {
+    assert.equal(xmasStripHtml(site, 'GR', at(day)), '', `GR ${day}`);
+    assert.equal(xmasStripHtml(site, 'CY', at(day)), '', `CY ${day}`);
+  }
+  assert.deepEqual(xmasDates('GR', at('2026-12-09T08:00:00Z')), []);
+  // A country of the page without dates (Italy), one the page does not have (Norway), none: no strip.
+  for (const cc of ['IT', 'AT', 'PL', 'NO', '']) assert.equal(xmasStripHtml(site, cc, at('2026-12-10T10:00:00Z')), '', cc);
+  assert.ok(!XMAS_TEXTS.some(k => /by country/.test(k)), 'no plain line text any more');
 });
 
 test('the link: always the Hub page, counted with utm_campaign=xmas-delivery, opened on the visitor\'s country', () => {
-  const html = xmasStripHtml(site, 'GR', at('2026-12-10T10:00:00Z'));
-  assert.match(html, /href="https:\/\/gearworldhub\.com\/christmas-delivery\/\?utm_source=agw&amp;utm_medium=strip&amp;utm_campaign=xmas-delivery#c-gr"/);
+  const html = xmasStripHtml(site, 'IE', at('2026-12-10T10:00:00Z'));
+  assert.match(html, /href="https:\/\/gearworldhub\.com\/christmas-delivery\/\?utm_source=agw&amp;utm_medium=strip&amp;utm_campaign=xmas-delivery#c-ie"/);
   assert.equal(xmasLink(site, 'NO'), 'https://gearworldhub.com/christmas-delivery/?utm_source=agw&utm_medium=strip&utm_campaign=xmas-delivery');
   assert.ok(!/\/(out|go)\//.test(html));
   // Still, thin, closable: no animation, a × that the site script shows, a note for screen readers.
@@ -81,7 +82,10 @@ test('L107: none of the words the network never uses, in English and in every la
       for (const k of XMAS_TEXTS) {
         assert.ok(typeof d[k] === 'string' && d[k].trim(), `${s} ${f}: ${k}`);
         assert.deepEqual((d[k].match(/\{\d\}/g) || []).sort(), (k.match(/\{\d\}/g) || []).sort(), `${s} ${f}: placeholders`);
-        assert.ok(d[k].includes('Royal Mail') || k === XMAS_TEXTS[0], `${s} ${f}: Royal Mail kept`);
+        assert.ok(d[k].includes('Royal Mail'), `${s} ${f}: Royal Mail kept`);
+      }
+      for (const gone of ["Christmas delivery: last posting dates by country. Check the retailer's own dates."]) {
+        assert.ok(!(gone in d), `${s} ${f}: no plain line`);
       }
     }
   }
@@ -139,10 +143,12 @@ test('a site page between 9 and 24 Dec: the strip after the page cache, never in
   };
   try {
     useClock(() => at('2026-12-10T10:00:00Z'));
-    const gr = await get('/', 'GR');
-    assert.equal(gr.res.status, 200);
-    assert.match(gr.text, /<body[^>]*><div class="xmas-strip" data-xmas-strip role="note">/);
-    assert.match(gr.text, /#c-gr"/);
+    const ie = await get('/', 'IE');
+    assert.equal(ie.res.status, 200);
+    assert.match(ie.text, /<body[^>]*><div class="xmas-strip" data-xmas-strip role="note">/);
+    assert.match(ie.text, /#c-ie"/);
+    assert.ok(!(await get('/', 'GR')).text.includes('data-xmas-strip'), 'Greece: no strip');
+    assert.ok(!(await get('/', 'NO')).text.includes('data-xmas-strip'), 'a country without dates: no strip');
     const uk = await get('/', 'GB');
     assert.match(uk.text, /data-i18n-0-date="2026-12-18"/);
     const bot = await get('/', 'US', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)');
