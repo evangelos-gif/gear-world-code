@@ -524,6 +524,13 @@ body.has-compare-bar { padding-bottom: 76px; }
    plain block above the header (it never covers the offer bar or the menu, and nothing in it moves). */
 .country-bar { background: var(--panel-2); color: var(--text); border-bottom: 3px solid var(--gold); }
 .country-row { margin: 0 auto; padding-top: 8px; padding-bottom: 8px; font-size: .92rem; font-weight: 600; line-height: 1.4; text-align: center; }
+.xmas-strip { background: var(--panel-2); color: var(--text); border-bottom: 1px solid var(--line); }
+.xmas-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 auto; padding-top: 4px; padding-bottom: 4px; font-size: .85rem; line-height: 1.35; }
+.xmas-link { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.xmas-link:hover, .xmas-link:focus-visible { color: var(--gold); }
+.xmas-close { flex: none; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.xmas-close:hover, .xmas-close:focus-visible { border-color: var(--gold); }
+.xmas-close[hidden] { display: none; }
 /* The Gear World app (lessons L218): a row under the hero buttons of the home page, for visitors from a country of the
    app. Google's own badge, never redrawn, with a quarter of its height of clear space around it (the gaps; the English
    file has its own margin), and a close button. The words say what it is; nothing in it moves. */

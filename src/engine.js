@@ -18,6 +18,7 @@ import { campaignRefs } from './lib/ads.js';
 import { withNetworkSubId } from './lib/network-subids.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
 import { useSiteAssets, useRates, ukBarHtml, browseBarHtml, appBarHtml } from './pages/layout.js';
+import { xmasStripHtml } from './lib/xmas-strip.js';
 import { appBarWanted } from './lib/app.js';
 import { sitemapIndex, sitemapStatic, sitemapProducts, robotsTxt, SITEMAP_CHUNK } from './seo.js';
 import { posterScan } from './lib/poster-scan.js';
@@ -384,8 +385,11 @@ export function createWorker(site) {
       const guides = site.guides && site.guides.length
         ? listedGuides(site, (await db.getGuideProducts(env.DB, allGuideProductIds(site))).filter(x => !hiddenReason(ukView, x)))
         : [];
+      // /deals/ only while it lists something (owner, 7 Dec 2026, Search Console «Excluded by noindex tag»): with no
+      // product it is noindex (src/pages/listing.js dealsPage), and a sitemap must not list a noindex page.
+      const deals = await db.listProducts(env.DB, { onSale: true, inStock: true, view: ukView, fresh: true }, { sort: 'saving', page: 1, perPage: 1 });
       // The codes pages in the sitemap: the UK view, like everything else in it (lessons L114).
-      return textResponse(sitemapStatic(promoViewSite(site, ukView), counts, guides), { type: 'application/xml', method });
+      return textResponse(sitemapStatic(promoViewSite(site, ukView), counts, guides, { deals: Boolean(deals && deals.products && deals.products.length) }), { type: 'application/xml', method });
     }
     m = path.match(/^\/sitemap-products-(\d+)\.xml$/);
     if (m) {
@@ -844,6 +848,13 @@ export function createWorker(site) {
         // A page kept by the browser must not come back after the visitor starts or stops browsing as a country (L160).
         if (request.method === 'GET') response = withVaryCookie(response);
       }
+      // «Will it arrive before Christmas?» (owner, 7 Dec 2026, lessons L284): a thin strip at the top of every page until
+      // the end of 24 Dec (London), with the visitor's own Royal Mail dates from the Hub page. After the page cache, like
+      // the country bar, so no cached copy carries a country's dates.
+      if (request.method === 'GET' && response.status === 200) {
+        const strip = xmasStripHtml(site, requestCountry(request, new URL(request.url)), localDay(env, new URL(request.url).hostname) ?? clockNow());
+        if (strip) response = await withXmasStrip(response, strip);
+      }
       if (!preview) return response;
       const h = new Headers(response.headers);
       h.set('X-Robots-Tag', 'noindex, nofollow');
@@ -871,6 +882,22 @@ export async function withUkBar(response, barHtml = null) {
   const text = await response.text();
   const i = text.indexOf(MASTHEAD);
   return new Response(i < 0 ? text : text.slice(0, i) + bar + text.slice(i), { status: response.status, statusText: response.statusText, headers });
+}
+
+// The Christmas strip (L284): the first thing in <body>, above the country bar and the header. In the Worker:
+// HTMLRewriter, streaming; elsewhere (the Node tests) the same insertion on the text. The copy with it is private.
+export async function withXmasStrip(response, stripHtml) {
+  if (!response || !response.body || !stripHtml || !/^text\/html/i.test(response.headers.get('Content-Type') || '')) return response;
+  const headers = new Headers(response.headers);
+  if (!/no-store|no-cache/i.test(headers.get('Cache-Control') || '')) headers.set('Cache-Control', 'private, max-age=60');
+  headers.delete('Content-Length');
+  if (typeof HTMLRewriter === 'function') {
+    const out = new HTMLRewriter().on('body', { element(e) { e.prepend(stripHtml, { html: true }); } }).transform(response);
+    return new Response(out.body, { status: response.status, statusText: response.statusText, headers });
+  }
+  const text = await response.text();
+  const m = /<body\b[^>]*>/i.exec(text);
+  return new Response(m ? text.slice(0, m.index + m[0].length) + stripHtml + text.slice(m.index + m[0].length) : text, { status: response.status, statusText: response.statusText, headers });
 }
 
 // The app row of the home page (lessons L218): right after the hero buttons (<p class="hero-actions">), so on a phone the

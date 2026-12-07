@@ -912,6 +912,26 @@
     });
   }
 
+  // ---------- Christmas strip (owner, 7 Dec 2026, lessons L284) ----------
+  // The engine puts it at the top of every page until 24 Dec (src/lib/xmas-strip.js). Here, at once (before the
+  // dictionary loads): gone after a close in this browser (remembered with the site's other settings, try/catch),
+  // otherwise its × shows. It never moves or blinks.
+  function setupXmasStrip() {
+    var strip = document.querySelector('[data-xmas-strip]');
+    if (!strip) return;
+    if (read('xmas-2026', '') === 'closed') {
+      if (strip.parentNode) strip.parentNode.removeChild(strip);
+      return;
+    }
+    var close = strip.querySelector('[data-xmas-close]');
+    if (!close) return;
+    close.hidden = false;
+    close.addEventListener('click', function () {
+      write('xmas-2026', 'closed');
+      if (strip.parentNode) strip.parentNode.removeChild(strip);
+    });
+  }
+
   // ---------- Photo gallery of a product page (lessons L206, src/pages/product.js) ----------
   // The server writes the main photo; the others carry only data-src (and a 1x1 image), so nothing of them is fetched until
   // the visitor swipes, clicks or moves the focus into the gallery. Swiping is the browser's own (CSS scroll-snap); the
@@ -1024,6 +1044,7 @@
       box.setAttribute('data-ready', '');
     });
   }
+  setupXmasStrip();
   setupAppBar();
   setupGallery();
 
