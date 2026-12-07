@@ -128,6 +128,8 @@
 @media (min-width:980px){
   /* the picks beside the search: two rows of two, a lower picture so all 4 fit next to the search */
   .gwh3-hero-picks{flex:1 1 460px;}
+  /* the search stays at the top of the first screen, where it was (hub-v2.css centres the text in a hero this tall) */
+  .gwh2 .hero-copy{justify-content:flex-start;}
   .gwh3-hero-picks .gwh3-pick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
   .gwh3-hero-picks .gwh3-tile{gap:6px;padding:8px 10px;}
   .gwh3-hero-picks .gwh3-tile .gwh3-card-img{aspect-ratio:auto;height:96px;}

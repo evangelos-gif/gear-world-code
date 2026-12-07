@@ -374,12 +374,14 @@ try {
       const search = r(document.getElementById('hubSearchInput')), box = r(document.getElementById('gwh3Picks'));
       const tiles = [...document.querySelectorAll('#gwh3PickGrid .gwh3-tile')].map(r);
       const strip = document.querySelector('#gwh2Campaigns .gwh2-strip');
-      return { searchBottom: Math.round(search.bottom), searchRight: Math.round(r(document.querySelector('.hero-copy')).right), boxTop: Math.round(box.top), boxLeft: Math.round(box.left),
+      return { searchTop: Math.round(search.top), headingTop: Math.round(r(document.querySelector('.hero-copy h1')).top), boxHeadTop: Math.round(r(document.querySelector('.gwh3-hero-picks-head')).top), searchBottom: Math.round(search.bottom), searchRight: Math.round(r(document.querySelector('.hero-copy')).right), boxTop: Math.round(box.top), boxLeft: Math.round(box.left),
         lastTileBottom: Math.round(Math.max(...tiles.map(x => x.bottom))), firstTileTop: Math.round(tiles[0] ? tiles[0].top : 99999), stripTop: strip ? Math.round(r(strip).top) : -1, boxBottom: Math.round(box.bottom), h: window.innerHeight,
         once: document.querySelectorAll('#gwh3Picks').length, oldSection: !!document.querySelector('section.gwh3-picks'), video: !!document.querySelector('video') };
     });
     if (vp.isMobile) check(place.searchBottom <= place.h && place.boxTop >= place.searchBottom, `${tag}: on the phone the products come under the search, and the search stays on the first screen`, JSON.stringify(place));
     else check(place.boxLeft >= place.searchRight && place.boxTop < place.h && place.lastTileBottom <= place.h, `${tag}: on the PC the 4 products stand beside the search, all on the first screen`, JSON.stringify(place));
+    // 7/12/2026 (ΤΩΡΑ/ΜΕΤΑ photos): the text and the search start at the top beside the products, not centred lower down.
+    if (!vp.isMobile) check(Math.abs(place.headingTop - place.boxHeadTop) <= 40, `${tag}: on the PC the title and the search start at the top, level with «Picked from»`, JSON.stringify(place));
     check(place.once === 1 && !place.oldSection && place.stripTop >= place.boxBottom && !place.video, `${tag}: the picks once, the season strip under them, no video`, JSON.stringify(place));
     const pager = await page.evaluate(() => ({ shown: !document.getElementById('gwh3PickPager').hidden, count: (document.querySelector('#gwh3PickPager .gwh2-slide-count') || {}).textContent || '' }));
     check(pager.shown && pager.count === '1 / 4', `${tag}: arrows under the products, "1 / 4"`, JSON.stringify(pager));
