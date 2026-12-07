@@ -388,3 +388,365 @@ test('a shop with more rows than a page is read page by page', async () => {
   assert.equal(rows.length, PAGE_ROWS + 3);
   assert.equal(db.log.length, 2);
 });
+
+// ================================================================ PHASE 2: WRITE (owner 7 Dec 2026, lessons L283) ======
+import {
+  planWrite, writeStatements, runWrites, siteCosts, multiFeeds, MAX_BINDS, STATEMENTS_PER_BATCH, WRITE_BUDGET, MODES, BUSY_WAIT_MS, isBusy
+} from '../../src/feed-refresh.js';
+
+const MIGRATIONS = ['sites/awin/migrations/0001_awin.sql', 'sites/feed-refresh/migrations/0001_feed_refresh.sql', 'sites/feed-refresh/migrations/0002_feed_refresh_write.sql'];
+function writeWorld(patch = {}) {
+  const env = { SALES_DB: fakeD1(MIGRATIONS, 'sales'), AWIN_FEED_KEY: KEY, REFRESH_MODE: 'write', ...patch };
+  for (const s of FEED_SITES) env[s.binding] = fakeD1(s.layout === 'legacy' ? LEGACY : NATIVE, s.code);
+  return env;
+}
+// A feed whose pictures are all NEW addresses (the rehearsal counted every one as a change, L283 finding 1).
+function csvOf(merchant, rows, updated = '2026-12-01 20:00:00') {
+  return 'merchant_name,aw_product_id,merchant_product_id,search_price,currency,in_stock,merchant_image_url,last_updated\n' +
+    rows.map(r => `${merchant},${r.aw},m${r.aw},${r.price ?? 10},GBP,${r.stock ?? 1},https://img.example/new-${r.aw}.jpg,${updated}`).join('\n') + '\n';
+}
+// feeds: [{ fid, adv, name, merchant, rows, updated }] in the order of the Awin list.
+function awinWith(feeds) {
+  const A = { calls: [] };
+  const list = 'Advertiser ID,Advertiser Name,Membership Status,Feed ID,No of products\n' + feeds.map(f => `${f.adv},${f.name},active,${f.fid},${f.rows.length}`).join('\n') + '\n';
+  A.fetch = async url => {
+    A.calls.push(url);
+    const u = new URL(url);
+    if (u.pathname.startsWith('/datafeed/list/')) return new Response(list);
+    const f = feeds.find(x => u.pathname.includes(`/fid/${x.fid}/`));
+    if (!f) return new Response('not here', { status: 404 });
+    return new Response(gzipSync(csvOf(f.merchant || f.name, f.rows, f.updated)));
+  };
+  return A;
+}
+const siteWrites = db => db.log.filter(l => /^\s*(UPDATE|INSERT|DELETE|REPLACE|ALTER|DROP|CREATE)\b/i.test(l.text));
+const rowOf = (db, aw) => db.sql.prepare('SELECT * FROM products WHERE awin_product_id = ?').get(String(aw));
+const noSleep = () => { const waits = []; const fn = async ms => { waits.push(ms); }; fn.waits = waits; return fn; };
+const AT = '2026-12-02 01:37:00';
+
+test('L283 write: price, stock and the "price checked" date only, never a picture; legacy and native columns; every UPDATE guarded by retailer', async () => {
+  const env = writeWorld();
+  for (const aw of [1, 2, 3, 5, 6]) addLegacy(env.DB_CGW, { aw, date: '2026-11-01 00:00:00' });
+  addLegacy(env.DB_CGW, { aw: 4, date: '2026-12-01 00:00:00' });
+  addLegacy(env.DB_CGW, { aw: 7, retailer: 'Someone Else' });
+  for (const aw of [1, 2, 3]) addNative(env.DB_AGW, { aw, date: '2026-11-01 00:00:00' });
+  const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }, { aw: 2, stock: 0 }, { aw: 3 }, { aw: 4 }, { aw: 6, price: 100 }, { aw: 7, price: 1 }] }]);
+  const sleep = noSleep();
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: sleep });
+  assert.equal(r.state, 'ok', r.message);
+  assert.equal(r.mode, 'write');
+  const c = env.DB_CGW;
+  assert.equal(rowOf(c, 1).price, 12);
+  assert.equal(rowOf(c, 1).updated_at, AT);
+  assert.equal(rowOf(c, 2).stock_status, '0', 'the shop\'s own word, as the PC refresh writes it');
+  assert.equal(rowOf(c, 2).updated_at, AT);
+  assert.equal(rowOf(c, 3).updated_at, AT, 'confirmed, date older than 7 days: the date only');
+  assert.equal(rowOf(c, 3).price, 10);
+  assert.equal(rowOf(c, 4).updated_at, '2026-12-01 00:00:00', 'checked yesterday: not written');
+  assert.equal(rowOf(c, 5).is_active, 0, 'no longer in the feed: hidden');
+  assert.equal(rowOf(c, 6).price, 10, 'a jump over 3 times is never applied');
+  assert.equal(rowOf(c, 6).updated_at, '2026-11-01 00:00:00', 'and its date is not written (the price was not confirmed)');
+  assert.equal(rowOf(c, 7).price, 10, 'another shop\'s row is never touched');
+  for (const aw of [1, 2, 3, 4, 5, 6]) assert.equal(rowOf(c, aw).image_url, `https://img.example/${aw}.jpg`, 'never a picture');
+  const g = env.DB_AGW;
+  assert.equal(rowOf(g, 1).price, 12);
+  assert.equal(rowOf(g, 1).updated_at, AT, 'native: updated_at goes with a price change (as the bol.com refresh)');
+  assert.equal(rowOf(g, 1).last_seen_at, AT);
+  assert.equal(rowOf(g, 2).in_stock, 0);
+  assert.equal(rowOf(g, 2).last_seen_at, AT);
+  assert.equal(rowOf(g, 2).updated_at, '2026-10-01 00:00:00', 'no price change: updated_at stays');
+  assert.equal(rowOf(g, 3).last_seen_at, AT);
+  for (const aw of [1, 2, 3]) assert.equal(rowOf(g, aw).image_url, `https://img.example/${aw}.jpg`);
+  for (const s of FEED_SITES) {
+    for (const w of siteWrites(env[s.binding])) {
+      assert.match(w.text, /^UPDATE products SET /, s.code + ': only UPDATE');
+      assert.match(w.text, /WHERE id (=|IN) [^]*AND retailer IN \(\?(, \?)*\) AND is_active = 1$/, s.code + ': retailer guard');
+      assert.doesNotMatch(w.text, /image_url|currency|images/, s.code + ': never a picture or a currency');
+      assert.ok(w.args.length <= MAX_BINDS, s.code + ': at most 92 values');
+    }
+  }
+  assert.ok(siteWrites(c).every(w => w.args.slice(-1)[0] === 'Coes'), 'the shop name bound in every UPDATE');
+  const plan = env.SALES_DB.sql.prepare("SELECT * FROM feed_refresh_plan WHERE site = 'cgw'").get();
+  assert.deepEqual([plan.applied, plan.price, plan.image, plan.to_out, plan.to_in, plan.hides, plan.big_price, plan.date_bumps], [1, 1, 0, 1, 0, 1, 1, 1]);
+  assert.ok(plan.writes > 0);
+  const hidden = env.SALES_DB.sql.prepare('SELECT * FROM feed_refresh_hidden').all();
+  assert.equal(hidden.length, 1);
+  assert.deepEqual([hidden[0].site, hidden[0].product_id, hidden[0].feed_id, hidden[0].retailer, hidden[0].old_date], ['cgw', rowOf(c, 5).id, 114093, 'Coes', '2026-11-01 00:00:00']);
+  const run = runsOf(env).pop();
+  assert.equal(run.mode, 'write');
+  assert.match(run.message, /night budget \d+ of 1000000/);
+  const budget = JSON.parse(env.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'budget'").get().value);
+  assert.equal(budget.total, 1000000);
+  assert.ok(budget.used > 0 && budget.used === plan.writes + env.SALES_DB.sql.prepare("SELECT SUM(writes) AS w FROM feed_refresh_plan WHERE site = 'agw'").get().w);
+  assert.equal(env.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'mode'").get().value, 'write');
+  assert.equal(sleep.waits.length, 0);
+  // The same night again: the cycle is done, nothing written twice.
+  const before = siteWrites(c).length;
+  const r2 = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T02:37:00Z').now, sleepFn: sleep });
+  assert.equal(r2.state, 'held');
+  assert.equal(siteWrites(c).length, before);
+});
+
+test('L283 write: the rehearsal is unchanged (also with the phase 2 tables): pictures counted, nothing applied, no site write', async () => {
+  const env = writeWorld({ REFRESH_MODE: 'rehearsal' });
+  for (const aw of [1, 2, 3]) addLegacy(env.DB_CGW, { aw });
+  const before = productsOf(env.DB_CGW);
+  const r = await refreshRun(env, { fetchFn: awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }, { aw: 2 }] }]).fetch, now: clock('2026-12-02T01:37:00Z').now });
+  assert.equal(r.mode, 'rehearsal');
+  assert.equal(productsOf(env.DB_CGW), before);
+  assert.equal(siteWrites(env.DB_CGW).length, 0);
+  const plan = env.SALES_DB.sql.prepare("SELECT * FROM feed_refresh_plan WHERE site = 'cgw'").get();
+  assert.deepEqual([plan.applied, plan.price, plan.image, plan.hides], [0, 1, 2, 1], 'the rehearsal still counts the (false) picture changes');
+  assert.equal(env.SALES_DB.sql.prepare('SELECT COUNT(*) AS n FROM feed_refresh_hidden').get().n, 0);
+  assert.equal(runsOf(env).pop().mode, 'rehearsal');
+});
+
+test('L283: an unknown mode is held and recorded as it was given; write mode without migration 0002 writes nothing', async () => {
+  for (const mode of ['apply', 'Write', 'write; DROP']) {
+    const env = writeWorld({ REFRESH_MODE: mode });
+    addLegacy(env.DB_CGW, { aw: 1 });
+    const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }]);
+    const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now });
+    assert.equal(r.state, 'held', mode);
+    assert.equal(A.calls.length, 0);
+    assert.equal(siteWrites(env.DB_CGW).length, 0);
+    assert.match(runsOf(env).pop().mode, /^[A-Za-z0-9_-]+$/);
+  }
+  assert.deepEqual(MODES, ['rehearsal', 'write']);
+  const env = world();
+  env.REFRESH_MODE = 'write';
+  addLegacy(env.DB_CGW, { aw: 1 });
+  const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }]);
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now });
+  assert.equal(r.state, 'error');
+  assert.match(r.message, /migration 0002/);
+  assert.equal(A.calls.length, 0);
+  assert.equal(siteWrites(env.DB_CGW).length, 0);
+  // The kill switch still holds everything in write mode.
+  const off = writeWorld();
+  addLegacy(off.DB_CGW, { aw: 1 });
+  off.SALES_DB.sql.prepare("UPDATE feed_refresh_meta SET value = '0' WHERE key = 'enabled'").run();
+  const B = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }]);
+  assert.equal((await refreshRun(off, { fetchFn: B.fetch, now: clock('2026-12-02T01:37:00Z').now })).state, 'held');
+  assert.equal(B.calls.length, 0);
+  assert.equal(siteWrites(off.DB_CGW).length, 0);
+  // And the night window.
+  const day = writeWorld();
+  addLegacy(day.DB_CGW, { aw: 1 });
+  const C = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }]);
+  assert.equal((await refreshRun(day, { fetchFn: C.fetch, now: clock('2026-12-02T12:37:00Z').now })).state, 'held');
+  assert.equal(C.calls.length + day.DB_CGW.log.length, 0);
+});
+
+test('L283: one shop on one site is done by ONE feed per cycle; later feeds are "duplicate" and change nothing (both modes); a shop with several feeds hides nothing', async () => {
+  for (const mode of ['write', 'rehearsal']) {
+    const env = writeWorld({ REFRESH_MODE: mode });
+    for (const aw of [1, 2, 3]) addLegacy(env.DB_CGW, { aw, retailer: 'Pneus - BE' });
+    const feed = rows => ({ adv: 93972, name: 'Pneus - BE', rows });
+    const A = awinWith([{ fid: 93972, ...feed([{ aw: 1, price: 12 }, { aw: 2 }]) }, { fid: 112042, ...feed([{ aw: 1, price: 13 }, { aw: 2 }]) }, { fid: 112049, ...feed([{ aw: 1, price: 14 }]) }]);
+    const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: noSleep() });
+    assert.equal(r.feedsDone, 3, mode);
+    const plan = env.SALES_DB.sql.prepare('SELECT * FROM feed_refresh_plan').all();
+    assert.deepEqual(plan.map(p => p.feed_id), [93972], mode + ': counted once');
+    const states = Object.fromEntries(env.SALES_DB.sql.prepare('SELECT feed_id, state, message FROM feed_refresh_feeds').all().map(f => [f.feed_id, f]));
+    assert.equal(states[112042].state, 'duplicate');
+    assert.equal(states[112049].state, 'duplicate');
+    assert.match(states[112042].message, /cgw by feed 93972/);
+    if (mode === 'write') {
+      assert.equal(rowOf(env.DB_CGW, 1).price, 12, 'the first feed only');
+      assert.equal(rowOf(env.DB_CGW, 3).is_active, 1, 'not hidden: the shop has 3 feeds');
+      assert.match(states[93972].message, /1 not hidden \(the shop has several feeds\)/);
+      assert.equal(env.SALES_DB.sql.prepare('SELECT COUNT(*) AS n FROM feed_refresh_hidden').get().n, 0);
+    } else {
+      assert.equal(siteWrites(env.DB_CGW).length, 0);
+    }
+  }
+  assert.deepEqual([...multiFeeds([{ fid: 1, adv: 5, name: 'A Shop' }, { fid: 2, adv: 5, name: 'A Shop FR' }, { fid: 3, adv: 6, name: 'Other' }, { fid: 4, adv: 7, name: 'other' }])].sort(), [1, 2, 3, 4]);
+  assert.deepEqual([...multiFeeds([{ fid: 1, adv: 5, name: 'A Shop' }, { fid: 3, adv: 6, name: 'Other' }])], []);
+});
+
+test('L283: the night write budget stops the cycle; the rest goes first the next night, and only the differences are left', async () => {
+  const env = writeWorld({ FEED_WRITE_BUDGET: '10000' });
+  const N = 4000;
+  const ins = env.DB_CGW.sql.prepare(`INSERT INTO products (awin_product_id, retailer, site_category, product_name, price, currency, stock_status, image_url, affiliate_url, is_active, created_at, updated_at)
+    VALUES (?, 'Coes', 'Tools', 'P', 10, 'GBP', 'in stock', 'https://img.example/x.jpg', 'https://www.awin1.com/cread.php?x', 1, '2026-10-01 00:00:00', '2026-11-30 00:00:00')`);
+  env.DB_CGW.sql.exec('BEGIN');
+  for (let aw = 1; aw <= N; aw++) ins.run(String(aw));
+  env.DB_CGW.sql.exec('COMMIT');
+  addLegacy(env.DB_CGW, { aw: 'R1', retailer: 'Reidl' });
+  const A = awinWith([
+    { fid: 114093, adv: 30645, name: 'Coes', rows: Array.from({ length: N }, (_, i) => ({ aw: i + 1, price: 12 })) },
+    { fid: 999, adv: 888, name: 'Reidl', rows: [{ aw: 'R1', price: 15 }] }
+  ]);
+  const sleep = noSleep();
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: sleep });
+  const changed = () => env.DB_CGW.sql.prepare("SELECT COUNT(*) AS n FROM products WHERE retailer = 'Coes' AND price = 12").get().n;
+  const first = changed();
+  const cost = siteCosts(env.DB_CGW.sql.prepare("SELECT name, sql FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = 'products'").all(), 'legacy').price;
+  assert.equal(cost, 3, 'legacy fixture: the row + the search trigger (L59)');
+  assert.equal(first, Math.floor(10000 / cost));
+  assert.match(r.message, /night budget 9999 of 10000: used up/);
+  assert.equal(r.feedsLeft, 2, 'the Coes feed stays first in line, Reidl was not reached');
+  assert.equal(rowOf(env.DB_CGW, 'R1').price, 10);
+  const f = env.SALES_DB.sql.prepare('SELECT * FROM feed_refresh_feeds WHERE feed_id = 114093').get();
+  assert.equal(f.state, 'budget');
+  assert.equal(f.rows_last, N, 'a good read: its size is kept for L168');
+  const callsNight1 = A.calls.length;
+  // 02:37 the same night: held, no Awin call, nothing written.
+  const r2 = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T02:37:00Z').now, sleepFn: sleep });
+  assert.equal(r2.state, 'held');
+  assert.match(r2.message, /write budget of the night used \(9999 of 10000/);
+  assert.equal(A.calls.length, callsNight1);
+  assert.equal(changed(), first);
+  // The next night: the unread feeds first, the rest of Coes written, then Reidl.
+  const r3 = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-03T01:37:00Z').now, sleepFn: sleep });
+  assert.equal(r3.state, 'ok', r3.message);
+  const cycle = JSON.parse(env.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'cycle'").get().value);
+  assert.deepEqual(cycle.queue.map(j => j.fid), [114093, 999]);
+  assert.equal(changed(), N);
+  assert.equal(rowOf(env.DB_CGW, 'R1').price, 15);
+  const plans = env.SALES_DB.sql.prepare("SELECT cycle_at, price, applied FROM feed_refresh_plan WHERE feed_id = 114093 ORDER BY cycle_at").all();
+  assert.deepEqual(plans.map(p => [p.price, p.applied]), [[first, 1], [N - first, 1]], 'each night records what it wrote');
+  // The range of the setting.
+  assert.equal(settingsOf({}).writeBudget, WRITE_BUDGET.def);
+  assert.equal(settingsOf({ FEED_WRITE_BUDGET: '5' }).writeBudget, 10000);
+  assert.equal(settingsOf({ FEED_WRITE_BUDGET: '99000000' }).writeBudget, 5000000);
+  assert.equal(settingsOf({ FEED_WRITE_BUDGET: '1.500.000' }).writeBudget, 1500000);
+  assert.equal(settingsOf({ FEED_WRITE_BUDGET: 'lots' }).writeBudget, WRITE_BUDGET.def);
+});
+
+const OVERLOADED = 'D1_ERROR: D1 DB is overloaded. Requests queued for too long.';
+function failingBatches(db, times) {
+  const real = db.batch.bind(db);
+  db.failures = 0;
+  db.batch = async list => { if (db.failures < times) { db.failures++; throw new Error(OVERLOADED); } return real(list); };
+}
+
+test('L283: an overloaded D1 is waited for 2 s and the batch tried once more', async () => {
+  const env = writeWorld();
+  addLegacy(env.DB_CGW, { aw: 1 });
+  failingBatches(env.DB_CGW, 1);
+  const sleep = noSleep();
+  const r = await refreshRun(env, { fetchFn: awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }]).fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: sleep });
+  assert.equal(r.state, 'ok');
+  assert.deepEqual(sleep.waits, [BUSY_WAIT_MS]);
+  assert.equal(BUSY_WAIT_MS, 2000);
+  assert.equal(rowOf(env.DB_CGW, 1).price, 12);
+  assert.equal(env.SALES_DB.sql.prepare('SELECT state FROM feed_refresh_feeds').get().state, 'ok');
+  assert.equal(isBusy(new Error('too many SQL variables')), false);
+  assert.equal(isBusy(new Error(OVERLOADED)), true);
+});
+
+test('L283: overloaded twice: that site is left alone for the rest of the run, the feed is an error, the other sites are written', async () => {
+  const env = writeWorld();
+  addLegacy(env.DB_CGW, { aw: 1 });
+  addLegacy(env.DB_CGW, { aw: 'R1', retailer: 'Reidl' });
+  addNative(env.DB_AGW, { aw: 1 });
+  failingBatches(env.DB_CGW, 2);
+  const sleep = noSleep();
+  const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }, { fid: 999, adv: 888, name: 'Reidl', rows: [{ aw: 'R1', price: 15 }] }]);
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: sleep });
+  assert.equal(r.state, 'ok', 'the run goes on');
+  assert.deepEqual(sleep.waits, [BUSY_WAIT_MS], 'one wait, one more try, then stop');
+  assert.equal(rowOf(env.DB_CGW, 1).price, 10);
+  assert.equal(rowOf(env.DB_AGW, 1).price, 12, 'the other site is written');
+  assert.equal(rowOf(env.DB_CGW, 'R1').price, 10, 'the later feed does not write to the stopped site in this run');
+  const feeds = Object.fromEntries(env.SALES_DB.sql.prepare('SELECT feed_id, state, message FROM feed_refresh_feeds').all().map(f => [f.feed_id, f]));
+  assert.equal(feeds[114093].state, 'error');
+  assert.match(feeds[114093].message, /cgw: 0 of 1 statements written, then stopped \(D1 busy twice/);
+  assert.equal(feeds[999].state, 'error');
+  assert.match(feeds[999].message, /cgw: not written \(D1 busy or failed earlier in this run\)/);
+  assert.equal(env.DB_CGW.failures, 2);
+  const plan = env.SALES_DB.sql.prepare("SELECT * FROM feed_refresh_plan WHERE site = 'cgw'").get();
+  assert.deepEqual([plan.applied, plan.price, plan.writes], [1, 0, 0], 'the report says what was really written: nothing');
+});
+
+test('L283 write: held (L168), stale (L39) and unsafe (half missing) feeds write nothing that the planner did not decide', async () => {
+  // held: far fewer products than last time
+  const held = writeWorld();
+  for (let aw = 1; aw <= 10; aw++) addLegacy(held.DB_CGW, { aw });
+  held.SALES_DB.sql.prepare("INSERT INTO feed_refresh_feeds (network, feed_id, rows_last, state) VALUES ('awin', 114093, 10, 'ok')").run();
+  await refreshRun(held, { fetchFn: awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }, { aw: 2 }, { aw: 3 }] }]).fetch, now: clock('2026-12-02T01:37:00Z').now });
+  assert.equal(held.SALES_DB.sql.prepare('SELECT state FROM feed_refresh_feeds').get().state, 'held');
+  assert.equal(siteWrites(held.DB_CGW).length, 0);
+  // stale: products older than 30 days
+  const stale = writeWorld();
+  for (const aw of [1, 2]) addLegacy(stale.DB_CGW, { aw, date: '2026-10-01 00:00:00' });
+  await refreshRun(stale, { fetchFn: awinWith([{ fid: 114093, adv: 30645, name: 'Coes', updated: '2026-10-15 00:00:00', rows: [{ aw: 1, price: 12 }] }]).fetch, now: clock('2026-12-02T01:37:00Z').now });
+  assert.equal(stale.SALES_DB.sql.prepare('SELECT state FROM feed_refresh_feeds').get().state, 'stale');
+  assert.equal(siteWrites(stale.DB_CGW).length, 0);
+  const sp = stale.SALES_DB.sql.prepare('SELECT * FROM feed_refresh_plan').get();
+  assert.deepEqual([sp.stale, sp.applied, sp.price, sp.hides, sp.date_bumps, sp.writes], [1, 1, 0, 0, 0, 0]);
+  // unsafe: 120 active, the feed has 40: prices are written, nothing is hidden
+  const unsafe = writeWorld();
+  for (let aw = 1; aw <= 120; aw++) addLegacy(unsafe.DB_CGW, { aw, date: '2026-12-01 00:00:00' });
+  await refreshRun(unsafe, { fetchFn: awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: Array.from({ length: 40 }, (_, i) => ({ aw: i + 1, price: 11 })) }]).fetch, now: clock('2026-12-02T01:37:00Z').now });
+  assert.equal(unsafe.DB_CGW.sql.prepare('SELECT COUNT(*) AS n FROM products WHERE is_active = 0').get().n, 0);
+  assert.equal(unsafe.DB_CGW.sql.prepare('SELECT COUNT(*) AS n FROM products WHERE price = 11').get().n, 40);
+  assert.equal(unsafe.SALES_DB.sql.prepare('SELECT COUNT(*) AS n FROM feed_refresh_hidden').get().n, 0);
+  assert.equal(unsafe.SALES_DB.sql.prepare('SELECT safe FROM feed_refresh_plan').get().safe, 0);
+});
+
+test('L283 write: the time limit leaves the feed in line, the next run of the night goes on with it', async () => {
+  const env = writeWorld();
+  addLegacy(env.DB_CGW, { aw: 1 });
+  const c = clock('2026-12-02T01:37:00Z');
+  const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 12 }] }]);
+  let slow = true;
+  const fetchFn = async url => { const res = await A.fetch(url); if (url.includes('/fid/') && slow) { slow = false; c.tick(800e3); } return res; };
+  const r = await refreshRun(env, { fetchFn, now: c.now, sleepFn: noSleep() });
+  assert.equal(rowOf(env.DB_CGW, 1).price, 10, 'past the hard limit: no batch started');
+  assert.equal(r.feedsLeft, 1);
+  assert.match(env.SALES_DB.sql.prepare('SELECT message FROM feed_refresh_feeds').get().message, /time limit after 0 of 1/);
+  c.tick(3600e3);
+  const r2 = await refreshRun(env, { fetchFn, now: c.now, sleepFn: noSleep() });
+  assert.equal(r2.feedsLeft, 0);
+  assert.equal(rowOf(env.DB_CGW, 1).price, 12);
+});
+
+test('L283: the statements of a plan: only changed columns, the retailer guard, at most 92 values, never a picture', () => {
+  const rows = Array.from({ length: 300 }, (_, i) => row(i + 1, { site_date: '2026-11-01 00:00:00', retailer: 'Coes' }));
+  rows.push(row(301, { retailer: 'COES' }), row(302, { price: 10 }));
+  const feed = feedOf([...Array.from({ length: 300 }, (_, i) => fp(i + 1, { image: `https://img.example/other-${i}.jpg` })), fp(301, { price: 9, image: 'https://x/new.jpg' }), fp(302, { price: 50 })]);
+  for (const layout of ['legacy', 'native']) {
+    const plan = planWrite({ rows, feed, indexRows: [], layout, now: NOW, maxWrites: 1e9 });
+    assert.equal(plan.changes.length, 1, 'only 301 (its price): a new picture alone is never a change in write mode');
+    const st = writeStatements({ layout, names: ['Coes', 'COES'], plan, at: AT });
+    for (const s of st) {
+      assert.ok(s.binds.length <= MAX_BINDS, `${layout} ${s.kind}: ${s.binds.length} values`);
+      assert.doesNotMatch(s.sql, /image_url|currency|INSERT|DELETE/);
+      assert.match(s.sql, /AND retailer IN \(\?, \?\) AND is_active = 1$/);
+      assert.equal((s.sql.match(/\?/g) || []).length, s.binds.length);
+    }
+    const ch = st.find(s => s.kind === 'change');
+    assert.equal(ch.sql, layout === 'legacy'
+      ? 'UPDATE products SET price = ?, updated_at = ? WHERE id = ? AND retailer IN (?, ?) AND is_active = 1'
+      : 'UPDATE products SET price = ?, updated_at = ?, last_seen_at = ? WHERE id = ? AND retailer IN (?, ?) AND is_active = 1');
+    assert.equal(st.filter(s => s.kind === 'date').reduce((a, s) => a + s.rows, 0), 300);
+    assert.ok(st.filter(s => s.kind === 'date').every(s => s.sql.startsWith(`UPDATE products SET ${layout === 'legacy' ? 'updated_at' : 'last_seen_at'} = ? WHERE id IN (`)));
+    assert.equal(plan.bigPrice, 1);
+    assert.ok(plan.noDate.has(302), 'a 5x jump: no date');
+  }
+  assert.throws(() => writeStatements({ layout: 'legacy', names: [], plan: { changes: [], dateIds: [], hideIds: [], noDate: new Set(), costs: {} }, at: AT }), /retailer names/);
+  assert.equal(STATEMENTS_PER_BATCH, 50);
+  // Native write costs count in_stock and last_seen_at like the older names (an index that holds them is written too).
+  const nat = siteCosts([{ sql: 'CREATE INDEX a ON products (is_active, category_slug, retailer, last_seen_at, in_stock, brand, price, gtin)' }], 'native');
+  assert.deepEqual([nat.price, nat.stock_status, nat.date, nat.image_url], [2, 2, 2, 2]);
+});
+
+test('L283: runWrites counts only what D1 accepted, and stops after the second busy answer', async () => {
+  const db = fakeD1(LEGACY, 'cgw');
+  for (let aw = 1; aw <= 120; aw++) addLegacy(db, { aw });
+  const st = Array.from({ length: 120 }, (_, i) => ({ kind: 'change', sql: 'UPDATE products SET price = ? WHERE id = ? AND retailer IN (?) AND is_active = 1', binds: [20, i + 1, 'Coes'], rows: 1, cost: 3, price: 1, toOut: 0, toIn: 0 }));
+  let calls = 0;
+  const real = db.batch.bind(db);
+  db.batch = async list => { calls++; if (calls >= 2) throw new Error(OVERLOADED); return real(list); };
+  const sleep = noSleep();
+  const w = await runWrites(db, st, { sleep });
+  assert.equal(w.applied.statements, 50);
+  assert.equal(w.applied.price, 50);
+  assert.equal(w.applied.writes, 150);
+  assert.match(w.error, /D1 busy twice/);
+  assert.equal(calls, 3, 'first batch, second batch, its one more try');
+  assert.equal(db.sql.prepare('SELECT COUNT(*) AS n FROM products WHERE price = 20').get().n, 50);
+});

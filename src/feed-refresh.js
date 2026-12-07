@@ -1,24 +1,40 @@
-// gear-world-feed-refresh (the owner's «Γ»: nightly refresh of prices, 1 Dec 2026 «όλα τα σάιτ όλο τον κόσμο»; lessons L266).
-// The private Worker that keeps price, stock, picture and the "price checked" date of the products ALREADY on the 13
-// Gear World sites fresh from their Awin feeds (phase 1; Linkwise next, then CJ, Daisycon, Adtraction, Rakuten), every
-// night, in the cloud, without the owner's PC.
+// gear-world-feed-refresh (the owner's «Γ»: nightly refresh of prices, 1 Dec 2026 «όλα τα σάιτ όλο τον κόσμο»; lessons L266,
+// L283). The private Worker that keeps price, stock and the "price checked" date of the products ALREADY on the 13 Gear
+// World sites fresh from their Awin feeds (phase 1; Linkwise next, then CJ, Daisycon, Adtraction, Rakuten), every night,
+// in the cloud, without the owner's PC.
 //
-// PHASE 1 IS A REHEARSAL (REFRESH_MODE 'rehearsal', the only mode this code has): it reads the feeds and the sites'
-// rows and records what a refresh WOULD change (counts per site and shop) in its own tables of gear-world-awin. It never
-// writes to a site database. Writing comes only after the owner has seen two nights of rehearsal reports and given his
-// phrase, in a later version with its own tests.
+// Two modes (REFRESH_MODE; anything else is held, so a wrong setting can never write to a site):
+//  - 'rehearsal' (the template's default, phase 1): it reads the feeds and the sites' rows and records what a refresh
+//    WOULD change (counts per site and shop) in its own tables of gear-world-awin. It never writes to a site database.
+//  - 'write' (phase 2, the owner's decision of 7 Dec 2026, lessons L283; only through the setup tool's write step and
+//    its own phrase): it WRITES to the 13 site databases, but ONLY price, stock and the "price checked" date (and hides
+//    what the planner hides), NEVER a picture, never a currency, never a new row. Every UPDATE names only the columns that
+//    change and says WHERE id ... AND retailer IN (<the shop's names on that site>) AND is_active = 1. Writes go in
+//    batches (at most 50 statements, at most 92 values each, L193); an "overloaded"/busy D1 is waited for 2 s and the
+//    batch tried once more, then that site is left alone for the rest of the run and the feed is recorded as an error
+//    (the next night recomputes: only differences are ever written). A night has a WRITE BUDGET (FEED_WRITE_BUDGET,
+//    estimated row writes, L59): when it is used up the night stops and the unread feeds go first the next night. Every
+//    hidden row is recorded in feed_refresh_hidden (gear-world-awin) before it is hidden, so it can be shown and undone.
+//
+// In both modes (L283, from the rehearsal nights of 5-7 Dec 2026): one shop on one site is processed by ONE feed per
+// cycle (the first one reached; later feeds of the same shop names are recorded as 'duplicate' and change nothing), and
+// a shop that has several Awin feeds hides nothing (a product missing from one of its feeds may be in another; it is
+// hidden by the sites' own 30-day rule, L107, once no feed confirms it).
 //
 // The decisions are exactly the PC refresh's (src/lib/refresh-core.js = tools/legacy-refresh-plan.mjs, lessons L58-L60):
-// price, picture and stock only where they differ; a price jump of more than 3 times is listed, not changed; a feed whose
+// price and stock only where they differ; a price jump of more than 3 times is listed, not changed; a feed whose
 // products are older than 30 days changes nothing (L39); a feed missing more than half of the active products hides
-// nothing. On top, like the bol.com refresh (L205): the sites' own date (new layout last_seen_at, older layout updated_at)
-// would be written for a product the feed confirms when that date is older than SITE_DATE_DAYS, so a product whose shop
-// still sells it at the same price is never hidden by the 30-day rule (L107), and no row is written every night.
+// nothing; a feed far smaller than last time is held (L168). On top, like the bol.com refresh (L205): the sites' own
+// date (new layout last_seen_at, older layout updated_at) is written for a product the feed confirms when that date is
+// older than SITE_DATE_DAYS, so a product whose shop still sells it at the same price is never hidden by the 30-day rule
+// (L107), and no row is written every night. In write mode the date is never written on a row whose price the feed did
+// not confirm (a jump over 3 times, another currency, no price in the feed).
 //
 // The Awin key is the Worker secret AWIN_FEED_KEY (put by the setup tool from the owner's DPAPI copy on his PC, never
 // typed in a chat); it only goes to productdata.awin.com and never into a message, a table or a log (maskKey).
 import { readCsvRecords } from './lib/csv.js';
-import { feedProduct, keyOf, planRefresh, writeCosts, inStockText } from './lib/refresh-core.js';
+import { feedProduct, keyOf, planRefresh, writeCosts, inStockText, matchRow } from './lib/refresh-core.js';
+import { isDbBusy } from './lib/http.js';
 
 export const WORKER_NAME = 'gear-world-feed-refresh';
 export const AWIN_HOST = 'productdata.awin.com';
@@ -93,15 +109,29 @@ export function rowsSql(layout) {
   return `SELECT id, awin_product_id, merchant_product_id, price, currency, ${stock}, image_url, is_active, ${date} AS site_date, product_name
     FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`;
 }
+// A D1 that is "overloaded" or busy (lessons L283: Avocadostore DE, 3 big feeds, 5-7 Dec 2026, even when only reading):
+// wait BUSY_WAIT_MS and try once more. "too many SQL variables" is a mistake of the code, never busy (L193).
+export const BUSY_WAIT_MS = 2000;
+export const isBusy = e => isDbBusy(e) || (!/too many SQL variables/i.test(String(e && e.message || e)) && /overloaded|SQLITE_BUSY|database is (locked|busy)/i.test(String(e && e.message || e)));
+const waitMs = ms => new Promise(resolve => setTimeout(resolve, ms));
+export async function busyRetry(fn, sleep = waitMs) {
+  try { return await fn(); } catch (e) {
+    if (!isBusy(e)) throw e;
+    await sleep(BUSY_WAIT_MS);
+    return fn();
+  }
+}
+
 // The active rows of these retailer names on one site, a page at a time (a big shop never comes back as one huge result).
-export async function loadRows(db, layout, names) {
+// Each row keeps the retailer name it was found by (the hidden-rows record says which name a hidden row had).
+export async function loadRows(db, layout, names, { sleep } = {}) {
   const sql = rowsSql(layout);
   const out = [];
   for (const name of names) {
     let after = 0;
     for (;;) {
-      const page = (await db.prepare(sql).bind(name, after).all()).results || [];
-      out.push(...page);
+      const page = (await busyRetry(() => db.prepare(sql).bind(name, after).all(), sleep)).results || [];
+      for (const r of page) { r.retailer = name; out.push(r); }
       if (page.length < PAGE_ROWS) break;
       after = Number(page[page.length - 1].id);
     }
@@ -112,9 +142,10 @@ export async function loadRows(db, layout, names) {
 export async function siteRetailers(db) {
   return ((await db.prepare('SELECT DISTINCT retailer FROM products WHERE is_active = 1 AND retailer IS NOT NULL').all()).results || []).map(r => String(r.retailer));
 }
-// The site's indexes, for the write costs of each column (refresh-core writeCosts).
+// The site's indexes AND triggers, for the write costs of each column (refresh-core writeCosts; L59: on MGW, WGW, KGW, HGW
+// and GGW the search trigger rewrites the product's search entry on every update, +2 per changed row).
 export async function indexRowsOf(db) {
-  return (await db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'index' AND tbl_name = 'products'").all()).results || [];
+  return (await db.prepare("SELECT name, sql FROM sqlite_master WHERE type IN ('index', 'trigger') AND tbl_name = 'products'").all()).results || [];
 }
 
 // The retailer names on a site that are this shop: the same key as the feed's merchant_name (the PC tool's rule, L58).
@@ -198,13 +229,181 @@ export function feedHeld(rowsNow, rowsBefore) {
 
 export { inStockText };
 
+// ---------------------------------------------------------------- phase 2: WRITE (owner 7 Dec 2026, lessons L283) -----
+export const MODES = ['rehearsal', 'write'];
+// The night's write budget (estimated D1 row writes of the 13 sites, writeCosts): default 1,000,000, kept between these.
+export const WRITE_BUDGET = { def: 1000000, min: 10000, max: 5000000 };
+export const STATEMENTS_PER_BATCH = 50;
+export const MAX_BINDS = 92;
+// Writing a feed may go on after FEED_MAX_SECONDS (a feed is never left half-planned for nothing), at most this long
+// after the start of the run, well inside the 15 minutes of a cron run; the rest is written by the next run.
+export const WRITE_HARD_SECONDS = 780;
+export const HIDDEN_KEEP_DAYS = 90;
+// The columns each layout writes, exactly as the bol.com refresh (src/bol-refresh.js LAYOUTS): the older layout has
+// stock_status text and updated_at (its "price checked" date); the new layout has in_stock 1/0, last_seen_at (the
+// "price checked" date) and updated_at, which goes with a price change.
+export const WRITE_LAYOUTS = {
+  legacy: { date: 'updated_at', priceExtra: '', stock: text => ['stock_status', String(text)] },
+  native: { date: 'last_seen_at', priceExtra: 'updated_at', stock: text => ['in_stock', inStockText(text) ? 1 : 0] }
+};
+
+const chunks = (list, n) => { const out = []; for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n)); return out; };
+const short = e => String(e && e.message || e).slice(0, 120);
+
+// The write costs of one site (writeCosts, L59, L193), with the new layout's own column names (in_stock, last_seen_at)
+// counted like the older ones, and the cost of a date-only write.
+export function siteCosts(indexRows, layout) {
+  const rows = (indexRows || []).map(r => ({ name: r.name, sql: r.sql && layout === 'native'
+    ? String(r.sql).replace(/\blast_seen_at\b/gi, 'updated_at').replace(/\bin_stock\b/gi, 'stock_status') : r.sql }));
+  const sqls = rows.map(r => String(r.sql || '')).filter(Boolean);
+  const isTrigger = s => /^\s*CREATE\s+TRIGGER\b/i.test(s);
+  const holdsDate = s => /\bupdated_at\b/i.test(s.replace(/^[^(]*\(/, ''));
+  const fires = sqls.filter(isTrigger).map(s => /\bAFTER\s+UPDATE\b(?:\s+OF\s+([\s\S]*?))?\s+ON\s+["'`]?products\b/i.exec(s)).filter(Boolean)
+    .filter(m => !m[1] || /\bupdated_at\b/i.test(m[1])).length;
+  return { ...writeCosts(rows), date: 1 + sqls.filter(s => !isTrigger(s) && holdsDate(s)).length + 2 * fires };
+}
+
+// What one feed WILL write on one site (pure): the planner's decision within the budget left (maxWrites), never a
+// picture, then the "price checked" dates. hides false: nothing is hidden (a shop with several feeds). budgetOut: the
+// budget did not cover all of it (the night stops; the next night goes on, only the differences are left by then).
+export function planWrite({ rows, feed, indexRows, layout, now = new Date(), maxWrites, hides = true }) {
+  const costs = siteCosts(indexRows, layout);
+  const budget = Math.max(0, Number(maxWrites) || 0);
+  const p = planRefresh({ rows, feed, costs, maxWrites: budget, now });
+  // Never a picture (owner 7 Dec 2026): the feed's pictures are emptied before planning; this is the second lock.
+  const changes = [];
+  for (const c of p.changes) {
+    const set = { ...c.set };
+    delete set.image_url;
+    if (Object.keys(set).length) changes.push({ ...c, set });
+  }
+  const hideIds = hides ? p.hides.slice() : [];
+  let writes = changes.reduce((a, c) => a + c.writes, 0) + hideIds.length * costs.is_active;
+  // The date only where the feed confirmed the price: not with a jump over 3 times, another currency or no price.
+  const noDate = new Set([...p.bigPrice.map(b => Number(b.id)), ...p.currencySkip.map(c => Number(c.id))]);
+  for (const r of rows) {
+    if (Number(r.is_active) !== 1) continue;
+    const f = matchRow(r, feed);
+    if (f && !(Number.isFinite(f.price) && f.price > 0)) noDate.add(Number(r.id));
+  }
+  const cut = p.left.changes > 0 || (hides && p.left.hides > 0);
+  const dateIds = [];
+  let dateCut = 0;
+  if (!p.stale && !cut) {
+    const changed = new Set(changes.map(c => c.id));
+    const hidden = new Set(hideIds);
+    const limit = now.getTime() - SITE_DATE_DAYS * DAY;
+    for (const r of rows) {
+      const id = Number(r.id);
+      if (Number(r.is_active) !== 1 || changed.has(id) || hidden.has(id) || noDate.has(id)) continue;
+      if (dateMs(r.site_date) >= limit || !isConfirmed(r, feed)) continue;
+      if (writes + costs.date > budget) { dateCut++; continue; }
+      dateIds.push(id);
+      writes += costs.date;
+    }
+  }
+  return {
+    active: p.active, matched: p.matched, stale: p.stale, safe: p.safe, gone: p.gone, bigPrice: p.bigPrice.length, currencySkip: p.currencySkip.length,
+    changes, hideIds, dateIds, noDate, costs, writes, budgetOut: cut || dateCut > 0,
+    left: { changes: p.left.changes, hides: hides ? p.left.hides : 0, dates: dateCut }, hidesHeld: hides ? 0 : p.hides.length
+  };
+}
+
+// The UPDATE statements of a plan, for one site: { sql, binds, kind, rows, cost, price, toOut, toIn, ids }. Every one
+// names only the columns that change and says WHERE id ... AND retailer IN (<names>) AND is_active = 1; at most
+// MAX_BINDS values each. Never image_url, currency, an INSERT or a DELETE.
+export function writeStatements({ layout, names, plan, at }) {
+  const L = WRITE_LAYOUTS[layout];
+  if (!L) throw new Error('unknown layout ' + layout);
+  const list = Array.from(new Set((names || []).map(String))).filter(Boolean);
+  if (!list.length || list.length > 40) throw new Error(`refused: ${list.length} retailer names`);
+  const inNames = `retailer IN (${list.map(() => '?').join(', ')})`;
+  const out = [];
+  for (const c of plan.changes) {
+    const sets = [], binds = [];
+    let price = 0, toOut = 0, toIn = 0;
+    if ('price' in c.set) {
+      sets.push('price = ?'); binds.push(Number(c.set.price)); price = 1;
+      if (L.priceExtra) { sets.push(`${L.priceExtra} = ?`); binds.push(at); }
+    }
+    if ('stock_status' in c.set) {
+      const [col, v] = L.stock(c.set.stock_status);
+      sets.push(`${col} = ?`); binds.push(v);
+      if (inStockText(c.set.stock_status)) toIn = 1; else toOut = 1;
+    }
+    if (!sets.length) continue;
+    if (!plan.noDate.has(Number(c.id))) { sets.push(`${L.date} = ?`); binds.push(at); }
+    out.push({ kind: 'change', sql: `UPDATE products SET ${sets.join(', ')} WHERE id = ? AND ${inNames} AND is_active = 1`,
+      binds: [...binds, Number(c.id), ...list], rows: 1, cost: c.writes, price, toOut, toIn });
+  }
+  const per = MAX_BINDS - 1 - list.length;
+  const marks = n => Array.from({ length: n }, () => '?').join(', ');
+  for (const part of chunks(plan.dateIds, per)) {
+    out.push({ kind: 'date', sql: `UPDATE products SET ${L.date} = ? WHERE id IN (${marks(part.length)}) AND ${inNames} AND is_active = 1`,
+      binds: [at, ...part, ...list], rows: part.length, cost: part.length * plan.costs.date });
+  }
+  for (const part of chunks(plan.hideIds, per)) {
+    out.push({ kind: 'hide', sql: `UPDATE products SET is_active = 0, ${L.date} = ? WHERE id IN (${marks(part.length)}) AND ${inNames} AND is_active = 1`,
+      binds: [at, ...part, ...list], rows: part.length, cost: part.length * plan.costs.is_active, ids: part });
+  }
+  return out;
+}
+
+// Runs the statements on one site, STATEMENTS_PER_BATCH at a time. A busy D1: 2 s, the batch once more; a second
+// failure (or any other error) stops the writing on this site. deadline: no new batch after it. applied counts only
+// what D1 accepted.
+export async function runWrites(db, statements, { sleep, deadline = 0, now = () => new Date() } = {}) {
+  const applied = { statements: 0, price: 0, toOut: 0, toIn: 0, dates: 0, hides: 0, writes: 0 };
+  const hidden = new Set();
+  let error = '', timeUp = false;
+  for (const part of chunks(statements, STATEMENTS_PER_BATCH)) {
+    if (deadline && now().getTime() >= deadline) { timeUp = true; break; }
+    const prepared = part.map(s => db.prepare(s.sql).bind(...s.binds));
+    try { await busyRetry(() => db.batch(prepared), sleep); } catch (e) { error = (isBusy(e) ? 'D1 busy twice: ' : '') + short(e); break; }
+    for (const s of part) {
+      applied.statements++;
+      applied.writes += s.cost;
+      if (s.kind === 'change') { applied.price += s.price; applied.toOut += s.toOut; applied.toIn += s.toIn; }
+      else if (s.kind === 'date') applied.dates += s.rows;
+      else if (s.kind === 'hide') { applied.hides += s.rows; for (const id of s.ids) hidden.add(id); }
+    }
+  }
+  return { applied, hidden, error, timeUp };
+}
+
+// The record of the rows a site is about to hide (gear-world-awin feed_refresh_hidden), written BEFORE they are hidden:
+// ?1 site, ?2 cycle, ?3 feed, ?4 time, then (product id, retailer name, the site date before) x 29 = 91 values.
+export function hiddenStatements(sales, { site, cycleAt, fid, rows, at }) {
+  return chunks(rows, 29).map(part => sales.prepare(`INSERT INTO feed_refresh_hidden (site, product_id, cycle_at, feed_id, retailer, hidden_at, old_date) VALUES
+    ${part.map((_, i) => `(?1, ?${5 + 3 * i}, ?2, ?3, ?${6 + 3 * i}, ?4, ?${7 + 3 * i})`).join(', ')}
+    ON CONFLICT (site, product_id) DO UPDATE SET cycle_at = excluded.cycle_at, feed_id = excluded.feed_id, retailer = excluded.retailer,
+    hidden_at = excluded.hidden_at, old_date = excluded.old_date`).bind(site, cycleAt, fid, at, ...part.flatMap(r => [Number(r.id), String(r.retailer || ''), r.site_date ?? null])));
+}
+
+// L283: the feeds of a cycle that belong to a shop with more than one feed (the same Awin programme, or the same shop
+// name): such a shop hides nothing (a product missing from one feed may be in another).
+export function multiFeeds(queue) {
+  const byAdv = new Map(), byName = new Map();
+  for (const j of queue || []) {
+    byAdv.set(j.adv, (byAdv.get(j.adv) || 0) + 1);
+    const k = keyOf(j.name);
+    if (k) byName.set(k, (byName.get(k) || 0) + 1);
+  }
+  return new Set((queue || []).filter(j => byAdv.get(j.adv) > 1 || (keyOf(j.name) && byName.get(keyOf(j.name)) > 1)).map(j => j.fid));
+}
+// L283: the claim of one shop name on one site in a cycle (the first feed that reaches it; later feeds skip it).
+export const claimKey = (site, name) => `${site}|${name}`;
+
 // ---------------------------------------------------------------- the nightly run (cron every hour at :37) ----------
 export const DEFAULTS = { cycleHour: 1, nightHours: 6, maxSeconds: 480, keepCycles: 7, keepRuns: 1000 };
 export const stamp = d => d.toISOString().replace('T', ' ').slice(0, 19);
 export function settingsOf(env) {
   const int = (v, d, lo, hi) => { const n = Number.parseInt(String(v ?? ''), 10); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
-  return { mode: String(env.REFRESH_MODE || 'rehearsal'), cycleHour: int(env.FEED_CYCLE_HOUR, DEFAULTS.cycleHour, 0, 23),
-    nightHours: int(env.FEED_NIGHT_HOURS, DEFAULTS.nightHours, 1, 24), maxSeconds: int(env.FEED_MAX_SECONDS, DEFAULTS.maxSeconds, 30, 840) };
+  // The write budget is kept inside its range (a value too small or too large becomes the nearest limit, not more).
+  const b = Number.parseInt(String(env.FEED_WRITE_BUDGET ?? '').replace(/[\s,._]/g, ''), 10);
+  const writeBudget = Number.isFinite(b) ? Math.min(WRITE_BUDGET.max, Math.max(WRITE_BUDGET.min, b)) : WRITE_BUDGET.def;
+  return { mode: String(env.REFRESH_MODE || 'rehearsal').trim(), cycleHour: int(env.FEED_CYCLE_HOUR, DEFAULTS.cycleHour, 0, 23),
+    nightHours: int(env.FEED_NIGHT_HOURS, DEFAULTS.nightHours, 1, 24), maxSeconds: int(env.FEED_MAX_SECONDS, DEFAULTS.maxSeconds, 30, 840), writeBudget };
 }
 // The night window (UTC): from FEED_CYCLE_HOUR for FEED_NIGHT_HOURS hours (01:00–07:00 by default, runs 01:37–06:37).
 // Outside it nothing is read, neither Awin nor a site database: the sites' D1 databases are busiest in the day and
@@ -233,25 +432,50 @@ export function feedWanted(advertiserName, siteKeys) {
 // The bytes of a gzip feed as a stream of text-less chunks for readCsvRecords (the platform's gzip, no library).
 function gunzip(body) { return body.pipeThrough(new DecompressionStream('gzip')); }
 
-export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(), sites = FEED_SITES } = {}) {
+// The plan row of one feed on one site. Rehearsal: what WOULD change (applied 0, the column's default, the same statement
+// as phase 1). Write mode (applied 1): what was WRITTEN, pictures always 0; a feed written in two runs of one cycle (the
+// time limit) adds up.
+const PLAN_SUMMED = ['price', 'to_out', 'to_in', 'hides', 'date_bumps', 'writes'];
+const PLAN_KEPT = ['merchant', 'active', 'matched', 'image', 'big_price', 'stale', 'safe'];
+function planRowStatement(sales, { cycleAt, site, fid, merchant, v, applied }) {
+  const binds = [cycleAt, site, fid, merchant, v.active, v.matched, v.price, v.image, v.toOut, v.toIn, v.hides, v.bigPrice, v.dateBumps, v.writes, v.stale ? 1 : 0, v.safe ? 1 : 0];
+  if (!applied) {
+    return sales.prepare(`INSERT INTO feed_refresh_plan (cycle_at, site, network, feed_id, merchant, active, matched, price, image, to_out, to_in, hides, big_price, date_bumps, writes, stale, safe)
+      VALUES (?, ?, 'awin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (cycle_at, site, network, feed_id) DO UPDATE SET merchant = excluded.merchant, active = excluded.active,
+      matched = excluded.matched, price = excluded.price, image = excluded.image, to_out = excluded.to_out, to_in = excluded.to_in, hides = excluded.hides,
+      big_price = excluded.big_price, date_bumps = excluded.date_bumps, writes = excluded.writes, stale = excluded.stale, safe = excluded.safe`).bind(...binds);
+  }
+  const upd = [...PLAN_KEPT.map(c => `${c} = excluded.${c}`),
+    ...PLAN_SUMMED.map(c => `${c} = CASE WHEN feed_refresh_plan.applied = 1 THEN feed_refresh_plan.${c} + excluded.${c} ELSE excluded.${c} END`)].join(', ');
+  return sales.prepare(`INSERT INTO feed_refresh_plan (cycle_at, site, network, feed_id, merchant, active, matched, price, image, to_out, to_in, hides, big_price, date_bumps, writes, stale, safe, applied)
+    VALUES (?, ?, 'awin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT (cycle_at, site, network, feed_id) DO UPDATE SET ${upd}, applied = 1`).bind(...binds);
+}
+
+export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(), sites = FEED_SITES, sleepFn } = {}) {
   const sales = env.SALES_DB;
   const t0 = now();
   const set = settingsOf(env);
+  const sleep = sleepFn || waitMs;
   const key = String(env.AWIN_FEED_KEY || '');
-  const run = { state: 'ok', ok: 1, feedsDone: 0, feedsLeft: 0, cycleAt: null, message: '' };
+  const known = MODES.includes(set.mode);
+  const writing = set.mode === 'write';
+  // The real mode of the run (L283); an unknown value is recorded as it was given (letters only), and held below.
+  const modeName = (known ? set.mode : set.mode.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20)) || 'unknown';
+  const run = { state: 'ok', ok: 1, mode: modeName, feedsDone: 0, feedsLeft: 0, cycleAt: null, message: '', writes: 0 };
   const finish = async () => {
     const secs = Math.round((now() - t0) / 1000);
     await sales.prepare('INSERT INTO feed_refresh_runs (ran_at, ok, state, mode, feeds_done, feeds_left, seconds, cycle_at, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(stamp(t0), run.ok, run.state, 'rehearsal', run.feedsDone, run.feedsLeft, secs, run.cycleAt, maskKey(run.message, key).slice(0, 500)).run();
+      .bind(stamp(t0), run.ok, run.state, run.mode, run.feedsDone, run.feedsLeft, secs, run.cycleAt, maskKey(run.message, key).slice(0, 500)).run();
     await sales.prepare('DELETE FROM feed_refresh_runs WHERE id <= (SELECT MAX(id) FROM feed_refresh_runs) - ?').bind(DEFAULTS.keepRuns).run();
     return run;
   };
-  // The code version this Worker runs (deploy --var GW_COMMIT:<commit>), for the setup tool's live-version guard (L156).
-  // Written at every run, before anything else, so the guard can read it even when the switch is off.
+  // The code version this Worker runs (deploy --var GW_COMMIT:<commit>), for the setup tool's live-version guard (L156),
+  // and its mode, for the setup tool's check. Written at every run, before anything else, also with the switch off.
   const commit = String(env.GW_COMMIT || '');
   if (/^[0-9a-f]{40}$/.test(commit)) { try { await setMeta(sales, 'commit', commit, stamp(t0)); } catch { /* the run goes on */ } }
-  // Phase 1 has no other mode: anything but 'rehearsal' is held, so a wrong setting can never write to a site.
-  if (set.mode !== 'rehearsal') { run.state = 'held'; run.ok = 2; run.message = 'mode ' + set.mode + ' does not exist in phase 1 (rehearsal only)'; return finish(); }
+  try { await setMeta(sales, 'mode', modeName, stamp(t0)); } catch { /* the run goes on */ }
+  // Only 'rehearsal' and 'write' exist: anything else is held, so a wrong setting can never write to a site.
+  if (!known) { run.state = 'held'; run.ok = 2; run.message = 'mode ' + modeName + ' does not exist (rehearsal or write): nothing read or written'; return finish(); }
   if ((await getMeta(sales, 'enabled')) === '0') { run.state = 'held'; run.ok = 2; run.message = 'switched off'; return finish(); }
   if (!key) { run.state = 'error'; run.ok = 0; run.message = 'no AWIN_FEED_KEY secret'; return finish(); }
   if (!inNightWindow(t0, set)) {
@@ -259,8 +483,22 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     run.message = `outside the night window (${hh(set.cycleHour)}-${hh(set.cycleHour + set.nightHours)} UTC): nothing read`;
     return finish();
   }
+  let cycle = null;
+  const saveBudget = async () => {
+    try { await setMeta(sales, 'budget', JSON.stringify({ cycle_at: cycle.at, used: cycle.used, total: cycle.budget, out: Boolean(cycle.out) }), stamp(now())); } catch { /* shown next run */ }
+  };
   try {
-    let cycle = null;
+    // Write mode needs its own record of hidden rows and the applied column (migration 0002): without them nothing is
+    // written at all.
+    if (writing) {
+      try {
+        await sales.prepare('SELECT applied FROM feed_refresh_plan LIMIT 1').all();
+        await sales.prepare('SELECT site, product_id FROM feed_refresh_hidden LIMIT 1').all();
+      } catch (e) {
+        run.state = 'error'; run.ok = 0; run.message = 'write mode needs migration 0002 (feed_refresh_hidden, feed_refresh_plan.applied): nothing read or written';
+        return finish();
+      }
+    }
     try { cycle = JSON.parse((await getMeta(sales, 'cycle')) || 'null'); } catch { cycle = null; }
     // A new cycle once a night, at the first run of the night window: the feed list and the shop names of each site.
     // A cycle the last night did not finish is replaced, with its unread feeds first (below).
@@ -273,77 +511,184 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
       for (const s of sites) {
         const db = env[s.binding];
         if (!db) continue;
-        retailers[s.code] = await siteRetailers(db);
+        retailers[s.code] = await busyRetry(() => siteRetailers(db), sleep);
         for (const r of retailers[s.code]) keys.add(keyOf(r));
       }
       const queue = feeds.filter(f => feedWanted(f.advertiserName, keys)).map(f => ({ fid: f.fid, adv: f.advertiserId, name: f.advertiserName }));
-      // The feeds the last cycle did not reach go first, so a night that cannot read every feed never leaves the same
-      // ones out again (the queue would otherwise always start from the top of Awin's list).
+      // The feeds the last cycle did not reach go first, so a night that cannot read every feed (or whose write budget
+      // ran out) never leaves the same ones out again (the queue would otherwise always start from the top of the list).
       const left = new Set(cycle && Array.isArray(cycle.queue) ? cycle.queue.slice(Number(cycle.pos) || 0).map(j => j.fid) : []);
       const carried = queue.filter(j => left.has(j.fid));
       const ordered = carried.concat(queue.filter(j => !left.has(j.fid)));
-      cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, listed: feeds.length, carried: carried.length };
+      cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, listed: feeds.length, carried: carried.length, used: 0, budget: set.writeBudget, claims: {} };
       run.message = `new cycle: ${ordered.length} feeds of ${feeds.length} listed` + (carried.length ? `, ${carried.length} first (not reached last cycle)` : '');
       await setMeta(sales, 'cycle', JSON.stringify(cycle), stamp(t0));
-      // Keep the newest cycles of the report only.
+      // Keep the newest cycles of the report only, and the hidden-rows record of the last HIDDEN_KEEP_DAYS.
       await sales.prepare('DELETE FROM feed_refresh_plan WHERE cycle_at NOT IN (SELECT DISTINCT cycle_at FROM feed_refresh_plan ORDER BY cycle_at DESC LIMIT ?)').bind(DEFAULTS.keepCycles - 1).run();
+      if (writing) { try { await sales.prepare('DELETE FROM feed_refresh_hidden WHERE hidden_at < ?').bind(stamp(new Date(t0.getTime() - HIDDEN_KEEP_DAYS * DAY))).run(); } catch { /* next night */ } }
     }
     if (!cycle || cycle.pos >= cycle.queue.length) {
       run.state = 'held'; run.ok = 2; run.cycleAt = cycle ? cycle.at : null; run.message = cycle ? 'cycle done' : 'no cycle yet';
       return finish();
     }
     run.cycleAt = cycle.at;
+    if (!cycle.claims || typeof cycle.claims !== 'object') cycle.claims = {};
+    cycle.used = Number(cycle.used) || 0;
+    if (writing) {
+      // The budget of the night is the one set now (a redeploy may change it); used is the night's.
+      cycle.budget = set.writeBudget;
+      if (cycle.out || cycle.used >= cycle.budget) {
+        cycle.out = true;
+        await saveBudget();
+        run.state = 'held'; run.ok = 2; run.feedsLeft = cycle.queue.length - cycle.pos;
+        run.message = `write budget of the night used (${cycle.used} of ${cycle.budget} row writes): the ${run.feedsLeft} feeds left go first next night`;
+        return finish();
+      }
+    }
+    const multi = multiFeeds(cycle.queue);
     const costsBySite = {};
-    while (cycle.pos < cycle.queue.length && (now() - t0) / 1000 < set.maxSeconds) {
+    const stopped = new Map(); // write mode: site -> why it is left alone for the rest of this run
+    const deadline = t0.getTime() + Math.min(set.maxSeconds + 240, WRITE_HARD_SECONDS) * 1000;
+    let stopAll = false;
+    while (cycle.pos < cycle.queue.length && (now() - t0) / 1000 < set.maxSeconds && !stopAll) {
+      if (writing && cycle.used >= cycle.budget) { cycle.out = true; break; }
       const job = cycle.queue[cycle.pos];
       const f0 = now();
-      let state = 'ok', message = '', rowsNow = 0, merchant = '';
+      let state = 'ok', rowsNow = 0, merchant = '', advance = true;
+      const msgs = [];
       try {
         const res = await fetchFn(awinFeedUrl(key, job.fid));
         if (!res.ok || !res.body) throw new Error('feed HTTP ' + res.status);
         const before = await sales.prepare("SELECT rows_last FROM feed_refresh_feeds WHERE network = 'awin' AND feed_id = ?").bind(job.fid).first();
+        const dups = [], siteErrors = [];
         const read = await readFeedFor(gunzip(res.body), async m => {
           const out = [];
           for (const s of sites) {
             const db = env[s.binding];
-            const names = Array.from(new Set([...namesFor(cycle.retailers[s.code] || [], m), ...namesFor(cycle.retailers[s.code] || [], job.name)]));
-            if (!db || !names.length) continue;
-            out.push({ code: s.code, layout: s.layout, db, rows: await loadRows(db, s.layout, names) });
+            const all = Array.from(new Set([...namesFor(cycle.retailers[s.code] || [], m), ...namesFor(cycle.retailers[s.code] || [], job.name)]));
+            if (!db || !all.length) continue;
+            // L283: one feed per shop name and site in a cycle, the first one that reaches it.
+            const names = all.filter(nm => { const o = cycle.claims[claimKey(s.code, nm)]; return o === undefined || o === job.fid; });
+            if (names.length < all.length) dups.push(`${s.code} by feed ${Array.from(new Set(all.filter(nm => !names.includes(nm)).map(nm => cycle.claims[claimKey(s.code, nm)]))).join(', ')}`);
+            if (!names.length) continue;
+            if (stopped.has(s.code)) { siteErrors.push(`${s.code}: not written (${stopped.get(s.code)})`); continue; }
+            for (const nm of names) cycle.claims[claimKey(s.code, nm)] = job.fid;
+            try {
+              out.push({ code: s.code, layout: s.layout, db, names, rows: await loadRows(db, s.layout, names, { sleep }) });
+            } catch (e) {
+              siteErrors.push(`${s.code}: rows not read (${short(e)})`);
+              if (writing) stopped.set(s.code, 'D1 busy or failed earlier in this run');
+            }
           }
           return out;
         });
         rowsNow = read.feed.rows;
         merchant = read.merchant;
-        if (!read.sites.length) state = 'no-sites';
-        else if (feedHeld(rowsNow, before ? Number(before.rows_last) : 0)) { state = 'held'; message = `feed brought ${rowsNow} products, last time ${before.rows_last}`; }
-        else {
+        msgs.push(...siteErrors);
+        const dupNote = dups.length ? `already done in this cycle: ${dups.join('; ')}` : '';
+        if (!read.sites.length) {
+          state = siteErrors.length ? 'error' : (dups.length ? 'duplicate' : 'no-sites');
+          if (dupNote) msgs.push(dupNote);
+        } else if (feedHeld(rowsNow, before ? Number(before.rows_last) : 0)) {
+          state = 'held';
+          msgs.unshift(`feed brought ${rowsNow} products, last time ${before.rows_last}`);
+        } else if (!writing) {
+          // REHEARSAL: what WOULD change, only into the report.
           const stmts = [];
+          let stale = false;
           for (const s of read.sites) {
-            if (!costsBySite[s.code]) costsBySite[s.code] = await indexRowsOf(s.db);
+            if (!costsBySite[s.code]) costsBySite[s.code] = await busyRetry(() => indexRowsOf(s.db), sleep);
             const p = planSite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], now: t0 });
-            if (p.stale) state = 'stale';
-            stmts.push(sales.prepare(`INSERT INTO feed_refresh_plan (cycle_at, site, network, feed_id, merchant, active, matched, price, image, to_out, to_in, hides, big_price, date_bumps, writes, stale, safe)
-              VALUES (?, ?, 'awin', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (cycle_at, site, network, feed_id) DO UPDATE SET merchant = excluded.merchant, active = excluded.active,
-              matched = excluded.matched, price = excluded.price, image = excluded.image, to_out = excluded.to_out, to_in = excluded.to_in, hides = excluded.hides,
-              big_price = excluded.big_price, date_bumps = excluded.date_bumps, writes = excluded.writes, stale = excluded.stale, safe = excluded.safe`)
-              .bind(cycle.at, s.code, job.fid, merchant, p.active, p.matched, p.price, p.image, p.toOut, p.toIn, p.hides, p.bigPrice, p.dateBumps, p.writes, p.stale ? 1 : 0, p.safe ? 1 : 0));
+            if (p.stale) stale = true;
+            stmts.push(planRowStatement(sales, { cycleAt: cycle.at, site: s.code, fid: job.fid, merchant, v: p, applied: false }));
           }
           if (stmts.length) await sales.batch(stmts);
+          if (siteErrors.length) state = 'error'; else if (stale) state = 'stale';
+          if (dupNote) msgs.push(dupNote);
+        } else {
+          // WRITE (L283): price, stock and the "price checked" date; NEVER a picture: the feed's pictures are emptied.
+          for (const p of read.feed.byAw.values()) p.image = '';
+          for (const p of read.feed.byMid.values()) p.image = '';
+          let stale = false, budgetOut = false, timeUp = false, failed = siteErrors.length > 0;
+          for (const s of read.sites) {
+            const room = cycle.budget - cycle.used;
+            if (room <= 0) { budgetOut = true; msgs.push(`${s.code}: not reached (write budget)`); break; }
+            let plan, statements;
+            const at = stamp(now());
+            try {
+              if (!costsBySite[s.code]) costsBySite[s.code] = await busyRetry(() => indexRowsOf(s.db), sleep);
+              plan = planWrite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], layout: s.layout, now: t0, maxWrites: room, hides: !multi.has(job.fid) });
+              statements = writeStatements({ layout: s.layout, names: s.names, plan, at });
+            } catch (e) {
+              msgs.push(`${s.code}: not planned (${short(e)})`); failed = true;
+              continue;
+            }
+            if (plan.stale) stale = true;
+            if (plan.hidesHeld) msgs.push(`${s.code}: ${plan.hidesHeld} not hidden (the shop has several feeds)`);
+            // The rows to hide are recorded FIRST; without the record nothing is hidden.
+            if (plan.hideIds.length) {
+              const byId = new Map(s.rows.map(r => [Number(r.id), r]));
+              try {
+                const recs = hiddenStatements(sales, { site: s.code, cycleAt: cycle.at, fid: job.fid, rows: plan.hideIds.map(id => byId.get(id)).filter(Boolean), at });
+                for (const part of chunks(recs, STATEMENTS_PER_BATCH)) await busyRetry(() => sales.batch(part), sleep);
+              } catch (e) {
+                msgs.push(`${s.code}: hidden rows not recorded (${short(e)}): nothing hidden`); failed = true;
+                plan.hideIds = [];
+                statements = statements.filter(x => x.kind !== 'hide');
+              }
+            }
+            const w = await runWrites(s.db, statements, { sleep, deadline, now });
+            cycle.used += w.applied.writes;
+            run.writes += w.applied.writes;
+            if (w.error) {
+              msgs.push(`${s.code}: ${w.applied.statements} of ${statements.length} statements written, then stopped (${w.error})`);
+              failed = true;
+              stopped.set(s.code, 'D1 busy or failed earlier in this run');
+            }
+            if (w.timeUp) { timeUp = true; msgs.push(`${s.code}: time limit after ${w.applied.statements} of ${statements.length} statements; the next run goes on`); }
+            // The record of rows that were not hidden after all (the writing stopped before them) is dropped again.
+            const notHidden = plan.hideIds.filter(id => !w.hidden.has(id));
+            if (notHidden.length) {
+              try {
+                for (const part of chunks(notHidden, MAX_BINDS - 2)) {
+                  await sales.prepare(`DELETE FROM feed_refresh_hidden WHERE site = ? AND cycle_at = ? AND product_id IN (${part.map(() => '?').join(', ')})`).bind(s.code, cycle.at, ...part).run();
+                }
+              } catch { /* an extra record only lists a row that is still shown */ }
+            }
+            const v = { active: plan.active, matched: plan.matched, price: w.applied.price, image: 0, toOut: w.applied.toOut, toIn: w.applied.toIn, hides: w.applied.hides,
+              bigPrice: plan.bigPrice, dateBumps: w.applied.dates, writes: w.applied.writes, stale: plan.stale, safe: plan.safe };
+            await busyRetry(() => planRowStatement(sales, { cycleAt: cycle.at, site: s.code, fid: job.fid, merchant, v, applied: true }).run(), sleep);
+            if (plan.budgetOut && !w.error && !w.timeUp) {
+              budgetOut = true;
+              msgs.push(`${s.code}: write budget used (left: ${plan.left.changes} changes, ${plan.left.hides} hides, ${plan.left.dates} dates)`);
+            }
+            if (budgetOut || timeUp) break;
+          }
+          if (failed) state = 'error'; else if (budgetOut) state = 'budget'; else if (stale) state = 'stale';
+          if (dupNote) msgs.push(dupNote);
+          // The budget used up: the night stops, and this feed goes first next night (only its differences are left).
+          // The time limit: the next run goes on with this same feed.
+          if (budgetOut) { advance = false; cycle.out = true; stopAll = true; } else if (timeUp) { advance = false; stopAll = true; }
         }
       } catch (e) {
         state = 'error';
-        message = String(e && e.message || e);
+        msgs.unshift(String(e && e.message || e));
       }
       await sales.prepare(`INSERT INTO feed_refresh_feeds (network, feed_id, advertiser_id, merchant, rows_last, read_at, seconds, state, message) VALUES ('awin', ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (network, feed_id) DO UPDATE SET advertiser_id = excluded.advertiser_id, merchant = excluded.merchant,
-        rows_last = CASE WHEN excluded.state IN ('ok', 'stale', 'no-sites') THEN excluded.rows_last ELSE feed_refresh_feeds.rows_last END,
+        rows_last = CASE WHEN excluded.state IN ('ok', 'stale', 'no-sites', 'duplicate', 'budget') THEN excluded.rows_last ELSE feed_refresh_feeds.rows_last END,
         read_at = excluded.read_at, seconds = excluded.seconds, state = excluded.state, message = excluded.message`)
-        .bind(job.fid, job.adv, merchant || job.name, rowsNow, stamp(f0), Math.round((now() - f0) / 1000), state, maskKey(message, key).slice(0, 300)).run();
-      cycle.pos++;
+        .bind(job.fid, job.adv, merchant || job.name, rowsNow, stamp(f0), Math.round((now() - f0) / 1000), state, maskKey(msgs.filter(Boolean).join('; '), key).slice(0, 300)).run();
+      if (advance) cycle.pos++;
       run.feedsDone++;
       await setMeta(sales, 'cycle', JSON.stringify(cycle), stamp(now()));
+      if (writing) await saveBudget();
     }
     run.feedsLeft = cycle.queue.length - cycle.pos;
+    if (writing) {
+      await saveBudget();
+      run.message = [run.message, `wrote ~${run.writes} rows; night budget ${cycle.used} of ${cycle.budget}` + (cycle.out ? ': used up, the rest waits for the next night' : '')].filter(Boolean).join('; ');
+    }
   } catch (e) {
     run.state = 'error'; run.ok = 0; run.message = String(e && e.message || e);
   }

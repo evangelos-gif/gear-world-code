@@ -1,16 +1,20 @@
 ﻿<#
 .SYNOPSIS
-  The nightly feed refresh («Γ», lessons L266): the private Worker gear-world-feed-refresh reads, every night in the
-  cloud, the Awin feeds of the shops on the 13 Gear World sites. PHASE 1 IS A REHEARSAL: it only records what a refresh
+  The nightly feed refresh («Γ», lessons L266, L283): the private Worker gear-world-feed-refresh reads, every night in the
+  cloud, the Awin feeds of the shops on the 13 Gear World sites. PHASE 1 = REHEARSAL: it only records what a refresh
   WOULD change (prices, pictures, stock, hides, dates) in its own tables of gear-world-awin and never writes to a site
-  database. Read-only unless -Apply and the typed approval phrase.
+  database. PHASE 2 = WRITE (the owner's decision of 7 Dec 2026, L283, only with -Step write and its own phrase): it
+  writes ONLY price, stock and the "price checked" date to the 13 site databases (and hides what the planner hides),
+  NEVER a picture, within a nightly write budget. Read-only unless -Apply and the typed approval phrase.
 
 .DESCRIPTION
   -Step check    READ-ONLY (default). Cloudflare login; gear-world-awin and the 13 site databases (found by NAME; the IDs
                  never reach a report); the Worker, the code version it runs, its key (the NAME only, never the value), the
                  switch, the last runs, whether this PC has the Awin feed key of awin-feed-download (not opened), and the
                  REHEARSAL REPORT of the last cycle: per site, what a refresh WOULD change, and the feeds that were held
-                 (L168: far fewer products than last time), stale (L39: older than 30 days) or failed.
+                 (L168: far fewer products than last time), stale (L39: older than 30 days) or failed. From phase 2 also:
+                 the Worker's mode, the night's write budget (used / total), what was WRITTEN per site, the feeds that were
+                 duplicate (one shop, one feed per cycle) or stopped by the budget, and the rows hidden in the last cycle.
   -Step apply    CHANGES CLOUDFLARE ONLY, one approval: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ. The site databases are only read.
                  First the live-version guard (L156): a Worker that runs a version this one does not contain is never
                  replaced (exit 13). Then:
@@ -27,6 +31,19 @@
                  The apply step never turns the switch on. When the Worker exists but its tables are gone (a restore of
                  gear-world-awin), apply makes only the tables (backup first) and stops; the Worker writes its version at
                  its next run (:37), then run apply again. The report says how to undo exactly what this run made.
+  -Step write    PHASE 2, one approval: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ. Needs the rehearsal Worker, its tables and its key.
+                   0. the live-version guard (L156), as apply;
+                   1. backup of gear-world-awin (Time Travel restore point and a dated copy on this PC);
+                   2. a Time Travel restore point (bookmark, read-only) of EACH of the 13 site databases, written with the
+                      exact "wrangler d1 time-travel restore" commands into the dated backup folder; if one is missing,
+                      nothing changes;
+                   3. migration 0002 in gear-world-awin: feed_refresh_hidden (every hidden row) and feed_refresh_plan.applied;
+                   4. the Worker deployed again with the deploy variable REFRESH_MODE = write and GW_COMMIT (the template
+                      stays the rehearsal). It writes from the next night run (01:37 UTC; inside the night window, the next :37).
+                 The way back is ONE command: -Step rehearsal (or apply) with ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ, or at once
+                 -Step disable. The report prints every undo.
+  -Step rehearsal  The same as apply (ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ): the Worker deployed again from the template, in
+                 REHEARSAL; the way back from write.
   -Step keys     CHANGES THE WORKER'S KEY ONLY, one approval: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΚΛΕΙΔΙ. Step 4 alone, always with
                  the key of this PC (a new key after awin-feed-download). Needs the Worker and the tables.
   -Step disable  CHANGES ONE VALUE, one approval: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ. The switch off (feed_refresh_meta
@@ -35,7 +52,7 @@
   Report: <home>\gear-world-reports\FEED_REFRESH_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
-    [ValidateSet('check', 'apply', 'keys', 'disable', 'enable')]
+    [ValidateSet('check', 'apply', 'rehearsal', 'write', 'keys', 'disable', 'enable')]
     [string]$Step = 'check',
     [switch]$Apply,
     [string]$Approve = '',
@@ -57,6 +74,11 @@ $PhraseApply = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ'
 $PhraseKeys = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΚΛΕΙΔΙ'
 $PhraseOff = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ'
 $PhraseOn = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΝΑΡΞΗ'
+# Phase 2 (owner 7 Dec 2026, lessons L283): the Worker writes price, stock and the "price checked" date to the sites.
+$PhraseWrite = 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ'
+# -Step rehearsal is apply under its own name: the way back from write is the same deploy of the rehearsal template.
+$RehearsalStep = ($Step -eq 'rehearsal')
+if ($RehearsalStep) { $Step = 'apply' }
 $WorkerName = 'gear-world-feed-refresh'
 $SalesDb = 'gear-world-awin'
 $AwinPage = 'https://ui.awin.com/'
@@ -77,6 +99,8 @@ $Sites = @(
     @{ Code = 'zgw'; Db = 'pets-gear-world'; Layout = 'native' }
 )
 $NewTables = @('feed_refresh_runs', 'feed_refresh_meta', 'feed_refresh_feeds', 'feed_refresh_plan')
+# Phase 2 (migration 0002): the record of hidden rows; the same migration adds feed_refresh_plan.applied.
+$WriteTables = @('feed_refresh_hidden')
 $SecretName = 'AWIN_FEED_KEY'
 if (-not $PcHome) { $PcHome = $HOME }
 if (-not $WorkDir) { $WorkDir = Join-Path $PcHome 'gear-world-feed-refresh' }
@@ -104,9 +128,11 @@ function Hide-Ids([string]$Text) {
 
 function Finish([int]$code) {
     if (-not (Test-Path -LiteralPath $OutDir)) { New-Item -ItemType Directory -Path $OutDir -Force | Out-Null }
-    $file = Join-Path $OutDir ('FEED_REFRESH_{0}_{1}.txt' -f $Step.ToUpper(), $stamp)
+    $name = $Step.ToUpper()
+    if ($RehearsalStep) { $name = 'REHEARSAL' }
+    $file = Join-Path $OutDir ('FEED_REFRESH_{0}_{1}.txt' -f $name, $stamp)
     $n = 2
-    while (Test-Path -LiteralPath $file) { $file = Join-Path $OutDir ('FEED_REFRESH_{0}_{1}_{2}.txt' -f $Step.ToUpper(), $stamp, $n); $n++ }
+    while (Test-Path -LiteralPath $file) { $file = Join-Path $OutDir ('FEED_REFRESH_{0}_{1}_{2}.txt' -f $name, $stamp, $n); $n++ }
     $text = Hide-Secrets (Hide-Ids ($L -join "`r`n"))
     [System.IO.File]::WriteAllText($file, $text, (New-Object System.Text.UTF8Encoding($true)))
     if (-not $NoClipboard) { try { Set-Clipboard -Value $text } catch { } }
@@ -316,20 +342,40 @@ function Select-Db([string]$folder, [string]$sql) {
 
 # The tables of this tool that exist now (names), or $null when they could not be read.
 function Get-NewTables([string]$folder) {
-    $have = Select-Db $folder ("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('{0}')" -f ($NewTables -join "', '"))
+    $have = Select-Db $folder ("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('{0}')" -f (($NewTables + $WriteTables) -join "', '"))
     if ($null -eq $have) { return $null }
     return , @($have | ForEach-Object { [string]$_.name })
 }
 
-# feed_refresh_meta: @{ ok; enabled; commit } ('' = not there). The cycle (a large JSON) is never read here.
+# feed_refresh_meta: @{ ok; enabled; commit; mode } ('' = not there). The cycle (a large JSON) is never read here.
 function Get-MetaValues([string]$folder, [string[]]$tables) {
-    $res = @{ ok = $true; enabled = ''; commit = '' }
+    $res = @{ ok = $true; enabled = ''; commit = ''; mode = '' }
     if ($tables -notcontains 'feed_refresh_meta') { return $res }
-    $rows = Select-Db $folder "SELECT key, value FROM feed_refresh_meta WHERE key IN ('enabled', 'commit')"
+    $rows = Select-Db $folder "SELECT key, value FROM feed_refresh_meta WHERE key IN ('enabled', 'commit', 'mode')"
     if ($null -eq $rows) { $res.ok = $false; return $res }
     foreach ($x in $rows) { $res[[string]$x.key] = [string]$x.value }
     if ($res.commit -and $res.commit -notmatch '^[0-9a-f]{40}$') { $res.ok = $false; $res.commit = '' }
+    if ($res.mode -notmatch '^[A-Za-z0-9_-]{0,20}$') { $res.mode = '?' }
     return $res
+}
+
+# The Worker's mode in words (L283): rehearsal never writes to a site, write writes price, stock and the date.
+function Show-Mode([hashtable]$meta) {
+    if ($meta.mode -eq 'write') { Say '  Τρόπος του Worker: ✍ ΕΓΓΡΑΦΗ: γράφει στα 13 sites ΜΟΝΟ τιμή, απόθεμα και ημερομηνία ελέγχου (και κρύβει ό,τι κρύβει το σχέδιο), ποτέ εικόνα.' }
+    elseif ($meta.mode -eq 'rehearsal') { Say '  Τρόπος του Worker: ΠΡΟΒΑ: δεν γράφει ποτέ στα sites, μόνο την αναφορά του.' }
+    elseif ($meta.mode) { Say ('  Τρόπος του Worker: ⏸ ΣΕ ΑΝΑΜΟΝΗ: άγνωστος τρόπος «{0}», δεν διαβάζει και δεν γράφει τίποτα.' -f $meta.mode) 'Yellow' }
+    else { Say '  Τρόπος του Worker: δεν τον γράφει ακόμα (τον γράφει σε κάθε εκτέλεση, στο :37)' }
+}
+
+# The write budget of the night (meta 'budget', written by the Worker in write mode), read with json_extract (small).
+function Show-Budget([string]$folder) {
+    $b = Select-Db $folder 'SELECT json_extract(value, ''$.cycle_at'') AS cycle_at, json_extract(value, ''$.used'') AS used, json_extract(value, ''$.total'') AS total, json_extract(value, ''$.out'') AS out_ FROM feed_refresh_meta WHERE key = ''budget'''
+    if ($null -eq $b) { Say '  Όριο εγγραφών της νύχτας: δεν διαβάστηκε' 'Yellow'; return }
+    if ($b.Count -eq 0 -or $null -eq $b[0] -or -not [string]$b[0].cycle_at) { Say '  Όριο εγγραφών της νύχτας: καμία νύχτα ΕΓΓΡΑΦΗΣ ακόμα'; return }
+    $x = $b[0]
+    $state = 'μένουν {0}' -f ([long]$x.total - [long]$x.used)
+    if ([string]$x.out_ -eq '1' -or [string]$x.out_ -eq 'True' -or [string]$x.out_ -eq 'true') { $state = '⏸ ΤΕΛΕΙΩΣΕ: η νύχτα σταμάτησε εκεί, τα υπόλοιπα feeds πάνε πρώτα την επόμενη νύχτα' }
+    Say ('  Όριο εγγραφών της νύχτας {0} UTC: χρησιμοποιήθηκαν περίπου {1} από {2} ({3})' -f [string]$x.cycle_at, $x.used, $x.total, $state)
 }
 
 function Write-Config([string]$path, [hashtable]$ids) {
@@ -359,34 +405,53 @@ function Show-Runs([string]$folder) {
     }
 }
 
-# The rehearsal report of the last cycle: what a refresh WOULD change, per site (only the small tables of gear-world-awin).
-function Show-Plan([string]$folder) {
+# The report of the last cycle, per site (only the small tables of gear-world-awin): in the rehearsal what a refresh WOULD
+# change; from phase 2 (L283, applied = 1) what was WRITTEN to the sites, and the rows it hid.
+function Show-Plan([string]$folder, [bool]$hasWrite) {
     $last = "(SELECT cycle_at FROM feed_refresh_runs WHERE cycle_at IS NOT NULL ORDER BY id DESC LIMIT 1)"
-    $rows = Select-Db $folder ("SELECT site, COUNT(*) AS feeds, SUM(active) AS active, SUM(matched) AS matched, SUM(price) AS price, SUM(image) AS image, SUM(to_out) AS to_out, SUM(to_in) AS to_in, SUM(hides) AS hides, SUM(big_price) AS big_price, SUM(date_bumps) AS date_bumps, SUM(writes) AS writes, SUM(stale) AS stale, SUM(1 - safe) AS unsafe, MAX(cycle_at) AS cycle_at FROM feed_refresh_plan WHERE cycle_at = {0} GROUP BY site ORDER BY site" -f $last)
+    $applied = '0 AS applied'
+    if ($hasWrite) { $applied = 'SUM(applied) AS applied' }
+    $rows = Select-Db $folder ("SELECT site, COUNT(*) AS feeds, {1}, SUM(active) AS active, SUM(matched) AS matched, SUM(price) AS price, SUM(image) AS image, SUM(to_out) AS to_out, SUM(to_in) AS to_in, SUM(hides) AS hides, SUM(big_price) AS big_price, SUM(date_bumps) AS date_bumps, SUM(writes) AS writes, SUM(stale) AS stale, SUM(1 - safe) AS unsafe, MAX(cycle_at) AS cycle_at FROM feed_refresh_plan WHERE cycle_at = {0} GROUP BY site ORDER BY site" -f $last, $applied)
+    $wrote = $false
+    if ($hasWrite -and $null -ne $rows) { foreach ($x in $rows) { if ($null -ne $x -and [int]$x.applied -gt 0) { $wrote = $true } } }
     Say ''
-    Say 'ΠΡΟΒΑ: τι ΘΑ άλλαζε η ανανέωση στον τελευταίο κύκλο (τίποτα δεν άλλαξε στα sites):'
+    if ($wrote) { Say 'ΕΓΓΡΑΦΗ: τι ΓΡΑΦΤΗΚΕ στα sites στον τελευταίο κύκλο (μόνο τιμή, απόθεμα, ημερομηνία ελέγχου, απόκρυψη· εικόνα ποτέ):' }
+    else { Say 'ΠΡΟΒΑ: τι ΘΑ άλλαζε η ανανέωση στον τελευταίο κύκλο (τίποτα δεν άλλαξε στα sites):' }
     if ($null -eq $rows) { Say '  δεν διαβάστηκε (ο πίνακας δεν υπάρχει ακόμα;)'; return }
     if ($rows.Count -eq 0) { Say '  κανένας κύκλος ακόμα (η πρώτη εκτέλεση που διαβάζει είναι στις 01:37 UTC· ο κύκλος συνεχίζει κάθε ώρα στο :37 ως τις 06:37 UTC).'; return }
     Say ('  Κύκλος: {0} UTC' -f [string]$rows[0].cycle_at)
     $tot = @{ active = 0; matched = 0; price = 0; image = 0; to_out = 0; to_in = 0; hides = 0; big_price = 0; date_bumps = 0; writes = 0 }
     foreach ($x in $rows) {
-        Say ('  {0}: {1} καταστήματα· ενεργά {2}, βρέθηκαν στο feed {3}· τιμή {4}, εικόνα {5}, εξαντλήθηκε {6}, ξανά διαθέσιμο {7}, θα κρυβόταν {8}, άλμα τιμής ×3 (μόνο λίστα) {9}, νέα ημερομηνία ελέγχου {10}· εγγραφές περίπου {11}' -f ([string]$x.site).ToUpper(), $x.feeds, $x.active, $x.matched, $x.price, $x.image, $x.to_out, $x.to_in, $x.hides, $x.big_price, $x.date_bumps, $x.writes)
+        if ($wrote -and [int]$x.applied -gt 0) {
+            Say ('  {0}: {1} καταστήματα (γράφτηκαν τα {2})· ενεργά {3}, βρέθηκαν στο feed {4}· ΓΡΑΦΤΗΚΕ: τιμή {5}, εξαντλήθηκε {6}, ξανά διαθέσιμο {7}, κρύφτηκαν {8}, νέα ημερομηνία ελέγχου {9}, εικόνα {10}· άλμα τιμής ×3 (ΔΕΝ άλλαξε, μόνο λίστα) {11}· εγγραφές περίπου {12}' -f ([string]$x.site).ToUpper(), $x.feeds, $x.applied, $x.active, $x.matched, $x.price, $x.to_out, $x.to_in, $x.hides, $x.date_bumps, $x.image, $x.big_price, $x.writes)
+        } else {
+            Say ('  {0}: {1} καταστήματα· ενεργά {2}, βρέθηκαν στο feed {3}· τιμή {4}, εικόνα {5}, εξαντλήθηκε {6}, ξανά διαθέσιμο {7}, θα κρυβόταν {8}, άλμα τιμής ×3 (μόνο λίστα) {9}, νέα ημερομηνία ελέγχου {10}· εγγραφές περίπου {11}' -f ([string]$x.site).ToUpper(), $x.feeds, $x.active, $x.matched, $x.price, $x.image, $x.to_out, $x.to_in, $x.hides, $x.big_price, $x.date_bumps, $x.writes)
+        }
         if ([int]$x.stale -gt 0) { Say ('    🟡 ΠΡΟΣΟΧΗ: {0} feeds με προϊόντα πάνω από 30 μέρες (L39): δεν θα άλλαζαν τίποτα' -f $x.stale) 'Yellow' }
         if ([int]$x.unsafe -gt 0) { Say ('    🟡 ΠΡΟΣΟΧΗ: {0} feeds λείπουν πάνω από τα μισά ενεργά προϊόντα: δεν θα έκρυβαν τίποτα' -f $x.unsafe) 'Yellow' }
         foreach ($k in @($tot.Keys)) { $tot[$k] += [long]$x.$k }
     }
-    Say ('  ΣΥΝΟΛΟ 13 sites: ενεργά {0}, βρέθηκαν {1}· τιμή {2}, εικόνα {3}, εξαντλήθηκε {4}, ξανά διαθέσιμο {5}, θα κρυβόταν {6}, άλμα τιμής {7}, νέα ημερομηνία {8}· εγγραφές περίπου {9}' -f $tot.active, $tot.matched, $tot.price, $tot.image, $tot.to_out, $tot.to_in, $tot.hides, $tot.big_price, $tot.date_bumps, $tot.writes)
+    if ($wrote) { Say ('  ΣΥΝΟΛΟ 13 sites: ενεργά {0}, βρέθηκαν {1}· ΓΡΑΦΤΗΚΕ: τιμή {2}, εξαντλήθηκε {4}, ξανά διαθέσιμο {5}, κρύφτηκαν {6}, νέα ημερομηνία {8}, εικόνα {3}· άλμα τιμής (δεν άλλαξε) {7}· εγγραφές περίπου {9}' -f $tot.active, $tot.matched, $tot.price, $tot.image, $tot.to_out, $tot.to_in, $tot.hides, $tot.big_price, $tot.date_bumps, $tot.writes) }
+    else { Say ('  ΣΥΝΟΛΟ 13 sites: ενεργά {0}, βρέθηκαν {1}· τιμή {2}, εικόνα {3}, εξαντλήθηκε {4}, ξανά διαθέσιμο {5}, θα κρυβόταν {6}, άλμα τιμής {7}, νέα ημερομηνία {8}· εγγραφές περίπου {9}' -f $tot.active, $tot.matched, $tot.price, $tot.image, $tot.to_out, $tot.to_in, $tot.hides, $tot.big_price, $tot.date_bumps, $tot.writes) }
     $feeds = Select-Db $folder ("SELECT state, COUNT(*) AS n FROM feed_refresh_feeds WHERE read_at BETWEEN {0} AND '9999' GROUP BY state ORDER BY state" -f $last)
     if ($null -ne $feeds -and $feeds.Count -gt 0) {
         Say ('  Feeds του κύκλου: {0}' -f ((@($feeds | ForEach-Object { '{0} {1}' -f [string]$_.state, $_.n })) -join ', '))
-        $bad = Select-Db $folder ("SELECT feed_id, merchant, state, message FROM feed_refresh_feeds WHERE state IN ('held', 'error', 'stale') AND read_at BETWEEN {0} AND '9999' ORDER BY state, merchant LIMIT 15" -f $last)
+        $bad = Select-Db $folder ("SELECT feed_id, merchant, state, message FROM feed_refresh_feeds WHERE state IN ('held', 'error', 'stale', 'duplicate', 'budget') AND read_at BETWEEN {0} AND '9999' ORDER BY state, merchant LIMIT 20" -f $last)
         foreach ($b in @($bad)) {
             if ($null -eq $b) { continue }
             $what = '🔴 ΠΡΟΒΛΗΜΑ'
-            if ([string]$b.state -eq 'held') { $what = '🟡 ΚΡΑΤΗΘΗΚΕ (L168: πολύ λιγότερα προϊόντα από την προηγούμενη φορά)' } elseif ([string]$b.state -eq 'stale') { $what = '🟡 ΠΑΛΙΟ (L39)' }
+            if ([string]$b.state -eq 'held') { $what = '🟡 ΚΡΑΤΗΘΗΚΕ (L168: πολύ λιγότερα προϊόντα από την προηγούμενη φορά)' }
+            elseif ([string]$b.state -eq 'stale') { $what = '🟡 ΠΑΛΙΟ (L39)' }
+            elseif ([string]$b.state -eq 'duplicate') { $what = '⏭ ΔΙΠΛΟ (L283: το ίδιο κατάστημα το πήρε ήδη άλλο feed σε αυτόν τον κύκλο· δεν άλλαξε τίποτα)' }
+            elseif ([string]$b.state -eq 'budget') { $what = '⏸ ΟΡΙΟ ΕΓΓΡΑΦΩΝ (γράφτηκε ένα μέρος· το υπόλοιπο την επόμενη νύχτα, πρώτο στη σειρά)' }
             Say ('    {0} (feed {1}): {2} {3}' -f [string]$b.merchant, $b.feed_id, $what, [string]$b.message)
         }
     }
+    if (-not $hasWrite) { return }
+    $hid = Select-Db $folder ("SELECT site, COUNT(*) AS n FROM feed_refresh_hidden WHERE cycle_at = {0} GROUP BY site ORDER BY site" -f $last)
+    if ($null -eq $hid) { Say '  Κρυμμένα του κύκλου: δεν διαβάστηκαν' 'Yellow'; return }
+    if ($hid.Count -eq 0) { Say '  Κρυμμένα του κύκλου από την ανανέωση: κανένα'; return }
+    Say ('  Κρυμμένα του κύκλου από την ανανέωση (γραμμένα ένα-ένα στο feed_refresh_hidden της {0}, με την προηγούμενη ημερομηνία τους, για επαναφορά μόνο με έγκριση): {1}' -f $SalesDb, ((@($hid | Where-Object { $null -ne $_ } | ForEach-Object { '{0} {1}' -f ([string]$_.site).ToUpper(), $_.n })) -join ', '))
 }
 
 function Show-Switch([hashtable]$meta) {
@@ -401,6 +466,9 @@ function Write-Undo {
     $lines = New-Object System.Collections.Generic.List[string]
     if ($script:Deployed -or $script:SetKey) {
         $lines.Add(('  Πρώτα και χωρίς σβήσιμο: κλείσε την ανανέωση με -Step disable (φράση {0}): καμία κλήση στο Awin από την επόμενη εκτέλεση.' -f $PhraseOff))
+    }
+    if ($script:WriteDeployed) {
+        $lines.Add(('  Πίσω στην ΠΡΟΒΑ με ΜΙΑ εντολή (ίδια έκδοση, ο Worker σταματά να γράφει στα sites από την επόμενη εκτέλεση): -Step rehearsal -Apply, φράση {0}' -f $PhraseApply))
     }
     if ($script:CreatedWorker) {
         $lines.Add(('  Ο Worker (φτιάχτηκε τώρα, μαζί και το κλειδί του):  npx wrangler delete --name {0}' -f $WorkerName))
@@ -421,15 +489,32 @@ function Write-Undo {
     $made = @($script:CreatedTables)
     if ($made.Count -gt 0) {
         $sql = New-Object System.Collections.Generic.List[string]
-        foreach ($t in @('feed_refresh_plan', 'feed_refresh_feeds', 'feed_refresh_runs', 'feed_refresh_meta')) { if ($made -contains $t) { $sql.Add(('DROP TABLE IF EXISTS {0}' -f $t)) } }
-        if ($made.Count -eq $NewTables.Count) { $sql.Add('DROP TABLE IF EXISTS d1_migrations_feed_refresh') }
-        $lines.Add(('  Οι πίνακες που φτιάχτηκαν τώρα:  npx wrangler d1 execute {0} --remote --command "{1}"' -f $SalesDb, ($sql -join '; ')))
+        foreach ($t in @('feed_refresh_hidden', 'feed_refresh_plan', 'feed_refresh_feeds', 'feed_refresh_runs', 'feed_refresh_meta')) { if ($made -contains $t) { $sql.Add(('DROP TABLE IF EXISTS {0}' -f $t)) } }
+        # Only phase 2 was made now (the rehearsal tables were there): its column and its line in the migrations list go too,
+        # so a later apply makes them again. Only after the Worker is back in rehearsal (it never reads them).
+        $when = ''
+        if (($made -contains 'feed_refresh_hidden') -and ($made -notcontains 'feed_refresh_plan')) {
+            $sql.Add('ALTER TABLE feed_refresh_plan DROP COLUMN applied')
+            $sql.Add("DELETE FROM d1_migrations_feed_refresh WHERE name = '0002_feed_refresh_write.sql'")
+            $when = ' (ΜΟΝΟ αφού ο Worker γυρίσει σε ΠΡΟΒΑ)'
+        }
+        if (@($NewTables | Where-Object { $made -contains $_ }).Count -eq $NewTables.Count) { $sql.Add('DROP TABLE IF EXISTS d1_migrations_feed_refresh') }
+        $lines.Add(('  Οι πίνακες που φτιάχτηκαν τώρα{2}:  npx wrangler d1 execute {0} --remote --command "{1}"' -f $SalesDb, ($sql -join '; '), $when))
     }
     if ($script:Bookmark) {
         $lines.Add(('  Ή όλη η βάση {0} όπως ήταν πριν:  npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $SalesDb, $script:Bookmark))
         $lines.Add('    Η επαναφορά γυρίζει πίσω και τις πωλήσεις των δικτύων και την ανανέωση του bol.com· οι πωλήσεις ξαναγεμίζουν από την ανάγνωση των 90 ημερών του επόμενου συγχρονισμού.')
     }
-    if ($script:Bookmark -or $script:Deployed) { $lines.Add('  Οι βάσεις των 13 sites ΔΕΝ άλλαξαν και δεν αλλάζουν στη ΠΡΟΒΑ: ο Worker μόνο τις διαβάζει.') }
+    if ($script:SiteBookmarks.Count -gt 0 -and -not $script:WriteDeployed) {
+        $lines.Add('  Οι βάσεις των 13 sites ΔΕΝ άλλαξαν: ο Worker έμεινε σε ΠΡΟΒΑ (τα σημεία επαναφοράς τους είναι στο site-restore-points.txt του φακέλου του backup).')
+    } elseif ($script:SiteBookmarks.Count -gt 0) {
+        $lines.Add('  Οι βάσεις των 13 sites ΔΕΝ άλλαξαν ακόμα: η ΕΓΓΡΑΦΗ αρχίζει στην επόμενη νυχτερινή εκτέλεση. Ό,τι γράψει (μόνο τιμή, απόθεμα, ημερομηνία ελέγχου, απόκρυψη) το ξαναγράφει η επόμενη ανανέωση ή εισαγωγή· ό,τι κρύψει είναι γραμμένο στο feed_refresh_hidden (το -Step check δείχνει πόσα).')
+        $lines.Add('  ΜΟΝΟ σε ανάγκη, ολόκληρη η βάση ενός site όπως ήταν πριν από την ΕΓΓΡΑΦΗ (Time Travel· γυρίζει πίσω ΚΑΙ ό,τι άλλο έγινε μετά: εισαγωγές, bol.com, κλικ· πρώτα -Step rehearsal ή -Step disable):')
+        foreach ($s in $Sites) { if ($script:SiteBookmarks.ContainsKey($s.Db)) { $lines.Add(('    npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $s.Db, $script:SiteBookmarks[$s.Db])) } }
+    } elseif ($script:Bookmark -or $script:Deployed) {
+        if ($script:LeftWrite) { $lines.Add('  Οι βάσεις των 13 sites δεν αλλάζουν πια: ο Worker γύρισε σε ΠΡΟΒΑ και μόνο τις διαβάζει.') }
+        else { $lines.Add('  Οι βάσεις των 13 sites ΔΕΝ άλλαξαν και δεν αλλάζουν στη ΠΡΟΒΑ: ο Worker μόνο τις διαβάζει.') }
+    }
     Say ''
     if ($lines.Count -eq 0) { Say 'Αναίρεση: αυτή η εκτέλεση δεν άλλαξε τίποτα.'; return }
     Say 'Αν θελήσεις να το αναιρέσεις (μόνο με έγκριση):'
@@ -438,7 +523,9 @@ function Write-Undo {
     foreach ($undoLine in $lines) { Say $undoLine }
     if ($script:SetKey) { Say ('  Το κλειδί ακυρώνεται και στο ίδιο το Awin: {0} -> Toolbox -> Create-a-Feed (νέο κλειδί), μετά awin-feed-download και -Step keys.' -f $AwinPage) }
     if ($script:BackupDir) {
-        $text = @(('Gear World - nightly feed refresh, rehearsal ({0}), {1}' -f $WorkerName, (Get-Date -Format 'yyyy-MM-dd HH:mm')), 'To undo (only with approval):', ('  run the commands in the folder: {0}' -f $cfgDir)) + @($lines)
+        $what = 'rehearsal'
+        if ($script:WriteDeployed -or $script:SiteBookmarks.Count -gt 0) { $what = 'WRITE (price, stock, date)' }
+        $text = @(('Gear World - nightly feed refresh, {2} ({0}), {1}' -f $WorkerName, (Get-Date -Format 'yyyy-MM-dd HH:mm'), $what), 'To undo (only with approval):', ('  run the commands in the folder: {0}' -f $cfgDir)) + @($lines)
         $text += ('copy of {0} before the change: {1}' -f $SalesDb, $script:Dump)
         [System.IO.File]::WriteAllText((Join-Path $script:BackupDir 'rollback.txt'), ($text -join "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
         Say ('  (όλα γραμμένα και στο {0})' -f (Join-Path $script:BackupDir 'rollback.txt'))
@@ -456,6 +543,11 @@ $script:PrevVersion = ''
 $script:Bookmark = ''
 $script:BackupDir = ''
 $script:Dump = ''
+# Phase 2 (L283): the restore point of each site database before the write step, the write deploy, and an apply that took
+# the Worker back from write to rehearsal.
+$script:SiteBookmarks = @{}
+$script:WriteDeployed = $false
+$script:LeftWrite = $false
 
 # ONE call to the Awin feed list with the key: 'ok' (and how many feeds of joined programmes), 'refused', 'blocked',
 # 'error'. GW_TEST_AWIN_LIST: the answer in tests/run-tests.ps1 only (no call to Awin there).
@@ -537,12 +629,65 @@ function Put-AwinKey([string]$folder) {
     return 'ok'
 }
 
+# The plan of the write step (L283), in the check and in the write step itself.
+function Write-WritePlan {
+    Say ''
+    Say ('Πλάνο της ΕΓΓΡΑΦΗΣ, -Step write -Apply (φράση: {0}), μόνο μετά από ΠΡΟΒΑ με τον Worker, τους πίνακες και το κλειδί του:' -f $PhraseWrite)
+    Say '  0. έλεγχος έκδοσης (L156), όπως στο apply'
+    Say ('  1. backup: σημείο επαναφοράς (Time Travel) και αντίγραφο σε αρχείο της {0}' -f $SalesDb)
+    Say '  2. σημείο επαναφοράς (Time Travel, μόνο ανάγνωση) για ΚΑΘΕ μία από τις 13 βάσεις των sites, με τις ακριβείς εντολές επαναφοράς στον φάκελο του backup· αν λείπει έστω ένα, δεν αλλάζει τίποτα'
+    Say ('  3. στη {0}: ο πίνακας feed_refresh_hidden (κάθε γραμμή που κρύβεται) και η στήλη applied (migration 0002)' -f $SalesDb)
+    Say '  4. ο Worker ξανά, σε ΕΓΓΡΑΦΗ: από την επόμενη νυχτερινή εκτέλεση γράφει στα 13 sites ΜΟΝΟ τιμή, απόθεμα και ημερομηνία ελέγχου (και κρύβει ό,τι δεν έχει πια το feed, όπως η ανανέωση του υπολογιστή), ΠΟΤΕ εικόνα, νόμισμα ή νέο προϊόν'
+    Say '     Ασφάλειες: όριο εγγραφών τη νύχτα (FEED_WRITE_BUDGET, 1.000.000)· ένα feed ανά κατάστημα σε κάθε κύκλο· κατάστημα με πολλά feeds δεν κρύβει τίποτα· «overloaded» της D1: 2 δευτερόλεπτα και μία ακόμα δοκιμή, μετά εκείνο το site μένει για την επόμενη νύχτα· feeds μισά (L168), παλιά (L39) ή που λείπουν πάνω από τα μισά δεν κρύβουν τίποτα· άλμα τιμής ×3 δεν αλλάζει'
+    Say ('  Πίσω στην ΠΡΟΒΑ με μία εντολή: -Step rehearsal -Apply (φράση {0}). Αμέσως σταμάτημα: -Step disable ({1}).' -f $PhraseApply, $PhraseOff)
+}
+
+# The live-version guard (L156) of apply and write: a Worker that runs a version this one does not contain is never
+# replaced, and neither is one that does not say its version (exit 13, nothing changed).
+function Assert-WorkerVersion {
+    if (-not $meta.ok -or -not $meta.commit) {
+        Say '  ΣΤΟΠ: δεν διάβασα ποια έκδοση τρέχει ο Worker (τη γράφει σε κάθε εκτέλεση, στο :37). Για ασφάλεια δεν ανεβαίνει τίποτα· ξανατρέξε μετά το επόμενο :37.' 'Magenta'
+        Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ.' 'Magenta'
+        Finish 13
+    }
+    $cmp = Test-GwContains $meta.commit $thisCommit
+    if (-not $cmp.ok) { Say ('  ΣΤΟΠ: το GitHub δεν απάντησε αν η νέα έκδοση έχει μέσα την έκδοση του Worker {0} ({1}). Ξαναδοκίμασε σε λίγα λεπτά.' -f (Get-GwShort $meta.commit), $cmp.status) 'Magenta'; Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ.' 'Magenta'; Finish 13 }
+    if (-not $cmp.contains) {
+        Say ('  ΣΤΟΠ: η έκδοση {0} ΔΕΝ έχει μέσα την έκδοση του Worker {1} (GitHub: {2}). Θα έσβηνε κώδικα που τρέχει τώρα.' -f (Get-GwShort $thisCommit), (Get-GwShort $meta.commit), $cmp.status) 'Magenta'
+        Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ. Χρειάζεται μια έκδοση που έχει μέσα και αυτή που τρέχει. Στείλε αυτή την αναφορά στο Claude «1 · Gear World Manager».' 'Magenta'
+        Finish 13
+    }
+    Say ('  ΕΝΤΑΞΕΙ: η έκδοση {0} έχει μέσα την έκδοση του Worker {1}.' -f (Get-GwShort $thisCommit), (Get-GwShort $meta.commit))
+}
+
+# The backup of gear-world-awin before a change: a Time Travel restore point and a dated copy on this PC (exit 11 when
+# either is missing: nothing changed).
+function Backup-SalesDb([string]$prefix) {
+    $bdir = Join-Path (Join-Path $WorkDir 'backups') ($prefix + $stamp)
+    New-Item -ItemType Directory -Path $bdir -Force | Out-Null
+    $tt = Invoke-Wrangler $cfgDir ('d1 time-travel info {0}' -f $SalesDb) -Retry
+    $bm = [regex]::Match($tt.text, $BookmarkPattern)
+    if ($tt.code -ne 0 -or -not $bm.Success) { Say ('Δεν πήρα σημείο επαναφοράς της {0}: ΔΕΝ άλλαξα τίποτα.' -f $SalesDb) 'Red'; Finish 11 }
+    $dump = Join-Path $bdir ($SalesDb + '.sql')
+    $ex = Invoke-Wrangler $cfgDir ('d1 export {0} --remote --output "{1}"' -f $SalesDb, $dump) -Retry
+    if ($ex.code -ne 0 -or -not (Test-Path -LiteralPath $dump)) { Say 'Δεν έγινε το αντίγραφο της βάσης σε αρχείο: ΔΕΝ άλλαξα τίποτα.' 'Red'; foreach ($line in @($ex.text -split "`n" | Select-Object -Last 6)) { Say ('  ' + $line) }; Finish 11 }
+    $script:Bookmark = $bm.Value
+    $script:BackupDir = $bdir
+    $script:Dump = $dump
+    [System.IO.File]::WriteAllText((Join-Path $bdir 'rollback.txt'), (('Restore point before the change (only with approval): npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $SalesDb, $bm.Value) + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+    Say ('1. Backup: σημείο επαναφοράς και αντίγραφο της {0} σε αρχείο: 🟢 ΕΝΤΑΞΕΙ ({1})' -f $SalesDb, $bdir) 'Green'
+}
+$BookmarkPattern = '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}'
+
 # ---------------- start ----------------
 $mode = 'ΜΟΝΟ ΕΛΕΓΧΟΣ (δεν αλλάζει τίποτα)'
 if ($Apply -and $Step -ne 'check') { $mode = 'APPLY (με έγκριση)' }
-Say ('NIGHTLY FEED REFRESH, REHEARSAL ({0}) - step: {1} - {2} - {3}' -f $WorkerName, $Step, $mode, (Get-Date -Format 'yyyy-MM-dd HH:mm')) 'Cyan'
+$shownStep = $Step
+if ($RehearsalStep) { $shownStep = 'rehearsal' }
+Say ('NIGHTLY FEED REFRESH ({0}) - step: {1} - {2} - {3}' -f $WorkerName, $shownStep, $mode, (Get-Date -Format 'yyyy-MM-dd HH:mm')) 'Cyan'
 Say ('Code version: {0}' -f (Split-Path -Leaf $repo))
-if (-not (Test-RehearsalOnly)) { Say 'ΣΤΟΠ: το πρότυπο του Worker δεν είναι σε ΠΡΟΒΑ (REFRESH_MODE rehearsal). Η φάση 1 είναι μόνο πρόβα. Δεν άλλαξε τίποτα.' 'Red'; Finish 2 }
+# The template is always the rehearsal (L283): the write mode is given only by -Step write, as a deploy variable.
+if (-not (Test-RehearsalOnly)) { Say 'ΣΤΟΠ: το πρότυπο του Worker δεν είναι σε ΠΡΟΒΑ (REFRESH_MODE rehearsal). Το πρότυπο μένει πάντα ΠΡΟΒΑ· η ΕΓΓΡΑΦΗ μπαίνει μόνο με -Step write και τη φράση της. Δεν άλλαξε τίποτα.' 'Red'; Finish 2 }
 
 if (-not (Test-Path -LiteralPath $WorkDir)) { New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null }
 $deploy = Prepare-Deploy
@@ -567,7 +712,7 @@ Write-Config $config $ids
 Say ''
 Say 'Τι υπάρχει τώρα:'
 Say ('  Βάση {0}: υπάρχει (εκεί γράφει ο Worker την πρόβα του, δίπλα στις πωλήσεις)' -f $SalesDb)
-if ($missingDbs.Count -eq 0) { Say ('  Βάσεις των 13 sites: βρέθηκαν όλες ({0})· ο Worker μόνο τις διαβάζει' -f (($Sites | ForEach-Object { $_.Code.ToUpper() }) -join ', ')) }
+if ($missingDbs.Count -eq 0) { Say ('  Βάσεις των 13 sites: βρέθηκαν όλες ({0})' -f (($Sites | ForEach-Object { $_.Code.ToUpper() }) -join ', ')) }
 else { Say ('  Βάσεις sites που ΔΕΝ βρέθηκαν: {0}' -f ($missingDbs -join ', ')) 'Red' }
 $worker = Get-WorkerState $deploy
 $names = @('missing')
@@ -584,6 +729,8 @@ if ($missingTables.Count -eq 0) { Say '  Πίνακες της ανανέωση�
 if ($worker -eq 'yes') { Say ('  Worker {0}: υπάρχει' -f $WorkerName) } elseif ($worker -eq 'no') { Say ('  Worker {0}: δεν υπάρχει ακόμα (θα ανέβει)' -f $WorkerName) } else { Say ('  Worker {0}: δεν διαβάστηκε' -f $WorkerName) 'Yellow' }
 $meta = Get-MetaValues $cfgDir $have
 $script:PrevCommit = $meta.commit
+# Phase 2 (migration 0002) is there: the record of hidden rows and the applied column.
+$hasWrite = ($have -contains 'feed_refresh_hidden')
 if ($worker -eq 'yes') {
     if (-not $meta.ok) { Say '  Έκδοση κώδικα του Worker: δεν διαβάστηκε' 'Yellow' }
     elseif ($meta.commit) { Say ('  Έκδοση κώδικα του Worker: {0}' -f (Get-GwShort $meta.commit)) }
@@ -595,13 +742,14 @@ if ($null -eq $names) { Say '  Κλειδί του Worker: δεν διαβάστ
 elseif (@($names) -contains 'missing') { Say '  Κλειδί του Worker: κανένα (δεν υπάρχει Worker)' }
 elseif (@($names) -contains $SecretName) { Say ('  Κλειδί του Worker: υπάρχει ({0}, μόνο το όνομα)' -f $SecretName) }
 else { Say ('  Κλειδί του Worker: λείπει {0}' -f $SecretName) }
-if ($have -contains 'feed_refresh_meta') { Show-Switch $meta }
+if ($have -contains 'feed_refresh_meta') { Show-Switch $meta; Show-Mode $meta }
 if ($have -contains 'feed_refresh_runs') { Show-Runs $cfgDir }
 if (Test-Path -LiteralPath $SecretFile) { Say '  Κλειδί των feeds του Awin σε αυτόν τον υπολογιστή (awin-feed-download): υπάρχει (κρυπτογραφημένο, δεν ανοίχτηκε)' }
 else { Say ('  Κλειδί των feeds του Awin σε αυτόν τον υπολογιστή: δεν υπάρχει ({0})· στο apply θα σου ζητηθεί κρυφά' -f $SecretFile) }
 
 if ($Step -eq 'check') {
-    if ($have -contains 'feed_refresh_plan') { Show-Plan $cfgDir }
+    if ($hasWrite -and ($have -contains 'feed_refresh_meta')) { Show-Budget $cfgDir }
+    if ($have -contains 'feed_refresh_plan') { Show-Plan $cfgDir $hasWrite }
     Say ''
     Say ('Πλάνο του apply (φράση: {0}):' -f $PhraseApply)
     Say '  0. έλεγχος έκδοσης (L156): ένας Worker με έκδοση που αυτή εδώ δεν έχει μέσα ΔΕΝ αντικαθίσταται'
@@ -611,6 +759,8 @@ if ($Step -eq 'check') {
     Say '     ΠΡΟΒΑ: διαβάζει τα feeds του Awin και τις γραμμές των 13 sites και γράφει ΜΟΝΟ τι θα άλλαζε, στους δικούς του πίνακες. Δεν γράφει ποτέ σε site.'
     Say ('  4. το κλειδί {0}, από το κρυπτογραφημένο αρχείο του υπολογιστή (ή κρυφή ερώτηση), με μία δοκιμή πρώτα (μία κλήση στη λίστα των feeds)' -f $SecretName)
     Say ('  Μόνο κλειδί: -Step keys (φράση: {0}). Παύση: -Step disable ({1}). Ξανά: -Step enable ({2}). Το apply δεν ανοίγει ποτέ τον διακόπτη.' -f $PhraseKeys, $PhraseOff, $PhraseOn)
+    Say '  Το ίδιο βήμα λέγεται και -Step rehearsal: είναι ο δρόμος πίσω από την ΕΓΓΡΑΦΗ στην ΠΡΟΒΑ (ίδια φράση).'
+    Write-WritePlan
     Say ''
     Say 'Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ (μόνο έλεγχος, δεν άλλαξε τίποτα)' 'Green'
     Finish 0
@@ -657,6 +807,114 @@ if ($Step -eq 'keys') {
     Finish 8
 }
 
+# ================= write (PHASE 2: the owner's decision of 7 Dec 2026, lessons L283) =================
+if ($Step -eq 'write') {
+    Write-WritePlan
+    if ($missingDbs.Count -gt 0) { Say ''; Say ('Λείπουν βάσεις sites ({0}): ο Worker δεν μπορεί να συνδεθεί σε αυτές. Δεν άλλαξε τίποτα.' -f ($missingDbs -join ', ')) 'Red'; Finish 5 }
+    if ($worker -ne 'yes' -or $missingTables.Count -gt 0) { Say ''; Say ('Η ΕΓΓΡΑΦΗ έρχεται μόνο μετά την ΠΡΟΒΑ: πρώτα ο Worker και οι πίνακές του (-Step apply, φράση {0}). Δεν άλλαξε τίποτα.' -f $PhraseApply) 'Red'; Finish 7 }
+    if ($null -eq $names -or @($names) -contains 'missing' -or @($names) -notcontains $SecretName) { Say ''; Say ('Ο Worker δεν έχει το κλειδί {0} (ή δεν διάβασα τα κλειδιά του): χωρίς αυτό δεν διαβάζει κανένα feed. Πρώτα -Step keys (φράση {1}). Δεν άλλαξε τίποτα.' -f $SecretName, $PhraseKeys) 'Red'; Finish 8 }
+    if (-not $Apply) { Say ''; Say ('Χωρίς -Apply δεν αλλάζει τίποτα. Για την ΕΓΓΡΑΦΗ: -Step write -Apply και η φράση {0}' -f $PhraseWrite) 'Yellow'; Finish 0 }
+    # 0. the live-version guard (L156), before anything is asked or changed
+    Say ''
+    Say 'Έλεγχος έκδοσης (L156): έχει αυτή η έκδοση μέσα όποια τρέχει τώρα ο Worker;'
+    if ($thisCommit -notmatch '^[0-9a-f]{40}$') {
+        Say '  ΣΤΟΠ: δεν ξέρω ποια έκδοση κώδικα ανεβαίνει (ο φάκελος δεν έχει commit). Η εντολή τρέχει μόνο μέσω gw-run.ps1 με -Ref.' 'Magenta'
+        Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ. Στείλε αυτή την αναφορά στο Claude «1 · Gear World Manager».' 'Magenta'
+        Finish 13
+    }
+    Assert-WorkerVersion
+    if ($meta.mode -eq 'write') { Say '  Ο Worker είναι ήδη σε ΕΓΓΡΑΦΗ: ανεβαίνει ξανά με αυτή την έκδοση, με νέα σημεία επαναφοράς.' 'Yellow' }
+    if ($meta.enabled -eq '0') { Say ('  Ο διακόπτης είναι ΚΛΕΙΣΤΟΣ: ο Worker δεν θα γράψει τίποτα μέχρι το -Step enable (φράση {0}).' -f $PhraseOn) 'Yellow' }
+    if (-not (Confirm-Approval $PhraseWrite)) { Say 'Δεν δόθηκε η σωστή φράση. Δεν άλλαξε τίποτα.' 'Yellow'; Finish 1 }
+    Say ''
+    Say 'Έγκριση: 🟢 ΕΝΤΑΞΕΙ.' 'Green'
+
+    # 1. backup of gear-world-awin (Time Travel restore point and a dated copy)
+    Backup-SalesDb 'before-feed-refresh-write-'
+
+    # 2. a restore point of EACH site database (read-only); all 13 or nothing changes
+    Say '2. Σημεία επαναφοράς των 13 βάσεων των sites (Time Travel, μόνο ανάγνωση):'
+    $siteLines = New-Object System.Collections.Generic.List[string]
+    foreach ($s in $Sites) {
+        $tts = Invoke-Wrangler $cfgDir ('d1 time-travel info {0}' -f $s.Db) -Retry
+        $sbm = [regex]::Match($tts.text, $BookmarkPattern)
+        if ($tts.code -ne 0 -or -not $sbm.Success) {
+            Say ('   {0} ({1}): 🔴 ΠΡΟΒΛΗΜΑ: δεν πήρα σημείο επαναφοράς.' -f $s.Code.ToUpper(), $s.Db) 'Red'
+            Say ('ΣΤΑΜΑΤΗΣΑ: ΔΕΝ άλλαξα τίποτα (ούτε πίνακες ούτε Worker· πάρθηκε μόνο το backup της {0}). Ο Worker μένει σε ΠΡΟΒΑ. Ξανατρέξε σε λίγα λεπτά· αν ξαναγίνει, στείλε την αναφορά στο Claude.' -f $SalesDb) 'Red'
+            Finish 11
+        }
+        $script:SiteBookmarks[$s.Db] = $sbm.Value
+        $siteLines.Add(('npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $s.Db, $sbm.Value))
+        Say ('   {0}: 🟢 ΕΝΤΑΞΕΙ' -f $s.Code.ToUpper())
+    }
+    $rp = Join-Path $script:BackupDir 'site-restore-points.txt'
+    $rpText = @(('Gear World - the 13 site databases just before the nightly refresh started WRITING ({0}, version {1})' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $thisCommit),
+        'ONLY in an emergency and with approval: each command takes that WHOLE database back to this moment (imports, bol.com, clicks too).',
+        'First stop the refresh: -Step rehearsal or -Step disable.', ('Run in the folder: {0}' -f $cfgDir)) + @($siteLines)
+    [System.IO.File]::WriteAllText($rp, (($rpText -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+    Say ('   Οι 13 εντολές επαναφοράς γράφτηκαν στο {0}' -f $rp) 'Green'
+
+    # 3. migration 0002 (gear-world-awin only): feed_refresh_hidden and feed_refresh_plan.applied
+    Copy-Item -LiteralPath $config -Destination (Join-Path $WorkDir 'wrangler.jsonc') -Force
+    $m = Invoke-Wrangler $cfgDir ('d1 migrations apply {0} --remote' -f $SalesDb) -Retry
+    $tablesAfter = Get-NewTables $cfgDir
+    if ($null -ne $tablesAfter) { $script:CreatedTables = @(($NewTables + $WriteTables) | Where-Object { ($tablesAfter -contains $_) -and ($have -notcontains $_) }) }
+    if ($m.code -ne 0 -or $null -eq $tablesAfter -or @($tablesAfter) -notcontains 'feed_refresh_hidden') {
+        Say '3. Ο πίνακας feed_refresh_hidden και η στήλη applied δεν φτιάχτηκαν: ο Worker ΔΕΝ πέρασε σε ΕΓΓΡΑΦΗ (μένει ΠΡΟΒΑ). Στείλε στο Claude αυτό το μήνυμα.' 'Red'
+        foreach ($line in @($m.text -split "`n" | Select-Object -Last 10)) { Say ('  ' + $line) }
+        Write-Undo
+        Finish 6
+    }
+    Say ('3. Στη {0}: ο πίνακας feed_refresh_hidden και η στήλη applied: 🟢 ΕΝΤΑΞΕΙ (οι πωλήσεις δεν άλλαξαν)' -f $SalesDb) 'Green'
+
+    # 4. the Worker in WRITE mode: the template stays the rehearsal, the mode is a deploy variable (it wins over the file)
+    Say ('4. Ανεβάζω τον Worker {0} σε ΕΓΓΡΑΦΗ (έκδοση {1})...' -f $WorkerName, (Get-GwShort $thisCommit))
+    $script:PrevVersion = Get-ActiveVersion $cfgDir
+    $deployArgs = ('deploy --config "{0}" --var REFRESH_MODE:write{1}' -f $config, (Get-GwVersionVar $repo))
+    $d = Invoke-Wrangler $cfgDir $deployArgs
+    if ($d.code -ne 0 -and $d.text -match 'code: 10007') {
+        Say 'Το Cloudflare δεν απάντησε σωστά στο ανέβασμα. Ξαναδοκιμάζω σε 15 δευτερόλεπτα...' 'Yellow'
+        Start-Sleep -Seconds 15
+        $d = Invoke-Wrangler $cfgDir $deployArgs
+    }
+    if ($d.code -ne 0) {
+        Say '   Ο Worker δεν ανέβηκε: έμεινε όπως ήταν (ΠΡΟΒΑ), τα sites δεν αλλάζουν. Στείλε στο Claude αυτό το μήνυμα.' 'Red'
+        foreach ($line in @($d.text -split "`n" | Select-Object -Last 12)) { Say ('  ' + $line) }
+        Write-Undo
+        Finish 7
+    }
+    $script:Deployed = $true
+    $script:WriteDeployed = $true
+    Say '   Worker: 🟢 ΕΝΤΑΞΕΙ (ΕΓΓΡΑΦΗ: τιμή, απόθεμα, ημερομηνία ελέγχου· ποτέ εικόνα· χωρίς δημόσια διεύθυνση, κάθε ώρα στο :37)' 'Green'
+    $metaTs = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
+    $metaSql = "INSERT INTO feed_refresh_meta (key, value, updated_at) VALUES ('commit', '{0}', '{1}'), ('mode', 'write', '{1}') ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at" -f $thisCommit, $metaTs
+    $mw = Invoke-Wrangler $cfgDir ('d1 execute {0} --remote --command "{1}"' -f $SalesDb, $metaSql) -Retry
+    if ($mw.code -ne 0) { Say '   Η έκδοση και ο τρόπος δεν γράφτηκαν στη βάση τώρα· ο Worker τα γράφει μόνος του στην επόμενη εκτέλεση.' 'Yellow' }
+
+    # 5. checks
+    $workerOk = (Get-WorkerState $deploy) -eq 'yes'
+    $metaAfter = Get-MetaValues $cfgDir $NewTables
+    Say ''
+    Show-Switch $metaAfter
+    Show-Mode $metaAfter
+    Show-Runs $cfgDir
+    Write-Undo
+    # The first run that writes: the next :37 inside the night window (01:37-06:37 UTC).
+    $nowUtc = (Get-Date).ToUniversalTime()
+    $first = New-Object DateTime ($nowUtc.Year, $nowUtc.Month, $nowUtc.Day, $nowUtc.Hour, 37, 0, ([DateTimeKind]::Utc))
+    if ($first -le $nowUtc) { $first = $first.AddHours(1) }
+    while ($first.Hour -lt 1 -or $first.Hour -ge 7) { $first = $first.AddHours(1) }
+    $budgetText = '1000000'
+    $bt = [regex]::Match([System.IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $repo 'sites') 'feed-refresh') 'wrangler.jsonc.example')), '"FEED_WRITE_BUDGET"\s*:\s*"(\d+)"')
+    if ($bt.Success) { $budgetText = $bt.Groups[1].Value }
+    Say ''
+    if (-not $workerOk) { Say 'Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ: ο Worker δεν βρέθηκε στον τελικό έλεγχο. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; Finish 9 }
+    $note = ''
+    if ($metaAfter.enabled -eq '0') { $note = (' Ο διακόπτης είναι ΚΛΕΙΣΤΟΣ: δεν θα γράψει τίποτα μέχρι το -Step enable (φράση {0}).' -f $PhraseOn) }
+    Say ('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΕΓΓΡΑΦΗ). Έγιναν: backup της {0}, σημεία επαναφοράς των 13 βάσεων των sites, ο πίνακας των κρυμμένων, ο Worker σε ΕΓΓΡΑΦΗ. Τα sites ΔΕΝ άλλαξαν ακόμα. Η πρώτη εκτέλεση που ΓΡΑΦΕΙ: {1:yyyy-MM-dd} στις {1:HH:mm} UTC (στην Αγγλία τον χειμώνα ίδια ώρα)· γράφει μόνο τιμή, απόθεμα και ημερομηνία ελέγχου, ποτέ εικόνα, έως {2} εγγραφές τη νύχτα. Το πρωί: -Step check δείχνει τι γράφτηκε.{3}' -f $SalesDb, $first, $budgetText, $note) 'Green'
+    Finish 0
+}
+
 # ================= apply =================
 if (-not $Apply) {
     Say ''
@@ -680,49 +938,25 @@ if ($tablesOnly) {
     Say ('  Ο Worker υπάρχει, αλλά οι πίνακές του στη {0} λείπουν ({1}), π.χ. μετά από επαναφορά της βάσης. Ο Worker γράφει την έκδοσή του εκεί, άρα τώρα δεν ξέρω ποια τρέχει.' -f $SalesDb, ($missingTables -join ', ')) 'Yellow'
     Say '  Με τη φράση φτιάχνω ΜΟΝΟ τους πίνακες (με backup πρώτα) και σταματάω· ο Worker δεν αλλάζει. Στο επόμενο :37 γράφει την έκδοσή του· μετά ξανατρέξε την ίδια εντολή.' 'Yellow'
 } elseif ($worker -ne 'no') {
-    if (-not $meta.ok -or -not $meta.commit) {
-        Say '  ΣΤΟΠ: δεν διάβασα ποια έκδοση τρέχει ο Worker (τη γράφει σε κάθε εκτέλεση, στο :37). Για ασφάλεια δεν ανεβαίνει τίποτα· ξανατρέξε μετά το επόμενο :37.' 'Magenta'
-        Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ.' 'Magenta'
-        Finish 13
-    }
-    $cmp = Test-GwContains $meta.commit $thisCommit
-    if (-not $cmp.ok) { Say ('  ΣΤΟΠ: το GitHub δεν απάντησε αν η νέα έκδοση έχει μέσα την έκδοση του Worker {0} ({1}). Ξαναδοκίμασε σε λίγα λεπτά.' -f (Get-GwShort $meta.commit), $cmp.status) 'Magenta'; Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ.' 'Magenta'; Finish 13 }
-    if (-not $cmp.contains) {
-        Say ('  ΣΤΟΠ: η έκδοση {0} ΔΕΝ έχει μέσα την έκδοση του Worker {1} (GitHub: {2}). Θα έσβηνε κώδικα που τρέχει τώρα.' -f (Get-GwShort $thisCommit), (Get-GwShort $meta.commit), $cmp.status) 'Magenta'
-        Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ. Χρειάζεται μια έκδοση που έχει μέσα και αυτή που τρέχει. Στείλε αυτή την αναφορά στο Claude «1 · Gear World Manager».' 'Magenta'
-        Finish 13
-    }
-    Say ('  ΕΝΤΑΞΕΙ: η έκδοση {0} έχει μέσα την έκδοση του Worker {1}.' -f (Get-GwShort $thisCommit), (Get-GwShort $meta.commit))
+    Assert-WorkerVersion
 } else {
     Say '  ΕΝΤΑΞΕΙ: δεν υπάρχει ακόμα Worker, οπότε δεν χάνεται τίποτα.'
 }
+if ($meta.mode -eq 'write') { Say '  Ο Worker είναι τώρα σε ΕΓΓΡΑΦΗ: με αυτό το βήμα γυρίζει σε ΠΡΟΒΑ (δεν γράφει πια στα sites από την επόμενη εκτέλεση).' 'Yellow' }
 if (-not (Confirm-Approval $PhraseApply)) { Say 'Δεν δόθηκε η σωστή φράση. Δεν άλλαξε τίποτα.' 'Yellow'; Finish 1 }
 Say ''
 Say 'Έγκριση: 🟢 ΕΝΤΑΞΕΙ.' 'Green'
 
 # 1. backup (gear-world-awin only: the site databases are only read, in the rehearsal they never change)
-$bdir = Join-Path (Join-Path $WorkDir 'backups') ('before-feed-refresh-' + $stamp)
-New-Item -ItemType Directory -Path $bdir -Force | Out-Null
-$bmPattern = '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}'
-$tt = Invoke-Wrangler $cfgDir ('d1 time-travel info {0}' -f $SalesDb) -Retry
-$bm = [regex]::Match($tt.text, $bmPattern)
-if ($tt.code -ne 0 -or -not $bm.Success) { Say ('Δεν πήρα σημείο επαναφοράς της {0}: ΔΕΝ άλλαξα τίποτα.' -f $SalesDb) 'Red'; Finish 11 }
-$dump = Join-Path $bdir ($SalesDb + '.sql')
-$ex = Invoke-Wrangler $cfgDir ('d1 export {0} --remote --output "{1}"' -f $SalesDb, $dump) -Retry
-if ($ex.code -ne 0 -or -not (Test-Path -LiteralPath $dump)) { Say 'Δεν έγινε το αντίγραφο της βάσης σε αρχείο: ΔΕΝ άλλαξα τίποτα.' 'Red'; foreach ($line in @($ex.text -split "`n" | Select-Object -Last 6)) { Say ('  ' + $line) }; Finish 11 }
-$script:Bookmark = $bm.Value
-$script:BackupDir = $bdir
-$script:Dump = $dump
-[System.IO.File]::WriteAllText((Join-Path $bdir 'rollback.txt'), (('Restore point before the change (only with approval): npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $SalesDb, $bm.Value) + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
-Say ('1. Backup: σημείο επαναφοράς και αντίγραφο της {0} σε αρχείο: 🟢 ΕΝΤΑΞΕΙ ({1})' -f $SalesDb, $bdir) 'Green'
+Backup-SalesDb 'before-feed-refresh-'
 
 # 2. the new tables (gear-world-awin only, this Worker's own migrations list)
 Copy-Item -LiteralPath $config -Destination (Join-Path $WorkDir 'wrangler.jsonc') -Force
 $m = Invoke-Wrangler $cfgDir ('d1 migrations apply {0} --remote' -f $SalesDb) -Retry
 $tablesAfter = Get-NewTables $cfgDir
-if ($null -ne $tablesAfter) { $script:CreatedTables = @($NewTables | Where-Object { ($tablesAfter -contains $_) -and ($have -notcontains $_) }) }
+if ($null -ne $tablesAfter) { $script:CreatedTables = @(($NewTables + $WriteTables) | Where-Object { ($tablesAfter -contains $_) -and ($have -notcontains $_) }) }
 if ($m.code -ne 0) { Say '2. Οι πίνακες δεν φτιάχτηκαν. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; foreach ($line in @($m.text -split "`n" | Select-Object -Last 10)) { Say ('  ' + $line) }; Write-Undo; Finish 6 }
-Say ('2. Πίνακες της ανανέωσης στη {0}: 🟢 ΕΝΤΑΞΕΙ (οι πωλήσεις δεν άλλαξαν)' -f $SalesDb) 'Green'
+Say ('2. Πίνακες της ανανέωσης στη {0}: 🟢 ΕΝΤΑΞΕΙ (οι πωλήσεις δεν άλλαξαν· μαζί και ο πίνακας feed_refresh_hidden και η στήλη applied της φάσης 2, που η ΠΡΟΒΑ δεν χρησιμοποιεί)' -f $SalesDb) 'Green'
 if ($tablesOnly) {
     Write-Undo
     Say ''
@@ -742,10 +976,12 @@ if ($d.code -ne 0 -and $d.text -match 'code: 10007') {
 }
 if ($d.code -ne 0) { Say '   Ο Worker δεν ανέβηκε. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; foreach ($line in @($d.text -split "`n" | Select-Object -Last 12)) { Say ('  ' + $line) }; Write-Undo; Finish 7 }
 $script:Deployed = $true
+if ($meta.mode -eq 'write') { $script:LeftWrite = $true }
 if ($worker -eq 'no') { $script:CreatedWorker = $true } elseif ($worker -ne 'yes') { $script:MaybeCreatedWorker = $true }
 Say '   Worker: 🟢 ΕΝΤΑΞΕΙ (χωρίς δημόσια διεύθυνση, κάθε ώρα στο :37, ΠΡΟΒΑ)' 'Green'
-# The version, readable at once (the Worker also writes it at every run).
-$metaSql = "INSERT INTO feed_refresh_meta (key, value, updated_at) VALUES ('commit', '{0}', '{1}') ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at" -f $thisCommit, ((Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss'))
+# The version and the mode, readable at once (the Worker also writes them at every run).
+$metaTs = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
+$metaSql = "INSERT INTO feed_refresh_meta (key, value, updated_at) VALUES ('commit', '{0}', '{1}'), ('mode', 'rehearsal', '{1}') ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at" -f $thisCommit, $metaTs
 $mw = Invoke-Wrangler $cfgDir ('d1 execute {0} --remote --command "{1}"' -f $SalesDb, $metaSql) -Retry
 if ($mw.code -ne 0) { Say '   Η έκδοση δεν γράφτηκε στη βάση τώρα· ο Worker τη γράφει μόνος του στην πρώτη του εκτέλεση.' 'Yellow' }
 
@@ -779,5 +1015,6 @@ if ($k -eq 'failed') { Say 'Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ με τ�
 if (@($after) -notcontains $SecretName) { Say 'Αποτέλεσμα: ΠΡΟΣΟΧΗ: ο Worker ανέβηκε χωρίς κλειδί· χωρίς αυτό δεν διαβάζει κανένα feed. Επόμενο: -Step keys.' 'Yellow'; Finish 8 }
 $note = ''
 if ($metaAfter.enabled -eq '0') { $note = (' Ο διακόπτης έμεινε ΚΛΕΙΣΤΟΣ: το apply δεν τον ανοίγει ποτέ. Για να ξεκινήσει η πρόβα: -Step enable (φράση {0}).' -f $PhraseOn) }
+if ($script:LeftWrite) { $note = ' Ο Worker ΓΥΡΙΣΕ ΣΕ ΠΡΟΒΑ: από την επόμενη εκτέλεση δεν γράφει πια στα sites.' + $note }
 Say ('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΠΡΟΒΑ). Η πρώτη εκτέλεση που διαβάζει είναι στις 01:37 UTC και ο κύκλος συνεχίζει κάθε ώρα στο :37 ως τις 06:37 UTC· τη μέρα ο Worker γράφει μόνο ΣΕ ΑΝΑΜΟΝΗ. Η αναφορά της πρόβας: -Step check.{0}' -f $note) 'Green'
 Finish 0

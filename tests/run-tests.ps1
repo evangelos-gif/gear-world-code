@@ -5756,6 +5756,11 @@ Check (@($frPs | Where-Object { $frTpl.Contains('"REPLACE_WITH_DATABASE_ID_' + $
 Check ($frTpl -match '"REFRESH_MODE"\s*:\s*"rehearsal"' -and $frTpl.Contains('"FEED_CYCLE_HOUR": "1"') -and $frTpl.Contains('"FEED_NIGHT_HOURS": "6"') -and $frTpl.Contains('"workers_dev": false') -and $frTpl.Contains('"preview_urls": false') -and $frTpl.Contains('"37 * * * *"') -and -not $frTpl.Contains('"routes"') -and $frText.Contains('Test-RehearsalOnly')) 'feed refresh: the template is rehearsal only, private, every hour at :37 but reading only in the night window, and the tool refuses any other mode'
 Check (-not ($frText -cmatch '\$l\b')) 'feed refresh tool: no variable l that Say would take for its report'
 Check ($frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ'") -and $frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΚΛΕΙΔΙ'") -and $frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ'") -and $frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΝΑΡΞΗ'")) 'feed refresh tool: its four approval phrases'
+# L283: phase 2 (write) has its own phrase; the template stays the rehearsal and the write mode is only a deploy variable.
+Check ($frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ'") -and $frText.Contains('--var REFRESH_MODE:write') -and ([regex]::Matches($frText, 'REFRESH_MODE:write')).Count -eq 1 -and $frTpl.Contains('"FEED_WRITE_BUDGET": "1000000"') -and -not $frTpl.Contains('"REFRESH_MODE": "write"') -and $frJs.Contains("export const MODES = ['rehearsal', 'write'];")) 'feed refresh (L283): the write phrase, the write mode only as a deploy variable of -Step write, the template rehearsal with a write budget'
+$frMig2 = [System.IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path (Join-Path $repo 'sites') 'feed-refresh') 'migrations') '0002_feed_refresh_write.sql'))
+$frMig2Sql = (@($frMig2 -split "`n") | Where-Object { $_ -notmatch '^\s*--' }) -join "`n"
+Check ($frMig2Sql.Contains('CREATE TABLE IF NOT EXISTS feed_refresh_hidden') -and $frMig2Sql.Contains('ALTER TABLE feed_refresh_plan ADD COLUMN applied INTEGER NOT NULL DEFAULT 0') -and -not ($frMig2Sql -match '(?i)\b(UPDATE|DELETE|DROP|INSERT)\s')) 'feed refresh (L283): migration 0002 only adds the hidden-rows table and the applied column'
 Check (-not $frText.Contains('secret put') -and -not $frText.Contains('Select-SiteDb') -and ([regex]::Matches($frText, "d1 execute \{0\}")).Count -ge 1 -and -not ($frText -match "d1 execute \{0\} --remote[^\r\n]*\`$s\.Db")) 'feed refresh tool: the key only through wrangler''s input (secret bulk); no query on a site database'
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'feed-refresh-setup.ps1 (fake wrangler)'
@@ -5780,7 +5785,9 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo %* | findstr /L /C:"secret list" >nul && goto secretlist',
         'echo %* | findstr /L /C:"sqlite_master" >nul && goto tables',
         'echo %* | findstr /L /C:"INSERT INTO feed_refresh_meta" >nul && goto metaput',
+        'echo %* | findstr /L /C:"json_extract" >nul && goto budget',
         'echo %* | findstr /L /C:"FROM feed_refresh_meta" >nul && goto metaget',
+        'echo %* | findstr /L /C:"FROM feed_refresh_hidden" >nul && goto hidden',
         'echo %* | findstr /L /C:"SELECT feed_id" >nul && goto feedbad',
         'echo %* | findstr /L /C:"FROM feed_refresh_feeds" >nul && goto feedstates',
         'echo %* | findstr /L /C:"FROM feed_refresh_plan" >nul && goto plan',
@@ -5809,14 +5816,35 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         ('echo ' + (& $frListJson @('gaming-gear-world'))),
         'exit /b 0',
         ':tables',
+        'if exist "%GW_FAKE_STATE%\migrated.flag" if exist "%GW_FAKE_STATE%\migrated2.flag" goto tables5',
         'if exist "%GW_FAKE_STATE%\migrated.flag" echo [{"results":[{"name":"feed_refresh_runs"},{"name":"feed_refresh_meta"},{"name":"feed_refresh_feeds"},{"name":"feed_refresh_plan"}],"success":true}]',
         'if not exist "%GW_FAKE_STATE%\migrated.flag" echo [{"results":[],"success":true}]',
+        'exit /b 0',
+        ':tables5',
+        'echo [{"results":[{"name":"feed_refresh_runs"},{"name":"feed_refresh_meta"},{"name":"feed_refresh_feeds"},{"name":"feed_refresh_plan"},{"name":"feed_refresh_hidden"}],"success":true}]',
         'exit /b 0',
         ':metaput',
         'echo %* | findstr /L /C:"''enabled'', ''0''" >nul && goto meta0',
         'echo %* | findstr /L /C:"''enabled'', ''1''" >nul && goto meta1',
+        'echo %* | findstr /L /C:"''mode'', ''write''" >nul && goto metawrite',
+        'echo %* | findstr /L /C:"''mode'', ''rehearsal''" >nul && goto metareh',
+        ':metacommit',
         '>"%GW_FAKE_STATE%\commit.txt" echo %GW_GUARD_TEST_COMMIT%',
         'echo done',
+        'exit /b 0',
+        ':metawrite',
+        '>"%GW_FAKE_STATE%\mode.txt" echo write',
+        'goto metacommit',
+        ':metareh',
+        '>"%GW_FAKE_STATE%\mode.txt" echo rehearsal',
+        'goto metacommit',
+        ':budget',
+        'if not exist "%GW_FAKE_STATE%\budget.flag" echo [{"results":[],"success":true}]',
+        'if not exist "%GW_FAKE_STATE%\budget.flag" exit /b 0',
+        'echo [{"results":[{"cycle_at":"2026-12-05 01:37:00","used":250000,"total":1000000,"out_":0}],"success":true}]',
+        'exit /b 0',
+        ':hidden',
+        'echo [{"results":[{"site":"agw","n":3},{"site":"cgw","n":4}],"success":true}]',
         'exit /b 0',
         ':meta0',
         '>"%GW_FAKE_STATE%\enabled.txt" echo 0',
@@ -5831,9 +5859,11 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'if not exist "%GW_FAKE_STATE%\migrated.flag" exit /b 1',
         'set "GWE="',
         'set "GWC="',
+        'set "GWM="',
         'if exist "%GW_FAKE_STATE%\enabled.txt" set /p GWE=<"%GW_FAKE_STATE%\enabled.txt"',
         'if exist "%GW_FAKE_STATE%\commit.txt" set /p GWC=<"%GW_FAKE_STATE%\commit.txt"',
-        'echo [{"results":[{"key":"enabled","value":"%GWE%"},{"key":"commit","value":"%GWC%"}],"success":true}]',
+        'if exist "%GW_FAKE_STATE%\mode.txt" set /p GWM=<"%GW_FAKE_STATE%\mode.txt"',
+        'echo [{"results":[{"key":"enabled","value":"%GWE%"},{"key":"commit","value":"%GWC%"},{"key":"mode","value":"%GWM%"}],"success":true}]',
         'exit /b 0',
         ':runs',
         'if not exist "%GW_FAKE_STATE%\migrated.flag" echo X [ERROR] no such table: feed_refresh_runs',
@@ -5841,27 +5871,43 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo [{"results":[{"ran_at":"2026-12-05 10:37:00","ok":1,"state":"ok","mode":"rehearsal","feeds_done":12,"feeds_left":30,"seconds":478,"cycle_at":"2026-12-05 09:37:00","message":""},{"ran_at":"2026-12-05 09:37:00","ok":2,"state":"held","mode":"rehearsal","feeds_done":0,"feeds_left":0,"seconds":0,"cycle_at":null,"message":"switched off"},{"ran_at":"2026-12-05 08:37:00","ok":0,"state":"error","mode":"rehearsal","feeds_done":0,"feeds_left":0,"seconds":1,"cycle_at":null,"message":"no AWIN_FEED_KEY secret"}],"success":true}]',
         'exit /b 0',
         ':plan',
+        'if exist "%GW_FAKE_STATE%\planwrite.flag" goto planwrite',
         'if not exist "%GW_FAKE_STATE%\plan.flag" echo [{"results":[],"success":true}]',
         'if not exist "%GW_FAKE_STATE%\plan.flag" exit /b 0',
         'echo [{"results":[{"site":"agw","feeds":3,"active":500,"matched":420,"price":31,"image":4,"to_out":6,"to_in":2,"hides":9,"big_price":1,"date_bumps":300,"writes":360,"stale":1,"unsafe":0,"cycle_at":"2026-12-05 09:37:00"},{"site":"cgw","feeds":2,"active":120,"matched":110,"price":7,"image":3,"to_out":2,"to_in":1,"hides":4,"big_price":0,"date_bumps":40,"writes":55,"stale":0,"unsafe":1,"cycle_at":"2026-12-05 09:37:00"}],"success":true}]',
         'exit /b 0',
+        ':planwrite',
+        'echo [{"results":[{"site":"agw","feeds":3,"applied":3,"active":500,"matched":420,"price":31,"image":0,"to_out":6,"to_in":2,"hides":3,"big_price":1,"date_bumps":300,"writes":360,"stale":0,"unsafe":0,"cycle_at":"2026-12-05 01:37:00"},{"site":"cgw","feeds":2,"applied":2,"active":120,"matched":110,"price":7,"image":0,"to_out":2,"to_in":1,"hides":4,"big_price":0,"date_bumps":40,"writes":55,"stale":0,"unsafe":0,"cycle_at":"2026-12-05 01:37:00"}],"success":true}]',
+        'exit /b 0',
         ':feedstates',
+        'if exist "%GW_FAKE_STATE%\planwrite.flag" echo [{"results":[{"state":"budget","n":1},{"state":"duplicate","n":2},{"state":"ok","n":40}],"success":true}]',
+        'if exist "%GW_FAKE_STATE%\planwrite.flag" exit /b 0',
         'if not exist "%GW_FAKE_STATE%\plan.flag" echo [{"results":[],"success":true}]',
         'if not exist "%GW_FAKE_STATE%\plan.flag" exit /b 0',
         'echo [{"results":[{"state":"error","n":1},{"state":"held","n":1},{"state":"ok","n":40}],"success":true}]',
         'exit /b 0',
         ':feedbad',
+        'if exist "%GW_FAKE_STATE%\planwrite.flag" echo [{"results":[{"feed_id":112049,"merchant":"Pneus - BE","state":"duplicate","message":"already done in this cycle: agw by feed 93972"},{"feed_id":114093,"merchant":"Coes","state":"budget","message":"cgw: write budget used"}],"success":true}]',
+        'if exist "%GW_FAKE_STATE%\planwrite.flag" exit /b 0',
         'echo [{"results":[{"feed_id":555,"merchant":"Nobody Here","state":"error","message":"feed HTTP 404"},{"feed_id":114093,"merchant":"Coes","state":"held","message":"feed brought 10 products, last time 400"}],"success":true}]',
         'exit /b 0',
         ':migrate',
+        'if exist "%GW_FAKE_STATE%\mig2fail.flag" goto migrate2fail',
+        'echo done > "%GW_FAKE_STATE%\migrated2.flag"',
         'echo done > "%GW_FAKE_STATE%\migrated.flag"',
         'if exist "%GW_FAKE_STATE%\enabled.txt" goto migrated',
         '>"%GW_FAKE_STATE%\enabled.txt" echo 1',
         ':migrated',
         'echo Migrations applied',
         'exit /b 0',
+        ':migrate2fail',
+        'echo X [ERROR] duplicate column name: applied',
+        'exit /b 1',
         ':timetravel',
         'if exist "%GW_FAKE_STATE%\ttfail.flag" goto ttfail',
+        'if not exist "%GW_FAKE_STATE%\ttsitefail.flag" goto ttok',
+        'echo %* | findstr /L /C:"gaming-gear-world" >nul && goto ttfail',
+        ':ttok',
         ('echo The current bookmark is ''' + $frBm + ''''),
         'exit /b 0',
         ':ttfail',
@@ -6066,6 +6112,78 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ($r.Contains('ΠΡΟΒΑ: τι ΘΑ άλλαζε') -and $r.Contains('Κύκλος: 2026-12-05 09:37:00 UTC') -and $r.Contains('AGW: 3 καταστήματα· ενεργά 500, βρέθηκαν στο feed 420· τιμή 31') -and $r.Contains('ΣΥΝΟΛΟ 13 sites: ενεργά 620, βρέθηκαν 530· τιμή 38, εικόνα 7, εξαντλήθηκε 8, ξανά διαθέσιμο 3, θα κρυβόταν 13, άλμα τιμής 1, νέα ημερομηνία 340· εγγραφές περίπου 415')) 'feed refresh check: the rehearsal report per site and the total'
         Check ($r.Contains('🟡 ΠΡΟΣΟΧΗ: 1 feeds με προϊόντα πάνω από 30 μέρες') -and $r.Contains('🟡 ΠΡΟΣΟΧΗ: 1 feeds λείπουν πάνω από τα μισά') -and $r.Contains('Feeds του κύκλου: error 1, held 1, ok 40') -and $r.Contains('Nobody Here (feed 555): 🔴 ΠΡΟΒΛΗΜΑ feed HTTP 404') -and $r.Contains('Coes (feed 114093): 🟡 ΚΡΑΤΗΘΗΚΕ (L168')) 'feed refresh check: stale, unsafe, held and failed feeds in words'
         Check ((FRCount "FROM feed_refresh_feeds WHERE read_at BETWEEN \(SELECT cycle_at FROM feed_refresh_runs") -ge 1 -and (FRCount 'd1 execute (?!gear-world-awin)') -eq 0) 'feed refresh check: only the small tables of gear-world-awin, never a site database'
+        # ---- L283: PHASE 2, the write step (price, stock and the "price checked" date; never a picture) ----
+        $frWrite = @('-Step', 'write', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ')
+        $frWriteChanges = 'migrations apply| deploy --config|secret bulk|time-travel|d1 export|INSERT INTO feed_refresh_meta'
+        $before = FRCount $frWriteChanges
+        Check ((Run-FR @('-Step', 'write')) -eq 0 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh write without -Apply: nothing changes'
+        $r = FRLast 'FEED_REFRESH_WRITE_*.txt'
+        Check ($r.Contains('Πλάνο της ΕΓΓΡΑΦΗΣ') -and $r.Contains('ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ') -and $r.Contains('ΠΟΤΕ εικόνα') -and $r.Contains('-Step rehearsal -Apply') -and $r.Contains('Τρόπος του Worker: ΠΡΟΒΑ')) 'feed refresh write without -Apply: the plan, its phrase, never a picture, the way back and the mode now'
+        Check ((Run-FR @('-Step', 'write', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ')) -eq 1 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh write with the rehearsal phrase: nothing changes (exit 1)'
+        Check ((Run-FR @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ')) -eq 1 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh apply with the write phrase: nothing changes (exit 1)'
+        $env:GW_GUARD_TEST_COMPARE = 'behind'
+        Check ((Run-FR $frWrite) -eq 13 -and (FRCount $frWriteChanges) -eq $before -and (FRLast 'FEED_REFRESH_WRITE_*.txt').Contains('ΔΕΝ έχει μέσα την έκδοση του Worker')) 'feed refresh write (L156): the Worker runs a version this one does not contain, no change (exit 13)'
+        $env:GW_GUARD_TEST_COMPARE = 'ahead'
+        $env:GW_GUARD_TEST_COMMIT = ''
+        Check ((Run-FR $frWrite) -eq 13 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh write: no known code version, no change (exit 13)'
+        $env:GW_GUARD_TEST_COMMIT = $frCommit
+        FRFlag 'listfail.flag' $true
+        Check ((Run-FR $frWrite) -eq 8 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh write: the key names unreadable, nothing changes (exit 8)'
+        FRFlag 'listfail.flag' $false
+        # one site restore point missing: only the backup of gear-world-awin, no migration, no deploy
+        FRFlag 'ttsitefail.flag' $true
+        $deploys = FRCount 'migrations apply| deploy --config|INSERT INTO feed_refresh_meta'
+        Check ((Run-FR $frWrite) -eq 11 -and (FRCount 'migrations apply| deploy --config|INSERT INTO feed_refresh_meta') -eq $deploys) 'feed refresh write: a site restore point missing, no migration and no deploy (exit 11)'
+        Check ((FRLast 'FEED_REFRESH_WRITE_*.txt').Contains('PGW (gaming-gear-world): 🔴 ΠΡΟΒΛΗΜΑ') -and (FRText (Join-Path $frState 'mode.txt')).Trim() -eq 'rehearsal') 'feed refresh write: the report names the site; the Worker stays in rehearsal'
+        FRFlag 'ttsitefail.flag' $false
+        # the migration fails: no deploy
+        FRFlag 'mig2fail.flag' $true
+        $deploys = FRCount ' deploy --config'
+        Check ((Run-FR $frWrite) -eq 6 -and (FRCount ' deploy --config') -eq $deploys -and (FRLast 'FEED_REFRESH_WRITE_*.txt').Contains('ΔΕΝ πέρασε σε ΕΓΓΡΑΦΗ')) 'feed refresh write: the migration fails, no deploy (exit 6)'
+        FRFlag 'mig2fail.flag' $false
+        # with approval
+        $callsBefore = (FRText $frCalls).Length
+        Check ((Run-FR $frWrite) -eq 0) 'feed refresh write with approval: exit 0'
+        $c = (FRText $frCalls).Substring($callsBefore)
+        $iSales = $c.IndexOf('time-travel info gear-world-awin')
+        $iExport = $c.IndexOf('d1 export gear-world-awin')
+        $iMig = $c.IndexOf('migrations apply gear-world-awin --remote')
+        $iDep = $c.IndexOf(' deploy --config')
+        $iMeta = $c.IndexOf('INSERT INTO feed_refresh_meta')
+        $siteIdx = @($frPs | ForEach-Object { $c.IndexOf('time-travel info ' + $_.Split('=')[1]) })
+        $siteMin = ($siteIdx | Measure-Object -Minimum).Minimum
+        $siteMax = ($siteIdx | Measure-Object -Maximum).Maximum
+        Check ($iSales -ge 0 -and $iSales -lt $iExport -and $siteMin -gt $iExport -and $siteMax -lt $iMig -and $iMig -lt $iDep -and $iDep -lt $iMeta) 'feed refresh write: backup of gear-world-awin, a restore point of each of the 13 sites, the migration, the Worker, then its version and mode'
+        Check ((FRCount (' deploy --config [^\r\n]* --var REFRESH_MODE:write --var GW_COMMIT:' + $frCommit)) -ge 1 -and (FRText (Join-Path $frState 'mode.txt')).Trim() -eq 'write') 'feed refresh write: deployed with REFRESH_MODE write and its version; the mode written to feed_refresh_meta'
+        Check ((FRCount 'd1 execute (?!gear-world-awin)') -eq 0 -and (FRCount 'migrations apply (?!gear-world-awin)') -eq 0 -and (FRCount 'd1 export (?!gear-world-awin)') -eq 0) 'feed refresh write: no query, migration or export of a site database (only their restore points, read-only)'
+        $cfg = FRText (Join-Path $frWork 'wrangler.jsonc')
+        Check ($cfg.Contains('"REFRESH_MODE": "rehearsal"') -and -not $cfg.Contains('"REFRESH_MODE": "write"')) 'feed refresh write: the config file on the PC stays the rehearsal (the mode is only the deploy variable)'
+        $r = FRLast 'FEED_REFRESH_WRITE_*.txt'
+        Check ($r.Contains('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΕΓΓΡΑΦΗ)') -and $r.Contains('Η πρώτη εκτέλεση που ΓΡΑΦΕΙ') -and $r.Contains(':37 UTC') -and $r.Contains('ποτέ εικόνα') -and $r.Contains('έως 1000000 εγγραφές') -and $r.Contains('Τρόπος του Worker: ✍ ΕΓΓΡΑΦΗ')) 'feed refresh write: ready; the first writing run at :37 UTC, never a picture, the budget, the mode'
+        Check ($r.Contains('-Step rehearsal -Apply, φράση ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ') -and $r.Contains('-Step disable') -and $r.Contains('npx wrangler rollback ') -and $r.Contains('time-travel restore gear-world-awin') -and $r.Contains('time-travel restore pets-gear-world --bookmark=') -and $r.Contains('time-travel restore construction-gear-customers --bookmark=') -and -not $r.Contains($frBm) -and -not $r.Contains($frIds['gear-world-awin']) -and -not $r.Contains($frVer) -and -not $r.Contains($frKey)) 'feed refresh write: the undo (rehearsal, pause, the previous code, every restore point) without ids, bookmarks or the key'
+        $wb = @(Get-ChildItem -LiteralPath (Join-Path $frWork 'backups') -Directory -Filter 'before-feed-refresh-write-*' | Sort-Object Name | Select-Object -Last 1)
+        $rp = ''
+        $rbw = ''
+        if ($wb.Count -eq 1) { $rp = FRText (Join-Path $wb[0].FullName 'site-restore-points.txt'); $rbw = FRText (Join-Path $wb[0].FullName 'rollback.txt') }
+        Check ($wb.Count -eq 1 -and ([regex]::Matches($rp, 'npx wrangler d1 time-travel restore [a-z\-]+ --bookmark=' + [regex]::Escape($frBm))).Count -eq 13 -and $rbw.Contains($frBm) -and $rbw.Contains('WRITE') -and (Test-Path -LiteralPath (Join-Path $wb[0].FullName 'gear-world-awin.sql'))) 'feed refresh write: the dated backup folder has the 13 exact restore commands, the rollback and the copy of gear-world-awin'
+        # check in write mode: the mode, the night budget, what was written, duplicate and budget feeds, hidden rows
+        FRFlag 'planwrite.flag' $true
+        FRFlag 'budget.flag' $true
+        Check ((Run-FR @('-Step', 'check')) -eq 0) 'feed refresh check in write mode: exit 0'
+        $r = FRLast 'FEED_REFRESH_CHECK_*.txt'
+        Check ($r.Contains('Τρόπος του Worker: ✍ ΕΓΓΡΑΦΗ') -and $r.Contains('Όριο εγγραφών της νύχτας 2026-12-05 01:37:00 UTC: χρησιμοποιήθηκαν περίπου 250000 από 1000000 (μένουν 750000)')) 'feed refresh check: the mode and the night write budget in words'
+        Check ($r.Contains('ΕΓΓΡΑΦΗ: τι ΓΡΑΦΤΗΚΕ στα sites') -and $r.Contains('AGW: 3 καταστήματα (γράφτηκαν τα 3)') -and $r.Contains('ΣΥΝΟΛΟ 13 sites: ενεργά 620, βρέθηκαν 530· ΓΡΑΦΤΗΚΕ: τιμή 38, εξαντλήθηκε 8, ξανά διαθέσιμο 3, κρύφτηκαν 7, νέα ημερομηνία 340, εικόνα 0')) 'feed refresh check: what was WRITTEN per site and in total, pictures 0'
+        Check ($r.Contains('Feeds του κύκλου: budget 1, duplicate 2, ok 40') -and $r.Contains('Pneus - BE (feed 112049): ⏭ ΔΙΠΛΟ') -and $r.Contains('Coes (feed 114093): ⏸ ΟΡΙΟ ΕΓΓΡΑΦΩΝ') -and $r.Contains('Κρυμμένα του κύκλου από την ανανέωση') -and $r.Contains('AGW 3, CGW 4')) 'feed refresh check: duplicate and budget feeds, and the rows hidden in the last cycle'
+        Check ((FRCount 'd1 execute (?!gear-world-awin)') -eq 0) 'feed refresh check in write mode: only gear-world-awin is read'
+        FRFlag 'planwrite.flag' $false
+        FRFlag 'budget.flag' $false
+        # the way back: ONE command, the same deploy of the rehearsal template
+        $deploys = FRCount ' deploy --config'
+        Check ((Run-FR @('-Step', 'rehearsal', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ')) -eq 0 -and (FRCount ' deploy --config') -eq ($deploys + 1) -and (FRText (Join-Path $frState 'mode.txt')).Trim() -eq 'rehearsal') 'feed refresh rehearsal (the way back): one command, deployed again in rehearsal'
+        $lastDeploy = @(@((FRText $frCalls) -split "`n") | Where-Object { $_ -match ' deploy --config' } | Select-Object -Last 1)
+        Check ($lastDeploy.Count -eq 1 -and -not $lastDeploy[0].Contains('REFRESH_MODE') -and $lastDeploy[0].Contains('--var GW_COMMIT:' + $frCommit)) 'feed refresh rehearsal: the template mode (no write variable), with its version'
+        $r = FRLast 'FEED_REFRESH_REHEARSAL_*.txt'
+        Check ($r.Contains('ΓΥΡΙΣΕ ΣΕ ΠΡΟΒΑ') -and $r.Contains('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΠΡΟΒΑ)') -and $r.Contains('δεν αλλάζουν πια: ο Worker γύρισε σε ΠΡΟΒΑ')) 'feed refresh rehearsal: the report says the Worker went back to rehearsal'
     } finally {
         $env:PATH = $oldPath
         foreach ($v in @('GW_FAKE_STATE', 'GW_TEST_AWIN_LIST', 'GW_TEST_FRK_AWIN_FEED_KEY', 'GW_TEST_FRS_AWIN_FEED_KEY')) { Remove-Item ('Env:\' + $v) -ErrorAction SilentlyContinue }
