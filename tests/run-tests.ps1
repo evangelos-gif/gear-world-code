@@ -6121,9 +6121,12 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ($r.Contains('Πλάνο της ΕΓΓΡΑΦΗΣ') -and $r.Contains('ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ') -and $r.Contains('ΠΟΤΕ εικόνα') -and $r.Contains('-Step rehearsal -Apply') -and $r.Contains('Τρόπος του Worker: ΠΡΟΒΑ')) 'feed refresh write without -Apply: the plan, its phrase, never a picture, the way back and the mode now'
         Check ((Run-FR @('-Step', 'write', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ')) -eq 1 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh write with the rehearsal phrase: nothing changes (exit 1)'
         Check ((Run-FR @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΓΓΡΑΦΗ')) -eq 1 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh apply with the write phrase: nothing changes (exit 1)'
+        # a Worker that runs another version, which this one does not contain (the same version is always "identical")
+        Write-Utf8 (Join-Path $frState 'commit.txt') ('cd' * 20)
         $env:GW_GUARD_TEST_COMPARE = 'behind'
-        Check ((Run-FR $frWrite) -eq 13 -and (FRCount $frWriteChanges) -eq $before -and (FRLast 'FEED_REFRESH_WRITE_*.txt').Contains('ΔΕΝ έχει μέσα την έκδοση του Worker')) 'feed refresh write (L156): the Worker runs a version this one does not contain, no change (exit 13)'
+        Check ((Run-FR $frWrite) -eq 13 -and (FRCount $frWriteChanges) -eq $before -and (FRLast 'FEED_REFRESH_WRITE_*.txt').Contains('ΔΕΝ έχει μέσα την έκδοση του Worker cdcdcdc')) 'feed refresh write (L156): the Worker runs a version this one does not contain, no change (exit 13)'
         $env:GW_GUARD_TEST_COMPARE = 'ahead'
+        Write-Utf8 (Join-Path $frState 'commit.txt') $frCommit
         $env:GW_GUARD_TEST_COMMIT = ''
         Check ((Run-FR $frWrite) -eq 13 -and (FRCount $frWriteChanges) -eq $before) 'feed refresh write: no known code version, no change (exit 13)'
         $env:GW_GUARD_TEST_COMMIT = $frCommit
