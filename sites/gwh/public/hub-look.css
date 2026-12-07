@@ -125,6 +125,14 @@
   .gwh3-tile .gwh3-card-actions{flex-direction:row;}
   .gwh3-tile .gwh3-view,.gwh3-tile .gwh3-save{width:auto;flex:1 1 auto;}
 }
+/* Phone and tablet, Option B (owner, 7 Dec 2026): «Picked from» right under the search buttons, so the first screen
+   shows products with a price; «Popular» and the app line follow. The PC (two columns) does not change. */
+@media (max-width:979px){
+  .gwh2-top-grid .hero-copy{display:contents;}
+  .gwh2-top-grid{gap:12px;}
+  .gwh2-top-grid .gwh3-hero-picks{order:1;margin:8px 0 6px;}
+  .gwh2-top-grid .gwh2-popular,.gwh2-top-grid .gwh2-app{order:2;}
+}
 @media (min-width:980px){
   /* the picks beside the search: two rows of two, a lower picture so all 4 fit next to the search */
   .gwh3-hero-picks{flex:1 1 460px;}

@@ -1601,14 +1601,24 @@ export const HUB_PICKS = [
   { site: "agw", name: "Car Gear World", domain: "cargearworld.com", q: "dash cam", max: 80 },
   { site: "zgw", name: "Pets Gear World", domain: "petsgearworld.com", q: "dog bed", max: 40 }
 ];
-const PICKS_VERSION = "1";
+const PICKS_VERSION = "2";
 
-export function pickProducts(pick, products, count = 2) {
+// Country first (owner, 7 Dec 2026): outside the UK most products the sites show deliver to the UK only (the "all" view
+// with its bar, L151). For such a visitor the products whose retailer delivers to his country (his code, "WORLD", or
+// "EU" for an EU country) come first; the rest follow with their "delivers to" line, as before. UK: nothing changes.
+export const EU_COUNTRIES = new Set(["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"]);
+export function deliversHere(codes, country) {
+  const cc = String(country || "").toUpperCase();
+  if (!cc || cc === "GB") return true;
+  const list = Array.isArray(codes) ? codes : [];
+  return list.includes(cc) || list.includes("WORLD") || (list.includes("EU") && EU_COUNTRIES.has(cc));
+}
+
+export function pickProducts(pick, products, count = 2, country = "") {
   const out = [];
   const names = new Set();
   const base = `https://${pick.domain}`;
   for (const p of Array.isArray(products) ? products : []) {
-    if (out.length >= count) break;
     if (!p || p.id === null || p.id === undefined || !/^\d{1,12}$/.test(String(p.id))) continue;
     const price = Number(p.price);
     const name = String(p.product_name || "").trim();
@@ -1625,10 +1635,12 @@ export function pickProducts(pick, products, count = 2) {
       price: p.price, currency: p.currency || null, stock_status: "in_stock",
       image_url: p.image_url, delivers_to: deliveryCodes(p.delivers_to),
       product_url: `${base}/?search=${encodeURIComponent(pick.q)}&highlight=${encodeURIComponent(String(p.id))}`,
-      ...hubCardLinks(base, p)
+      ...hubCardLinks(base, p),
+      delivers_here: deliversHere(deliveryCodes(p.delivers_to), country)
     });
   }
-  return out;
+  // Stable: the site's own order inside each group.
+  return [...out.filter(x => x.delivers_here), ...out.filter(x => !x.delivers_here)].slice(0, count);
 }
 
 export async function hubPicks(request, ctx, fetcher = fetch) {
@@ -1650,7 +1662,8 @@ export async function hubPicks(request, ctx, fetcher = fetch) {
     const endpoint = new URL("/api/products", `https://${pick.domain}`);
     endpoint.searchParams.set("search", pick.q);
     endpoint.searchParams.set("page", "1");
-    endpoint.searchParams.set("limit", "8");
+    // Outside the UK a longer list, so that products delivering there can be found (country first, 7/12/2026).
+    endpoint.searchParams.set("limit", deliverTo && deliverTo !== "GB" ? "24" : "8");
     endpoint.searchParams.set("deliver_to", deliverTo);
     endpoint.searchParams.set("badges", "1");
     endpoint.searchParams.set("translate", "0");
@@ -1662,7 +1675,7 @@ export async function hubPicks(request, ctx, fetcher = fetch) {
       const r = await fetcher(endpoint.toString(), { headers: { Accept: "application/json", "User-Agent": HUB_USER_AGENT }, signal: controller.signal });
       if (!r.ok) return null;
       const data = await r.json();
-      return pickProducts(pick, data && data.products);
+      return pickProducts(pick, data && data.products, 2, deliverTo);
     } catch (_) {
       return null;
     } finally {

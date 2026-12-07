@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { DatabaseSync } from 'node:sqlite';
-import hub, { hubCardLinks, pickProducts, hubPicks, HUB_PICKS, COUNTRY_LANGUAGE_PAGES } from '../../sites/gwh/worker.js';
+import hub, { hubCardLinks, pickProducts, hubPicks, HUB_PICKS, COUNTRY_LANGUAGE_PAGES, deliversHere } from '../../sites/gwh/worker.js';
 
 const PUB = 'sites/gwh/public';
 const read = rel => readFileSync(`${PUB}/${rel}`, 'utf8');
@@ -315,6 +315,7 @@ test('L282: «Picked from 8 Gear Worlds»: 8 different Gear Worlds, English word
   assert.equal(rc.status, 200);
   assert.equal((await rc.json()).country_code, 'GR');
   assert.ok(asked.length > 0 && asked.every(u => u.searchParams.get('deliver_to') === 'GR'), 'the sites are asked for Greece');
+  assert.ok(asked.every(u => u.searchParams.get('limit') === '24'), 'outside the UK a longer list (country first, 7/12/2026)');
   asked.length = 0;
   const bad = await hubPicks(new Request('https://gearworldhub.com/api/picks?country=GRC'), null, fetcher);
   assert.equal(bad.status, 400);
@@ -329,4 +330,33 @@ test('L282: the Worker routes /api/picks (GET only) and the camera, the search a
   assert.ok(read('hub-v2.js').includes('if (typeof window.GWH_card === "function") return window.GWH_card(p);'));
   assert.ok(read('gear-world-camera.js').includes('if (typeof window.GWH_card === "function") { const card = window.GWH_card(product); if (card) return card; }'));
   assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\n\| L282 \|/);
+});
+
+test('Hub picks: the products that deliver to the visitor\'s country come first (owner, 7 Dec 2026)', () => {
+  assert.equal(deliversHere(['GB'], 'GB'), true);
+  assert.equal(deliversHere([], ''), true);
+  assert.equal(deliversHere(['GB'], 'GR'), false);
+  assert.equal(deliversHere(['GR', 'CY'], 'GR'), true);
+  assert.equal(deliversHere(['EU'], 'GR'), true);
+  assert.equal(deliversHere(['EU'], 'NO'), false);
+  assert.equal(deliversHere(['WORLD'], 'US'), true);
+  assert.equal(deliversHere([], 'GR'), false);
+  const mk = (id, name, to) => ({ id, product_name: name, price: 10 + id, image_url: `https://i.example/${id}.jpg`, stock_status: 'in_stock', retailer: 'R' + id, delivers_to: to });
+  const list = [mk(1, 'Only UK one here', ['GB']), mk(2, 'Greece too here', ['GB', 'GR']), mk(3, 'Europe wide here', ['EU']), mk(4, 'Only UK two here', ['GB'])];
+  const gr = pickProducts(HUB_PICKS[0], list, 2, 'GR');
+  assert.deepEqual(gr.map(p => p.id), [2, 3]);
+  assert.ok(gr.every(p => p.delivers_here === true));
+  const uk = pickProducts(HUB_PICKS[0], list, 2, 'GB');
+  assert.deepEqual(uk.map(p => p.id), [1, 2], 'the UK keeps the site\'s own order');
+  const none = pickProducts(HUB_PICKS[0], [mk(1, 'Only UK one here', ['GB']), mk(4, 'Only UK two here', ['GB'])], 2, 'GR');
+  assert.deepEqual(none.map(p => [p.id, p.delivers_here]), [[1, false], [4, false]], 'nothing delivers there: the UK ones, marked');
+  assert.deepEqual(pickProducts(HUB_PICKS[0], list).map(p => p.id), [1, 2], 'no country: as before');
+});
+
+test('Hub page: «All» puts the products that deliver here first, one of each Gear World in turn; phone Option B', () => {
+  const js = readFileSync(new URL('../../sites/gwh/public/hub-look.js', import.meta.url), 'utf8');
+  assert.match(js, /inTurn\(bySite\.map\(l => l\.filter\(p => p\.delivers_here === true\)\)\)/);
+  const css = readFileSync(new URL('../../sites/gwh/public/hub-look.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(max-width:979px\)\{\s*\.gwh2-top-grid \.hero-copy\{display:contents;\}/);
+  assert.match(css, /\.gwh2-top-grid \.gwh3-hero-picks\{order:1;/);
 });

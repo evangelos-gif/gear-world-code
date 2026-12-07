@@ -315,11 +315,16 @@
       return `<button type="button" class="gwh2-chip" data-gwh3-tab="${esc(s)}" aria-pressed="${picks.tab === s ? "true" : "false"}">${label}</button>`;
     }).join("");
     // "All": one product of each Gear World in turn (the first of each, then the second...); a Gear World's tab: its products.
+    // Country first (7/12/2026): the products that deliver to the visitor's country (delivers_here) come before the rest.
+    const inTurn = (lists) => { const out = []; for (let i = 0; lists.some(l => l[i]); i++) for (const l of lists) if (l[i]) out.push(l[i]); return out; };
     let shown = [];
     if (picks.tab === "all") {
       const bySite = sites.map(s => usable.filter(p => p.site === s));
-      for (let i = 0; bySite.some(l => l[i]); i++) for (const l of bySite) if (l[i]) shown.push(l[i]);
-    } else shown = usable.filter(p => p.site === picks.tab);
+      shown = [...inTurn(bySite.map(l => l.filter(p => p.delivers_here === true))), ...inTurn(bySite.map(l => l.filter(p => p.delivers_here !== true)))];
+    } else {
+      const mine = usable.filter(p => p.site === picks.tab);
+      shown = [...mine.filter(p => p.delivers_here === true), ...mine.filter(p => p.delivers_here !== true)];
+    }
     const pages = Math.max(1, Math.ceil(shown.length / PICKS_PER_PAGE));
     picks.page = ((picks.page % pages) + pages) % pages;
     const from = picks.page * PICKS_PER_PAGE;

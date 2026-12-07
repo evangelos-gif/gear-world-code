@@ -376,9 +376,13 @@ try {
       const strip = document.querySelector('#gwh2Campaigns .gwh2-strip');
       return { searchTop: Math.round(search.top), headingTop: Math.round(r(document.querySelector('.hero-copy h1')).top), boxHeadTop: Math.round(r(document.querySelector('.gwh3-hero-picks-head')).top), searchBottom: Math.round(search.bottom), searchRight: Math.round(r(document.querySelector('.hero-copy')).right), boxTop: Math.round(box.top), boxLeft: Math.round(box.left),
         lastTileBottom: Math.round(Math.max(...tiles.map(x => x.bottom))), firstTileTop: Math.round(tiles[0] ? tiles[0].top : 99999), stripTop: strip ? Math.round(r(strip).top) : -1, boxBottom: Math.round(box.bottom), h: window.innerHeight,
+        popularTop: Math.round(r(document.querySelector('.gwh2-popular')).top),
         once: document.querySelectorAll('#gwh3Picks').length, oldSection: !!document.querySelector('section.gwh3-picks'), video: !!document.querySelector('video') };
     });
     if (vp.isMobile) check(place.searchBottom <= place.h && place.boxTop >= place.searchBottom, `${tag}: on the phone the products come under the search, and the search stays on the first screen`, JSON.stringify(place));
+    // Owner, 7/12/2026 (Option B): on the phone the products come right under the search buttons, before «Popular», and
+    // the first row of products is on the first screen.
+    if (vp.isMobile) check(place.boxTop < place.popularTop && place.firstTileTop < place.h, `${tag}: on the phone «Picked from» comes before «Popular», with products on the first screen (Option B)`, JSON.stringify(place));
     else check(place.boxLeft >= place.searchRight && place.boxTop < place.h && place.lastTileBottom <= place.h, `${tag}: on the PC the 4 products stand beside the search, all on the first screen`, JSON.stringify(place));
     // 7/12/2026 (ΤΩΡΑ/ΜΕΤΑ photos): the text and the search start at the top beside the products, not centred lower down.
     if (!vp.isMobile) check(Math.abs(place.headingTop - place.boxHeadTop) <= 40, `${tag}: on the PC the title and the search start at the top, level with «Picked from»`, JSON.stringify(place));
