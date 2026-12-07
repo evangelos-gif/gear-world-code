@@ -606,6 +606,8 @@ body.has-compare-bar { padding-bottom: 76px; }
   .app-badge img { height: 54px; }
   /* The country bar (lessons L107) takes fewer lines: its words are long in every language. */
   .country-row { padding-top: 5px; padding-bottom: 5px; font-size: .82rem; line-height: 1.3; }
+  .xmas-row { gap: 6px; padding-top: 3px; padding-bottom: 3px; font-size: .78rem; line-height: 1.3; }
+  .xmas-close { width: 28px; height: 28px; font-size: 1rem; }
   /* Every language but English is longer (Greek, Russian, German, Dutch...; lessons L24): a slightly smaller title, so
      the search box and "Browse by category" stay on the first screen with both bars (lessons L30, L115). */
   html:not(:lang(en)) .hero h1 { font-size: 1.7rem; line-height: 1.1; }
