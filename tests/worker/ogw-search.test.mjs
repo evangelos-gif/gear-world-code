@@ -96,5 +96,5 @@ test('L278: the Hub runs a search sent to /?q= once, as if typed (hub-v2.js, a n
   const js = readFileSync('sites/gwh/public/hub-v2.js', 'utf8');
   assert.match(js, /new URLSearchParams\(location\.search\)\.get\("q"\)/);
   assert.match(js, /if \(asked\.length >= 2\) \{ runSearch\(asked\); scrollToSearch\(\); \}/);
-  assert.match(readFileSync('sites/gwh/public/index.html', 'utf8'), /<script src="\/hub-v2\.js\?v=(20261205-q1|20261207-look1|20261206-light1)" defer><\/script>/);
+  assert.match(readFileSync('sites/gwh/public/index.html', 'utf8'), /<script src="\/hub-v2\.js\?v=(20261205-q1|20261207-look1|20261206-light1|20261209-pc1)" defer><\/script>/);
 });

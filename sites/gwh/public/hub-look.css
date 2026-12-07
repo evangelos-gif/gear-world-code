@@ -132,6 +132,8 @@
   .gwh2-top-grid{gap:12px;}
   .gwh2-top-grid .gwh3-hero-picks{order:1;margin:8px 0 6px;}
   .gwh2-top-grid .gwh2-popular,.gwh2-top-grid .gwh2-app{order:2;}
+  .gwh2-top-grid .gwh2-strip-box{order:3;margin-top:6px;}
+  .gwh2-strip-guides{display:none;}
 }
 @media (min-width:980px){
   /* the picks beside the search: two rows of two, a lower picture so all 4 fit next to the search */
@@ -140,7 +142,30 @@
   .gwh2 .hero-copy{justify-content:flex-start;}
   .gwh3-hero-picks .gwh3-pick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
   .gwh3-hero-picks .gwh3-tile{gap:6px;padding:8px 10px;}
-  .gwh3-hero-picks .gwh3-tile .gwh3-card-img{aspect-ratio:auto;height:96px;}
+  .gwh3-hero-picks .gwh3-tile .gwh3-card-img{aspect-ratio:auto;height:72px;}
+  /* Owner, 7 Dec 2026 (PC): tighter, so «Choose a world» comes up; the pager top right, beside «Picked from»; the season
+     card at the foot of the left column, its bottom level with the products (it fills what the column leaves). */
+  .gwh3-hero-picks{position:relative;}
+  /* When the left column is the taller one, the products' rows grow and their buttons go to the foot of each card, so the
+     «+ Save» of the second row still ends level with the season card (owner 7/12/2026). */
+  .gwh3-hero-picks:not([hidden]){display:flex;flex-direction:column;}
+  .gwh3-hero-picks .gwh3-pick-grid{flex:1 1 auto;grid-auto-rows:1fr;}
+  .gwh3-hero-picks .gwh3-tile .gwh3-card-body{flex:1 1 auto;display:flex;flex-direction:column;}
+  .gwh3-hero-picks .gwh3-tile .gwh3-card-actions{margin-top:auto;}
+  .gwh3-hero-picks .gwh3-hero-picks-head{padding-right:150px;}
+  .gwh3-hero-picks .gwh3-pick-pager{position:absolute;top:0;right:0;}
+  .gwh3-hero-picks .gwh3-card-actions{gap:6px;}
+  .gwh3-hero-picks .gwh3-view,.gwh3-hero-picks .gwh3-save{min-height:38px;}
+  .gwh2-top{padding:28px 0 24px;}
+  #worlds.gwh2-section{padding-top:32px;}
+  /* margin-bottom = the tile's own padding and border under its buttons: the card ends level with «+ Save» */
+  .gwh2 .hero-copy .gwh2-strip-box{flex:1 1 auto;display:flex;margin-top:6px;margin-bottom:9px;}
+  .gwh2 .hero-copy .gwh2-strip{flex:1 1 auto;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:6px;padding:10px 12px;}
+  .gwh2 .hero-copy .gwh2-strip > *{flex:0 0 auto;max-width:100%;}
+  .gwh2 .hero-copy .gwh2-strip .gwh2-btn{min-height:38px;}
+  .gwh2 .hero-copy .gwh2-strip .gwh2-slide-foot{margin:0;justify-content:flex-start;}
+  .gwh2-strip-guides{display:flex;flex-wrap:wrap;gap:6px;width:100%;}
+  .gwh2-strip-guides .gwh2-chip{min-height:32px;padding-top:0;padding-bottom:0;text-decoration:none;}
   .gwh3-navrow{order:1;flex:1 1 auto;width:auto;justify-content:flex-end;}
   .gwh3-navrow .main-nav{flex:0 1 auto;}
   .gwh3-tools{order:2;margin-left:0;}

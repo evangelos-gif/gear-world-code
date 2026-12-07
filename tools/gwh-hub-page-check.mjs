@@ -148,10 +148,12 @@ try {
       check(big && big.height >= 44 && field && big.y + big.height <= vp.height + 80, `${tag}: big "photo" button next to the search`, big ? `${Math.round(big.width)}x${Math.round(big.height)} at ${Math.round(big.y)}px` : 'missing');
 
       // buttons at least 44 px (chips, arrows, nav, gift finder, dock)
-      const small = await page.evaluate(() => [...document.querySelectorAll('main button, main .gwh2-btn, .main-nav a, .gwh2-chip, .footer-legal a, .gwh-business-link')]
-        .filter(el => el.offsetParent !== null).map(el => ({ t: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: el.getBoundingClientRect().height }))
-        .filter(x => x.h < 43.5));
-      check(small.length === 0, `${tag}: every button at least 44 px tall`, small.map(x => `${x.t}:${Math.round(x.h)}`).join(', '));
+      // Owner, 7/12/2026: on the PC (mouse) the buttons of «Picked from» and of the season card are smaller, 38 px (the
+      // guides 32 px), so «Choose a world» comes up; on the phone every button stays at least 44 px.
+      const small = await page.evaluate((touch) => [...document.querySelectorAll('main button, main .gwh2-btn, .main-nav a, .gwh2-chip, .footer-legal a, .gwh-business-link')]
+        .filter(el => el.offsetParent !== null).map(el => ({ t: (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30), h: el.getBoundingClientRect().height, min: !touch && el.closest('#gwh3Picks, #gwh2Campaigns') ? 31.5 : 43.5 }))
+        .filter(x => x.h < x.min), Boolean(vp.isMobile));
+      check(small.length === 0, `${tag}: every button at least 44 px tall (on the PC 32-38 px in «Picked from» and the season card, owner 7/12/2026)`, small.map(x => `${x.t}:${Math.round(x.h)}`).join(', '));
 
       // nothing moves by itself
       // The campaign picture drops in once; after 3 s nothing moves any more, and nothing repeats.
@@ -357,7 +359,7 @@ try {
   // reload), and the My list page.
   for (const vp of [viewports[0], viewports[2]]) {
     const tag = `L282 ${vp.name}`;
-    const { context, page, errors } = await openPage(browser, vp, 'en-GB');
+    const { context, page, errors } = await openPage(browser, vp, 'en-GB', { day: '2026-12-10' });
     await page.locator('#gwh3PickGrid .gwh3-tile').first().waitFor({ timeout: 5000 }).catch(() => {});
     const picks = await page.evaluate(() => ({
       shown: !document.getElementById('gwh3Picks').hidden,
@@ -386,7 +388,25 @@ try {
     else check(place.boxLeft >= place.searchRight && place.boxTop < place.h && place.lastTileBottom <= place.h, `${tag}: on the PC the 4 products stand beside the search, all on the first screen`, JSON.stringify(place));
     // 7/12/2026 (ΤΩΡΑ/ΜΕΤΑ photos): the text and the search start at the top beside the products, not centred lower down.
     if (!vp.isMobile) check(Math.abs(place.headingTop - place.boxHeadTop) <= 40, `${tag}: on the PC the title and the search start at the top, level with «Picked from»`, JSON.stringify(place));
-    check(place.once === 1 && !place.oldSection && place.stripTop >= place.boxBottom && !place.video, `${tag}: the picks once, the season strip under them, no video`, JSON.stringify(place));
+    // Owner, 7/12/2026: on the PC the season card stands in the left column, its bottom level with the «+ Save» buttons of the
+    // second row (also after a page turn); on the phone it is the line under the products, as before.
+    if (vp.isMobile) check(place.once === 1 && !place.oldSection && place.stripTop >= place.boxBottom && !place.video, `${tag}: the picks once, the season strip under them, no video`, JSON.stringify(place));
+    else {
+      const level = async () => page.evaluate(() => {
+        const saves = [...document.querySelectorAll('#gwh3PickGrid .gwh3-save')].map(b => b.getBoundingClientRect().bottom);
+        const card = document.querySelector('#gwh2Campaigns .gwh2-strip');
+        const r = card ? card.getBoundingClientRect() : null;
+        const B = s => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().bottom) : -1; };
+        return { dbg: { aside: B('#gwh3Picks'), grid: B('#gwh3PickGrid'), row: B('.gwh2-top-grid'), copy: B('.hero-copy'), tiles: [...document.querySelectorAll('#gwh3PickGrid .gwh3-tile')].map(x => Math.round(x.getBoundingClientRect().bottom)), last: [...(document.querySelector('#gwh3PickGrid .gwh3-tile:last-child') || document.body).children].map(c => c.className + ':' + Math.round(c.getBoundingClientRect().bottom)).join(' ') }, saveBottom: saves.length ? Math.round(Math.max(...saves)) : -1, cardBottom: r ? Math.round(r.bottom) : -1, cardRight: r ? Math.round(r.right) : -1, boxLeft: Math.round(document.getElementById('gwh3Picks').getBoundingClientRect().left), guides: [...document.querySelectorAll('#gwh2Campaigns .gwh2-strip-guides a')].map(a => a.getAttribute('href')) };
+      });
+      const lv = await level();
+      check(place.once === 1 && !place.oldSection && !place.video && lv.cardRight <= lv.boxLeft && Math.abs(lv.cardBottom - lv.saveBottom) <= 2, `${tag}: the season card in the left column, its bottom level with «+ Save» of the second row (owner 7/12/2026)`, JSON.stringify(lv));
+      await page.click('#gwh3PickPager [data-gwh3-page="1"]').catch(() => {});
+      await page.waitForTimeout(300);
+      const lv2 = await level();
+      check(Math.abs(lv2.cardBottom - lv2.saveBottom) <= 2, `${tag}: still level after the next page of products`, JSON.stringify(lv2));
+      await page.click('#gwh3PickPager [data-gwh3-page="-1"]').catch(() => {});
+    }
     const pager = await page.evaluate(() => ({ shown: !document.getElementById('gwh3PickPager').hidden, count: (document.querySelector('#gwh3PickPager .gwh2-slide-count') || {}).textContent || '' }));
     check(pager.shown && pager.count === '1 / 4', `${tag}: arrows under the products, "1 / 4"`, JSON.stringify(pager));
     const first4 = await page.$$eval('#gwh3PickGrid .gwh3-tile', els => els.map(e => e.getAttribute('data-gwh3-key')).join(','));
@@ -445,8 +465,9 @@ try {
     const kept = await page.evaluate(() => ({ attr: document.documentElement.getAttribute('data-theme'), checked: (document.querySelector('[data-gwh3-theme="light"]') || {}).getAttribute ? document.querySelector('[data-gwh3-theme="light"]').getAttribute('aria-checked') : '', overflow: document.documentElement.scrollWidth - window.innerWidth }));
     check(kept.attr === 'light' && kept.checked === 'true', `${tag}: the light colours stay after a reload (theme.js)`, JSON.stringify(kept));
     check(kept.overflow <= 1, `${tag}: no sideways scrolling in the new header`, `${kept.overflow}px`);
-    const small = await page.$$eval('header button, .gwh3-card button, .gwh3-pick-tabs button', els => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => e.textContent.trim().slice(0, 20)));
-    check(small.length === 0, `${tag}: the new buttons are at least 44 px tall`, small.join(', '));
+    // On the PC the buttons of «Picked from» are 38 px (owner, 7/12/2026); everywhere else, and on the phone, 44 px.
+    const small = await page.$$eval('header button, .gwh3-card button, .gwh3-pick-tabs button', (els, touch) => els.filter(e => e.offsetParent && e.getBoundingClientRect().height < (!touch && e.closest('#gwh3Picks') && !e.closest('.gwh3-pick-tabs') ? 37.5 : 44)).map(e => e.textContent.trim().slice(0, 20)), Boolean(vp.isMobile));
+    check(small.length === 0, `${tag}: the new buttons are at least 44 px tall (38 px in «Picked from» on the PC)`, small.join(', '));
     await page.locator('#gwh3PickGrid .gwh3-tile').first().waitFor({ timeout: 5000 }).catch(() => {});
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: join(shotsDir, `look-${vp.name}-home-light.png`) });

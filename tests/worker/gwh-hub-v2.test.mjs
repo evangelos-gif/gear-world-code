@@ -164,7 +164,7 @@ test('hub v2: the page keeps every id and class the other scripts need, and load
   // language of the links to the sites (L174), 18/11/2026 the Black Friday link (L188), the Mega Stores bar (L192), the
   // Google Play row (L218), 24/11/2026 the texts of the Featured pick gone (L222), 30/11/2026 the Christmas delivery link (L254),
   // 1/12/2026 Polish, the 12th language (L255).
-  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look|20261206-light)\d+" defer><\/script>/); // 6/12/2026: the season strip under the products (idea A) // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
+  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look|20261206-light|20261209-pc)\d+" defer><\/script>/); // 6/12/2026: the season strip under the products (idea A) // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
   assert.ok(html.indexOf('/gear-world-camera.js?v=') < html.indexOf('/hub-v2.js?v='), 'hub-v2.js after the camera script');
   assert.ok(!html.includes('/styles.css'), 'the old styles.css is not loaded');
   assert.ok(!html.includes('gwh-hero.png'), 'the 2.8 MB picture is gone from the page');
@@ -270,7 +270,8 @@ test('hub v2: the seasonal files are ready for the web and are served from the H
   const look = read('public/hub-look.css');
   assert.match(look, /\.gwh2-strip\{display:flex;flex-wrap:wrap;[^}]*border:1px solid var\(--line-strong\);[^}]*background:var\(--card\);color:var\(--text\);\}/, 'the strip takes the page colours (light and dark)');
   const html = read('public/index.html');
-  assert.ok(html.indexOf('id="gwh2Campaigns"') > html.indexOf('id="gwh3Picks"') && html.indexOf('id="gwh2Campaigns"') < html.indexOf('id="worlds"'), 'the season strip under the products, before the 13 worlds (owner, 6/12/2026)');
+  // Owner 7/12/2026: in the left column after the app row (a card on the PC; on the phone after the products, CSS order).
+  assert.ok(html.indexOf('id="gwh2Campaigns"') > html.indexOf('<!-- GWH-APP-END -->') && html.indexOf('id="gwh2Campaigns"') < html.indexOf('id="gwh3Picks"') && html.indexOf('id="gwh2Campaigns"') < html.indexOf('id="worlds"'), 'the season card after the app row, before the 13 worlds (owner, 6-7/12/2026)');
   assert.match(html, /<div class="gwh2-strip-box" id="gwh2Campaigns" data-gwh2-aria="campaigns" aria-label="Campaigns"><\/div>/);
   assert.ok(!html.includes('id="gwh2Season"'), 'not a second time in the deals');
   // The hero: the seasonal video first in its days, then the other campaigns, without the drawn slide of the same season.
@@ -415,4 +416,19 @@ test('hub v2: the campaign name of a deal in the visitor\'s language, from the d
   assert.equal(label('el-GR', { campaign: 'Baby' }), 'Baby', 'no campaignNames: the name as it is');
   assert.equal(label('el-GR', { campaign: 'Halloween', campaignNames: { 'el-GR': 'Χάλοουιν' } }), '', 'a season that is over is still not shown');
   assert.deepEqual(siteCampaignNames('HGW', 'no such text of the dictionary'), {});
+});
+
+test('Hub home on the PC (owner, 7 Dec 2026): the Christmas card has the 5 gift guides, in the left column, tighter', () => {
+  const js = read('public/hub-v2.js');
+  assert.match(js, /const GIFT_GUIDES = \[\{ slug: "him", key: "guideHim" \}, \{ slug: "her", key: "guideHer" \}, \{ slug: "kids", key: "guideKids" \},\s*\{ slug: "diy-lovers", key: "guideDiy" \}, \{ slug: "travellers", key: "guideTravel" \}\];/);
+  assert.match(js, /season\.gifts \? `<nav class="gwh2-strip-guides"/);
+  for (const slug of ['him', 'her', 'kids', 'diy-lovers', 'travellers']) assert.ok(existsSync(new URL(`../../sites/gwh/public/guides/christmas-gifts-for-${slug}/index.html`, import.meta.url)), slug);
+  const css = read('public/hub-look.css');
+  const pc = css.slice(css.lastIndexOf('@media (min-width:980px)'));
+  assert.match(pc, /\.gwh2 \.hero-copy \.gwh2-strip-box\{flex:1 1 auto;display:flex;margin-top:6px;margin-bottom:9px;\}/);
+  assert.match(pc, /\.gwh3-hero-picks \.gwh3-tile \.gwh3-card-img\{aspect-ratio:auto;height:72px;\}/);
+  assert.match(pc, /\.gwh3-hero-picks \.gwh3-view,\.gwh3-hero-picks \.gwh3-save\{min-height:38px;\}/);
+  assert.match(pc, /\.gwh2-top\{padding:28px 0 24px;\}/);
+  assert.match(pc, /#worlds\.gwh2-section\{padding-top:32px;\}/);
+  assert.match(css, /\.gwh2-strip-guides\{display:none;\}/, 'hidden on the phone');
 });

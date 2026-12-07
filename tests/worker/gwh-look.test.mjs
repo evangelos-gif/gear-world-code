@@ -115,7 +115,7 @@ test('L282: theme.js in <head> before the styles, light for everyone (owner 6/12
   assert.ok(head.indexOf('<script src="/theme.js?v=20261206-light1"></script>') > 0);
   assert.ok(HOME.includes('/hub-look.js?v=20261206-light1') && LIST.includes('/hub-look.js?v=20261206-light1'), 'new ?v= for the changed hub-look.js (L31)');
   assert.ok(head.indexOf('/theme.js?v=') < head.indexOf('/hub-v2.css?v='), 'before the styles: a light page never flashes dark');
-  assert.ok(head.indexOf('/hub-v2.css?v=20261207-look1') < head.indexOf('/hub-look.css?v=20261206-light1'), 'hub-look.css after hub-v2.css');
+  assert.ok(head.indexOf('/hub-v2.css?v=20261207-look1') < head.indexOf('/hub-look.css?v=20261209-pc1'), 'hub-look.css after hub-v2.css');
   const run = (stored) => {
     const attrs = {};
     const meta = { content: '#08111f', setAttribute(k, v) { this[k] = v; } };
@@ -151,13 +151,13 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   const picks = HOME.slice(HOME.indexOf('<aside class="gwh3-picks gwh3-hero-picks"'), HOME.indexOf('</aside>', HOME.indexOf('<aside class="gwh3-picks gwh3-hero-picks"')));
   assert.match(picks, /id="gwh3Picks" aria-labelledby="gwh3PicksTitle" hidden>/);
   assert.ok(picks.includes('id="gwh3PickTabs"') && picks.includes('id="gwh3PickGrid"') && picks.includes('id="gwh3PickPager" hidden'));
-  assert.ok(HOME.indexOf('id="gwh3Picks"') > HOME.indexOf('id="hubSearch"') && HOME.indexOf('id="gwh3Picks"') < HOME.indexOf('id="gwh2Campaigns"'), 'beside the search (under it on the phone), the season strip under it');
+  assert.ok(HOME.indexOf('id="gwh3Picks"') > HOME.indexOf('id="hubSearch"') && HOME.indexOf('id="gwh2Campaigns"') > HOME.indexOf('id="hubSearch"'), 'beside the search (under it on the phone), the season card in the left column (7/12/2026)');
   assert.equal(HOME.split('id="gwh3Picks"').length, 2, 'once, not a second time further down');
   assert.ok(!HOME.includes('<section class="gwh2-section gwh3-picks"'), 'the old section further down is gone');
   const lookJs = read('hub-look.js');
   assert.match(lookJs, /const PICKS_PER_PAGE = 4;/);
   assert.ok(!/setInterval|setTimeout\([^)]*picks\.page/.test(lookJs), 'the products turn only with the arrows (L35)');
-  assert.ok(HOME.indexOf('/hub-look.js?v=20261206-light1') < HOME.indexOf('/hub-v2.js?v=20261206-light1'), 'the card is ready before the gift finder and ?q= run');
+  assert.ok(HOME.indexOf('/hub-look.js?v=20261206-light1') < HOME.indexOf('/hub-v2.js?v=20261209-pc1'), 'the card is ready before the gift finder and ?q= run');
   assert.ok(!/href="[^"]*\/(go|out)\//.test(HOME), 'no /go/ or /out/ link');
   const js = read('hub-v2.js');
   const nav = JSON.parse(js.match(/\n\s+navDeals: (\[[^\n]+\]),/)[1]);

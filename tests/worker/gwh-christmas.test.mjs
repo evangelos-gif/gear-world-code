@@ -117,7 +117,7 @@ test('L254: the Hub Worker opens the visitor\'s own country; the UK, a crawler a
 test('L254: the home page links to the page in 12 languages (Polish since L255), and the sitemap has it', async () => {
   const home = read('public/index.html');
   assert.ok(home.includes('<a href="/christmas-delivery/" data-gwh2="xdLink">last order dates by country</a>'));
-  assert.ok(/<script src="\/hub-v2\.js\?v=(20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1)" defer><\/script>/.test(home));
+  assert.ok(/<script src="\/hub-v2\.js\?v=(20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1)" defer><\/script>/.test(home));
   const js = read('public/hub-v2.js');
   for (const key of ['xdLead', 'xdLink']) {
     const m = js.match(new RegExp(`\\n\\s+${key}: (\\[[^\\n]+\\]),`));

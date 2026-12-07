@@ -513,6 +513,9 @@
   // the day with its days, its title and its button; arrows when two run. No picture or video any more in the hero (the
   // fireplace card was too dark on the light page). The seasonal files stay in public/seasonal/: the sites' banners use
   // them (src/lib/seasons.js, SEASON_MEDIA_VERSION).
+  // The 5 Christmas gift guides of the Hub (owner, 7 Dec 2026): buttons in the season card on the PC (hidden on the phone).
+  const GIFT_GUIDES = [{ slug: "him", key: "guideHim" }, { slug: "her", key: "guideHer" }, { slug: "kids", key: "guideKids" },
+    { slug: "diy-lovers", key: "guideDiy" }, { slug: "travellers", key: "guideTravel" }];
   function renderCampaigns() {
     const box = document.getElementById("gwh2Campaigns");
     if (!box) return;
@@ -534,6 +537,7 @@
               : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
           ${slideNav(list.length)}
         </div>
+        ${season.gifts ? `<nav class="gwh2-strip-guides" aria-label="${esc(tx("xmasCta"))}">${GIFT_GUIDES.map(g => `<a class="gwh2-chip" href="/guides/christmas-gifts-for-${g.slug}/">${esc(tx(g.key))}</a>`).join("")}</nav>` : ""}
       </div>`;
       updateCountdown();
       return;
