@@ -47,6 +47,9 @@ test('L248 wave I: Maqio places by its folder, then by the name; books, bundles 
   assert.match(at("Rubie's Disney Frozen 2 Elsa Deluxe Dress Adults Costume - X-Small (UK Size 6)"), /^out: adult costume/);
   assert.equal(at("Rubie's Disney Princess Belle Child Costume (Height 116cm, Age 5-6)"), 'Clothing > Clothing');
   assert.equal(at('Monopoly Family Board Game for Kids and Adults'), 'Toys & Games > Board Games', 'a family game stays');
+  assert.match(at("Rubie's Marvel Thor Deluxe Men's Costume - Standard"), /^out: adult costume/);
+  assert.equal(at("Rubie's Marvel Hulk Child's Costume - Large"), 'Clothing > Clothing');
+  assert.equal(at('Marvel Spider-Man Costume Set - 4-6 years'), 'Clothing > Clothing', '"Man" is not "men"');
   assert.equal(at('Dc Comics Justice League Stealth Shot Batman 30cm Action Figure', 'Action Figures'), 'Toys & Games > Action & Toy Figures');
   assert.equal(at('DC Comics 5427 Wonder Woman Cool Sounds Soft Toy', 'Soft Toys or Plush Toys'), 'Toys & Games > Stuffed Animals & Cuddly Toys');
   assert.match(at('LeapFrog Tag Book: Olivia', 'Books'), /^out: a book/);
@@ -77,6 +80,8 @@ test('L272 wave I: Wilson on SGW, one card per page, colour and size off the nam
   assert.equal(at('Wilson Helix Pro Knee Pads', 'Sporting Goods|Athletics|Volleyball|Volleyball Protective Gear|Volleyball Knee Pads > Volleyball Knee Pads').slug, 'football-team-sports');
   assert.equal(at("Wilson Men's DYNAPWR Max Driver", 'Sporting Goods|Outdoor Recreation|Golf|Golf Clubs > Golf Clubs').slug, 'golf-skate-more');
   assert.equal(at('Wilson Large Reaction Ball', 'Sporting Goods|Exercise & Fitness|Reaction Balls > Reaction Balls').slug, 'fitness-gym');
+  assert.equal(at('Wilson Marker Cones', 'Sporting Goods|Athletics|General Purpose Athletic Equipment|Sports & Agility Cones > Sports & Agility Cones').slug, 'football-team-sports');
+  assert.equal(at('Wilson NBA Brass Whistle With Lanyard', 'Sporting Goods|Athletics|Coaching & Officiating|Sport & Safety Whistles > Sport & Safety Whistles').slug, 'football-team-sports');
   assert.equal(at("Wilson Women's Eastside Box Pleat Mini Skirt").slug, 'sportswear-shoes-bags', 'no folder: the name, else sportswear');
   assert.equal(at('Wilson Rush Pro L Junior Tennis Shoe', 'Sporting Goods|Athletics|Tennis > Tennis').ok, false, 'the DENY rules still come first (junior)');
   assert.equal(classify('Wilson Roland Garros Clay Court 3 Ball Can', 'Sporting Goods|Athletics|Tennis|Tennis Balls > Tennis Balls', '', null).slug, 'running', 'other shops unchanged');

@@ -17,8 +17,9 @@ const S = legacyB({
     // "comics" alone is not a book here: "DC Comics" and "Marvel Comics" are toy brands (dry run of 7 Dec 2026).
     [WORD(['books?', 'annuals?', 'magazines?', 'comic books?', 'colouring pads?']), 'a book (Kids\' Gear World lists no books)'],
     // Adult costumes are never on the sites (owner's rule); Maqio also sells adult robes and dresses (dry run of 7 Dec 2026).
-    // Only clothes for adults: a family game "for kids and adults" stays.
-    [/\badults?'?s?\b[^|]{0,40}\b(?:costumes?|robes?|dress(?:es)?|outfits?|onesies?|wigs?)\b|\b(?:costumes?|robes?|dress(?:es)?|outfits?|onesies?)\b[^|]{0,40}\badults?\b/i, 'adult costume (never on the sites)'],
+    // Only clothes for adults: a family game "for kids and adults" stays. "Men's" and "Women's" costumes too
+    // ("Rubie's Marvel Thor Deluxe Men's Costume", second dry run of 7 Dec 2026).
+    [/\b(?:adults?|men|women|ladies)'?s?\b[^|]{0,40}\b(?:costumes?|robes?|dress(?:es)?|outfits?|onesies?|wigs?)\b|\b(?:costumes?|robes?|dress(?:es)?|outfits?|onesies?)\b[^|]{0,40}\badults?\b/i, 'adult costume (never on the sites)'],
     [WORD(['bundles?', 'job lots?', 'mystery box(?:es)?']), 'a mixed lot of the shop (not one product)'],
     [WORD(['ps4', 'ps5', 'playstation', 'xbox', 'nintendo switch', 'video games?']), 'a video game (Gaming Gear World\'s)']
   ],
