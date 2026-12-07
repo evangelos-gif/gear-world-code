@@ -6,7 +6,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-import { cleanProductName } from '../../sites/sgw/category-rules.js';
+import { cleanProductName, classify } from '../../sites/sgw/category-rules.js';
 import { planSgwImport } from '../../tools/sgw-import-plan.mjs';
 
 const load = k => import(`../../tools/import-rules/${k}.mjs`);
@@ -41,6 +41,17 @@ test('L248 wave I: Maqio places by its folder, then by the name; books, bundles 
   assert.match(at('Hot Wheels Monster Trucks 5-Pack', 'Bundle'), /^out: a mixed lot/);
   assert.match(at('Mario Kart 8 Deluxe Nintendo Switch'), /^out: a video game/);
   assert.match(at('Maqio Gift Card'), /^out: gift card/);
+  // Dry run of 7 Dec 2026: adult costumes never on the sites; "DC Comics" and "Marvel Comics" are toy brands, not books;
+  // furniture, storage and hair brushes under toy folders are not toys.
+  assert.match(at('Harry Potter Hogwarts Reversible Robe Adults with Hoodie - Large'), /^out: adult costume/);
+  assert.match(at("Rubie's Disney Frozen 2 Elsa Deluxe Dress Adults Costume - X-Small (UK Size 6)"), /^out: adult costume/);
+  assert.equal(at("Rubie's Disney Princess Belle Child Costume (Height 116cm, Age 5-6)"), 'Clothing > Clothing');
+  assert.equal(at('Monopoly Family Board Game for Kids and Adults'), 'Toys & Games > Board Games', 'a family game stays');
+  assert.equal(at('Dc Comics Justice League Stealth Shot Batman 30cm Action Figure', 'Action Figures'), 'Toys & Games > Action & Toy Figures');
+  assert.equal(at('DC Comics 5427 Wonder Woman Cool Sounds Soft Toy', 'Soft Toys or Plush Toys'), 'Toys & Games > Stuffed Animals & Cuddly Toys');
+  assert.match(at('LeapFrog Tag Book: Olivia', 'Books'), /^out: a book/);
+  assert.equal(at('KidKraft Pocket Storage Bookshelf in Natural and White Colour', 'Roleplay'), 'Bedroom & Home > Bedroom & Home');
+  assert.equal(at('Wet Brush Kids Hair Brush Detangler & Detachable Owl Unicorn', 'Makeup Brushes'), 'Accessories > Accessories');
 });
 
 test('L272 wave I: Wilson on SGW, one card per page, colour and size off the name, model numbers kept', () => {
@@ -59,6 +70,16 @@ test('L272 wave I: Wilson on SGW, one card per page, colour and size off the nam
   assert.equal(card('Wilson Quarter-Length Sock in Sandrift/Wave - Size Small'), 'Wilson Quarter-Length Sock');
   assert.equal(card('Wilson Luxilon Natural Gut 120 Tennis String - Set'), 'Wilson Luxilon Natural Gut 120 Tennis String - Set');
   assert.equal(card('Wilson Pro Staff 97 v14 Tennis Racket'), 'Wilson Pro Staff 97 v14 Tennis Racket');
+  // Dry run of 7 Dec 2026: the shop's folder names the sport first ("folderSlugs"), not "Athletics" (running).
+  const at = (n, c = '') => classify(cleanProductName(n), c, c, w);
+  assert.equal(at('Wilson Roland Garros Clay Court 3 Ball Can', 'Sporting Goods|Athletics|Tennis|Tennis Balls > Tennis Balls').slug, 'racket-sports');
+  assert.equal(at('Wilson Evo NXT Game Ball Primera Feb Ecom', 'Sporting Goods|Athletics|Basketball|Basketballs > Basketballs').slug, 'football-team-sports');
+  assert.equal(at('Wilson Helix Pro Knee Pads', 'Sporting Goods|Athletics|Volleyball|Volleyball Protective Gear|Volleyball Knee Pads > Volleyball Knee Pads').slug, 'football-team-sports');
+  assert.equal(at("Wilson Men's DYNAPWR Max Driver", 'Sporting Goods|Outdoor Recreation|Golf|Golf Clubs > Golf Clubs').slug, 'golf-skate-more');
+  assert.equal(at('Wilson Large Reaction Ball', 'Sporting Goods|Exercise & Fitness|Reaction Balls > Reaction Balls').slug, 'fitness-gym');
+  assert.equal(at("Wilson Women's Eastside Box Pleat Mini Skirt").slug, 'sportswear-shoes-bags', 'no folder: the name, else sportswear');
+  assert.equal(at('Wilson Rush Pro L Junior Tennis Shoe', 'Sporting Goods|Athletics|Tennis > Tennis').ok, false, 'the DENY rules still come first (junior)');
+  assert.equal(classify('Wilson Roland Garros Clay Court 3 Ball Can', 'Sporting Goods|Athletics|Tennis|Tennis Balls > Tennis Balls', '', null).slug, 'running', 'other shops unchanged');
 });
 
 test('L272 wave I: "joinByPage": "keep-name" joins the sizes of a page and keeps "97" and "Large" in the name', async () => {

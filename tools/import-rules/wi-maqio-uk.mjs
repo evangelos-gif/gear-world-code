@@ -6,7 +6,7 @@
 // placed by its name; what nothing places is a toy of KGW's broad group (listed under CHECK in the dry run).
 // Left out: books (also activity and sticker books, "Children's Books"), the shop's mixed "Bundle" lots, video games
 // (Gaming Gear World's), gift cards. UK shop: the sites' default delivery (GB), no line, no ALL UPDATES first.
-import { legacyB, WORD, KC, KT, KS, KA } from './lib/wave-b.mjs';
+import { legacyB, WORD, KC, KT, KS, KA, KH } from './lib/wave-b.mjs';
 
 const NOT_A_TOY = whole => !/\b(?:dolls?|barbie|figures?|playsets?|plush)\b/i.test(whole);
 
@@ -14,7 +14,11 @@ const S = legacyB({
   key: 'wi-maqio-uk', advertiserId: 22787, retailer: 'Maqio UK', site: 'kgw', language: 'en', currency: 'GBP',
   hosts: ['maqio.com'], minPrice: 3, maxPrice: 500, maxPerSubcategory: 1200,
   not: [
-    [WORD(['books?', 'annuals?', 'magazines?', 'comics?', 'colouring pads?']), 'a book (Kids\' Gear World lists no books)'],
+    // "comics" alone is not a book here: "DC Comics" and "Marvel Comics" are toy brands (dry run of 7 Dec 2026).
+    [WORD(['books?', 'annuals?', 'magazines?', 'comic books?', 'colouring pads?']), 'a book (Kids\' Gear World lists no books)'],
+    // Adult costumes are never on the sites (owner's rule); Maqio also sells adult robes and dresses (dry run of 7 Dec 2026).
+    // Only clothes for adults: a family game "for kids and adults" stays.
+    [/\badults?'?s?\b[^|]{0,40}\b(?:costumes?|robes?|dress(?:es)?|outfits?|onesies?|wigs?)\b|\b(?:costumes?|robes?|dress(?:es)?|outfits?|onesies?)\b[^|]{0,40}\badults?\b/i, 'adult costume (never on the sites)'],
     [WORD(['bundles?', 'job lots?', 'mystery box(?:es)?']), 'a mixed lot of the shop (not one product)'],
     [WORD(['ps4', 'ps5', 'playstation', 'xbox', 'nintendo switch', 'video games?']), 'a video game (Gaming Gear World\'s)']
   ],
@@ -58,7 +62,10 @@ const S = legacyB({
     [KT, 'Arts & Crafts', WORD(['craft kits?', 'crafts?', 'colouring', 'painting sets?', 'sticker sets?'])],
     [KT, 'Model Kits', WORD(['model kits?'])],
     [KC, 'Clothing', WORD(['costumes?', 'dress up', 'fancy dress'])],
-    [KA, 'Bags & Backpacks', WORD(['backpacks?', 'rucksacks?', 'lunch bags?', 'school bags?'])]
+    [KA, 'Bags & Backpacks', WORD(['backpacks?', 'rucksacks?', 'lunch bags?', 'school bags?'])],
+    // Not toys, under toy folders of the shop (dry run of 7 Dec 2026): furniture and storage, hair brushes, snack boxes.
+    [KH, 'Bedroom & Home', WORD(['bookshelf', 'bookshelves', 'bookcases?', 'storage (?:box(?:es)?|units?|bins?)', 'cable tidy', 'toy boxes?'])],
+    [KA, 'Accessories', WORD(['hair ?brush(?:es)?', 'snack box(?:es)?', 'lunch box(?:es)?', 'pencil cases?', 'water bottles?'])]
   ],
   fallback: [KT, 'Toys & Games']
 });

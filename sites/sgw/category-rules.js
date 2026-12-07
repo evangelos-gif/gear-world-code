@@ -232,6 +232,13 @@ export function classify(name, feedCategory = '', paths = '', source = null) {
   const n = String(name || '');
   const cat = `${String(feedCategory || '')} | ${String(paths || '')}`;
   for (const d of DENY) if (d.re.test(n) && !(d.unless && d.unless.test(n))) return { ok: false, reason: d.label };
+  // A one-brand sport shop whose own folders name the sport (sources.json "folderSlugs": [[regex, slug], ...], Wilson,
+  // dry run of 7 Dec 2026): the folder decides first, because its names often say only the model ("Wilson Men's DYNAPWR
+  // Max Driver" in "Golf > Golf Clubs") and its Google-style paths put every sport under "Athletics", which the section
+  // rules below would read as running ("Athletics|Tennis|Tennis Balls"). The DENY rules above still apply.
+  if (source && Array.isArray(source.folderSlugs)) {
+    for (const [re, slug] of source.folderSlugs) if (CATEGORY_SLUGS.includes(slug) && new RegExp(re, 'i').test(cat)) return { ok: true, slug };
+  }
   // A health section ("Health & Beauty > Health Care > Fitness & Nutrition") is not a sport section: there, a vitamin or a
   // supplement comes in only when its name says sport (approved rules, 25 Oct 2026). Sports nutrition names count anyway.
   const sportFeed = SPORT_FEED.test(cat) && !HEALTH_FEED.test(cat);
