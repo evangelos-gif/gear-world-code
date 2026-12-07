@@ -535,9 +535,9 @@
             : season.worlds
               ? `<a class="gwh2-btn" href="#worlds" data-gwh2-jump="#worlds">${esc(tx("allCta"))}</a>`
               : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
+          ${season.gifts ? `<nav class="gwh2-strip-guides" aria-label="${esc(tx("xmasCta"))}">${GIFT_GUIDES.map(g => `<a class="gwh2-chip" href="/guides/christmas-gifts-for-${g.slug}/">${esc(tx(g.key))}</a>`).join("")}</nav>` : ""}
           ${slideNav(list.length)}
         </div>
-        ${season.gifts ? `<nav class="gwh2-strip-guides" aria-label="${esc(tx("xmasCta"))}">${GIFT_GUIDES.map(g => `<a class="gwh2-chip" href="/guides/christmas-gifts-for-${g.slug}/">${esc(tx(g.key))}</a>`).join("")}</nav>` : ""}
       </div>`;
       updateCountdown();
       return;

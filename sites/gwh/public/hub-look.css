@@ -163,8 +163,9 @@
   .gwh2 .hero-copy .gwh2-strip{flex:1 1 auto;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-start;gap:6px;padding:10px 12px;}
   .gwh2 .hero-copy .gwh2-strip > *{flex:0 0 auto;max-width:100%;}
   .gwh2 .hero-copy .gwh2-strip .gwh2-btn{min-height:38px;}
-  .gwh2 .hero-copy .gwh2-strip .gwh2-slide-foot{margin:0;justify-content:flex-start;}
-  .gwh2-strip-guides{display:flex;flex-wrap:wrap;gap:6px;width:100%;}
+  /* «Find a gift» and the 5 guides on one row under the title (wrapping when needed), so the card stays low */
+  .gwh2 .hero-copy .gwh2-strip .gwh2-slide-foot{margin:0;justify-content:flex-start;flex-wrap:wrap;align-items:center;gap:6px;}
+  .gwh2-strip-guides{display:flex;flex-wrap:wrap;gap:6px;}
   .gwh2-strip-guides .gwh2-chip{min-height:32px;padding-top:0;padding-bottom:0;text-decoration:none;}
   .gwh3-navrow{order:1;flex:1 1 auto;width:auto;justify-content:flex-end;}
   .gwh3-navrow .main-nav{flex:0 1 auto;}
