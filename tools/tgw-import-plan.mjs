@@ -880,7 +880,9 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         if (Array.isArray(source.nameDrop)) for (const r of source.nameDrop) name = name.replace(new RegExp(r, 'i'), '').trim();
         // "joinByPage" (Ghost Bikes): one row per size, each with its own product id, all on the same product page. The card
         // is the page, at its cheapest size in stock; the size word ("Small", "XL", "42") leaves the name.
-        if (source.joinByPage) name = dropSizeWord(name);
+        // "joinByPage": "keep-name" (Wilson, 6 Dec 2026, chat 3): the shop writes the size apart (" - Size 12.5", taken off
+        // by "nameDrop"), so the name is kept as it is: a racket "Pro Staff 97" or a "Large" bag keeps its number and word.
+        if (source.joinByPage && source.joinByPage !== 'keep-name') name = dropSizeWord(name);
         let merchantCategory = cleanText(pick(rec, map.merchantCategory));
         const awinCategory = cleanText(pick(rec, map.awinCategory));
         let brand = cleanText(pick(rec, map.brand));

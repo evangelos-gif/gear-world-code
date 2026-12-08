@@ -183,7 +183,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Thursday 3 Dec 2026 (wave G, L267): Vevor's French shop, only its fitness and sports folders (FR only, in French).
     'Vevor FR',
     // Wave H (L272): Fytique and Gael Force Marine (UK), AsVIVA DE (Germany only, in German).
-    'Fytique', 'Gael Force Marine', 'AsVIVA DE']);
+    'Fytique', 'Gael Force Marine', 'AsVIVA DE',
+    // Wave I (6 Dec 2026, L272): Wilson's own English feed in pounds (Daisycon), one card per product page.
+    'Wilson']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.
