@@ -36,11 +36,12 @@ function offerText(p) {
 
 // The button says "View at <retailer>", as on every product (owner's rule, stricter than L103: never the word "shop"
 // in our texts, lessons L114). In the all view (a country that is not open, lessons L151) the card says where the
-// retailer delivers, as the product cards do.
+// retailer delivers, as the product cards do. A code without a campaign name (a Black Friday code still valid in December,
+// 8 Dec 2026) shows no campaign line rather than a stale one (lessons L107).
 function promoCard(p, site) {
   const view = site && site.promoView;
   return html`<li class="promo-card${p.kind === 'code' ? ' promo-code-card' : ''}">
-  <p class="promo-campaign">${tr(p.campaign)}</p>
+  ${p.campaign ? html`<p class="promo-campaign">${tr(p.campaign)}</p>` : ''}
   ${p.kind === 'code' ? html`<p class="promo-code"><span class="promo-code-label">${tr('Code')}</span> <strong translate="no">${p.code}</strong></p>` : ''}
   <p class="promo-offer">${offerText(p)}</p>
   ${view && view.everyRetailer ? deliveryLine(site, p.retailer, { cls: 'notice-ship', max: 0 }) : ''}

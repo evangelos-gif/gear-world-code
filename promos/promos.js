@@ -88,9 +88,36 @@ const JOYBUY_BF = { ...JOYBUY, kind: 'coupon', campaign: 'Black Friday', sites: 
 const IHOVERBOARD = { retailer: 'iHoverboard', slug: 'ihoverboard', awinMid: 35810, currency: 'GBP', sites: ['BGW'],
   source: 'Awin email "iHoverboard (35810): Extra 15% OFF + 6% CPA on Selected Products!", received 18 Nov 2026 (owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 19/11: 14,15,16,17,19», 19 Nov 2026)' };
 
+// The offers the owner approved on 8 Dec 2026 from the offers tracker (#38, #40, #41, #45, #48, #58; chat 4 read the Awin
+// emails, Gmail read-only). Each retailer has products on its site in the UK view (live /api/stats, 8 Dec 2026), each
+// code has the retailer's own end date, and a code for some products only says which (`on`, lessons L196). No bar.
+const OFFERS_0812 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 8/12: 38,40,41,45,48,58», 8 Dec 2026';
+// Ecovacs UK (Home Gear World), Awin email of 7 Dec 2026: "Exclusive Codes for Affiliate Partners · Extra 5% OFF with code
+// "ROBOT5" Ends: 2026.12.31" (the same code as the Black Friday email of 30 Nov 2026), on top of its Christmas prices.
+const ECOVACS = { retailer: 'Ecovacs UK', slug: 'ecovacs', awinMid: 30761, currency: 'GBP', sites: ['HGW'],
+  url: 'https://www.ecovacs.com/uk/shop/promotion',
+  source: `Awin email "Ecovacs UK (30761): Ecovacs UK Christmas Sale: up to £700 OFF", received 7 Dec 2026 (offers tracker #41; ${OFFERS_0812})` };
+// Olight UK (Sporty Gear World), Awin email of 27 Nov 2026: "Code: 10TORCH — 10% off non-discounted products, valid until
+// December 20". The email was the retailer's Black Friday one, so the card names no campaign: "Black Friday" in December
+// would look like a stale offer (lessons L107); the card says "10% off full-price items".
+const OLIGHT = { retailer: 'Olight UK', slug: 'olight', awinMid: 19285, currency: 'GBP', sites: ['SGW'],
+  url: 'https://uk.olight.com/',
+  source: `Awin email "OLIGHT UK (19285): Olight Black Friday Promotion – Please Support", received 27 Nov 2026 (offers tracker #38; ${OFFERS_0812})` };
+// Jowissa UK (Men's Gear World, the same Awin programme 59933), Awin email of 3 Dec 2026: "12% off eligible products with
+// code 1212 · Valid 9–21 December 2026 · The new discount is not active before then". It starts by itself on 9 Dec.
+const JOWISSA = { retailer: 'Jowissa UK', slug: 'jowissa', awinMid: 59933, currency: 'GBP', sites: ['MGW'],
+  url: 'https://www.jowissa.com/',
+  source: `Awin email "Jowissa (59933): Early Access: Jowissa Upcoming Christmas Offer", received 3 Dec 2026 (offers tracker #48; ${OFFERS_0812})` };
+// Omlet (Pets Gear World), Awin email of 7 Dec 2026: "enjoy 10% off with the exclusive affiliate code JOLLY10 until 17th
+// December. Please note that chicken feeders and drinkers are excluded from this offer." The card says so; its Christmas
+// delivery date is the retailer's and is never shown as ours (lessons L107, L284).
+const OMLET = { retailer: 'Omlet', slug: 'omlet', awinMid: 76702, currency: 'GBP', sites: ['ZGW'],
+  url: 'https://www.omlet.co.uk/',
+  source: `Awin email "Omlet UK (76702): Final Christmas shipping dates and 10% off", received 7 Dec 2026 (offers tracker #58; ${OFFERS_0812})` };
+
 // PlayPress Toys UK (Kids' Gear World) and Weird Fish UK (Men's Gear World): their Christmas codes from the offers tracker
 // «Προσφορές 1-12» (chat 7, rows 1 and 2) that chat 1 passed on 1 Dec 2026 (plan, block 1/12 ~14:20); they go live only
-// with the owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1/12: 1, 2» and «ΕΓΚΡΙΝΩ ALL UPDATES». PlayPress, Awin email of 30 Nov 2026: "Code:
+// with the owner's approval (it came on 8 Dec 2026, OFFERS_0812 above) and «ΕΓΚΡΙΝΩ ALL UPDATES». PlayPress, Awin email of 30 Nov 2026: "Code:
 // PLAY10 · 10% Off Orders Over £30 · Valid Until: 31st December 2026 · Affiliate Exclusive · Cannot be combined with any
 // other discount code", link https://www.playpresstoys.com/ (KGW: 41 products of PlayPress Toys UK, 1 Dec 2026). Weird
 // Fish, Awin email of 1 Dec 2026: "Offer: 20% off sale · Code: XMAS20 · URL: https://www.weirdfish.co.uk/ · Validity: Now -
@@ -98,10 +125,10 @@ const IHOVERBOARD = { retailer: 'iHoverboard', slug: 'ihoverboard', awinMid: 358
 // card says "20% off reduced items" (`on`), never "your order", and never the word "sale" (lessons L107). No bar.
 const PLAYPRESS = { retailer: 'PlayPress Toys UK', slug: 'playpress-toys', awinMid: 101445, currency: 'GBP', sites: ['KGW'],
   url: 'https://www.playpresstoys.com/',
-  source: 'Awin email "PlayPress Toys UK (101445): 10% off Sustainable, Educational toys", received 30 Nov 2026 (offers tracker «Προσφορές 1-12» #1; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1/12: 1, 2»)' };
+  source: `Awin email "PlayPress Toys UK (101445): 10% off Sustainable, Educational toys", received 30 Nov 2026 (offers tracker #40; ${OFFERS_0812})` };
 const WEIRD_FISH = { retailer: 'Weird Fish UK', slug: 'weird-fish', awinMid: 6069, currency: 'GBP', sites: ['MGW'],
   url: 'https://www.weirdfish.co.uk/',
-  source: 'Awin email "Weird Fish (6069): Sale: 20% Off - Merry Fishmas", received 1 Dec 2026 (offers tracker «Προσφορές 1-12» #2; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1/12: 1, 2»)' };
+  source: `Awin email "Weird Fish (6069): Sale: 20% Off - Merry Fishmas", received 1 Dec 2026 (offers tracker #45; ${OFFERS_0812})` };
 
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
@@ -149,7 +176,16 @@ export const PROMOS = [
   { ...PLAYPRESS, id: 'playpress-play10', kind: 'code', campaign: 'Christmas', code: 'PLAY10', pct: 10, minSpend: 30,
     start: '2026-11-30', end: '2026-12-31' },
   { ...WEIRD_FISH, id: 'weird-fish-xmas20', kind: 'code', campaign: 'Christmas', code: 'XMAS20', pct: 20, minSpend: 0, on: 'reduced items',
-    start: '2026-12-01', end: '2026-12-25' }
+    start: '2026-12-01', end: '2026-12-25' },
+  // The codes of 8 Dec 2026 (OFFERS_0812), no bar.
+  { ...ECOVACS, id: 'ecovacs-robot5', kind: 'code', campaign: 'Christmas', code: 'ROBOT5', pct: 5, minSpend: 0,
+    start: '2026-12-07', end: '2026-12-31' },
+  { ...OLIGHT, id: 'olight-10torch', kind: 'code', campaign: '', code: '10TORCH', pct: 10, minSpend: 0, on: 'full-price items',
+    start: '2026-11-27', end: '2026-12-20' },
+  { ...JOWISSA, id: 'jowissa-1212', kind: 'code', campaign: 'Christmas', code: '1212', pct: 12, minSpend: 0, on: 'eligible products',
+    start: '2026-12-09', end: '2026-12-21' },
+  { ...OMLET, id: 'omlet-jolly10', kind: 'code', campaign: 'Christmas', code: 'JOLLY10', pct: 10, minSpend: 0,
+    on: 'all but chicken feeders and drinkers', start: '2026-12-07', end: '2026-12-17' }
 ];
 
 export function promosFor(siteCode) {

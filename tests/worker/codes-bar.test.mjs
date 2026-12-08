@@ -44,7 +44,8 @@ const VIEWS = [...[...EUROPE, 'US'].map(c => [c, c, '']), ['CA', 'CA', ''], ['un
 //   Kaiya Baby, Diecast Models Wholesale; AGW since Priority A, L234: Rexing) has none of them: no bar.
 const seeing = (except = []) => Object.fromEntries(VIEWS.map(([name]) => [name, !except.includes(name)]));
 const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seeing(['US', 'PL']), GGW: seeing(['US', 'PL']), HGW: seeing(['US', 'PL']), KGW: seeing(['US', 'PL']),
-  WGW: seeing(['US', 'PL']), TGW: seeing(['US', 'PL']), PGW: seeing(['US', 'PL']), MGW: seeing(['US', 'PL']) };
+  WGW: seeing(['US', 'PL']), TGW: seeing(['US', 'PL']), PGW: seeing(['US', 'PL']), MGW: seeing(['US', 'PL']), SGW: seeing(['US', 'PL']),
+  ZGW: seeing(['US', 'PL']) };
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -69,16 +70,19 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // the other lines of the wave join groups that were there.
 // Wave E (1 Dec 2026, L259): AGW 10 with pneucity.com PT in Portuguese, GGW 9 with Rasendoktor DE (Germany apart from Austria).
 // CGW 9 and GGW 10 since wave G (3 Dec 2026, L267): Vevor FR, in French, for France only, gives each a French view.
-const GROUPS = { CGW: 9, AGW: 10, BGW: 10, GGW: 10, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10, MGW: 10 };
+const GROUPS = { CGW: 9, AGW: 10, BGW: 10, GGW: 10, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10, MGW: 10, SGW: 10, ZGW: 10 };
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
 const WORDS = {
   CGW: ['{0} active codes', '6'], GGW: ['{0} active codes', '5'], AGW: ['{0} active codes', '3'], BGW: ['{0} active codes', '6'],
-  HGW: ['{0} active offers', '5'], KGW: ['{0} active codes and offers', '4'], WGW: ['{0} active codes and offers', '3'],
-  TGW: ['{0} active offers', '3'], PGW: ['{0} active offers', '2'], MGW: ['1 active code', '']
+  HGW: ['{0} active codes and offers', '6'], KGW: ['{0} active codes and offers', '4'], WGW: ['{0} active codes and offers', '3'],
+  TGW: ['{0} active offers', '3'], PGW: ['{0} active offers', '2'], MGW: ['{0} active codes', '2'], SGW: ['1 active code', ''],
+  ZGW: ['1 active code', '']
 };
+// 8 Dec 2026 (owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 8/12»): HGW 6 with Ecovacs ROBOT5, MGW 2 with Jowissa 1212, SGW 1 (Olight 10TORCH),
+// ZGW 1 (Omlet JOLLY10).
 // 1 Dec 2026: KGW 4 with PlayPress PLAY10 (its Joybuy offers and one code), MGW 1 with Weird Fish XMAS20.
-const NO_CODES = ['VGW', 'SGW', 'ZGW'];
+const NO_CODES = ['VGW'];
 
 // All 13 site configs, by code, with their folder.
 async function allSites() {
@@ -139,7 +143,8 @@ test('L115, L151: every view group of the sites with codes: the UK view and the 
     const site = runningToday(sites[code].site);
     const { home, all, list } = countryGroups(site);
     assert.equal(list.length, GROUPS[code], `${code}: view groups ${list.map(g => g.id).join(', ')}`);
-    assert.notEqual(all, home, `${code}: the all view is a copy of its own (the UK view hides some retailers)`);
+    // SGW (codes since 8 Dec 2026): every retailer of its UK view is in the all view too, so the two are one group.
+    if (code !== 'SGW') assert.notEqual(all, home, `${code}: the all view is a copy of its own (the UK view hides some retailers)`);
     for (const g of list) {
       const codes = activePromos(site, Date.now(), viewFor(site, g === all ? 'CA' : g.countries[0])).length;
       const has = g === home || g === all || Boolean(g.language);
@@ -151,7 +156,7 @@ test('L115, L151: every view group of the sites with codes: the UK view and the 
     const allLike = [all.id, ...list.filter(g => g.language).map(g => g.id)];
     for (const c of ['DE', 'BE', 'NL', 'FR', 'IE', 'AT', 'CH']) assert.ok(allLike.includes(viewFor(site, c).group) && want[c], `${code} ${c}: the all view, the codes`);
     // The US (lessons L141): a view of its own where a retailer ships there (CGW GRABO, the US shops of GGW, HGW, KGW, WGW, TGW, PGW).
-    const usOwn = ['CGW', 'GGW', 'HGW', 'KGW', 'WGW', 'TGW', 'PGW', 'AGW', 'BGW', 'MGW'].includes(code);
+    const usOwn = ['CGW', 'GGW', 'HGW', 'KGW', 'WGW', 'TGW', 'PGW', 'AGW', 'BGW', 'MGW', 'SGW', 'ZGW'].includes(code);
     assert.equal(viewFor(site, 'US').group !== home.id, usOwn, `${code} US: ${usOwn ? 'a view of its own' : 'the UK view'}`);
     assert.equal(want.US, !usOwn, `${code} US: ${usOwn ? 'no codes' : 'the codes of the UK view'}`);
   }
@@ -187,9 +192,9 @@ test('L115: the bar shows exactly when the footer link shows, per view (all 32 E
 
 test('L115: no bar on the sites without codes, nor on a site whose codes have ended', async () => {
   const sites = await allSites();
-  assert.deepEqual(Object.keys(sites).filter(c => !(c in SHOWN)).sort(), [...NO_CODES].sort(), 'the 13 sites are 10 with codes and 3 without');
+  assert.deepEqual(Object.keys(sites).filter(c => !(c in SHOWN)).sort(), [...NO_CODES].sort(), 'the 13 sites are 12 with codes and 1 without');
   const cases = NO_CODES.map(c => [c, sites[c].site]);
-  // VGW, SGW and ZGW have none (MGW has Weird Fish XMAS20 since 1 Dec 2026) (TGW's Joy Day ended on 31 Oct 2026; its Black Friday coupons are in SHOWN, L187).
+  // VGW has none (MGW has Weird Fish XMAS20 since 1 Dec 2026, SGW and ZGW codes since 8 Dec 2026) (TGW's Joy Day ended on 31 Oct 2026; its Black Friday coupons are in SHOWN, L187).
   for (const [code, site] of cases) assert.ok(site.promos.every(p => p.end < '2026-11-10'), `${code}: nothing runs from 10 Nov 2026`);
   cases.push(['CGW ended', endedYesterday(sites.CGW.site)], ['HGW ended', endedYesterday(sites.HGW.site)]);
   for (const [code, site] of cases) {
@@ -209,7 +214,7 @@ test('L115: no bar on the sites without codes, nor on a site whose codes have en
 
 test('L115: the bar sits between the masthead row and the menu: one plain link that works without JavaScript (snapshot)', async () => {
   const sites = await allSites();
-  for (const [code, key, n] of [['CGW', '{0} active codes', '6'], ['HGW', '{0} active offers', '5'], ['WGW', '{0} active codes and offers', '3']]) {
+  for (const [code, key, n] of [['CGW', '{0} active codes', '6'], ['HGW', '{0} active codes and offers', '6'], ['WGW', '{0} active codes and offers', '3']]) {
     const site = runningToday(sites[code].site);
     const { html } = await visitor(site)('/about/', { DB: memoryDb(), CLICK_LOG: 'off', FX_FETCH }, 'GB');
     const v = encodeURIComponent(site.assetVersion);

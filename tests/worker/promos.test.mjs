@@ -43,7 +43,10 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
   // Barocco since L186; iHoverboard's UK shop since L196).
   const HOMES = { Joybuy: /^https:\/\/www\.joybuy\.co\.uk\//, 'Tooled Up': /^https:\/\/www\.tooled-up\.com\//, 'My Tool Shed': /^https:\/\/www\.mytoolshed\.co\.uk\//,
     'Angel Barocco': /^https:\/\/www\.angelbarocco\.com\//, iHoverboard: /^https:\/\/www\.ihoverboard\.co\.uk\//,
-    'PlayPress Toys UK': /^https:\/\/www\.playpresstoys\.com\//, 'Weird Fish UK': /^https:\/\/www\.weirdfish\.co\.uk\// };
+    'PlayPress Toys UK': /^https:\/\/www\.playpresstoys\.com\//, 'Weird Fish UK': /^https:\/\/www\.weirdfish\.co\.uk\//,
+    // 8 Dec 2026: the landing pages of their Awin emails (Olight's email had none: its UK store).
+    'Ecovacs UK': /^https:\/\/www\.ecovacs\.com\/uk\//, 'Olight UK': /^https:\/\/uk\.olight\.com\//, 'Jowissa UK': /^https:\/\/www\.jowissa\.com\//,
+    Omlet: /^https:\/\/www\.omlet\.co\.uk\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);
@@ -214,7 +217,8 @@ test('1 Dec 2026: PLAY10 (PlayPress, KGW) and XMAS20 (Weird Fish, MGW) are what 
   const fish = PROMOS.find(p => p.id === 'weird-fish-xmas20');
   assert.deepEqual([fish.retailer, fish.awinMid, fish.code, fish.pct, fish.minSpend, fish.currency, fish.start, fish.end, fish.sites.join(), fish.on, fish.bar],
     ['Weird Fish UK', 6069, 'XMAS20', 20, 0, 'GBP', '2026-12-01', '2026-12-25', 'MGW', 'reduced items', undefined]);
-  for (const p of [play, fish]) assert.ok(/ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1\/12: 1, 2/.test(p.source), `${p.id}: the owner's approval in its source`);
+  // The phrase of 1 Dec 2026 never came; the owner approved both with the others on 8 Dec 2026 (offers tracker #40, #45).
+  for (const p of [play, fish]) assert.ok(/ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 8\/12: 38,40,41,45,48,58/.test(p.source), `${p.id}: the owner's approval in its source`);
   // The cards as a visitor sees them on 2 Dec 2026: the minimum in pounds, the reduced items, never "your order" or "sale".
   const at = Date.parse('2026-12-02T12:00:00Z');
   const playSite = { ...tgw, code: 'KGW', promos: promosFor('KGW') };
@@ -223,4 +227,42 @@ test('1 Dec 2026: PLAY10 (PlayPress, KGW) and XMAS20 (Weird Fish, MGW) are what 
   assert.ok(activePromos(fishSite, at).some(p => p.id === 'weird-fish-xmas20'));
   assert.ok(!activePromos(fishSite, Date.parse('2026-12-26T12:00:00Z')).some(p => p.id === 'weird-fish-xmas20'), 'XMAS20 ends on 25 Dec');
   assert.ok(!/\bsale\b/i.test(`${fish.campaign} ${fish.on}`), 'no "sale" on the card (L107)');
+});
+
+test('8 Dec 2026: ROBOT5, 10TORCH, 1212 and JOLLY10 are what the Awin emails say, each on the site of its retailer, with no bar', async () => {
+  const rows = ['ecovacs-robot5', 'olight-10torch', 'jowissa-1212', 'omlet-jolly10'].map(id => PROMOS.find(p => p.id === id))
+    .map(p => [p.retailer, p.awinMid, p.code, p.pct, p.minSpend, p.on, p.start, p.end, p.sites.join(), p.campaign, p.bar]);
+  assert.deepEqual(rows, [
+    ['Ecovacs UK', 30761, 'ROBOT5', 5, 0, undefined, '2026-12-07', '2026-12-31', 'HGW', 'Christmas', undefined],
+    ['Olight UK', 19285, '10TORCH', 10, 0, 'full-price items', '2026-11-27', '2026-12-20', 'SGW', '', undefined],
+    ['Jowissa UK', 59933, '1212', 12, 0, 'eligible products', '2026-12-09', '2026-12-21', 'MGW', 'Christmas', undefined],
+    ['Omlet', 76702, 'JOLLY10', 10, 0, 'all but chicken feeders and drinkers', '2026-12-07', '2026-12-17', 'ZGW', 'Christmas', undefined]]);
+  for (const id of ['ecovacs-robot5', 'olight-10torch', 'jowissa-1212', 'omlet-jolly10']) {
+    assert.match(PROMOS.find(p => p.id === id).source, /\(offers tracker #\d+; owner's approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 8\/12: 38,40,41,45,48,58», 8 Dec 2026\)$/, id);
+  }
+  const at = s => Date.parse(`${s}T12:00:00Z`);
+  const mgw = { ...tgw, code: 'MGW', promos: promosFor('MGW') };
+  assert.ok(!activePromos(mgw, at('2026-12-08')).some(p => p.code === '1212'), 'Jowissa: not before 9 Dec (the email: not active before then)');
+  assert.ok(activePromos(mgw, at('2026-12-09')).some(p => p.code === '1212'));
+  assert.ok(!activePromos(mgw, at('2026-12-22')).some(p => p.code === '1212'));
+  const zgw = { ...tgw, code: 'ZGW', promos: promosFor('ZGW') };
+  assert.ok(activePromos(zgw, at('2026-12-17')).some(p => p.code === 'JOLLY10') && !activePromos(zgw, at('2026-12-18')).some(p => p.code === 'JOLLY10'));
+  // The cards: the products a code is for, never "your order" for those; no campaign line for Olight (a Black Friday
+  // email: "Black Friday" in December would look stale, L107); no "sale" or "deals" anywhere.
+  const { offersIndexPage } = await import('../../src/pages/offers.js');
+  const page = async (dir, code) => {
+    const site = { ...(await import(`../../sites/${dir}/site.config.js`)).default };
+    site.promos = promosFor(code);
+    const r = offersIndexPage(site, at('2026-12-10'));
+    return String(r.body || r);
+  };
+  const sgw = await page('sgw', 'SGW');
+  assert.match(sgw, /10% off <span translate="no">full-price items<\/span>/);
+  assert.ok(!/promo-campaign/.test(sgw.slice(sgw.indexOf('10TORCH') - 600, sgw.indexOf('10TORCH'))), 'Olight: no campaign line');
+  const pets = await page('zgw', 'ZGW');
+  assert.match(pets, /10% off <span translate="no">all but chicken feeders and drinkers<\/span>/);
+  const home = await page('hgw', 'HGW');
+  assert.match(home, /5% off your order/);
+  // (HGW's page keeps the Joybuy sale cards, "Sale at Joybuy", lessons L107.)
+  for (const html of [sgw, pets]) assert.ok(!/\b(sale|deals?)\b/i.test(html.replace(/<[^>]+>/g, ' ').replace(/Sales and campaigns/g, '')), 'no "sale" or "deals" (L107)');
 });
