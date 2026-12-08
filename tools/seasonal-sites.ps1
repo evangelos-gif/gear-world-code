@@ -6,7 +6,7 @@
 .DESCRIPTION
   What changes on each site (code of the shared engine, from this repo version):
     /discount-codes/ and /deals/   a banner at the top: the still picture and the text (season, end date, title,
-                                   Black Friday countdown, "See the deals"), translated in the 11 languages
+                                   Black Friday countdown, "See codes and campaigns" or "See all below RRP"), translated in the 11 languages
     assets/site.js                 the muted video loop, only after the page has loaded and only when the visitor can
                                    afford it (not with "reduce motion", Save-Data or a slow connection); Pause button
     Content-Security-Policy        media-src also allows https://gearworldhub.com (the videos come from the Hub:

@@ -19,8 +19,9 @@ const SITES = readdirSync(new URL('../../sites/', import.meta.url)).filter(n => 
 // The titles promise no offers (Google Ads review, lessons L101, L102): gifts at Christmas, as on the Hub, and comparing
 // prices at Halloween and Black Friday. The section is named after the season.
 const KEYS = ['Halloween', 'Black Friday', 'Christmas', 'Until {0}', 'Gifts for everyone', 'Compare prices before you buy',
-  'Ends in {0} d {1} h {2} min', 'Ends in {0} h {1} min', 'See the deals', 'Pause', 'Play'];
-const OLD_KEYS = ['Seasonal offers', 'Halloween offers', 'Black Friday offers', 'Christmas offers'];
+  'Ends in {0} d {1} h {2} min', 'Ends in {0} h {1} min', 'See codes and campaigns', 'See all below RRP', 'Pause', 'Play'];
+// "See the deals" too: the button speaks the Hub's words since 9 Dec 2026 (L107, chat 2).
+const OLD_KEYS = ['Seasonal offers', 'Halloween offers', 'Black Friday offers', 'Christmas offers', 'See the deals'];
 
 function hub() {
   const window = { addEventListener() {}, dispatchEvent() {} };
@@ -93,12 +94,14 @@ test('seasons: the banner on the codes page and the price drops (first page), wi
   assert.ok(b.includes('data-season-video="https://gearworldhub.com/seasonal/halloween.mp4?v='));
   assert.ok(b.includes('<img class="season-media" src="https://gearworldhub.com/seasonal/halloween.jpg?v='));
   assert.ok(b.includes('<span data-i18n="Halloween">Halloween</span> · <span data-i18n="Until {0}" data-i18n-0="31 Oct 2026" data-i18n-0-date="2026-10-31">Until 31 Oct 2026</span>'));
-  assert.ok(b.includes('<a class="btn btn-gold" href="#offers-list"><span data-i18n="See the deals">See the deals</span></a>'));
+  assert.ok(b.includes('<a class="btn btn-gold" href="#offers-list"><span data-i18n="See codes and campaigns">See codes and campaigns</span></a>'), 'the codes page: the Hub\'s button words (L107)');
   assert.ok(b.includes('data-season-pause hidden'), 'Pause appears only with the video');
   assert.ok(!b.includes('<video'), 'the server writes no video: the script adds it after the page has loaded');
   assert.ok(!b.includes('data-season-count'), 'no countdown for Halloween');
   const bf = toString(seasonBanner(site, 'deals-list', Date.parse('2026-11-28T10:30:00Z'), 12));
   assert.ok(bf.includes('data-season-countdown="2026-11-30T23:59:00Z"'));
+  assert.ok(bf.includes('<a class="btn btn-gold" href="#deals-list"><span data-i18n="See all below RRP">See all below RRP</span></a>'), 'the price drops: the home page\'s words (L107)');
+  for (const page of [b, bf]) assert.ok(!/deals?</i.test(page.replace(/<[^>]+>/g, '<')), 'no "deals" in the banner text (L107)');
   assert.ok(bf.includes('aria-label="Black Friday"') && bf.includes('>Compare prices before you buy</span></h2>'));
   assert.ok(bf.includes('<p class="season-count" data-season-count><span data-i18n="Ends in {0} d {1} h {2} min" data-i18n-0="2" data-i18n-1="13" data-i18n-2="29">Ends in 2 d 13 h 29 min</span></p>'));
   const xmas = toString(seasonBanner(site, 'x', at('2026-11-02'), 1));

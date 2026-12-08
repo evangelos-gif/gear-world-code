@@ -17,7 +17,8 @@ export function countdownHtml(season, now) {
 }
 
 // target: the id of the part of the page the button goes to (the codes, or the products). listed: how many codes or
-// products that list has. With none there is no banner: its button must never promise deals that are not there
+// products that list has. The button names that list in the Hub's words, never "deals" (L107, chat 2, 6 Dec 2026):
+// "See codes and campaigns" (the codes page, as the Hub's button) or "See all below RRP" (the price drops, as the home page). With none there is no banner: its button must never promise deals that are not there
 // (Google Ads review, lessons L101, L102).
 // site.seasonsOn: the season switches for this page (only the tests set it; the sites use promos/promos.js SEASONS_ON).
 export function seasonBanner(site, target, now = Date.now(), listed = 0) {
@@ -32,7 +33,7 @@ export function seasonBanner(site, target, now = Date.now(), listed = 0) {
     <p class="season-eyebrow">${tr(season.name)} · ${tr('Until {0}', { text: ukDate(season.end), date: season.end })}</p>
     <h2 class="season-title">${tr(season.title)}</h2>
     ${season.countdownTo ? html`<p class="season-count" data-season-count${count ? '' : ' hidden'}>${count}</p>` : ''}
-    <a class="btn btn-gold" href="#${target}">${tr('See the deals')}</a>
+    <a class="btn btn-gold" href="#${target}">${tr(target === 'offers-list' ? 'See codes and campaigns' : 'See all below RRP')}</a>
   </div>
   <button type="button" class="season-pause" data-season-pause hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>${tr('Pause')}</span></button>
 </section>`;
