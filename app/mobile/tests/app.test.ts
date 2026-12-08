@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../src/i18n/core.ts';
@@ -12,7 +13,7 @@ import {
   type Product
 } from '../src/lib/api.ts';
 import {
-  clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
+  clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, IOS_HIDDEN_RETAILERS, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
   COUNTRY_NAMES, MEGA_STORES_URL, megaStoresUrl, hasMegaStoresPage, megaStoreNames
 } from '../src/lib/client.ts';
 import { daysBetween, isFresh, setAlert, checkAlerts, keepSaved, parseAlerts, MAX_ALERTS } from '../src/lib/alerts.ts';
@@ -879,8 +880,8 @@ test('updates and notifications: remote updates per version, local alerts only, 
   const app = JSON.parse(read('../app.json')).expo;
   const eas = JSON.parse(read('../eas.json'));
   const pkg = JSON.parse(read('../package.json'));
-  assert.equal(app.version, '1.0.3');
-  assert.equal(pkg.version, '1.0.3');
+  assert.equal(app.version, '1.0.4');
+  assert.equal(pkg.version, '1.0.4');
   assert.deepEqual(app.runtimeVersion, { policy: 'appVersion' }, 'an update reaches only phones with the same app version');
   assert.equal(app.updates.url, undefined, 'the Expo project address is added on the PC by gw-app-dev, never kept in the repo');
   assert.equal(eas.build.production.channel, 'production');
@@ -898,6 +899,57 @@ test('updates and notifications: remote updates per version, local alerts only, 
   assert.match(read('../src/lib/saved-context.tsx'), /toggleAlert = useCallback\(async[\s\S]*allowNotifications\(locale\)/);
   // The background check is defined when the app's code loads.
   assert.match(read('../src/app/_layout.tsx'), /import '@\/lib\/price-task';/);
+});
+
+// ---------- version 1.0.4 (8/12/2026): the iPhone after Apple's guideline 5.6 review of 7/12/2026 ----------
+test('1.0.4 iPhone: no remote updates, no file from our server that changes what it shows; Android keeps them', () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const require = createRequire(import.meta.url);
+  const appConfig = require('../app.config.js') as (a: { config: Record<string, unknown> }) => Record<string, unknown>;
+  const base = JSON.parse(read('../app.json')).expo;
+  const before = process.env.EAS_BUILD_PLATFORM;
+  try {
+    process.env.EAS_BUILD_PLATFORM = 'ios';
+    const ios = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown>; version: string };
+    assert.equal(ios.updates.enabled, false, 'the iPhone build: EXUpdatesEnabled = false');
+    assert.equal(ios.updates.checkAutomatically, 'NEVER');
+    assert.equal(ios.version, '1.0.4');
+    process.env.EAS_BUILD_PLATFORM = 'android';
+    const android = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown> };
+    assert.equal(android.updates.enabled, undefined, 'Android keeps its remote updates for fixes');
+    assert.equal(android.updates.checkAutomatically, 'ON_LOAD');
+    delete process.env.EAS_BUILD_PLATFORM;
+    assert.deepEqual(appConfig({ config: structuredClone(base) }), base, 'eas update and the PC: app.json as it is');
+  } finally {
+    if (before === undefined) delete process.env.EAS_BUILD_PLATFORM; else process.env.EAS_BUILD_PLATFORM = before;
+  }
+  assert.match(read('../../../tools/gw-app-dev.ps1'), /@\('update', '--channel', 'production', '--platform', 'android'/, 'remote updates are sent to Android only');
+  // Second lock, inside the iOS project itself (tested with prebuild 8/12/2026: iOS EXUpdatesEnabled false, Android true).
+  assert.ok(base.plugins.includes('./plugins/ios-no-updates'));
+  const plugin = read('../plugins/ios-no-updates.js');
+  assert.match(plugin, /withExpoPlist/);
+  assert.match(plugin, /EXUpdatesEnabled = false/);
+  assert.match(plugin, /EXUpdatesCheckOnLaunch = 'NEVER'/);
+  assert.ok(!/withAndroid/.test(plugin), 'Android is not touched');
+  // The retailers the iPhone does not show are fixed in the build (the Hub's list on 8/12/2026).
+  assert.deepEqual([...IOS_HIDDEN_RETAILERS], ['bol.com']);
+  setHiddenRetailers(IOS_HIDDEN_RETAILERS);
+  assert.equal(isShown({ retailer: 'bol.com' }), false);
+  assert.equal(isShown({ retailer: 'Amazon UK' }), false, 'Amazon: never, in every build');
+  assert.equal(isShown({ retailer: 'Tooled Up' }), true);
+  setHiddenRetailers([]);
+  const settings = read('../src/lib/settings-context.tsx');
+  assert.match(settings, /export const READS_APP_CONFIG = Platform\.OS !== 'ios';/);
+  assert.match(settings, /if \(!READS_APP_CONFIG\) setHiddenRetailers\(IOS_HIDDEN_RETAILERS\);/, 'at start');
+  assert.match(settings, /if \(!READS_APP_CONFIG\) \{\s*setHiddenRetailers\(IOS_HIDDEN_RETAILERS\);\s*return \{ country: code, megaStores: \{\} \};/,
+    'the background price check too: no stored copy of the Hub file on the iPhone');
+  assert.match(settings, /if \(READS_APP_CONFIG\) getAppConfig\(\)/, 'the Hub file is read only off the iPhone');
+  assert.equal((read('../src/lib/api.ts').match(/getAppConfig\(/g) ?? []).length, 1, 'one reader of app-config.json');
+  const deals = read('../src/lib/use-deals.ts');
+  assert.match(deals, /const READS_SEASON_SWITCHES = Platform\.OS !== 'ios';/);
+  assert.match(deals, /READS_SEASON_SWITCHES \? parseSeasonsOn\(data\) : SEASONS_ON_DEFAULT/, 'iPhone banners: the date and the app\'s own copy');
+  // Nothing in the app looks for App Review or changes by the build's review state.
+  for (const f of files('../src/')) assert.ok(!/review(er)?Mode|isReview|appReview|TestFlight|sandbox/i.test(readFileSync(f, 'utf8')), f);
 });
 
 function files(rel: string): string[] {

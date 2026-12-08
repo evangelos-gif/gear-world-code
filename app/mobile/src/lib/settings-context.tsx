@@ -2,9 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import Constants from 'expo-constants';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { getAppConfig } from './api';
-import { isCountry, parseAppConfig, setClientVersion, setDeliveryCountry, setHiddenRetailers, type Country, type MegaStoresMap } from './client';
+import {
+  IOS_HIDDEN_RETAILERS, isCountry, parseAppConfig, setClientVersion, setDeliveryCountry, setHiddenRetailers, type Country, type MegaStoresMap
+} from './client';
 
 // Version 1.0.2: the delivery country the person chose, and the Hub's file for the app (what to hide).
 // Both are kept on the phone, so they also work in the background price check (src/lib/price-task.ts).
@@ -12,6 +15,13 @@ export const COUNTRY_KEY = 'gw-delivery-country';
 export const CONFIG_KEY = 'gw-app-config';
 
 setClientVersion(Constants.expoConfig?.version ?? '');
+
+/**
+ * Version 1.0.4: the iPhone never reads the Hub's file for the app (Apple's guideline 5.6 review of 7/12/2026); it uses
+ * the list fixed in the build (IOS_HIDDEN_RETAILERS) and the app's own Mega Stores lists. Android and the web read it.
+ */
+export const READS_APP_CONFIG = Platform.OS !== 'ios';
+if (!READS_APP_CONFIG) setHiddenRetailers(IOS_HIDDEN_RETAILERS);
 
 /** Puts the stored country and the last Hub file into effect; used at start and by the background task. */
 export async function loadStoredSettings(): Promise<{ country: Country | ''; megaStores: MegaStoresMap }> {
@@ -21,6 +31,10 @@ export async function loadStoredSettings(): Promise<{ country: Country | ''; meg
   ]);
   const code = isCountry(country) ? country : '';
   setDeliveryCountry(code);
+  if (!READS_APP_CONFIG) {
+    setHiddenRetailers(IOS_HIDDEN_RETAILERS);
+    return { country: code, megaStores: {} };
+  }
   let megaStores: MegaStoresMap = {};
   if (config) {
     try {
@@ -59,8 +73,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => undefined)
       .finally(() => { if (alive) setReady(true); });
-    // The newest Hub file; without internet or before the Hub has one, the last copy (or nothing) stays.
-    getAppConfig()
+    // The newest Hub file (not on the iPhone); without internet or before the Hub has one, the last copy (or nothing) stays.
+    if (READS_APP_CONFIG) getAppConfig()
       .then(config => {
         setHiddenRetailers(config.hiddenRetailers);
         fresh = true;

@@ -102,7 +102,14 @@ export function clientHeaders(): Record<string, string> {
 const norm = (s: string) => s.trim().toLowerCase();
 const baseName = (s: string) => norm(s).replace(/\s+gr$/, '');
 
-export function setHiddenRetailers(names: string[]): void {
+/**
+ * The iPhone (version 1.0.4, after Apple's guideline 5.6 review of 7/12/2026) reads no file from our server that changes
+ * what it shows: the retailers it does not show are fixed in the build (the Hub's app-config.json list on 8/12/2026)
+ * and the Mega Stores card uses the app's own lists. Any change there comes in a new build that Apple reviews.
+ */
+export const IOS_HIDDEN_RETAILERS: readonly string[] = ['bol.com'];
+
+export function setHiddenRetailers(names: readonly string[]): void {
   state.hidden = new Set(names.map(norm).filter(Boolean));
 }
 

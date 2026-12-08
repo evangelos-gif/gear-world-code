@@ -31,14 +31,14 @@ Otwórz kategorię, sortuj od najniższej ceny, od najwyższej albo od najnowszy
 KRAJ DOSTAWY
 Gear World pokazuje produkty, które sprzedawcy dostarczają do Twojego kraju, więc to, co widzisz, zależy od tego, gdzie jesteś. W Ustawieniach możesz w każdej chwili wybrać inny kraj dostawy.
 
-OFERTY TYGODNIA
-Zobacz aktualne oferty sprzedawców, każdą z datą zakończenia. Oferta otwiera stronę sprzedawcy w witrynie Gear World, gdzie widzisz ją razem z jej warunkami.
+KODY I KAMPANIE SPRZEDAWCÓW
+Zobacz aktualne kody i kampanie sprzedawców, każdą z datą zakończenia. Każda otwiera stronę sprzedawcy w witrynie Gear World, gdzie widzisz ją razem z jej warunkami.
 
 KUPUJESZ NA STRONIE SPRZEDAWCY
 Każdy produkt pokazuje cenę, sprzedawcę i dostępność u tego sprzedawcy. Dotknij „Zobacz w…”, a strona sprzedawcy otworzy się w przeglądarce, gdzie dokończysz zakup na warunkach sprzedawcy. Gear World nie przyjmuje płatności i sam niczego nie sprzedaje.
 
 ZAPISANE PRODUKTY OTWIERAJĄ SIĘ TAKŻE BEZ INTERNETU
-Dotknij „Zapisz” przy dowolnym produkcie, aby zachować go w karcie Zapisane, ze zdjęciem i ceną. Zapisane produkty otwierają się w telefonie nawet bez połączenia z internetem.
+Dotknij „+ Zapisz” przy dowolnym produkcie, aby zachować go w karcie Moja lista, ze zdjęciem i ceną. Zapisane produkty otwierają się w telefonie nawet bez połączenia z internetem.
 
 POWIADOMIENIE O NIŻSZEJ CENIE
 Przy zapisanym produkcie dotknij „Powiadom mnie o niższej cenie”. Telefon sprawdza ten produkt i powiadamia Cię, gdy cena u sprzedawcy jest niższa. Bez konta: Twoja lista zostaje w telefonie.
