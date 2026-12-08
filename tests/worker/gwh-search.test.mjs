@@ -356,7 +356,7 @@ test('home page: the Mitgo tag in the <head> only with its secret, only on the h
   for (const tool of ['gwh-hub-v2.ps1', 'gwh-mailerlite.ps1', 'gwh-photo.ps1', 'gwh-search-labels.ps1', 'poster-setup.ps1']) {
     const ps1 = fs.readFileSync(`tools/${tool}`, 'utf8');
     const rules = [...ps1.matchAll(/\$clean = \[regex\]::Replace\(\$clean, (?:'([^']+)'|"([^"]+)"), ''\)/g)].map(m => new RegExp(m[1] || m[2], 'g'));
-    assert.equal(rules.length, 5, `${tool}: the country bar, the Mitgo tag, the Impact tag (L150), the Convertiser tag (L213) and the country language (L175) are taken out`);
+    assert.equal(rules.length, 6, `${tool}: the country bar, the Mitgo tag, the Impact tag (L150), the Convertiser tag (L213), the country language (L175) and the Christmas strip (L286) are taken out`);
     assert.equal(rules.reduce((s, rx) => s.replace(rx, ''), us), plainHtml, `${tool}: the US page without them is the file`);
   }
 });

@@ -1729,6 +1729,75 @@ export async function withCountryBar(request, response) {
   return new Response(i < 0 ? text : text.slice(0, i) + COUNTRY_BAR + text.slice(i), { status: response.status, headers });
 }
 
+// GWH-XMAS-STRIP (chat 1, 7 Dec 2026, owner's idea «Will it arrive before Christmas?», lessons L284 on the 13 sites,
+// L286 here): the same thin, still strip as the sites, on every page of the Hub except /christmas-delivery/ itself, from
+// 9 Dec 2026 to the end of 24 Dec (London; December is GMT). Only for a visitor whose country still has a date of that page
+// (the Royal Mail dates, checked 30 Nov 2026) that has not passed, never in Greece or Cyprus (no date of a Greek retailer
+// yet), always with "check the retailer's own dates": no promise of delivery (L107). It links to /christmas-delivery/ with
+// utm_campaign=xmas-delivery and #c-<country>. The Worker writes it in English, between <!--GWH-XMAS--> and
+// <!--/GWH-XMAS--> at the top of <body>, on each answer and never on a stored copy (private, like the country bar);
+// /xmas-strip.js puts it in the visitor's language (12 languages) and shows the × (localStorage, with try/catch).
+// The dates are the ones of the page (tests/worker/gwh-xmas-strip.test.mjs reads them from it) and of src/lib/xmas-strip.js.
+export const HUB_XMAS_FROM = Date.UTC(2026, 11, 9, 0, 0, 0);
+export const HUB_XMAS_UNTIL = Date.UTC(2026, 11, 25, 0, 0, 0);
+export const HUB_XMAS_DATES = {
+  GB: ["2026-12-18", "2026-12-19", "2026-12-21", "2026-12-23"],
+  IE: ["2026-12-15"], US: ["2026-12-12"], CA: ["2026-12-12"], AU: ["2026-12-11"],
+  DE: ["2026-12-15"], NL: ["2026-12-15"], BE: ["2026-12-15"], FR: ["2026-12-15"], ES: ["2026-12-15"],
+  GR: ["2026-12-09"]
+};
+export const HUB_XMAS_NO_STRIP = ["GR", "CY"];
+export const HUB_XMAS_COUNTRIES = ["GB", "IE", "US", "CA", "AU", "DE", "AT", "NL", "BE", "FR", "ES", "IT", "GR", "CY", "PL"];
+const HUB_XMAS_NAMES = { IE: "Ireland", US: "United States", CA: "Canada", AU: "Australia", DE: "Germany", NL: "Netherlands", BE: "Belgium", FR: "France", ES: "Spain" };
+export const HUB_XMAS_VERSION = "20261209-x1";
+const HUB_XMAS_PAGES_NOT = ["/christmas-delivery/", "/christmas-delivery/index.html"];
+const xmasDay = d => `${Number(d.slice(8, 10))} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+export function hubXmasDates(country, at = Date.now()) {
+  const cc = String(country || "").toUpperCase();
+  if (!(at >= HUB_XMAS_FROM && at < HUB_XMAS_UNTIL) || HUB_XMAS_NO_STRIP.includes(cc)) return [];
+  return (HUB_XMAS_DATES[cc] || []).filter(d => at < Date.parse(`${d}T00:00:00Z`) + 86400000).sort();
+}
+export function hubXmasStripHtml(country, at = Date.now()) {
+  const cc = String(country || "").toUpperCase();
+  const dates = hubXmasDates(cc, at);
+  if (!dates.length || (cc !== "GB" && !HUB_XMAS_NAMES[cc])) return "";
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  let text;
+  if (cc === "GB" && dates.length > 1) text = `Christmas delivery in the UK: Royal Mail's last posting dates are ${xmasDay(first)} to ${xmasDay(last)}. Check the retailer's own dates.`;
+  else if (cc === "GB") text = `Christmas delivery in the UK: Royal Mail's last posting date is ${xmasDay(first)}. Check the retailer's own dates.`;
+  else text = `Christmas delivery to ${HUB_XMAS_NAMES[cc]}: Royal Mail's last posting date is ${xmasDay(last)}. Check the retailer's own dates.`;
+  const d0 = cc === "GB" ? first : last;
+  const d1 = cc === "GB" && dates.length > 1 ? ` data-d1="${last}"` : "";
+  const href = `/christmas-delivery/?utm_source=gwh&amp;utm_medium=strip&amp;utm_campaign=xmas-delivery#c-${cc.toLowerCase()}`;
+  return `<!--GWH-XMAS--><link rel="stylesheet" href="/xmas-strip.css?v=${HUB_XMAS_VERSION}"><div class="gwh-xmas" data-gwh-xmas data-cc="${cc}" data-d0="${d0}"${d1} role="note"><p class="gwh-xmas-row"><a class="gwh-xmas-link" href="${href}"><span data-gwh-xmas-text>${text.replace(/'/g, "&#39;")}</span> <span aria-hidden="true">&rarr;</span></a><button type="button" class="gwh-xmas-close" data-gwh-xmas-close aria-label="Close" hidden><span aria-hidden="true">&times;</span></button></p></div><script src="/xmas-strip.js?v=${HUB_XMAS_VERSION}" defer></script><!--/GWH-XMAS-->`;
+}
+// Everything the strip adds to a page, for the checks that compare the live pages with live-baseline.txt (L156).
+export const HUB_XMAS_MARKUP = /<!--GWH-XMAS-->[\s\S]*?<!--\/GWH-XMAS-->/g;
+// The day the strip goes by: the clock, which the tests fix (tests/worker/test-clock.mjs: 21 Oct 2026, no strip) so a
+// test that compares a page with its file passes on any day of the year.
+let hubXmasClock = () => Date.now();
+export function useHubXmasClock(f) { hubXmasClock = typeof f === "function" ? f : () => Date.now(); }
+export async function withXmasStrip(request, response, at = hubXmasClock()) {
+  if (request.method !== "GET") return response;
+  const path = new URL(request.url).pathname;
+  if (HUB_XMAS_PAGES_NOT.includes(path)) return response;
+  if (!response || response.status !== 200 || !response.body || !/^text\/html/i.test(String(response.headers.get("Content-Type") || ""))) return response;
+  const strip = hubXmasStripHtml(megaCountry(request), at);
+  if (!strip) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "private, max-age=60");
+  headers.delete("Content-Length");
+  headers.delete("ETag");
+  if (typeof HTMLRewriter === "function") {
+    const out = new HTMLRewriter().on("body", { element(e) { e.prepend(strip, { html: true }); } }).transform(response);
+    return new Response(out.body, { status: response.status, headers });
+  }
+  const text = await response.text();
+  const m = /<body\b[^>]*>/i.exec(text);
+  return new Response(m ? text.slice(0, m.index + m[0].length) + strip + text.slice(m.index + m[0].length) : text, { status: response.status, headers });
+}
+
 // GWH-COUNTRY-LANGUAGE (lessons L175, owner 17 Nov 2026: "every country opens in its own language", after Linkwise saw
 // the Hub and the sites in English from Greece): a visitor who has not chosen a language gets the home page and /about/ in the
 // language of their country. The Worker names it on <html data-country-lang="el-GR">, on each answer and never on a
@@ -2134,7 +2203,8 @@ export default {
     // GWH-MEGA-COUNTRY (L211): the Mega Stores bar and /black-friday/ for the visitor's country; /christmas-delivery/
     // opens at the visitor's country (L254).
     // GWH-APP-COUNTRY (L218): the Google Play row of the home page only for a visitor from a country of the app.
-    return withHubHeaders(await withSiteVerification(request, env, await withCountryLanguage(request, await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx)))))));
+    // GWH-XMAS-STRIP (L286): the Christmas strip for the visitor's country, 9-24 Dec 2026.
+    return withHubHeaders(await withSiteVerification(request, env, await withCountryLanguage(request, await withXmasStrip(request, await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx))))))));
   },
   // GWH-MAILERLITE: the cron (wrangler.toml [triggers], every 10 minutes) sends sign-ups that are still 'pending'.
   async scheduled(controller, env, ctx) {

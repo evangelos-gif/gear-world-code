@@ -97,3 +97,5 @@ theme.js
 hub-look.js
 hub-look.css
 my-list/index.html
+xmas-strip.js
+xmas-strip.css

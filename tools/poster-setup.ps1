@@ -296,6 +296,8 @@ function Get-LiveSha([string]$url, [bool]$isHtml) {
         $clean = [regex]::Replace($clean, '<meta name="convertiser-verification" content="[0-9a-f]{40}">', '')
         # L175: the language of the PC's country on <html> of the home page (a PC outside the UK).
         $clean = [regex]::Replace($clean, ' data-country-lang="[a-z]{2}-[A-Z]{2}"', '')
+        # L286: the Christmas strip the Worker adds at the top of <body> for the visitor's country (9-24 Dec 2026).
+        $clean = [regex]::Replace($clean, '<!--GWH-XMAS-->[\s\S]*?<!--/GWH-XMAS-->', '')
         if ($clean -ne $text) { $bytes = $enc.GetBytes($clean) }
     }
     return (Get-Sha $bytes)
