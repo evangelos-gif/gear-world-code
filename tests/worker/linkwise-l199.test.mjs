@@ -13,7 +13,7 @@ import { linkwiseFeedUrl, isAffiliateCode, euroPrice, categoryPath, toAwinRow, c
 import { feedPaths, planLegacyImport } from '../../tools/legacy-import-plan.mjs';
 import * as LW from '../../tools/import-rules/lib/linkwise.mjs';
 import { PROGRAMMES } from '../../tools/import-rules/lib/linkwise-programmes.mjs';
-import { viewFor, countryGroups } from '../../src/lib/visibility.js';
+import { viewFor, countryGroups, viewGroupLimit } from '../../src/lib/visibility.js';
 import { Readable } from 'node:stream';
 
 // A made-up affiliate code: the real one never goes into the repository (it is kept encrypted on the owner's PC).
@@ -287,7 +287,7 @@ test('L199 + L193 + L202: the views of the older sites stay within the D1 limits
     // Since L202 the hidden names are quoted text in the SQL, not values: the limit is the D1 statement (100,000 characters),
     // tested with 600 names in tests/worker/fast-lists-legacy.test.mjs (massive import of 22 Nov 2026: 119 Greek shops on WGW).
     for (const g of groups.list) assert.ok((g.hidden || g.only || []).length <= 600, `${s} ${g.id}: ${(g.hidden || g.only || []).length} names`);
-    assert.ok(groups.list.length <= 10, `${s}: ${groups.list.length} groups`);
+    assert.ok(groups.list.length <= viewGroupLimit(s), `${s}: ${groups.list.length} groups`);
     assert.equal(viewFor(config[s], 'GR', NOW).group.startsWith('lang-'), true, `${s}: Greece sees the Greek shops`);
   }
 });

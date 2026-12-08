@@ -7,7 +7,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
-import { countryGroups } from '../../src/lib/visibility.js';
+import { countryGroups, viewGroupLimit } from '../../src/lib/visibility.js';
 import { FEED_LANGUAGES } from '../../src/lib/delivery.js';
 import { WAVE_H } from '../../sites/_shared/wave-h.js';
 import { withoutWaveA } from './without-wave-a.mjs';
@@ -53,7 +53,7 @@ test('L165, L199, L272: AsVIVA DE (Germany, German) and HoukemaTools NL (Netherl
     assert.equal(src.language, l.language);
     assert.equal(src.sections, 'eu');
   }
-  for (const s of SITES) assert.ok(countryGroups(config[s]).list.length <= 10, `${s}: view groups`);
+  for (const s of SITES) assert.ok(countryGroups(config[s]).list.length <= viewGroupLimit(s), `${s}: view groups`);
 });
 
 test('L272: part numbers in front of a name go, a brand in front stays; the size word goes; a page is a short stable id', () => {

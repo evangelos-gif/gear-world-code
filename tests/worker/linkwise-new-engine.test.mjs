@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { networkShopId, shopIdOf } from '../../tools/tgw-import-plan.mjs';
 import { linkwiseSection, LINKWISE_SECTION_SITES } from '../../tools/import-rules/lib/linkwise-sections.mjs';
 import { programme } from '../../tools/import-rules/lib/linkwise.mjs';
-import { countryGroups, viewFor, retailerInView } from '../../src/lib/visibility.js';
+import { countryGroups, viewFor, retailerInView, viewGroupLimit } from '../../src/lib/visibility.js';
 import { deliveryConfigProblems } from '../../src/lib/delivery.js';
 
 const NOW = Date.parse('2026-11-22T10:00:00Z');
@@ -86,7 +86,7 @@ test('L209: the Greek shops are seen only in Greece and Cyprus; at most 10 page 
     for (const cc of ['GB', 'FR', 'DE', 'US', '']) for (const n of lw) assert.equal(shows(site, cc, n), false, `${s} ${cc || 'unknown'}: ${n} hidden`);
     for (const n of lw) assert.equal(shows(site, 'GR', n), true, `${s} GR: ${n} seen`);
     for (const n of lw) assert.equal(shows(site, 'CY', n), site.deliversTo.retailers[n].includes('CY'), `${s} CY: ${n}`);
-    assert.ok(countryGroups(site).list.length <= 10, `${s}: ${countryGroups(site).list.length} groups`);
+    assert.ok(countryGroups(site).list.length <= viewGroupLimit(s), `${s}: ${countryGroups(site).list.length} groups`);
   }
 });
 

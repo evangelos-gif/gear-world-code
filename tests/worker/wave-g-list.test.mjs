@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { countryGroups } from '../../src/lib/visibility.js';
+import { countryGroups, viewGroupLimit } from '../../src/lib/visibility.js';
 import { FEED_LANGUAGES, COUNTRY_NAMES } from '../../src/lib/delivery.js';
 import { LEGACY_SITES, LEGACY_NAME } from '../../sites/_shared/wave-a.js';
 import { WAVE_G } from '../../sites/_shared/wave-g.js';
@@ -86,6 +86,6 @@ test('L267: every shop of the list is really imported under that name (sources.j
 test('L199, L267: with every line of the wave, no site passes 10 view groups', () => {
   for (const s of SITES) {
     const n = countryGroups(config[s]).list.length;
-    assert.ok(n <= 10, `${s}: ${n} view groups`);
+    assert.ok(n <= viewGroupLimit(s), `${s}: ${n} view groups`);
   }
 });

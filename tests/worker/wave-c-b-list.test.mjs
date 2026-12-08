@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { countryGroups } from '../../src/lib/visibility.js';
+import { countryGroups, viewGroupLimit } from '../../src/lib/visibility.js';
 import { FEED_LANGUAGES, COUNTRY_NAMES } from '../../src/lib/delivery.js';
 import { LEGACY_SITES, LEGACY_NAME } from '../../sites/_shared/wave-a.js';
 import { withoutWaveA } from './without-wave-a.mjs';
@@ -77,7 +77,7 @@ test('L199, L247 B: with every line of B, no site passes 10 view groups; each sh
   const lines = ready();
   for (const s of SITES) {
     const mine = lines.filter(l => l.site === s);
-    assert.ok(groupsOf(s, mine) <= 10, `${s}: ${groupsOf(s, mine)} view groups`);
+    assert.ok(groupsOf(s, mine) <= viewGroupLimit(s), `${s}: ${groupsOf(s, mine)} view groups`);
   }
   const over = B.out.filter(l => /view group/.test(l.why));
   assert.ok(over.length >= 4, `${over.length} out for the view limit`);
