@@ -119,7 +119,9 @@ foreach ($e in ($Sites -split ',')) {
     $parts = $t -split ':'
     $siteList += New-Object PSObject -Property @{ site = $parts[0]; only = ($parts[1] -replace '\+', ',') }
 }
-$paidSites = @('pgw', 'sgw', 'bgw', 'tgw')
+# Every new-engine site tool that has -PaidPlan (its 90,000-write stop, lessons L49) gets it here; ZGW was missing
+# and its 229,848-write Daisycon refresh of 8 Dec 2026 stopped without changes (chat 3).
+$paidSites = @('pgw', 'sgw', 'bgw', 'tgw', 'zgw')
 
 # One phrase for the whole batch (owner, 8 Nov 2026). Accents, case and Latin "EGKRINO" do not matter.
 $AllPhrase = 'ΕΓΚΡΙΝΩ ALL IMPORTS'
