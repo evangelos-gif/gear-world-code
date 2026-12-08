@@ -27,6 +27,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# 8 Dec 2026: no chat named here; gw-run -Chat '<chat>' names the chat that gave the command (it printed «1 · Gear World Manager»
+# when chat 4 gave it).
 $Phrase = 'ΕΓΚΡΙΝΩ ALL UPDATES'
 if (-not $OutDir) { $OutDir = Join-Path $HOME 'gear-world-reports' }
 if (-not $ToolDir) { $ToolDir = $PSScriptRoot }
@@ -72,7 +74,7 @@ function Finish([int]$code) {
     if (-not $NoClipboard) { try { Set-Clipboard -Value $text } catch { } }
     Write-Host ''
     Write-Host ('Η αναφορά γράφτηκε: {0}' -f $file)
-    if (-not $NoClipboard) { Write-Host 'Αντιγράφηκε στο πρόχειρο. Πήγαινε στη συζήτηση με το Claude «1 · Gear World Manager» και πάτα Ctrl+V.' -ForegroundColor Green }
+    if (-not $NoClipboard) { Write-Host 'Αντιγράφηκε στο πρόχειρο.' -ForegroundColor Green }
     exit $code
 }
 
@@ -131,7 +133,7 @@ $guard = Test-GwLiveGuard $guardDomains (Get-GwCommit (Split-Path -Parent $PSScr
 foreach ($line in $guard.lines) { if ($line -match 'ΣΤΟΠ') { Say $line 'Magenta' } else { Say $line } }
 if (-not $guard.ok) {
     Say ''
-    Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ: δεν ανέβηκε κανένα site. Στείλε αυτή την αναφορά στο Claude «1 · Gear World Manager»: χρειάζεται μια έκδοση που έχει μέσα και τη live.' 'Magenta'
+    Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ: δεν ανέβηκε κανένα site. Στείλε αυτή την αναφορά στη συζήτηση με το Claude που έδωσε την εντολή: χρειάζεται μια έκδοση που έχει μέσα και τη live.' 'Magenta'
     Finish 13
 }
 Say 'Έλεγχος έκδοσης: ΕΝΤΑΞΕΙ σε όλα.' 'Cyan'
