@@ -131,6 +131,26 @@ function marked(view, rows) {
   return rows;
 }
 
+// Lessons L285 (owner «Ναι, στα 13 sites», 8 Dec 2026): the 503s of the sites were D1 "overloaded. Too many resources
+// consumed within a 10 second window" (TGW, SGW, HGW, WGW, MGW: 1-6 in 1,000 requests, mostly crawlers), every read
+// landing on the one primary database. With D1 read replication on, the reads of a GET or HEAD go through a D1 session
+// that may start on the nearest replica ('first-unconstrained'), so they are shared among the replicas; writes in it
+// (clicks, rate limits) still go to the primary by themselves. The deploy tools' checks (GearWorldQA-bot) read the primary
+// ('first-primary'), so a check right after an import sees the import. While replication is off on a database every query
+// goes to the primary, exactly as before. POST keeps env.DB. GW_D1_SESSIONS = "off" (a Worker variable) turns it off.
+export const QA_UA = /^GearWorldQA-bot\//;
+export function readEnv(env, request) {
+  const method = request && request.method;
+  if (!env || !env.DB || typeof env.DB.withSession !== 'function') return env;
+  if (method !== 'GET' && method !== 'HEAD') return env;
+  if (String(env.GW_D1_SESSIONS || '').toLowerCase() === 'off') return env;
+  const qa = QA_UA.test((request.headers && request.headers.get('user-agent')) || '');
+  let session;
+  try { session = env.DB.withSession(qa ? 'first-primary' : 'first-unconstrained'); } catch { return env; }
+  if (!session || typeof session.prepare !== 'function' || typeof session.batch !== 'function') return env;
+  return Object.create(env, { DB: { value: session, enumerable: true } });
+}
+
 export function createWorker(site) {
   const categories = new Map(site.categories.map(c => [c.slug, c]));
   // Older Gear World sites keep their database exactly as it is (lessons L28).
@@ -815,7 +835,7 @@ export function createWorker(site) {
       }
       let response;
       try {
-        response = await handle(request, env, ctx);
+        response = await handle(request, readEnv(env, request), ctx);
       } catch (err) {
         console.error('request failed', err && err.stack ? err.stack : err);
         // The error page lists the codes of the visitor's view too (lessons L114).
