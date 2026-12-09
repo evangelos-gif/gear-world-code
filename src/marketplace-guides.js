@@ -344,6 +344,42 @@ export function amazonUrl(site, q, mode) {
   return u.toString();
 }
 
+// ---------------- eBay UK (owner, 9 Dec 2026, «άμεσα», lessons L289) ----------------
+// A search on ebay.co.uk for one idea, as an eBay Partner Network tracking link (developer.ebay.com, "EPN tracking
+// link": mkevt=1 click, mkcid=1 EPN, mkrid the rotation ID of the marketplace, campid our campaign, toolid 10001,
+// customid our own label). Only the host, rotation and campaign of site.ebay, and the idea's search words, so the link
+// always goes to the marketplace named on the button. 'on': with the campaign (never without a campaign ID of 10
+// digits); 'preview' (the test Worker): the plain search, nothing of ours in it; 'off': nothing.
+export const EBAY_CAMPID = /^\d{10}$/;
+const EBAY_HOSTS = { 'www.ebay.co.uk': { siteid: '3', rotation: '710-53481-19255-0' } };
+export function ebayHere(site, country = VIEW_BASE) {
+  return Boolean(site && site.ebay) && deliversHere(site.ebay, country);
+}
+export function ebayCustomId(path) {
+  const id = String(path || '/').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return `ogw-${id || 'home'}`.slice(0, 64);
+}
+export function ebayUrl(site, q, mode, customid = '') {
+  if (mode !== 'on' && mode !== 'preview') return '';
+  const e = (site && site.ebay) || {};
+  const known = EBAY_HOSTS[String(e.host || '')];
+  if (!known || e.rotation !== known.rotation || !String(q || '').trim()) return '';
+  if (mode === 'on' && !EBAY_CAMPID.test(String(e.campid || ''))) return '';
+  const u = new URL(`https://${e.host}/sch/i.html`);
+  u.searchParams.set('_nkw', String(q));
+  if (mode === 'on') {
+    u.searchParams.set('mkcid', '1');
+    u.searchParams.set('mkrid', known.rotation);
+    u.searchParams.set('siteid', known.siteid);
+    u.searchParams.set('campid', e.campid);
+    const id = String(customid || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64);
+    if (id) u.searchParams.set('customid', id);
+    u.searchParams.set('toolid', '10001');
+    u.searchParams.set('mkevt', '1');
+  }
+  return u.toString();
+}
+
 // The search words of an idea on another country's Amazon (L252): without the UK words of the UK searches ("hair styler
 // uk plug" is "hair styler" on amazon.com and amazon.nl, "smart plug uk" is "smart plug").
 export function marketQuery(q) {
@@ -525,10 +561,13 @@ ${languageMenu(c)}
 function ideaButtons(c, idea) {
   const { site, t, mode } = c;
   const amazon = amazonUrl(site, idea.q, mode);
+  // eBay UK only for the countries it is for (L289), under the same switch as Amazon.
+  const ebay = ebayHere(site, c.country) ? ebayUrl(site, idea.q, mode, ebayCustomId(c.path)) : '';
   const gw = gearWorldFor(idea.gw);
   const gwUrl = gearWorldUrl(idea.gw, idea.cat);
   return html`<p class="buttons">
     ${amazon ? html`<a class="btn btn-market" href="${amazon}" rel="sponsored nofollow noopener" target="_blank">${t('See prices on Amazon')}</a>` : ''}
+    ${ebay ? html`<a class="btn btn-market btn-ebay" href="${ebay}" rel="sponsored nofollow noopener" target="_blank">${t('See prices on eBay')}</a>` : ''}
     ${gwUrl ? html`<a class="btn btn-gw" href="${c.gw(gwUrl)}" rel="noopener" target="_blank"><span>${t('Browse on {0}', keep(gw.name))}</span></a>` : ''}
   </p>`;
 }

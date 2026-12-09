@@ -60,6 +60,14 @@ export default {
   // deliversTo (owner, 21 Nov 2026, lessons L210): Amazon UK is for UK visitors; every other country gets the pages
   // without Amazon (as with AMAZON_LINKS=off), like each store below, which shows only to the countries it delivers to.
   amazon: { host: 'www.amazon.co.uk', tag: 'gearworld04-21', linkImage: '', blackFriday: '/blackfriday', deliversTo: ['GB'] },
+  // eBay UK (owner, 9 Dec 2026, «άμεσα», lessons L289): eBay Partner Network account «Gear World», active since 14 Nov
+  // 2026. Every gift idea of a guide gets a second button «See prices on eBay» next to Amazon's: a search on ebay.co.uk
+  // as an EPN tracking link (rotation ID of eBay GB, our campaign ID, the guide as customid). Only for UK visitors
+  // (deliversTo), only under the same switch as Amazon (AMAZON_LINKS on: with the campaign ID; preview: a plain search
+  // without it; off: no eBay at all), and never without a campaign ID of 10 digits. EPN's rules (its emails of 19 and 25
+  // Nov 2026): the button names eBay before the click (no redirect from our domain), the page says we may earn a
+  // commission (the #ad line), text only (no eBay logo), never in the app or on the Hub, no paid traffic to these pages.
+  ebay: { host: 'www.ebay.co.uk', rotation: '710-53481-19255-0', campid: '5339249766', deliversTo: ['GB'] },
   // Amazon of a country edition (owner, 29 Nov 2026, lessons L252: «Amazon.com για ΗΠΑ με gearworldus-20, Amazon.nl για
   // Ολλανδία με gearworldnl-21»; he listed megastoresgearworld.com in both Associates accounts himself on 29 Nov 2026).
   // Only in that edition: its Amazon card and its page /us/stores/amazon/, /nl/stores/amazon/, with searches on that
