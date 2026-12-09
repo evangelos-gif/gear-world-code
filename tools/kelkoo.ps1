@@ -24,23 +24,31 @@
                  names separated by commas, as the box writes them): the secret KELKOO_PAUSE on the 13 Workers. -Stores is
                  the WHOLE list (-Clear removes it). The list is also kept on this PC (<home>\gear-world-secrets\
                  kelkoo-pause.txt, not a secret), so the plan shows the list before and the undo is that list.
+  -Step report   READ-ONLY at Kelkoo (9 Dec 2026). A SECOND token, made with the scope ReportingAPI only, asked once at a
+                 hidden prompt and kept encrypted for this Windows user in <home>\gear-world-secrets\kelkoo-report.dat
+                 (never the Shopping API token, never on the sites). The Reporting API (one request at a time): clicks,
+                 leads, sales and estimated earnings by site (publisherSubId gw-<site>) and by merchant for -Days days
+                 (default 7, up to yesterday), and the merchants past ~500 clicks without a sale (the L276 pause rule,
+                 which then needs -Step pause and its own phrase). Nothing changes on the sites or at Cloudflare.
   -Step check    READ-ONLY. The live category pages of a few sites from Greece, the UK and Cyprus (the network's QA header,
                  L158), through tools/yadore-api.mjs site-check: box or not, with Kelkoo or not, the marks it must have.
                  Never a /out/ or /out/y/ link.
   Report: <home>\gear-world-reports\KELKOO_<STEP>_<time>.txt (also copied to the clipboard).
 #>
 param(
-    [ValidateSet('test', 'keys', 'off', 'pause', 'check')]
+    [ValidateSet('test', 'keys', 'off', 'pause', 'check', 'report')]
     [string]$Step = 'test',
     [switch]$Apply,
     [string]$Approve = '',
     [string]$Stores = '',
     [switch]$Clear,
+    [int]$Days = 7,
     [string]$Sites = '',
     [string]$PcHome = '',
     [string]$WorkDir = '',
     [string]$OutDir = '',
     [string]$SecretFile = '',
+    [string]$ReportSecretFile = '',
     [string]$SecretEnvPrefix = '',
     [string]$Chat = '1 · Gear World Manager',
     [switch]$SkipInstall,
@@ -74,6 +82,7 @@ if (-not $WorkDir) { $WorkDir = Join-Path $PcHome 'gear-world-yadore' }
 if (-not $OutDir) { $OutDir = Join-Path $PcHome 'gear-world-reports' }
 if (-not $SecretFile) { $SecretFile = Join-Path (Join-Path $PcHome 'gear-world-secrets') 'kelkoo-api.dat' }
 $PauseFile = Join-Path (Split-Path -Parent $SecretFile) 'kelkoo-pause.txt'
+if (-not $ReportSecretFile) { $ReportSecretFile = Join-Path (Split-Path -Parent $SecretFile) 'kelkoo-report.dat' }
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $script:Secrets = New-Object System.Collections.Generic.List[string]
 
@@ -133,10 +142,10 @@ function Confirm-Approval([string]$phrase) {
 }
 
 # The token: this PC's encrypted file, else the hidden prompt (then kept encrypted once it works). Tests: <prefix>KELKOO_API_KEY.
-function Read-PcKey {
-    if (-not (Test-Path -LiteralPath $SecretFile)) { return '' }
+function Read-PcKey([string]$File = $SecretFile) {
+    if (-not (Test-Path -LiteralPath $File)) { return '' }
     try {
-        $sec = ConvertTo-SecureString ([System.IO.File]::ReadAllText($SecretFile).Trim())
+        $sec = ConvertTo-SecureString ([System.IO.File]::ReadAllText($File).Trim())
         $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
         try { $t = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
     } catch { return '' }
@@ -166,11 +175,35 @@ function Get-Key([switch]$AllowPrompt) {
     if ($k) { $script:Secrets.Add($k) }
     return @{ key = $k; from = 'prompt' }
 }
-function Save-PcKey([string]$k) {
-    $dir = Split-Path -Parent $SecretFile
+function Save-PcKey([string]$k, [string]$File = $SecretFile) {
+    $dir = Split-Path -Parent $File
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $enc = ConvertFrom-SecureString (ConvertTo-SecureString $k -AsPlainText -Force)
-    [System.IO.File]::WriteAllText($SecretFile, $enc, [System.Text.Encoding]::ASCII)
+    [System.IO.File]::WriteAllText($File, $enc, [System.Text.Encoding]::ASCII)
+}
+# The second token, for the Reporting API only (9 Dec 2026): its own encrypted file, its own hidden prompt. Tests:
+# <prefix>KELKOO_REPORT_KEY.
+function Get-ReportKey {
+    if ($SecretEnvPrefix) {
+        $k = ([string][System.Environment]::GetEnvironmentVariable($SecretEnvPrefix + 'KELKOO_REPORT_KEY')).Trim()
+        if ($k) { $script:Secrets.Add($k); return @{ key = $k; from = 'test' } }
+        return @{ key = ''; from = '' }
+    }
+    $k = Read-PcKey $ReportSecretFile
+    if ($k) { return @{ key = $k; from = 'file' } }
+    Write-Host ''
+    Write-Host 'Δεν βρέθηκε το token ΑΝΑΦΟΡΩΝ του Kelkoo σε αυτόν τον υπολογιστή (είναι άλλο από το token των sites).' -ForegroundColor Yellow
+    Write-Host 'Άνοιξε το https://publisher.kelkoo.com > Settings > API credentials και φτιάξε ΝΕΟ token ΜΟΝΟ με «ReportingAPI»' -ForegroundColor Yellow
+    Write-Host '(όνομα π.χ. gear-world-reports). Αντέγραψέ το (το Kelkoo το δείχνει μία φορά) και επικόλλησέ το εδώ.' -ForegroundColor Yellow
+    Write-Host 'Δεν θα φαίνεται όσο το επικολλάς. Σκέτο Enter = σταματάω χωρίς αλλαγές.' -ForegroundColor Yellow
+    try { $Host.UI.RawUI.FlushInputBuffer() } catch { }
+    $sec = Read-Host 'Kelkoo Reporting API token' -AsSecureString
+    $bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+    try { $k = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) } finally { [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    $k = ([string]$k).Trim()
+    if ($k.StartsWith('Bearer ')) { $k = $k.Substring(7).Trim() }
+    if ($k) { $script:Secrets.Add($k) }
+    return @{ key = $k; from = 'prompt' }
 }
 
 # Runs a node helper (the token only in its environment, for this call) and returns its JSON answer, or $null.
@@ -326,6 +359,31 @@ if ($Step -eq 'check') {
     if ($R.ok) { Say 'Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ (μόνο ανάγνωση, κανένα link /out/ δεν άνοιξε). Οι σελίδες «μαζί με Kelkoo» δείχνουν ότι το Kelkoo φαίνεται.' 'Green'; Finish 0 }
     Say 'Αποτέλεσμα: 🔴 ΠΡΟΒΛΗΜΑ (δες τις γραμμές πιο πάνω). Τίποτα δεν άλλαξε.' 'Red'
     Finish 6
+}
+
+# ================= report (read-only, the Reporting API token) =================
+if ($Step -eq 'report') {
+    $k = Get-ReportKey
+    if (-not $k.key) { Say 'Δεν δόθηκε token αναφορών: σταμάτησα χωρίς αλλαγές.' 'Yellow'; Finish 1 }
+    if ($k.key -match '\s' -or $k.key.Length -lt 20) { Say '🔴 ΠΡΟΒΛΗΜΑ: αυτό δεν μοιάζει με token του Kelkoo (κενά ή πολύ μικρό). Δεν το κράτησα.' 'Red'; Finish 2 }
+    $d = [Math]::Max(1, [Math]::Min(90, $Days))
+    $R = $null
+    if ($env:GW_TEST_KELKOO_REPORT) { $R = $env:GW_TEST_KELKOO_REPORT | ConvertFrom-Json }
+    else { $R = Invoke-Node 'kelkoo-api.mjs' @('report', '--days', [string]$d) $k.key }
+    if ($null -eq $R) { Say 'Το Kelkoo δεν έδωσε απάντηση. Στείλε στο Claude αυτό το μήνυμα.' 'Red'; Finish 6 }
+    Say-Lines $R
+    if (-not $R.ok) {
+        if ($k.from -eq 'prompt') { Say 'Το token ΔΕΝ κρατήθηκε (το Kelkoo δεν έδωσε αναφορά). Τίποτα δεν άλλαξε.' 'Red' }
+        Finish 5
+    }
+    if ($k.from -eq 'prompt') {
+        Save-PcKey $k.key $ReportSecretFile
+        Say ('Το token αναφορών δούλεψε και κρατήθηκε κρυπτογραφημένο για αυτόν τον χρήστη των Windows: {0}' -f $ReportSecretFile) 'Green'
+        Say '  (μόνο αυτός ο υπολογιστής και αυτός ο χρήστης μπορούν να το ανοίξουν· δεν πάει στα sites ούτε πουθενά αλλού)'
+    } elseif ($k.from -eq 'file') { Say ('Token αναφορών: από το κρυπτογραφημένο αρχείο {0}' -f $ReportSecretFile) }
+    Say ''
+    Say 'Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ (μόνο ανάγνωση στο Kelkoo, κανένα κλικ· τα sites και η Cloudflare δεν άλλαξαν).' 'Green'
+    Finish 0
 }
 
 # ================= test, keys: the token (asked once, tested before it is kept) =================

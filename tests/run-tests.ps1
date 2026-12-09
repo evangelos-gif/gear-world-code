@@ -7800,12 +7800,23 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $env:GW_TEST_KELKOO_API = '{"ok":true,"countries":["gr"],"lines":["Kelkoo ok"]}'
         $env:GW_TEST_KELKOO_CHECK = '{"ok":true,"lines":["Σελίδες: 4, με πλαίσιο: 4 (από αυτές με Kelkoo: 3), με πρόβλημα: 0."]}'
         Check ((Run-KK @('-Step', 'check')) -eq 0 -and (KKLast 'KELKOO_CHECK_*.txt').Contains('με Kelkoo: 3')) 'kelkoo check: read-only, the live check''s lines in the report'
+        $kkRep = 'kk-report-token-0123456789abcdef'
+        $env:GW_T_KELKOO_REPORT_KEY = $kkRep
+        $env:GW_TEST_KELKOO_REPORT = '{"ok":true,"lines":["Αναφορά Kelkoo 2026-12-02 – 2026-12-08","  TGW Technology: κλικ 40"]}'
+        $kkLogBefore = KKLog
+        Check ((Run-KK @('-Step', 'report')) -eq 0 -and (KKLog) -eq $kkLogBefore) 'kelkoo report: read-only, no Cloudflare call'
+        $r = KKLast 'KELKOO_REPORT_*.txt'
+        Check ($r.Contains('TGW Technology: κλικ 40') -and $r.Contains('ΕΝΤΑΞΕΙ') -and -not $r.Contains($kkRep) -and -not $r.Contains($kkKey)) 'kelkoo report: Kelkoo''s lines in the report, never a token'
+        $env:GW_TEST_KELKOO_REPORT = '{"ok":false,"lines":["Αναφορά Kelkoo: 403"]}'
+        Check ((Run-KK @('-Step', 'report')) -eq 5) 'kelkoo report: a token without the Reporting scope stops (exit 5)'
+        $env:GW_T_KELKOO_REPORT_KEY = ''
+        Check ((Run-KK @('-Step', 'report')) -eq 1) 'kelkoo report without its own token stops: never the Shopping API token'
         Check ((Run-KK @('-Step', 'keys', '-Sites', 'xyz')) -eq 2) 'kelkoo: unknown site letters refused'
         $env:GW_T_KELKOO_API_KEY = ''
         Check ((Run-KK @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ KELKOO ΚΛΕΙΔΙ')) -eq 1 -and (KKCount 'key') -eq 0) 'kelkoo keys without a token: nothing changes'
     } finally {
         $env:PATH = $kkOldPath
-        foreach ($n in @('GW_FAKE_STATE', 'GW_T_KELKOO_API_KEY', 'GW_TEST_KELKOO_API', 'GW_TEST_KELKOO_VERSION', 'GW_TEST_KELKOO_CHECK')) { Remove-Item ('Env:\' + $n) -ErrorAction SilentlyContinue }
+        foreach ($n in @('GW_FAKE_STATE', 'GW_T_KELKOO_API_KEY', 'GW_TEST_KELKOO_API', 'GW_TEST_KELKOO_VERSION', 'GW_TEST_KELKOO_CHECK', 'GW_T_KELKOO_REPORT_KEY', 'GW_TEST_KELKOO_REPORT')) { Remove-Item ('Env:\' + $n) -ErrorAction SilentlyContinue }
     }
 }
 
