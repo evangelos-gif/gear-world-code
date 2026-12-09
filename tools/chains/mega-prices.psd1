@@ -4,7 +4,8 @@
 # with duplicates no longer blocks the new feed, L273), ogw-site from fc30095 (claude/ogw-perks-1205 on claude/ogw-hero-1205: the live Mega Stores 8ac717b
 # without TEMU, L271, plus the search on every page, L278, and the home page that starts with the countdown, L279; ogw-site of
 # that version is the same as 8ac717b's and refuses itself a version without the live one, L156), plus a store's own perk, L281;
-# now from c4419f8 (claude/ogw-ebay-1209 on fc30095): the same plus eBay UK next to Amazon on every gift idea (L289).
+# now from fa3db42 (claude/ogw-ebay2-1209 on claude/hub-look-1206 e652db4, which contains fc30095 and changes no Mega Stores
+# file): the same plus eBay UK next to Amazon on every gift idea (L289).
 @{
     Title  = 'Mega Stores: νέες τιμές και κατάλογος των 5 ελληνικών καταστημάτων'
     Phrase = 'ΕΓΚΡΙΝΩ MEGA STORES ΤΙΜΕΣ'
@@ -17,9 +18,9 @@
     )
     Steps  = @(
         @{ Name = 'feeds'; Ref = 'ca1319d7022c81a93c77aafd67468bb8bf9bff6e'; Tool = 'linkwise-feed-download'; Args = @('-Program', '138,469,13026,11754,12158', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ LINKWISE FEED DOWNLOAD' }
-        @{ Name = 'κατάλογος'; Ref = 'c4419f8e45a89a6545902200647763229e72ee46'; Tool = 'ogw-site'; Args = @('-Step', 'catalog', '-Program', '138,469,13026,11754,12158', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
-        @{ Name = 'preview'; Ref = 'c4419f8e45a89a6545902200647763229e72ee46'; Tool = 'ogw-site'; Args = @('-Step', 'preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
-        @{ Name = 'live'; Ref = 'c4419f8e45a89a6545902200647763229e72ee46'; Tool = 'ogw-site'; Args = @('-Step', 'live', '-Apply', '-AfterPreview', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
-        @{ Name = 'σβήσιμο preview'; Ref = 'c4419f8e45a89a6545902200647763229e72ee46'; Tool = 'ogw-site'; Args = @('-Step', 'remove-preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW'; Cleanup = 'preview' }
+        @{ Name = 'κατάλογος'; Ref = 'fa3db422b3e1ceda73185792fc550d1d133d56cf'; Tool = 'ogw-site'; Args = @('-Step', 'catalog', '-Program', '138,469,13026,11754,12158', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
+        @{ Name = 'preview'; Ref = 'fa3db422b3e1ceda73185792fc550d1d133d56cf'; Tool = 'ogw-site'; Args = @('-Step', 'preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
+        @{ Name = 'live'; Ref = 'fa3db422b3e1ceda73185792fc550d1d133d56cf'; Tool = 'ogw-site'; Args = @('-Step', 'live', '-Apply', '-AfterPreview', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
+        @{ Name = 'σβήσιμο preview'; Ref = 'fa3db422b3e1ceda73185792fc550d1d133d56cf'; Tool = 'ogw-site'; Args = @('-Step', 'remove-preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW'; Cleanup = 'preview' }
     )
 }
