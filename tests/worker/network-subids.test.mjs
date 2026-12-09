@@ -157,7 +157,7 @@ test('TGW /out/: a CJ product goes to CJ with sid=tgw-<id>; an Awin product exac
   DB.sql.prepare('UPDATE products SET last_seen_at = ?').run(new Date().toISOString().slice(0, 19).replace('T', ' '));
   const env = { DB, FX_FETCH: async () => new Response('[]', { headers: { 'Content-Type': 'application/json' } }) };
   const go = async id => {
-    const r = await worker.fetch(new Request(`https://${site.domain}/out/${id}`, { headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } }), env, { waitUntil() {} });
+    const r = await worker.fetch(new Request(`https://${site.domain}/out/${id}`, { headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', Referer: `https://${site.domain}/category/phones-smartwatches/` } }), env, { waitUntil() {} });
     assert.equal(r.status, 302);
     return r.headers.get('Location');
   };

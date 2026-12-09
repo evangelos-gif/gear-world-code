@@ -440,7 +440,7 @@ test('AGW: /out/ of a product the visitor may not see goes to its page, never to
   const uk = await getAgw(`/out/${id}`, env, 'GB');
   assert.equal(uk.status, 302);
   assert.equal(uk.headers.get('location'), `https://cargearworld.com/product/tyreco-summer-205-55-r16-5-${id}/`);
-  const be = await getAgw(`/out/${id}`, env, 'BE');
+  const be = await getAgw(`/out/${id}`, env, 'BE', { Referer: `https://cargearworld.com/product/tyreco-summer-205-55-r16-5-${id}/` });
   assert.equal(be.status, 302);
   assert.match(be.headers.get('location'), /^https:\/\/www\.pneus\.be\//);
 });

@@ -267,6 +267,8 @@ function Test-Live([string]$base) {
             $req = [System.Net.HttpWebRequest]::Create(($base + '/out/' + $p[0].id))
             $req.AllowAutoRedirect = $false
             $req.Method = 'HEAD'
+            # A retailer link answers at once only to a click from one of our pages (lessons L291): the check says it is one.
+            $req.Referer = $base + '/'
             # A browser user agent: the Cloudflare bot rule blocks "bot" on /out/ (lessons L32). HEAD is never counted as a click.
             $req.UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36 GearWorldQA'
             $req.Timeout = 20000

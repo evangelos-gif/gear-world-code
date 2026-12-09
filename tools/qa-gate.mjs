@@ -36,7 +36,9 @@ async function get(path, { redirect = 'manual', method = 'GET' } = {}) {
   const outLink = method === 'HEAD' && /^\/(out|go)\//.test(path);
   // Otherwise "bot" in the user agent: our Worker never records a click from this checker.
   const ua = outLink ? BROWSER_UA : 'GearWorldQA-bot/1.0 (+read-only check)';
-  const r = await fetch(url, { method, redirect, headers: { 'User-Agent': ua } });
+  // A retailer link answers at once only to a click from one of our pages (lessons L291): the check says it is one.
+  const headers = outLink ? { 'User-Agent': ua, Referer: `${base}/`, 'Sec-Fetch-Site': 'same-origin' } : { 'User-Agent': ua };
+  const r = await fetch(url, { method, redirect, headers });
   const body = r.status === 204 ? '' : await r.text();
   return { status: r.status, headers: r.headers, body, url };
 }

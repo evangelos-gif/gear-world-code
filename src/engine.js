@@ -16,6 +16,8 @@ import { offersIndexPage, retailerOffersPage, OFFERS_PATH } from './pages/offers
 import { findPromo, promoViewSite } from './lib/promos.js';
 import { campaignRefs } from './lib/ads.js';
 import { withNetworkSubId, linkwiseDeepLink } from './lib/network-subids.js';
+import { fromOurPages } from './lib/click-gate.js';
+import { continuePage, continueHref } from './pages/continue.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
 import { useSiteAssets, useRates, ukBarHtml, browseBarHtml, appBarHtml } from './pages/layout.js';
 import { xmasStripHtml } from './lib/xmas-strip.js';
@@ -392,7 +394,7 @@ export function createWorker(site) {
     m = path.match(/^\/out\/y\/([A-Za-z0-9_.-]{40,3100})\/?$/);
     if (m) return yadoreOut(request, env, url, m[1], at);
     m = path.match(/^\/out\/(\d+)\/?$/);
-    if (m) return outbound(request, env, ctx, url, Number(m[1]), view);
+    if (m) return outbound(request, env, ctx, url, Number(m[1]), view, shown);
 
     if (path === '/robots.txt') return textResponse(robotsTxt(site), { method });
     // The sitemaps are the UK view for everyone (lessons L107): no product or category that the UK view hides.
@@ -477,13 +479,26 @@ export function createWorker(site) {
     return htmlResponse(notFoundPage(pageSite, path), { status: 404, cache: 'short', method });
   }
 
-  async function outbound(request, env, ctx, url, id, view) {
+  // A click that did not come from a page of the Gear World network (lessons L291, src/lib/click-gate.js): the "You are
+  // going to <retailer>" page with the same button, nothing recorded, never kept by a cache.
+  function continueResponse(request, pageSite, url, what) {
+    return htmlResponse(continuePage(pageSite, { ...what, go: continueHref(url) }), { status: 200, cache: 'none', method: request.method, headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
+  }
+
+  async function outbound(request, env, ctx, url, id, view, pageSite = site) {
     const product = await db.getProductForRedirect(env.DB, id);
     if (!product) return redirect('/', 302);
     // A retailer that does not deliver to the visitor, or a price older than 30 days (lessons L107): no visit to the
     // retailer, the product page with its notice instead.
     if (hiddenReason(view, product)) {
       return redirect(new URL(productPath({ ...product, product_slug: db.productSlugOf(product) }), url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    }
+    // Not from a page of ours (L291): the person presses the button first; a script that opens the address does not.
+    if (!fromOurPages(request, url)) {
+      return continueResponse(request, pageSite, url, {
+        retailer: product.retailer, name: product.product_name, checked: product.last_seen_at,
+        back: { href: productPath({ ...product, product_slug: db.productSlugOf(product) }), key: 'Back to the product page' }
+      });
     }
     // clickref lets the Awin reports show which site and product produced a click or sale (lessons L15).
     const clickRef = `${site.code.toLowerCase()}-${id}`;
@@ -570,6 +585,10 @@ export function createWorker(site) {
     const promo = findPromo(site, id);
     if (!promo) return notFound(url.pathname, request.method, pageSite);
     if (!retailerInView(view, promo.retailer)) return redirect(new URL(`${OFFERS_PATH}${promo.slug}/`, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    // Not from a page of ours (L291): the same button first, nothing read or recorded before it is pressed.
+    if (!fromOurPages(request, url)) {
+      return continueResponse(request, pageSite, url, { retailer: promo.retailer, name: '', checked: '', back: { href: `${OFFERS_PATH}${promo.slug}/`, key: 'Discount codes' } });
+    }
     const clickRef = `${site.code.toLowerCase()}-promo-${promo.id}`.slice(0, 50);
     let target;
     if (promo.network === 'linkwise') {

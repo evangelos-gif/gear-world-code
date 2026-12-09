@@ -217,7 +217,8 @@ test('L114: /go/ sends each code to the retailer\'s own landing page as an Awin 
     const stmt = (sql, args = []) => ({ bind: (...a) => stmt(sql, a), run: async () => { rows.push({ sql, args }); return { meta: {} }; }, first: async () => null, all: async () => ({ results: [] }) });
     return { rows, prepare: sql => stmt(sql), batch: async l => Promise.all(l.map(s => s.all())) };
   };
-  const go = async (site, id) => createWorker(site).fetch(new Request(`https://${site.domain}/go/${id}`, { headers: { 'User-Agent': 'Mozilla/5.0 test' } }), { DB: fakeDb() }, { waitUntil: p => p });
+  // A click on the codes page of the site (L291: from one of our pages).
+  const go = async (site, id) => createWorker(site).fetch(new Request(`https://${site.domain}/go/${id}`, { headers: { 'User-Agent': 'Mozilla/5.0 test', Referer: `https://${site.domain}/discount-codes/` } }), { DB: fakeDb() }, { waitUntil: p => p });
   for (const [code, id, mid, landing] of [
     ['CGW', 'tooled-up-claimfifty', '496', 'https://www.tooled-up.com/black-friday-offers-while-stocks-last/landing/336/'],
     ['GGW', 'my-tool-shed-claimsevfy', '49385', 'https://www.mytoolshed.co.uk/black-friday-offers-while-stocks-last/landing/336/'],
@@ -360,7 +361,7 @@ test('L114, L151: the views of the codes: the CGW US view sees none (no footer l
     assert.match(index, /<meta name="robots" content="index,follow">/, tag);
     assert.ok(index.includes(FOOTER_LINK), `${tag}: footer link`);
     assert.ok((await (await get('/about/', env, cc, headers)).text()).includes(FOOTER_LINK), `${tag}: footer link on /about/`);
-    const go = await get('/go/my-tool-shed-claimsevfy', env, cc, headers);
+    const go = await get('/go/my-tool-shed-claimsevfy', env, cc, { ...headers, Referer: `https://${cgw.domain}/discount-codes/` });
     assert.equal(go.status, 302, tag);
     assert.equal(new URL(go.headers.get('location')).hostname, 'www.awin1.com', tag);
   }

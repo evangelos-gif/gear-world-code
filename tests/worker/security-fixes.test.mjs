@@ -369,7 +369,8 @@ test('F04 /out/ and /go/ on a test address (workers.dev, preview URL) never reco
   const DB = siteDb('tgw');
   const id = DB.sql.prepare('SELECT id FROM products WHERE is_active = 1 ORDER BY id LIMIT 1').get().id;
   const clicks = () => DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n;
-  const out = host => worker.fetch(new Request(`https://${host}/out/${id}`, { headers: { 'User-Agent': PHONE } }), { DB, FX_FETCH: async () => Response.json([]) }, {});
+  // A click on a page of the same address (L291: a retailer link answers at once only to a click from our pages).
+  const out = host => worker.fetch(new Request(`https://${host}/out/${id}`, { headers: { 'User-Agent': PHONE, Referer: `https://${host}/` } }), { DB, FX_FETCH: async () => Response.json([]) }, {});
   for (const host of ['technology-gear-world.example.workers.dev', 'abc123-technology-gear-world.example.workers.dev']) {
     const r = await out(host);
     assert.equal(r.status, 302);

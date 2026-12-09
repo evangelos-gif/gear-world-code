@@ -77,7 +77,8 @@ test('TGW: /out/ with a campaign sends it on to Awin, and a bad value is dropped
   const DB = fakeD1('tgw', site);
   const env = { DB, FX_FETCH };
   const go = async q => {
-    const r = await worker.fetch(new Request(`https://${site.domain}/out/1${q}`, { headers: { 'User-Agent': PHONE } }), env, { waitUntil() {} });
+    // A click on one of our pages (L291: the browser says so with Sec-Fetch-Site).
+    const r = await worker.fetch(new Request(`https://${site.domain}/out/1${q}`, { headers: { 'User-Agent': PHONE, 'Sec-Fetch-Site': 'same-origin' } }), env, { waitUntil() {} });
     assert.equal(r.status, 302);
     return new URL(r.headers.get('Location'));
   };

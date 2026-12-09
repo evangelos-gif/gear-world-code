@@ -98,9 +98,15 @@ test('the same jack (same EAN) at two retailers: one card, two prices on its pag
 
 test('buy buttons go through /out/<id> to Awin with clickref agw-<id>', async () => {
   const env = envOf();
-  const r = await get('/out/1', env);
+  // A click from one of our pages (L291: the Referer is this site).
+  const r = await worker.fetch(new Request('https://cargearworld.com/out/1', { headers: { 'User-Agent': 'Mozilla/5.0 test', Referer: 'https://cargearworld.com/' } }), env, { waitUntil: p => p });
   assert.equal(r.status, 302);
   assert.match(r.headers.get('location'), /^https:\/\/www\.awin1\.com\/.*clickref=agw-1$/);
+  // L291: the same address opened with no page of ours is the "You are going to" page, never the retailer.
+  const direct = await get('/out/1', env);
+  assert.equal(direct.status, 200);
+  assert.equal(direct.headers.get('location'), null);
+  assert.match(await direct.text(), /href="\/out\/1" rel="sponsored nofollow noopener"/);
 });
 
 test('front-end files are the TGW ones recoloured (run: node tools/theme-site.mjs agw)', async () => {

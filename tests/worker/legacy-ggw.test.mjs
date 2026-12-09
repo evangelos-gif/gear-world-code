@@ -113,10 +113,10 @@ test('/out/ turns plain retailer addresses into Awin links and logs the click in
   assert.equal(click.source, 'retailer_click');
   // A retailer without an Awin programme in the config keeps its address (and the QA gate lists it).
   const other = env.DB.sql.prepare("SELECT id FROM products WHERE retailer = 'Example Garden Shop'").get();
-  assert.equal((await get(`/out/${other.id}`, env)).headers.get('location'), 'https://shop.example/garden-shop/kneeler');
+  assert.equal((await get(`/out/${other.id}`, env, { referer: 'https://gardengearworld.com/category/garden-tools/' })).headers.get('location'), 'https://shop.example/garden-shop/kneeler');
   // An address that is already an Awin link only gets the clickref.
   const awin = env.DB.sql.prepare("SELECT id FROM products WHERE affiliate_url LIKE 'https://www.awin1.com/%'").get();
-  assert.match((await get(`/out/${awin.id}`, env)).headers.get('location'), /^https:\/\/www\.awin1\.com\/pclick\.php\?p=890999&a=3057233&m=49385&clickref=ggw-\d+$/);
+  assert.match((await get(`/out/${awin.id}`, env, { referer: 'https://gardengearworld.com/category/garden-tools/' })).headers.get('location'), /^https:\/\/www\.awin1\.com\/pclick\.php\?p=890999&a=3057233&m=49385&clickref=ggw-\d+$/);
 });
 
 test('the same product at two retailers is one card, and its page compares both prices', async () => {
@@ -139,7 +139,7 @@ test('the same product at two retailers is one card, and its page compares both 
 
 test('a preview Worker with CLICK_LOG=off redirects but records nothing', async () => {
   const env = { DB: fakeD1(), CLICK_LOG: 'off' };
-  const r = await get('/out/1', env);
+  const r = await get('/out/1', env, { referer: 'https://gardengearworld.com/category/garden-tools/' });
   assert.equal(r.status, 302);
   assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n, 0);
 });
