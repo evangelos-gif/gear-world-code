@@ -84,6 +84,9 @@ const WORDS = {
 // ZGW 1 (Omlet JOLLY10).
 // 1 Dec 2026: KGW 4 with PlayPress PLAY10 (its Joybuy offers and one code), MGW 1 with Weird Fish XMAS20.
 const NO_CODES = ['VGW'];
+// A view with one code more than the UK view (L289, 9 Dec 2026): iQueens GR QNSFLASH10, a Linkwise shop of Greece only,
+// in the Greek view of WGW.
+const WORDS_IN = { WGW: { GR: ['{0} active codes and offers', '4'] } };
 
 // All 13 site configs, by code, with their folder.
 async function allSites() {
@@ -100,7 +103,8 @@ async function allSites() {
 // The engine reads the real clock for the codes, so the test copies run around today.
 const UK_DAY = ukToday();
 const dayFrom = n => { const d = new Date(`${UK_DAY}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-const runningToday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-1), end: dayFrom(5) })) });
+// An end moment on the last day (L289: iQueens GR) goes too, so the copies run all day.
+const runningToday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-1), end: dayFrom(5), until: undefined })) });
 const endedYesterday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-9), end: dayFrom(-1) })) });
 
 // A database with no rows (pages that read nothing), and one with the test products of the site (src/ reads it as D1).
@@ -183,7 +187,7 @@ test('L115: the bar shows exactly when the footer link shows, per view (all 32 E
         assert.equal(/<body class="[^"]*" data-codes>/.test(html), want[name], `${code} ${name} ${path}: <body data-codes> with the bar only`);
         if (!bar) continue;
         // The number is the codes of this view, in the words of their kind.
-        const [key, n] = WORDS[code];
+        const [key, n] = (WORDS_IN[code] && WORDS_IN[code][name]) || WORDS[code];
         assert.equal(String(inView.length), n || '1', `${code} ${name}: count`);
         assert.ok(bar.includes(`<span class="codes-count"><span data-i18n="${key}"${n ? ` data-i18n-0="${n}"` : ''}>${key.replace('{0}', n)}</span></span>`), `${code} ${name} ${path}: "${key.replace('{0}', n)}"`);
       }

@@ -15,7 +15,7 @@ import { translationsFor } from './lib/hub.js';
 import { offersIndexPage, retailerOffersPage, OFFERS_PATH } from './pages/offers.js';
 import { findPromo, promoViewSite } from './lib/promos.js';
 import { campaignRefs } from './lib/ads.js';
-import { withNetworkSubId } from './lib/network-subids.js';
+import { withNetworkSubId, linkwiseDeepLink } from './lib/network-subids.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
 import { useSiteAssets, useRates, ukBarHtml, browseBarHtml, appBarHtml } from './pages/layout.js';
 import { xmasStripHtml } from './lib/xmas-strip.js';
@@ -562,7 +562,8 @@ export function createWorker(site) {
     return redirect(r.to, 302, { 'X-Robots-Tag': 'noindex, nofollow' });
   }
 
-  // /go/<promo id>: a discount code or sale goes to the retailer as an Awin deep link with our clickref.
+  // /go/<promo id>: a discount code or sale goes to the retailer as an Awin deep link with our clickref (a Linkwise
+  // programme: its Linkwise deep link with our subid1, lessons L289).
   // A code whose retailer is not in the visitor's view goes to its codes page (which then shows no code), never to the
   // retailer, like /out/ for a product the visitor may not see (lessons L107, L114). No click is recorded.
   async function promoOut(request, env, ctx, url, id, view = null, pageSite = site) {
@@ -570,8 +571,17 @@ export function createWorker(site) {
     if (!promo) return notFound(url.pathname, request.method, pageSite);
     if (!retailerInView(view, promo.retailer)) return redirect(new URL(`${OFFERS_PATH}${promo.slug}/`, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
     const clickRef = `${site.code.toLowerCase()}-promo-${promo.id}`.slice(0, 50);
-    const awin = { publisherId: site.awinPublisherId, advertisers: { [promo.retailer]: promo.awinMid } };
-    const target = affiliateTarget(promo.url, promo.retailer, awin, clickRef, campaignRefs(url));
+    let target;
+    if (promo.network === 'linkwise') {
+      // A Linkwise programme (lessons L289): the deep link from the tracking link of its own products, with our subid1;
+      // never an Awin link. No such product (the feed left): its codes page, never the retailer without our code.
+      const deep = linkwiseDeepLink(await db.linkwiseProductLink(env.DB, promo.retailer, promo.linkwiseProgramme), promo.linkwiseProgramme, promo.url);
+      target = deep ? affiliateTarget(deep.toString(), promo.retailer, null, clickRef) : null;
+      if (!target) return redirect(new URL(`${OFFERS_PATH}${promo.slug}/`, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    } else {
+      const awin = { publisherId: site.awinPublisherId, advertisers: { [promo.retailer]: promo.awinMid } };
+      target = affiliateTarget(promo.url, promo.retailer, awin, clickRef, campaignRefs(url));
+    }
     if (!target) return redirect(OFFERS_PATH, 302);
     if (request.method === 'GET' && !isBot(request) && env.CLICK_LOG !== 'off' && !isPreviewHost(url.hostname, site.domain)) {
       let pagePath = '';
@@ -581,7 +591,7 @@ export function createWorker(site) {
       } catch { /* no referer */ }
       const row = {
         product_id: 0,
-        awin_advertiser_id: promo.awinMid,
+        awin_advertiser_id: promo.awinMid || 0,
         awin_product_id: '',
         retailer: promo.retailer,
         brand: '',

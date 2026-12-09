@@ -1323,6 +1323,18 @@ export async function sitemapChunk(db, n, size, view = null) {
   return fixAll(r.results);
 }
 
+// A Linkwise promo (lessons L289): one tracking link of the retailer's own active products for its programme, so /go/ can
+// make the deep link with our Linkwise code from the feed (never written in the code, lessons L226). '' when none.
+export async function linkwiseProductLink(db, retailer, programme) {
+  const id = Number(programme);
+  if (!(id > 0) || !retailer) return '';
+  const row = await db
+    .prepare('SELECT affiliate_url FROM products WHERE is_active = 1 AND retailer = ? AND affiliate_url LIKE ? LIMIT 1')
+    .bind(String(retailer), `https://go.linkwi.se/z/${id}-%`)
+    .first();
+  return row ? String(row.affiliate_url || '') : '';
+}
+
 export async function logClick(db, row) {
   if (LAYOUT.legacy) {
     // The older sites' click table (same columns their dashboards and the Hub reports read).

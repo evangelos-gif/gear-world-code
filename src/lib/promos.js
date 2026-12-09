@@ -32,6 +32,8 @@ export function activePromos(site, now = Date.now(), view = site && site.promoVi
   return (site.promos || [])
     .filter(p => p && p.id && p.retailer && p.slug && VALID_DAY.test(p.start || '') && VALID_DAY.test(p.end || ''))
     .filter(p => p.start <= today && today <= p.end)
+    // A code that ends at a given time on its last day (lessons L289: iQueens GR, 22:00 Greek time) goes at that moment.
+    .filter(p => !p.until || (Number.isFinite(Date.parse(p.until)) && now < Date.parse(p.until)))
     .filter(complete)
     .filter(p => retailerInView(view, p.retailer))
     .sort((a, b) => ((KIND_ORDER[a.kind] ?? 2) - (KIND_ORDER[b.kind] ?? 2)) || (Number(a.minSpend) || 0) - (Number(b.minSpend) || 0));

@@ -24,8 +24,13 @@ function amount(p) {
 }
 const hasMinimum = p => Number(p.minSpend) > 0;
 
+// Product lines that are words, not a retailer's names, have their own text in the dictionaries (lessons L289: iQueens GR
+// "10% off selected products" reads "10% έκπτωση σε επιλεγμένα προϊόντα" in the Greek view). Other lines stay as written.
+const ON_WORDS = new Set(['selected products']);
+
 function offerText(p) {
   if (p.kind === 'code' || p.kind === 'coupon') {
+    if (p.on && ON_WORDS.has(p.on)) return tr(`{0} off ${p.on}`, amount(p));
     // A code for one product line (lessons L196): "15% off iK1S", with the line's name kept as the retailer wrote it.
     if (p.on) return tr('{0} off {1}', amount(p), keepName(p.on));
     return hasMinimum(p) ? tr('{0} off when you spend {1}', amount(p), money(p.minSpend, p.currency)) : tr('{0} off your order', amount(p));

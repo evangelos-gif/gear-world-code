@@ -60,6 +60,22 @@ export function networkOfLink(u) {
   return null;
 }
 
+// A Linkwise promo's tracking link (lessons L289): the programme's deep link made from one tracking link of the retailer's
+// own products (go.linkwi.se/z/<programme>-<creative>/CD<publisher>/?lnkurl=...), with the promo's landing page as
+// lnkurl. Our Linkwise code is taken from that link only (lessons L226). null unless it is a Linkwise link of exactly that
+// programme and the landing page is an https address.
+export function linkwiseDeepLink(productLink, programme, landing) {
+  let u;
+  let land;
+  try { u = new URL(String(productLink || '')); land = new URL(String(landing || '')); } catch { return null; }
+  if (networkOfLink(u) !== 'linkwise' || land.protocol !== 'https:') return null;
+  const m = /^\/z\/(\d+)-\d+\/(CD\d+)\/?$/i.exec(u.pathname);
+  if (!m || !(Number(programme) > 0) || Number(m[1]) !== Number(programme)) return null;
+  const out = new URL(`https://go.linkwi.se/z/${m[1]}-0/${m[2].toUpperCase()}/`);
+  out.searchParams.set('lnkurl', land.toString());
+  return out;
+}
+
 // The link with our reference added (a new URL), the same link when it already has one or has no place for it, or null
 // when it is not a CJ, bol.com, Linkwise, Rakuten, Adtraction or Daisycon tracking link.
 export function withNetworkSubId(target, clickRef) {

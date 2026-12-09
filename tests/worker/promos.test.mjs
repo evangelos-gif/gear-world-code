@@ -46,11 +46,15 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     'PlayPress Toys UK': /^https:\/\/www\.playpresstoys\.com\//, 'Weird Fish UK': /^https:\/\/www\.weirdfish\.co\.uk\//,
     // 8 Dec 2026: the landing pages of their Awin emails (Olight's email had none: its UK store).
     'Ecovacs UK': /^https:\/\/www\.ecovacs\.com\/uk\//, 'Olight UK': /^https:\/\/uk\.olight\.com\//, 'Jowissa UK': /^https:\/\/www\.jowissa\.com\//,
-    Omlet: /^https:\/\/www\.omlet\.co\.uk\// };
+    Omlet: /^https:\/\/www\.omlet\.co\.uk\//,
+    // 9 Dec 2026 (L289): a Linkwise programme, its Greek home page.
+    'iQueens GR': /^https:\/\/www\.iqueens\.gr\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);
-    assert.ok(p.awinMid > 0 && HOMES[p.retailer].test(p.url), p.id);
+    // An Awin advertiser id, or a Linkwise programme with no Awin id at all (L289).
+    const network = p.network === 'linkwise' ? p.linkwiseProgramme > 0 && p.awinMid === undefined : p.network === undefined && p.awinMid > 0;
+    assert.ok(network && HOMES[p.retailer].test(p.url), p.id);
     assert.ok(p.source, `${p.id}: source of the offer`);
   }
   assert.equal(new Set(PROMOS.map(p => p.id)).size, PROMOS.length, 'ids are unique');
