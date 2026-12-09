@@ -6888,7 +6888,7 @@ Check ($LASTEXITCODE -eq 13 -and (& $bLines).Count -eq 0) 'L156: ALL UPDATES fro
 $gRep = @(Get-ChildItem -LiteralPath $bOut -Filter 'SITES_UPDATE_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
 $gText = ''
 if ($gRep.Count -eq 1) { $gText = [System.IO.File]::ReadAllText($gRep[0].FullName) }
-Check ($gText.Contains('gearworldgroup.com: ΣΤΟΠ') -and $gText.Contains('ΔΕΝ έχει μέσα') -and $gText.Contains('1 · Gear World Manager')) 'L156: the report names the site and says who to send it to'
+Check ($gText.Contains('gearworldgroup.com: ΣΤΟΠ') -and $gText.Contains('ΔΕΝ έχει μέσα') -and $gText.Contains('που έδωσε την εντολή') -and -not $gText.Contains('1 · Gear World Manager')) 'L156: the report names the site and says who to send it to (the chat that gave the command, never a fixed chat)'
 & $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step check -ToolDir $fakeDir -OutDir $bOut -NoClipboard | Out-Null
 Check ($LASTEXITCODE -eq 13 -and (& $bLines).Count -eq 0) 'L156: the read-only check shows the same stop'
 $env:GW_GUARD_TEST_LIVE = 'cargearworld.com=error;*=none'
