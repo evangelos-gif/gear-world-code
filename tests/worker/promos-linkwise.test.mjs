@@ -16,8 +16,8 @@ import wgw from '../../sites/wgw/site.config.js';
 
 const at = iso => Date.parse(iso);
 const IQ = PROMOS.find(p => p.id === 'iqueens-qnsflash10');
-// A made-up Linkwise publisher code: our real one is never in the code or the tests (lessons L226).
-const FAKE_CD = 'CD11111';
+// A made-up Linkwise publisher code, too short to look like a real one (the L199 guard): ours is never in the repository (L226).
+const FAKE_CD = 'CD123';
 const PRODUCT_LINK = `https://go.linkwi.se/z/14111-0/${FAKE_CD}/?lnkurl=https%3A%2F%2Fwww.iqueens.gr%2Fel%2F-%2F1-bag.html`;
 
 test('L289: QNSFLASH10 is what the Linkwise email of 9 Dec 2026 says, on WGW only, Linkwise, no Awin id, no bar', () => {
@@ -119,7 +119,7 @@ test('L289: /go/ outside the Greek view, or with no iQueens product left, goes t
   assert.equal(r.headers.get('location'), `https://${wgw.domain}/discount-codes/iqueens/`, 'no product link: the codes page');
   assert.equal(env.DB.rows.length, 0, 'no click');
   // A product link of another programme or another host is never used.
-  for (const other of ['https://go.linkwi.se/z/13292-0/CD11111/?lnkurl=x', 'https://www.iqueens.gr/el/']) {
+  for (const other of ['https://go.linkwi.se/z/13292-0/CD123/?lnkurl=x', 'https://www.iqueens.gr/el/']) {
     const e = { DB: db(other) };
     const o = await get('/go/iqueens-qnsflash10', 'GR', e);
     assert.equal(o.headers.get('location'), `https://${wgw.domain}/discount-codes/iqueens/`, other);
