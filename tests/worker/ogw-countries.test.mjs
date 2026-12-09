@@ -84,7 +84,7 @@ test('L210: where an entry delivers: its deliversTo, the UK when it has none, WO
     assert.ok(b && b.elsewhere > 0, `${cc}: the countdown stays, and the UK entries are counted as elsewhere`);
   }
   assert.equal(viewMode(site, 'on', 'GB'), 'on');
-  assert.equal(shownStores(site, 'on', 'GB').length, STORE_NAMES.length + 1, 'the UK: every store and Amazon');
+  assert.equal(shownStores(site, 'on', 'GB').length, STORE_NAMES.length + 2, 'the UK: every store, Amazon and eBay (L289)');
   assert.ok(earlyBlackFriday(site, NOW, 'GB').length >= 1 && storeCodes(site, NOW, null, 'GB').length >= 1);
   assert.equal(blackFridayParts(site, NOW, 'GB').elsewhere, 0);
 });

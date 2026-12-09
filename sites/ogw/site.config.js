@@ -124,6 +124,9 @@ export default {
         { slug: 'pets', name: 'Pets', from: [['ZGW', null]] },
         { slug: 'travel-luggage', name: 'Travel & Luggage', from: [['VGW', null]] }
       ] },
+    // eBay UK as a store like Amazon (owner, 9 Dec 2026: «με δικό του κατάστημα όπως το Amazon σε όλες τις κατηγορίες», L289):
+    // its card after AliExpress UK's (owner, 28 Nov 2026: AliExpress «δεύτερο μετά το Amazon») and /stores/ebay/ with every idea of every guide, for UK visitors (site.ebay).
+    { slug: 'ebay', name: 'eBay', ebay: true, deliversTo: ['GB'], line: 'Searches on ebay.co.uk for the ideas in our gift guides.' },
     { slug: 'joybuy', name: 'Joybuy', sites: ['WGW', 'TGW', 'MGW', 'HGW', 'KGW', 'ZGW', 'SGW', 'AGW', 'PGW', 'VGW', 'CGW', 'BGW'], deliversTo: ['GB'],
       line: 'Tech, home, beauty, toys, pet and sports products.', logo: 'logos/joybuy.png', logoSize: [168, 168] },
     { slug: 'tooled-up', name: 'Tooled Up', sites: ['CGW', 'AGW', 'GGW', 'BGW'], deliversTo: ['GB'],

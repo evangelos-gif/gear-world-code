@@ -146,6 +146,7 @@
  "Dries the car after washing without scratches.": "Сушит машину после мойки без царапин.",
  "E-reader": "Электронная книга",
  "Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.": "Каждая кнопка открывает поиск на amazon.co.uk, где видны актуальные модели, продавцы и цены.",
+ "Each button opens a search on ebay.co.uk, which shows the current models, sellers and prices.": "Каждая кнопка открывает поиск на ebay.co.uk, где видны актуальные модели, продавцы и цены.",
  "Each button opens a search on {0}, which shows the current models, sellers and prices.": "Каждая кнопка открывает поиск на {0}, где видны актуальные модели, продавцы и цены.",
  "Each idea links to a search on a big marketplace and to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Каждая идея ведёт к поиску на большой торговой площадке и в подходящую категорию одного из сайтов Gear World, чтобы вы сами сравнили модели, продавцов и цены.",
  "Each idea links to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Каждая идея ведёт в подходящую категорию одного из сайтов Gear World, чтобы вы сами сравнили модели, продавцов и цены.",
@@ -215,6 +216,7 @@
  "Gift ideas from {0}": "Идеи подарков от {0}",
  "Gift ideas on Amazon UK (delivery to the United Kingdom)": "Идеи подарков на Amazon UK (доставка в Великобританию)",
  "Gift ideas to search on Amazon": "Идеи подарков для поиска на Amazon",
+ "Gift ideas to search on eBay": "Идеи подарков для поиска на eBay",
  "Gifts for the pet and its owner. Check the size of the pet against the product size before you choose.": "Подарки для питомца и его хозяина. Перед выбором сравните размер питомца с размером товара.",
  "Grooming brush": "Щётка для груминга",
  "Grooming, watches, warm layers and things he will use every day.": "Уход, часы, тёплые вещи и то, чем он будет пользоваться каждый день.",
@@ -373,6 +375,7 @@
  "Search the same model on another marketplace and on the Gear World sites, where each product shows the retailer that sells it and where it delivers.": "Найдите ту же модель на другой торговой площадке и на сайтах Gear World, где у каждого товара указан магазин, который его продаёт, и куда он доставляет.",
  "Search the stores and gift guides": "Поиск по магазинам и гидам по подаркам",
  "Searches on amazon.co.uk for the ideas in our gift guides.": "Поиск на amazon.co.uk по идеям из наших гидов по подаркам.",
+ "Searches on ebay.co.uk for the ideas in our gift guides.": "Поиск на ebay.co.uk по идеям из наших гидов по подаркам.",
  "Searches on {0} for the ideas in our gift guides.": "Поиск на {0} по идеям из наших гидов по подаркам.",
  "See all gift guides": "Все гиды по подаркам",
  "See it at {0}": "Смотреть в магазине {0}",
@@ -448,6 +451,7 @@
  "The ideas are not ranked by commission, and nobody pays to be in a guide. Prices are shown only on the pages of {0}, from each store’s own product feed on Linkwise, with the date and time they were checked, and never compared with another store.": "Идеи не упорядочены по комиссии, и никто не платит за место в гиде. Цены показываются только на страницах {0}, из товарного фида каждого магазина в Linkwise, с датой и временем проверки, и никогда в сравнении с другим магазином.",
  "The ideas are not ranked by commission, and nobody pays to be in a guide. We do not show prices: the page each button opens has the current price.": "Идеи не упорядочены по комиссии, и никто не платит за место в гиде. Мы не показываем цены: на странице, которую открывает каждая кнопка, указана текущая цена.",
  "The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.": "Идеи из наших гидов по подаркам, каждая с поиском на amazon.co.uk. Сравните модели, продавцов и цены перед выбором.",
+ "The ideas of our gift guides, each with a search on ebay.co.uk. Compare models, sellers and prices before you choose.": "Идеи из наших гидов по подаркам, каждая с поиском на ebay.co.uk. Сравните модели, продавцов и цены перед выбором.",
  "The ideas of our gift guides, each with a search on {0}. Compare models, sellers and prices before you choose.": "Идеи из наших гидов по подаркам, каждая с поиском на {0}. Сравните модели, продавцов и цены перед выбором.",
  "The page opens in the language of the country your visit comes from, as our hosting provider reports it, or of your browser, unless you choose another one. A language you choose stays in the address of the page, not on your device. We do not keep either.": "Страница открывается на языке страны, из которой вы зашли, по данным нашего хостинг-провайдера, или на языке вашего браузера, если вы не выберете другой. Выбранный язык остаётся в адресе страницы, а не на вашем устройстве. Мы не храним ни то, ни другое.",
  "The pages of the other stores show product photos, names and brands from the Gear World sites, each with its Gear World product page.": "Страницы других магазинов показывают фотографии, названия и марки товаров с сайтов Gear World, у каждого — его страница товара на Gear World.",
@@ -561,5 +565,6 @@
  "{0} stores": "Магазины: {0}",
  "{0} voucher codes on {1}": "Коды {0} на {1}",
  "{0}: see prices on Amazon": "{0}: смотреть цены на Amazon",
+ "{0}: see prices on eBay": "{0}: смотреть цены на eBay",
  "{0}: the same ideas, each with a search on {1}.": "{0}: те же идеи, каждая с поиском на {1}."
 }

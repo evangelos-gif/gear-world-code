@@ -146,6 +146,7 @@
  "Dries the car after washing without scratches.": "Usucă mașina după spălare fără zgârieturi.",
  "E-reader": "Cititor de e-book",
  "Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.": "Fiecare buton deschide o căutare pe amazon.co.uk, care arată modelele, vânzătorii și prețurile actuale.",
+ "Each button opens a search on ebay.co.uk, which shows the current models, sellers and prices.": "Fiecare buton deschide o căutare pe ebay.co.uk, care arată modelele, vânzătorii și prețurile actuale.",
  "Each button opens a search on {0}, which shows the current models, sellers and prices.": "Fiecare buton deschide o căutare pe {0}, care arată modelele, vânzătorii și prețurile actuale.",
  "Each idea links to a search on a big marketplace and to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Fiecare idee duce la o căutare pe o platformă mare de vânzări și la categoria potrivită a unuia dintre site-urile Gear World, ca să comparați singuri modele, vânzători și prețuri.",
  "Each idea links to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Fiecare idee duce la categoria potrivită a unuia dintre site-urile Gear World, ca să comparați singuri modele, vânzători și prețuri.",
@@ -215,6 +216,7 @@
  "Gift ideas from {0}": "Idei de cadouri de la {0}",
  "Gift ideas on Amazon UK (delivery to the United Kingdom)": "Idei de cadouri pe Amazon UK (livrare în Regatul Unit)",
  "Gift ideas to search on Amazon": "Idei de cadouri de căutat pe Amazon",
+ "Gift ideas to search on eBay": "Idei de cadouri de căutat pe eBay",
  "Gifts for the pet and its owner. Check the size of the pet against the product size before you choose.": "Cadouri pentru animal și stăpânul lui. Înainte să alegeți, comparați mărimea animalului cu mărimea produsului.",
  "Grooming brush": "Perie de îngrijire",
  "Grooming, watches, warm layers and things he will use every day.": "Îngrijire, ceasuri, haine călduroase și lucruri pe care le va folosi zilnic.",
@@ -373,6 +375,7 @@
  "Search the same model on another marketplace and on the Gear World sites, where each product shows the retailer that sells it and where it delivers.": "Căutați același model pe altă platformă de vânzări și pe site-urile Gear World, unde fiecare produs arată magazinul care îl vinde și unde livrează.",
  "Search the stores and gift guides": "Caută în magazine și în ghidurile de cadouri",
  "Searches on amazon.co.uk for the ideas in our gift guides.": "Căutări pe amazon.co.uk pentru ideile din ghidurile noastre de cadouri.",
+ "Searches on ebay.co.uk for the ideas in our gift guides.": "Căutări pe ebay.co.uk pentru ideile din ghidurile noastre de cadouri.",
  "Searches on {0} for the ideas in our gift guides.": "Căutări pe {0} pentru ideile din ghidurile noastre de cadouri.",
  "See all gift guides": "Vedeți toate ghidurile de cadouri",
  "See it at {0}": "Vedeți-l la {0}",
@@ -448,6 +451,7 @@
  "The ideas are not ranked by commission, and nobody pays to be in a guide. Prices are shown only on the pages of {0}, from each store’s own product feed on Linkwise, with the date and time they were checked, and never compared with another store.": "Ideile nu sunt ordonate după comision și nimeni nu plătește ca să apară într-un ghid. Prețurile apar doar pe paginile {0}, din feedul de produse al fiecărui magazin pe Linkwise, cu data și ora verificării, și niciodată comparate cu alt magazin.",
  "The ideas are not ranked by commission, and nobody pays to be in a guide. We do not show prices: the page each button opens has the current price.": "Ideile nu sunt ordonate după comision și nimeni nu plătește ca să apară într-un ghid. Nu afișăm prețuri: pagina pe care o deschide fiecare buton are prețul actual.",
  "The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.": "Ideile din ghidurile noastre de cadouri, fiecare cu o căutare pe amazon.co.uk. Comparați modele, vânzători și prețuri înainte să alegeți.",
+ "The ideas of our gift guides, each with a search on ebay.co.uk. Compare models, sellers and prices before you choose.": "Ideile din ghidurile noastre de cadouri, fiecare cu o căutare pe ebay.co.uk. Comparați modele, vânzători și prețuri înainte să alegeți.",
  "The ideas of our gift guides, each with a search on {0}. Compare models, sellers and prices before you choose.": "Ideile din ghidurile noastre de cadouri, fiecare cu o căutare pe {0}. Comparați modele, vânzători și prețuri înainte să alegeți.",
  "The page opens in the language of the country your visit comes from, as our hosting provider reports it, or of your browser, unless you choose another one. A language you choose stays in the address of the page, not on your device. We do not keep either.": "Pagina se deschide în limba țării din care vine vizita dumneavoastră, așa cum o indică furnizorul nostru de găzduire, sau în limba browserului dumneavoastră, dacă nu alegeți alta. Limba pe care o alegeți rămâne în adresa paginii, nu pe dispozitivul dumneavoastră. Nu păstrăm niciuna dintre ele.",
  "The pages of the other stores show product photos, names and brands from the Gear World sites, each with its Gear World product page.": "Paginile celorlalte magazine arată fotografii, nume și mărci de produse de pe site-urile Gear World, fiecare cu pagina produsului pe Gear World.",
@@ -561,5 +565,6 @@
  "{0} stores": "Magazine: {0}",
  "{0} voucher codes on {1}": "Coduri {0} pe {1}",
  "{0}: see prices on Amazon": "{0}: vedeți prețurile pe Amazon",
+ "{0}: see prices on eBay": "{0}: vedeți prețurile pe eBay",
  "{0}: the same ideas, each with a search on {1}.": "{0}: aceleași idei, fiecare cu o căutare pe {1}."
 }

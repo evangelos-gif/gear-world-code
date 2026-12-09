@@ -146,6 +146,7 @@
  "Dries the car after washing without scratches.": "Asciuga l'auto dopo il lavaggio senza graffi.",
  "E-reader": "E-reader",
  "Each button opens a search on amazon.co.uk, which shows the current models, sellers and prices.": "Ogni pulsante apre una ricerca su amazon.co.uk, che mostra i modelli, i venditori e i prezzi attuali.",
+ "Each button opens a search on ebay.co.uk, which shows the current models, sellers and prices.": "Ogni pulsante apre una ricerca su ebay.co.uk, che mostra i modelli, i venditori e i prezzi attuali.",
  "Each button opens a search on {0}, which shows the current models, sellers and prices.": "Ogni pulsante apre una ricerca su {0}, che mostra i modelli, i venditori e i prezzi attuali.",
  "Each idea links to a search on a big marketplace and to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Ogni idea porta a una ricerca su un grande marketplace e alla categoria corrispondente di uno dei siti Gear World, così puoi confrontare tu stesso modelli, venditori e prezzi.",
  "Each idea links to the matching category of one of the Gear World sites, so you can compare models, sellers and prices yourself.": "Ogni idea porta alla categoria corrispondente di uno dei siti Gear World, così puoi confrontare tu stesso modelli, venditori e prezzi.",
@@ -215,6 +216,7 @@
  "Gift ideas from {0}": "Idee regalo di {0}",
  "Gift ideas on Amazon UK (delivery to the United Kingdom)": "Idee regalo su Amazon UK (consegna nel Regno Unito)",
  "Gift ideas to search on Amazon": "Idee regalo da cercare su Amazon",
+ "Gift ideas to search on eBay": "Idee regalo da cercare su eBay",
  "Gifts for the pet and its owner. Check the size of the pet against the product size before you choose.": "Regali per l'animale e il suo padrone. Prima di scegliere confronta la taglia dell'animale con quella del prodotto.",
  "Grooming brush": "Spazzola per toelettatura",
  "Grooming, watches, warm layers and things he will use every day.": "Cura personale, orologi, capi caldi e cose che userà ogni giorno.",
@@ -373,6 +375,7 @@
  "Search the same model on another marketplace and on the Gear World sites, where each product shows the retailer that sells it and where it delivers.": "Cerca lo stesso modello su un altro marketplace e sui siti Gear World, dove ogni prodotto mostra il negozio che lo vende e dove consegna.",
  "Search the stores and gift guides": "Cerca nei negozi e nelle guide regalo",
  "Searches on amazon.co.uk for the ideas in our gift guides.": "Ricerche su amazon.co.uk per le idee delle nostre guide regalo.",
+ "Searches on ebay.co.uk for the ideas in our gift guides.": "Ricerche su ebay.co.uk per le idee delle nostre guide regalo.",
  "Searches on {0} for the ideas in our gift guides.": "Ricerche su {0} per le idee delle nostre guide regalo.",
  "See all gift guides": "Vedi tutte le guide regalo",
  "See it at {0}": "Vedilo da {0}",
@@ -448,6 +451,7 @@
  "The ideas are not ranked by commission, and nobody pays to be in a guide. Prices are shown only on the pages of {0}, from each store’s own product feed on Linkwise, with the date and time they were checked, and never compared with another store.": "Le idee non sono ordinate in base alla commissione e nessuno paga per entrare in una guida. I prezzi compaiono solo sulle pagine di {0}, dal feed dei prodotti di ogni negozio su Linkwise, con la data e l’ora del controllo, e mai a confronto con un altro negozio.",
  "The ideas are not ranked by commission, and nobody pays to be in a guide. We do not show prices: the page each button opens has the current price.": "Le idee non sono ordinate in base alla commissione e nessuno paga per entrare in una guida. Non mostriamo prezzi: la pagina che apre ogni pulsante ha il prezzo attuale.",
  "The ideas of our gift guides, each with a search on amazon.co.uk. Compare models, sellers and prices before you choose.": "Le idee delle nostre guide regalo, ognuna con una ricerca su amazon.co.uk. Confronta modelli, venditori e prezzi prima di scegliere.",
+ "The ideas of our gift guides, each with a search on ebay.co.uk. Compare models, sellers and prices before you choose.": "Le idee delle nostre guide regalo, ognuna con una ricerca su ebay.co.uk. Confronta modelli, venditori e prezzi prima di scegliere.",
  "The ideas of our gift guides, each with a search on {0}. Compare models, sellers and prices before you choose.": "Le idee delle nostre guide regalo, ognuna con una ricerca su {0}. Confronta modelli, venditori e prezzi prima di scegliere.",
  "The page opens in the language of the country your visit comes from, as our hosting provider reports it, or of your browser, unless you choose another one. A language you choose stays in the address of the page, not on your device. We do not keep either.": "La pagina si apre nella lingua del paese da cui arriva la tua visita, come lo indica il nostro fornitore di hosting, o in quella del tuo browser, a meno che tu ne scelga un'altra. Una lingua che scegli resta nell'indirizzo della pagina, non sul tuo dispositivo. Non conserviamo né l'una né l'altra.",
  "The pages of the other stores show product photos, names and brands from the Gear World sites, each with its Gear World product page.": "Le pagine degli altri negozi mostrano foto, nomi e marche dei prodotti dei siti Gear World, ognuno con la sua pagina prodotto su Gear World.",
@@ -561,5 +565,6 @@
  "{0} stores": "{0} negozi",
  "{0} voucher codes on {1}": "Codici {0} su {1}",
  "{0}: see prices on Amazon": "{0}: vedi i prezzi su Amazon",
+ "{0}: see prices on eBay": "{0}: vedi i prezzi su eBay",
  "{0}: the same ideas, each with a search on {1}.": "{0}: le stesse idee, ognuna con una ricerca su {1}."
 }

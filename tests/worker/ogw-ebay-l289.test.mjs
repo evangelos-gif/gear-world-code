@@ -92,3 +92,71 @@ test('L289: every dictionary has the eBay button, naming eBay', () => {
     assert.ok(typeof d['See prices on eBay'] === 'string' && d['See prices on eBay'].includes('eBay'), lang);
   }
 });
+
+// The eBay store (owner, 9 Dec 2026: «με δικό του κατάστημα όπως το Amazon σε όλες τις κατηγορίες»).
+const ideasAll = site.guides.reduce((n, g) => n + g.ideas.length, 0);
+
+test('L289: the UK home page has the eBay card after Amazon and AliExpress UK, linking to /stores/ebay/', async () => {
+  const { r, text } = await get('/');
+  assert.equal(r.status, 200);
+  const cards = [...text.matchAll(/<li class="store-card">[\s\S]*?href="[^"]*\/stores\/([a-z0-9-]+)\/"/g)].map(m => m[1]);
+  assert.deepEqual(cards.slice(0, 3), ['amazon', 'aliexpress-uk', 'ebay']);
+  assert.ok(/Searches on ebay\.co\.uk for the ideas in our gift guides\./.test(text));
+  assert.ok(!/<img[^>]*ebay/i.test(text), 'no eBay logo');
+});
+
+test('L289: /stores/ebay/ lists every idea of every guide with an eBay button and our campaign', async () => {
+  const { r, text } = await get('/stores/ebay/');
+  assert.equal(r.status, 200);
+  const links = ebayLinks(text);
+  assert.equal(links.length, ideasAll);
+  for (const l of links) {
+    const u = new URL(l);
+    assert.equal(u.searchParams.get('campid'), site.ebay.campid);
+    assert.equal(u.searchParams.get('customid'), 'ogw-stores-ebay');
+  }
+  for (const g of site.guides) assert.ok(text.includes(`/guides/${g.slug}/`), g.slug);
+  assert.ok(/Gift ideas to search on eBay/.test(text));
+  assert.ok(/#ad/.test(text) && /may earn a commission/.test(text));
+  assert.ok(!/<img[^>]*ebay/i.test(text) && !/href="[^"]*\/(out|go)\//.test(text));
+  const slash = await get('/stores/ebay');
+  assert.equal(slash.r.status, 301);
+});
+
+test('L289: no eBay card for Greece, Germany or the US; their /stores/ebay/ is the noindex "not listed" page', async () => {
+  for (const cc of ['GR', 'DE', 'US']) {
+    const home = await get('/', { cc });
+    assert.ok(!/\/stores\/ebay\//.test(home.text), cc);
+    const p = await get('/stores/ebay/', { cc });
+    assert.equal(ebayLinks(p.text).length, 0, cc);
+    assert.ok(/noindex/.test(p.text), cc);
+  }
+});
+
+test('L289: with AMAZON_LINKS off there is no eBay store at all; preview has it without our campaign; the sitemap has it only live', async () => {
+  const off = await get('/', { env: {} });
+  assert.ok(!/ebay/i.test(off.text));
+  const offPage = await get('/stores/ebay/', { env: {} });
+  assert.equal(offPage.r.status, 404);
+  const pre = await get('/stores/ebay/', { env: PRE });
+  assert.equal(ebayLinks(pre.text).length, ideasAll);
+  assert.ok(ebayLinks(pre.text).every(l => !new URL(l).searchParams.has('campid')));
+  const smOn = await get('/sitemap.xml');
+  assert.ok(smOn.text.includes('https://megastoresgearworld.com/stores/ebay/'));
+  const smPre = await get('/sitemap.xml', { env: PRE });
+  assert.ok(!smPre.text.includes('/stores/ebay/'));
+  const noCamp = { ...site, ebay: { ...site.ebay, campid: '' } };
+  const w = createGuidesWorker(noCamp, { fetch: fakeFetch(), cache: null, now: () => NOW });
+  const req = new Request(LIVE + '/stores/ebay/', { headers: { 'user-agent': BROWSER } });
+  Object.defineProperty(req, 'cf', { value: { country: 'GB' } });
+  assert.equal((await w.fetch(req, ON)).status, 404, 'live without a campaign: no eBay page');
+});
+
+test('L289: every dictionary has the texts of the eBay store, naming eBay or ebay.co.uk', () => {
+  const keys = ['Searches on ebay.co.uk for the ideas in our gift guides.', 'Gift ideas to search on eBay',
+    'The ideas of our gift guides, each with a search on ebay.co.uk. Compare models, sellers and prices before you choose.',
+    'Each button opens a search on ebay.co.uk, which shows the current models, sellers and prices.', '{0}: see prices on eBay'];
+  for (const [lang, d] of Object.entries(dictionaries)) {
+    for (const k of keys) assert.ok(typeof d[k] === 'string' && /ebay/i.test(d[k]) && !/amazon/i.test(d[k]), `${lang}: ${k}`);
+  }
+});

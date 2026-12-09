@@ -249,7 +249,7 @@ test('addresses: www, final slash, unknown pages, methods, robots, sitemap and v
   const newEditions = EDITIONS.filter(e => e.minStores).reduce((n, e) => n + 1 + editionStores(site, e).length, 0);
   assert.equal(newEditions, 7 + 47, 'with bol.com in /nl/ and /be/ (L252), without TEMU (L271)');
   assert.equal((x.text.match(/<loc>/g) || []).length, ALL_PAGES.length - NEW_STORES.length - Object.keys(GREEK).length + 1 + 1 + Object.keys(GREEK).length + newEditions
-    + site.stores.find(t => t.slug === 'aliexpress-uk').categories.length + 2, 'the UK view, Amazon, /gr/, the editions of L232, the categories of AliExpress UK (L242) and the Amazon pages of /us/ and /nl/ (L252)');
+    + site.stores.find(t => t.slug === 'aliexpress-uk').categories.length + 2 + 1, 'the UK view, Amazon, /gr/, the editions of L232, the categories of AliExpress UK (L242), the Amazon pages of /us/ and /nl/ (L252) and the eBay page (L289)');
   for (const p of ['/us/stores/amazon/', '/nl/stores/amazon/']) assert.ok(x.text.includes(`<loc>https://megastoresgearworld.com${p}</loc>`), `sitemap: ${p} (L252)`);
   for (const p of UK_STORE_PAGES) assert.ok(x.text.includes(`<loc>https://megastoresgearworld.com${p}</loc>`), `sitemap: ${p}`);
   for (const slug of Object.keys(GREEK)) {
@@ -331,9 +331,9 @@ const GW_HOSTS = new Set(GEAR_WORLDS.map(w => new URL(w.url).hostname));
 const STORE_BANNED = /£|\$|€|\bGBP\b|\d\s?%|12\.34|99\.99|\bdeals?\b|\bsale\b|\bsave\b|\bshop\b|buy now|\bcart\b|\bofficial\b|\bpartners?\b|lowest price|free delivery/i;
 
 test('stores: config, order, logos as the stores give them, the world photos of the Amazon page', () => {
-  assert.deepEqual(site.stores.map(s => s.slug), ['amazon', 'aliexpress-uk', 'joybuy', 'tooled-up', 'my-tool-shed', 'pchub-uk', 'gs-workwear', 'back-to-the-office', 'dhgate',
+  assert.deepEqual(site.stores.map(s => s.slug), ['amazon', 'aliexpress-uk', 'ebay', 'joybuy', 'tooled-up', 'my-tool-shed', 'pchub-uk', 'gs-workwear', 'back-to-the-office', 'dhgate',
     'kotsovolos-gr', 'public-gr', 'sephora-gr', 'e-shop-gr', 'ab-gr', ...Object.keys(GREEK), ...NEW_STORES.map(s => s.slug)], 'the 5 direct stores of L226 before the 7 Greek stores (owner, 24 Nov 2026), then the stores of the editions of L232');
-  assert.deepEqual(site.stores.map(s => s.name), ['Amazon', 'AliExpress UK', 'Joybuy', 'Tooled Up', 'My Tool Shed', 'PCHUB.UK', 'GS Workwear', 'Back to the Office', 'DHgate',
+  assert.deepEqual(site.stores.map(s => s.name), ['Amazon', 'AliExpress UK', 'eBay', 'Joybuy', 'Tooled Up', 'My Tool Shed', 'PCHUB.UK', 'GS Workwear', 'Back to the Office', 'DHgate',
     'Κωτσόβολος', 'Public', 'Sephora', 'e-shop.gr', 'ΑΒ Βασιλόπουλος',
     'Kouzinika GR', 'Katoikein GR', 'Minipini GR', 'XXXL Leo GR', 'CasualShoes GR', 'Parex GR', 'Tsakiris Mallas GR', ...NEW_STORES.map(s => s.name)]);
   const codes = new Set(GEAR_WORLDS.map(w => w.code));
@@ -501,7 +501,7 @@ test('home page: the stores above the gift guides, logos on a tile or a text bad
     const section = text.slice(text.indexOf('id="stores"'), text.indexOf('id="black-friday"') > 0 ? text.indexOf('id="black-friday"') : text.indexOf('id="guides"'));
     const cards = section.match(/<li class="store-card">[\s\S]*?<p class="store-meta">[^<]*<\/p>\s*<\/li>/g) || [];
     const names = cards.map(c => c.match(/<a class="store-link" href="\/stores\/([a-z0-9-]+)\/">/)[1]);
-    const expect = site.stores.filter(s => (s.amazon ? env !== OFF : deliversHere(s, 'GB'))).map(s => s.slug);
+    const expect = site.stores.filter(s => (s.amazon || s.ebay ? env !== OFF : deliversHere(s, 'GB'))).map(s => s.slug);
     assert.deepEqual(names, expect, 'one card per store, in order');
     for (const c of cards) {
       const slug = c.match(/href="\/stores\/([a-z0-9-]+)\/"/)[1];
@@ -511,12 +511,17 @@ test('home page: the stores above the gift guides, logos on a tile or a text bad
         assert.match(c, /<span class="store-badge" translate="no">Amazon<\/span>/);
         continue;
       }
+      if (store.ebay) {
+        assert.ok(!/<img/.test(c), 'eBay: text only (L289)');
+        assert.match(c, /<span class="store-badge" translate="no">eBay<\/span>/);
+        continue;
+      }
       if (store.logo) assert.match(c, new RegExp(`<span class="store-logo"><img src="/assets/${store.logo.replace('.', '\\.')}\\?v=[^"]+" alt="${store.name}" width="\\d+" height="\\d+" decoding="async"></span>`));
       else assert.match(c, new RegExp(`<span class="store-badge" translate="no">${store.name}</span>`));
       const thumbs = c.match(/<img src="https:\/\/img\.example[^"]+" alt="" width="96" height="96" loading="lazy"/g) || [];
       assert.equal(thumbs.length, 3, `${slug}: 3 photos`);
     }
-    if (env === OFF) assert.ok(!/amazon/i.test(text), 'off: no Amazon anywhere');
+    if (env === OFF) assert.ok(!/amazon/i.test(text) && !/ebay/i.test(text), 'off: no Amazon or eBay anywhere');
   }
 });
 

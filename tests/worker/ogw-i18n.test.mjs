@@ -153,7 +153,7 @@ test('L195: every text the pages use is in every dictionary, and every dictionar
   const days = ['2026-11-19', '2026-11-22', '2026-11-26', '2026-11-27', '2026-11-30', '2026-12-01', '2026-12-24', '2026-12-25'];
   // (The prices of the direct stores are only on their pages of /gr/, L227.)
   // The search (L278): empty, with results and with none.
-  const paths = ['/', '/stores/amazon/', '/nope/', '/search/', '/search/?q=tools', '/search/?q=gift', '/search/?q=zzqq', ...PAGES, ...DIRECT_PAGES, ...DIRECT_PAGES.map(p => `/gr${p}`)];
+  const paths = ['/', '/stores/amazon/', '/stores/ebay/', '/nope/', '/search/', '/search/?q=tools', '/search/?q=gift', '/search/?q=zzqq', ...PAGES, ...DIRECT_PAGES, ...DIRECT_PAGES.map(p => `/gr${p}`)];
   const failing = async () => { throw new Error('down'); };
   const renderAll = async (s, langs) => {
     for (const day of days) {

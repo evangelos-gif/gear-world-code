@@ -380,6 +380,15 @@ export function ebayUrl(site, q, mode, customid = '') {
   return u.toString();
 }
 
+// The eBay store (owner, 9 Dec 2026: «με δικό του κατάστημα όπως το Amazon σε όλες τις κατηγορίες», L289): its card on
+// the home page and its page /stores/ebay/ with every idea of every guide, only for the countries of site.ebay (the
+// UK), only with marketplace links (on or preview) and, live, only with a campaign ID of 10 digits.
+export function ebayStoreShown(site, mode, country = VIEW_BASE) {
+  const m = viewMode(site, mode, country);
+  if (!withMarkets(m) || !ebayHere(site, country)) return false;
+  return m === 'preview' || EBAY_CAMPID.test(String((site.ebay || {}).campid || ''));
+}
+
 // The search words of an idea on another country's Amazon (L252): without the UK words of the UK searches ("hair styler
 // uk plug" is "hair styler" on amazon.com and amazon.nl, "smart plug uk" is "smart plug").
 export function marketQuery(q) {
@@ -927,6 +936,7 @@ const checkedAt = (c, t) => new Intl.DateTimeFormat(c.lang, { day: '2-digit', mo
 export function shownStores(site, mode, country = VIEW_BASE, lw = '') {
   return (site.stores || []).filter(s => (s.amazon
     ? withMarkets(viewMode(site, mode, country))
+    : s.ebay ? ebayStoreShown(site, mode, country)
     : isDirectStore(s) ? directShown(site, s, country, lw)
       : Array.isArray(s.sites) && s.sites.length && deliversHere(s, country) && storeListed(site, s)));
 }
@@ -1406,6 +1416,14 @@ function storeCard(c, store, products, now = Date.now()) {
   <p class="store-meta">${(store.direct.sets || []).length ? t('Sets and gift ideas from {0}', keep(store.name)) : t('Gift ideas from {0}', keep(store.name))}</p>
 </li>`;
   }
+  if (store.ebay) {
+    return html`<li class="store-card">
+  <div class="store-mark"><span class="store-badge" translate="no">${store.name}</span></div>
+  <h3><a class="store-link" href="${c.href(`/stores/${store.slug}/`)}"><span translate="no">${store.name}</span></a></h3>
+  <p>${t(store.line)}</p>
+  <p class="store-meta">${t('{0} gift guides', site.guides.length)}</p>
+</li>`;
+  }
   if (store.amazon) {
     // An edition's own Amazon (L252) says which one its searches are on.
     const label = c.market ? c.market.label : (site.amazon && site.amazon.label);
@@ -1882,6 +1900,39 @@ export function amazonStorePage(c, store) {
   });
 }
 
+// The eBay page (L289): the gift ideas, guide by guide, each with a search on ebay.co.uk (EPN tracking link with our
+// campaign, customid ogw-stores-ebay). Our own photos of the Gear Worlds, never an eBay photo or logo (text only).
+export function ebayStorePage(c, store) {
+  const { site, t, tx, mode } = c;
+  const cid = ebayCustomId(`/stores/${store.slug}/`);
+  return shell(c, {
+    title: `${tx('Gift ideas to search on eBay')} | ${site.name}`,
+    description: tx('The ideas of our gift guides, each with a search on ebay.co.uk. Compare models, sellers and prices before you choose.'),
+    path: `/stores/${store.slug}/`,
+    body: html`
+<section class="hero hero-small"><div class="wrap">
+  <p class="eyebrow"><a href="${c.href('/#stores')}">${storesLabel(c)}</a></p>
+  <h1>${t('Gift ideas to search on eBay')}</h1>
+  <p class="lede">${t(store.line)} ${t('Each button opens a search on ebay.co.uk, which shows the current models, sellers and prices.')}</p>
+</div></section>
+<section class="wrap section">${disclosure(c)}</section>
+<section class="wrap section">
+  <ul class="amz-guides">${site.guides.map(g => html`<li class="amz-guide">
+    <img class="amz-photo" src="${asset(site, guideImage(g))}" alt="" width="700" height="420" loading="lazy" decoding="async">
+    <div class="amz-body">
+      <h2><a href="${c.href(`/guides/${g.slug}/`)}">${t(g.title)}</a></h2>
+      <p>${t(g.teaser)}</p>
+      <ul class="amz-ideas">${g.ideas.map(i => {
+        const href = ebayUrl(site, i.q, mode, cid);
+        return html`<li><span class="amz-idea">${t(i.name)}</span>${href ? html`<a class="btn btn-market btn-sm btn-ebay" href="${href}" rel="sponsored nofollow noopener" target="_blank" aria-label="${tx('{0}: see prices on eBay', tx(i.name))}">${t('See prices on eBay')}</a>` : ''}</li>`;
+      })}</ul>
+    </div>
+  </li>`)}</ul>
+  <p><a href="${c.href('/#stores')}">${t('All stores')}</a> · <a href="${c.href('/#guides')}">${t('Gift guides')}</a></p>
+</section>`
+  });
+}
+
 // The buttons on the right of the home page's hero (owner, 21 Nov 2026, lessons L208): the countdown to Black Friday
 // (until Cyber Monday; then to Christmas), the stores, the gift guides and the first four guides, each a link to its
 // part of the page or its guide. Worked out on the server like the countdown (nothing moves, no script, L188).
@@ -2261,7 +2312,7 @@ function notFoundPage(c, path) {
 export function pagePaths(site, mode = 'off', lw = '') {
   // Only the stores of the UK page, the one Google reads (L195, L210): a store listed for other countries only (the Greek
   // ones) would show Google its "not listed for your country" page.
-  const ukStores = (site.stores || []).filter(s => (s.amazon ? mode === 'on' : Array.isArray(s.sites) && s.sites.length && deliversHere(s, VIEW_BASE) && storeListed(site, s)));
+  const ukStores = (site.stores || []).filter(s => (s.amazon ? mode === 'on' : s.ebay ? mode === 'on' && ebayStoreShown(site, mode, VIEW_BASE) : Array.isArray(s.sites) && s.sites.length && deliversHere(s, VIEW_BASE) && storeListed(site, s)));
   // And the first page of each of their own categories (L242).
   const stores = ukStores.flatMap(s => [`/stores/${s.slug}/`, ...storeCategories(s).map(k => `/stores/${s.slug}/${k.slug}/`)]);
   // Each edition's home page and store pages (L214).
@@ -2514,6 +2565,7 @@ export function createGuidesWorker(site, deps = {}) {
         // page does not exist.
         // L246: the Amazon UK page is open to every country (with Amazon links on the site); L210 for everything else.
         const shown = store.amazon ? withMarkets(baseMode)
+          : store.ebay ? ebayStoreShown(site, baseMode, VIEW_BASE)
           : isDirectStore(store) ? Boolean(lw) : Array.isArray(store.sites) && store.sites.length > 0;
         if (shown && !url.pathname.endsWith('/')) { url.pathname = `${url.pathname}/`; return redirect(url.toString(), 301); }
         if (shown && store.amazon) {
@@ -2526,6 +2578,11 @@ export function createGuidesWorker(site, deps = {}) {
           const lm = local && editionOpen(site, local, lw) ? editionAmazon(site, local) : null;
           if (lm) ac.amazonElsewhere = { prefix: local.prefix, label: lm.label, region: regionName(ac.lang, local.country) };
           return page(amazonStorePage(ac, store));
+        }
+        // The eBay page (L289): for the UK; elsewhere the "not listed for your country" page (noindex), as L210.
+        if (shown && store.ebay) {
+          if (!ebayHere(site, country)) return page(storeElsewherePage(ctxFor(`/stores/${store.slug}/`), store));
+          return page(ebayStorePage(ctxFor(`/stores/${store.slug}/`), store));
         }
         // A store not listed for the visitor's country (L210): the page says so, with no products or codes.
         if (shown && !deliversHere(store, country)) return page(storeElsewherePage(ctxFor(`/stores/${store.slug}/`), store));

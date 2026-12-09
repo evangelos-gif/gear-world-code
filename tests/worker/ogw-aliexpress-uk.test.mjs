@@ -38,7 +38,8 @@ function makeFetch(per = 60) {
 }
 
 test('L242: AliExpress UK is second after Amazon, on Mega Stores and in the Hub\'s bar (the same list)', () => {
-  assert.deepEqual(site.stores.slice(0, 3).map(s => s.slug), ['amazon', 'aliexpress-uk', 'joybuy']);
+  // eBay UK (L289) third, after AliExpress UK (owner, 28 Nov 2026: «δεύτερο μετά το Amazon»); the Hub's bar has no eBay.
+  assert.deepEqual(site.stores.slice(0, 4).map(s => s.slug), ['amazon', 'aliexpress-uk', 'ebay', 'joybuy']);
   assert.deepEqual(MEGA_BAR_STORES.slice(0, 3).map(s => s.slug), ['amazon', 'aliexpress-uk', 'joybuy']);
   assert.deepEqual(megaStoresFor('GB').slice(0, 2).map(s => s.name), ['Amazon', 'AliExpress UK']);
   assert.equal(megaStoresFor('GR').some(s => s.slug === 'aliexpress-uk'), false, 'the UK only');
