@@ -23,6 +23,7 @@ import { WAVE_E } from '../../sites/_shared/wave-e.js';
 import { WAVE_F } from '../../sites/_shared/wave-f.js';
 import { WAVE_G } from '../../sites/_shared/wave-g.js';
 import { WAVE_H } from '../../sites/_shared/wave-h.js';
+import { WAVE_J } from '../../sites/_shared/wave-j.js';
 
 const SITES = readdirSync('sites').filter(n => existsSync(`sites/${n}/site.config.js`) && existsSync(`sites/${n}/public/assets/site.js`));
 const config = {};
@@ -112,7 +113,9 @@ test('L165: the config check names a wrong feed language, one without its own co
     ...WAVE_F.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
     ...WAVE_G.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
     // + wave H (L272, sites/_shared/wave-h.js, tests/worker/wave-h-list.test.mjs): AsVIVA DE on SGW.
-    ...WAVE_H.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
+    ...WAVE_H.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
+    // + wave J (L288, sites/_shared/wave-j.js, tests/worker/wave-j-list.test.mjs): Gigasport, FitBalance, Trainershop, Padeldiscount on SGW.
+    ...WAVE_J.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
 });
 
 test('L165: a feed in another language: only the countries that speak it, never the UK, the all view or Google', () => {

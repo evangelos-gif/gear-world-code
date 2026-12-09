@@ -739,6 +739,24 @@ function makeRng(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+// Lessons L287 (chat 3, 8 Dec 2026): PCHUB.UK's Awin feed came with its columns shifted, every row failed the checks, and
+// the finish file hid all 19,330 of its cards on TGW and 2,805 on PGW (put back the same evening). The half-feed guard of
+// the download looks only at the rows of the file, not at what the import keeps. So a shop is hidden only where this
+// import keeps at least half of what the site shows of it now: "kept" = its shown cards this import saw (last seen at
+// or after the line), "shown" = all its shown cards. A shop under half keeps every card as it is, and one import_runs row
+// (source "L287 held: <shop>=<kept>/<shown>, ...") says which shops were held, for the report and a look at their feed.
+// One pass for the note, one for the shops that pass, one for the hiding: no index on the shop number is needed.
+export function hideGuardSql(ids, line) {
+  if (!ids || !ids.length) return [];
+  const list = ids.join(', ');
+  const at = sq(line);
+  const perShop = `SELECT awin_advertiser_id, SUM(last_seen_at >= ${at}) AS kept, COUNT(*) AS shown FROM products WHERE awin_advertiser_id IN (${list}) AND is_active = 1 GROUP BY awin_advertiser_id`;
+  return [
+    `INSERT INTO import_runs (source, inserted, updated, deactivated, notes) SELECT 'L287 held: ' || held, 0, 0, 0, 'kept under half of what the site shows: nothing of these shops hidden' FROM (SELECT group_concat(awin_advertiser_id || '=' || kept || '/' || shown, ', ') AS held FROM (${perShop} HAVING SUM(last_seen_at >= ${at}) * 2 < COUNT(*))) WHERE held IS NOT NULL;`,
+    `UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE awin_advertiser_id IN (${list}) AND is_active = 1 AND last_seen_at < ${at} AND awin_advertiser_id IN (SELECT awin_advertiser_id FROM products WHERE awin_advertiser_id IN (${list}) AND is_active = 1 GROUP BY awin_advertiser_id HAVING SUM(last_seen_at >= ${at}) * 2 >= COUNT(*));`
+  ];
+}
+
 function addSample(store, key, item, size, rng) {
   const r = (store[key] ||= { n: 0, items: [] });
   r.n++;
@@ -1164,8 +1182,9 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
     // Closed programmes (L225): all their products still shown are hidden.
     ...(closedIds.length ? [`UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE awin_advertiser_id IN (${closedIds.join(', ')}) AND is_active = 1;`] : []),
     // A retailer whose feed was not found keeps its products as they are (never hidden because a file is missing).
-    ...(advIds.length ? [`UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE awin_advertiser_id IN (${advIds.join(', ')}) AND is_active = 1 AND last_seen_at < ${sq(runStamp)};`] : []),
-    ...(bolIds.length ? [`UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE awin_advertiser_id IN (${bolIds.join(', ')}) AND is_active = 1 AND last_seen_at < ${sq(bolLine)};`] : []),
+    // L287: nor a retailer that keeps under half of what the site shows of it now (hideGuardSql).
+    ...hideGuardSql(advIds, runStamp),
+    ...hideGuardSql(bolIds, bolLine),
     `INSERT INTO import_runs (source, inserted, updated, deactivated, notes) VALUES (${sq('awin:' + ([...advIds, ...bolIds].join(',') || 'none'))}, ${all.length}, 0, 0, ${sq('planned ' + runStamp)});`
   ];
   if (writeSql) writeFileSync(join(outDir, 'sql', '9999-finish.sql'), finish.join('\n') + '\n');
