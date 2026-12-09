@@ -1323,7 +1323,7 @@ export async function sitemapChunk(db, n, size, view = null) {
   return fixAll(r.results);
 }
 
-// A Linkwise promo (lessons L289): one tracking link of the retailer's own active products for its programme, so /go/ can
+// A Linkwise promo (lessons L290): one tracking link of the retailer's own active products for its programme, so /go/ can
 // make the deep link with our Linkwise code from the feed (never written in the code, lessons L226). '' when none.
 export async function linkwiseProductLink(db, retailer, programme) {
   const id = Number(programme);

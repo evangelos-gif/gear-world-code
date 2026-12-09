@@ -1,4 +1,4 @@
-// Lessons L289: a discount code of a Linkwise programme, for the Greek view only (iQueens GR QNSFLASH10 on Women's Gear
+// Lessons L290: a discount code of a Linkwise programme, for the Greek view only (iQueens GR QNSFLASH10 on Women's Gear
 // World, offers tracker #62, owner's approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 9/12: 62», 9 Dec 2026). Source: the Linkwise email of
 // 9 Dec 2026 "New coupon & New banners (iQueens, The Brands Store)": "Extra έκπτωση -10% σε επιλεγμένα προϊόντα! ·
 // QNSFLASH10 · 16/12/2026 22:00" (Greek time = 20:00 UK).
@@ -20,7 +20,7 @@ const IQ = PROMOS.find(p => p.id === 'iqueens-qnsflash10');
 const FAKE_CD = 'CD123';
 const PRODUCT_LINK = `https://go.linkwi.se/z/14111-0/${FAKE_CD}/?lnkurl=https%3A%2F%2Fwww.iqueens.gr%2Fel%2F-%2F1-bag.html`;
 
-test('L289: QNSFLASH10 is what the Linkwise email of 9 Dec 2026 says, on WGW only, Linkwise, no Awin id, no bar', () => {
+test('L290: QNSFLASH10 is what the Linkwise email of 9 Dec 2026 says, on WGW only, Linkwise, no Awin id, no bar', () => {
   assert.ok(IQ, 'the code is in promos.js');
   assert.deepEqual(
     [IQ.retailer, IQ.slug, IQ.network, IQ.linkwiseProgramme, IQ.awinMid, IQ.kind, IQ.code, IQ.pct, IQ.minSpend, IQ.off, IQ.currency,
@@ -39,7 +39,7 @@ test('L289: QNSFLASH10 is what the Linkwise email of 9 Dec 2026 says, on WGW onl
   assert.equal(ukToday(at(IQ.until) - 1), IQ.end);
 });
 
-test('L289: the code shows only in the Greek view of WGW, from 9 Dec 2026 until 16 Dec 2026 20:00 UK', () => {
+test('L290: the code shows only in the Greek view of WGW, from 9 Dec 2026 until 16 Dec 2026 20:00 UK', () => {
   const ids = (cc, when) => activePromos(wgw, at(when), viewFor(wgw, cc, at(when))).map(p => p.id);
   assert.ok(ids('GR', '2026-12-09T08:00:00Z').includes(IQ.id), 'Greece, the first day');
   assert.ok(ids('GR', '2026-12-16T19:59:00Z').includes(IQ.id), 'Greece, 21:59 Greek time on the last day');
@@ -53,7 +53,7 @@ test('L289: the code shows only in the Greek view of WGW, from 9 Dec 2026 until 
   assert.deepEqual(activePromos(bad, at('2026-12-10T12:00:00Z'), viewFor(bad, 'GR')), []);
 });
 
-test('L289: the Linkwise deep link keeps the programme and the publisher code of the product link, with the landing page', () => {
+test('L290: the Linkwise deep link keeps the programme and the publisher code of the product link, with the landing page', () => {
   const u = linkwiseDeepLink(PRODUCT_LINK, 14111, 'https://www.iqueens.gr/');
   assert.equal(u.toString(), `https://go.linkwi.se/z/14111-0/${FAKE_CD}/?lnkurl=https%3A%2F%2Fwww.iqueens.gr%2F`);
   assert.equal(linkwiseDeepLink(PRODUCT_LINK, 13292, 'https://www.iqueens.gr/'), null, 'another programme');
@@ -91,7 +91,7 @@ async function get(path, country, env) {
   return createWorker(running).fetch(req, env, { waitUntil: p => p });
 }
 
-test('L289: /go/ in the Greek view is the Linkwise deep link with our subid1, never Awin, and the click is recorded', async () => {
+test('L290: /go/ in the Greek view is the Linkwise deep link with our subid1, never Awin, and the click is recorded', async () => {
   const env = { DB: db(), FX_FETCH: async () => new Response('[]') };
   const r = await get('/go/iqueens-qnsflash10', 'GR', env);
   assert.equal(r.status, 302);
@@ -106,7 +106,7 @@ test('L289: /go/ in the Greek view is the Linkwise deep link with our subid1, ne
   assert.ok(!env.DB.rows.some(x => x.args.some(a => a === undefined)), 'no empty value sent to D1');
 });
 
-test('L289: /go/ outside the Greek view, or with no iQueens product left, goes to the codes page, never to the retailer', async () => {
+test('L290: /go/ outside the Greek view, or with no iQueens product left, goes to the codes page, never to the retailer', async () => {
   for (const cc of ['GB', 'US', 'CY', 'DE', '']) {
     const env = { DB: db() };
     const r = await get('/go/iqueens-qnsflash10', cc, env);
@@ -126,7 +126,7 @@ test('L289: /go/ outside the Greek view, or with no iQueens product left, goes t
   }
 });
 
-test('L289: the codes page in the Greek view has the card, "10% off selected products" in the dictionaries, never "your order"', async () => {
+test('L290: the codes page in the Greek view has the card, "10% off selected products" in the dictionaries, never "your order"', async () => {
   const env = { DB: db(), FX_FETCH: async () => new Response('[]') };
   const html = await (await get('/discount-codes/iqueens/', 'GR', env)).text();
   assert.match(html, /<strong translate="no">QNSFLASH10<\/strong>/);

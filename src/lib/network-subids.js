@@ -60,7 +60,7 @@ export function networkOfLink(u) {
   return null;
 }
 
-// A Linkwise promo's tracking link (lessons L289): the programme's deep link made from one tracking link of the retailer's
+// A Linkwise promo's tracking link (lessons L290): the programme's deep link made from one tracking link of the retailer's
 // own products (go.linkwi.se/z/<programme>-<creative>/CD<publisher>/?lnkurl=...), with the promo's landing page as
 // lnkurl. Our Linkwise code is taken from that link only (lessons L226). null unless it is a Linkwise link of exactly that
 // programme and the landing page is an https address.

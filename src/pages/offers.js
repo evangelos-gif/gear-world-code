@@ -24,7 +24,7 @@ function amount(p) {
 }
 const hasMinimum = p => Number(p.minSpend) > 0;
 
-// Product lines that are words, not a retailer's names, have their own text in the dictionaries (lessons L289: iQueens GR
+// Product lines that are words, not a retailer's names, have their own text in the dictionaries (lessons L290: iQueens GR
 // "10% off selected products" reads "10% έκπτωση σε επιλεγμένα προϊόντα" in the Greek view). Other lines stay as written.
 const ON_WORDS = new Set(['selected products']);
 

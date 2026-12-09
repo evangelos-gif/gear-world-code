@@ -563,7 +563,7 @@ export function createWorker(site) {
   }
 
   // /go/<promo id>: a discount code or sale goes to the retailer as an Awin deep link with our clickref (a Linkwise
-  // programme: its Linkwise deep link with our subid1, lessons L289).
+  // programme: its Linkwise deep link with our subid1, lessons L290).
   // A code whose retailer is not in the visitor's view goes to its codes page (which then shows no code), never to the
   // retailer, like /out/ for a product the visitor may not see (lessons L107, L114). No click is recorded.
   async function promoOut(request, env, ctx, url, id, view = null, pageSite = site) {
@@ -573,7 +573,7 @@ export function createWorker(site) {
     const clickRef = `${site.code.toLowerCase()}-promo-${promo.id}`.slice(0, 50);
     let target;
     if (promo.network === 'linkwise') {
-      // A Linkwise programme (lessons L289): the deep link from the tracking link of its own products, with our subid1;
+      // A Linkwise programme (lessons L290): the deep link from the tracking link of its own products, with our subid1;
       // never an Awin link. No such product (the feed left): its codes page, never the retailer without our code.
       const deep = linkwiseDeepLink(await db.linkwiseProductLink(env.DB, promo.retailer, promo.linkwiseProgramme), promo.linkwiseProgramme, promo.url);
       target = deep ? affiliateTarget(deep.toString(), promo.retailer, null, clickRef) : null;

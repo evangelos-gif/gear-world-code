@@ -1,14 +1,14 @@
 // Discount codes and campaigns that retailers give to affiliates (lessons L32).
 // Rules: only codes the retailer or Awin sent to us (never codes found elsewhere), always with an end date,
 // and every button goes through /go/<id> so the visit is an Awin click with our clickref (a Linkwise programme: a
-// Linkwise click with our subid1, lessons L289).
+// Linkwise click with our subid1, lessons L290).
 // Expired entries disappear from the sites by themselves; delete them here from time to time.
 //
 // Fields:
 //   id        unique, lower case, used in /go/<id>
 //   retailer  shown name; slug: address of the retailer page (/discount-codes/<slug>/)
 //   awinMid   Awin advertiser id; url: landing page given by the retailer (becomes an Awin deep link)
-//   network   'linkwise' for a Linkwise programme (lessons L289): no awinMid; linkwiseProgramme is its Linkwise id, and /go/
+//   network   'linkwise' for a Linkwise programme (lessons L290): no awinMid; linkwiseProgramme is its Linkwise id, and /go/
 //             takes the tracking link of the retailer's own products in the site's database with url as the landing page
 //             (our Linkwise code lives only in those links, never here, lessons L226)
 //   sites     site codes that show it (only sites where the retailer fits)
@@ -19,7 +19,7 @@
 //   campaign  campaign name as the retailer wrote it
 //   start/end first and last day (YYYY-MM-DD, UK time); bar: emoji shown in the top bar (one per site)
 //   until     optional end moment on the last day (ISO time in UTC), when the retailer's code ends before midnight UK time
-//             (lessons L289: iQueens GR ends 16 Dec 2026 22:00 Greek time = 20:00 UK)
+//             (lessons L290: iQueens GR ends 16 Dec 2026 22:00 Greek time = 20:00 UK)
 //   source    where it came from, for checking later
 
 export const AWIN_PUBLISHER_ID = 3057233;
@@ -137,7 +137,7 @@ const WEIRD_FISH = { retailer: 'Weird Fish UK', slug: 'weird-fish', awinMid: 606
   source: `Awin email "Weird Fish (6069): Sale: 20% Off - Merry Fishmas", received 1 Dec 2026 (offers tracker #45; ${OFFERS_0812})` };
 
 // iQueens GR (Women's Gear World, Greek view only): its Linkwise coupon, approved by the owner from the offers tracker #62
-// («ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 9/12: 62», 9 Dec 2026, lessons L289). The Linkwise email of 9 Dec 2026 "New coupon & New banners
+// («ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 9/12: 62», 9 Dec 2026, lessons L290). The Linkwise email of 9 Dec 2026 "New coupon & New banners
 // (iQueens, The Brands Store)": "Extra έκπτωση -10% σε επιλεγμένα προϊόντα! · QNSFLASH10 · 16/12/2026 22:00" (Greek time,
 // 20:00 UK: `until`). iQueens is Linkwise programme 14111 (tools/import-rules/lib/linkwise-programmes.mjs), not Awin, and
 // delivers to Greece only (sites/wgw/linkwise-gr.js): like its products, the code shows only in the Greek view of WGW,
@@ -202,7 +202,7 @@ export const PROMOS = [
     start: '2026-12-09', end: '2026-12-21' },
   { ...OMLET, id: 'omlet-jolly10', kind: 'code', campaign: 'Christmas', code: 'JOLLY10', pct: 10, minSpend: 0,
     on: 'all but chicken feeders and drinkers', start: '2026-12-07', end: '2026-12-17' },
-  // iQueens GR (L289): Linkwise, Greek view of WGW only, until 16 Dec 2026 20:00 UK (22:00 in Greece), no bar.
+  // iQueens GR (L290): Linkwise, Greek view of WGW only, until 16 Dec 2026 20:00 UK (22:00 in Greece), no bar.
   { ...IQUEENS_GR, id: 'iqueens-qnsflash10', kind: 'code', campaign: '', code: 'QNSFLASH10', pct: 10, minSpend: 0, on: 'selected products',
     start: '2026-12-09', end: '2026-12-16', until: '2026-12-16T20:00:00Z' }
 ];

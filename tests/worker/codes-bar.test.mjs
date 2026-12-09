@@ -84,7 +84,7 @@ const WORDS = {
 // ZGW 1 (Omlet JOLLY10).
 // 1 Dec 2026: KGW 4 with PlayPress PLAY10 (its Joybuy offers and one code), MGW 1 with Weird Fish XMAS20.
 const NO_CODES = ['VGW'];
-// A view with one code more than the UK view (L289, 9 Dec 2026): iQueens GR QNSFLASH10, a Linkwise shop of Greece only,
+// A view with one code more than the UK view (L290, 9 Dec 2026): iQueens GR QNSFLASH10, a Linkwise shop of Greece only,
 // in the Greek view of WGW.
 const WORDS_IN = { WGW: { GR: ['{0} active codes and offers', '4'] } };
 
@@ -103,7 +103,7 @@ async function allSites() {
 // The engine reads the real clock for the codes, so the test copies run around today.
 const UK_DAY = ukToday();
 const dayFrom = n => { const d = new Date(`${UK_DAY}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-// An end moment on the last day (L289: iQueens GR) goes too, so the copies run all day.
+// An end moment on the last day (L290: iQueens GR) goes too, so the copies run all day.
 const runningToday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-1), end: dayFrom(5), until: undefined })) });
 const endedYesterday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-9), end: dayFrom(-1) })) });
 
