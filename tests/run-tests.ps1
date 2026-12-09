@@ -8107,6 +8107,11 @@ try {
     $mp = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'mega-prices.psd1')
     $mpSteps = @($mp.Steps)
     Check ($mp.Phrase -eq 'ΕΓΚΡΙΝΩ MEGA STORES ΤΙΜΕΣ' -and $mpSteps.Count -eq 5 -and $mpSteps[3].Args -contains '-AfterPreview' -and $mpSteps[4].Cleanup -eq 'preview') 'mega-prices: feeds, catalogue, preview, live only after a clean preview, and the test address always removed'
+    $am = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'all-updates-mega.psd1')
+    $amSteps = @($am.Steps)
+    $amSame = $amSteps.Count -eq 6
+    if ($amSame) { for ($i = 0; $i -lt 5; $i++) { $amA = $amSteps[$i + 1]; $amM = $mpSteps[$i]; if ($amA.Tool -ne $amM.Tool -or $amA.Ref -ne $amM.Ref -or $amA.Approve -ne $amM.Approve -or (@($amA.Args) -join ' ') -ne (@($amM.Args) -join ' ')) { $amSame = $false } } }
+    Check ($am.Phrase -eq 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ ΤΙΜΕΣ MEGA STORES' -and $amSame -and $amSteps[0].Tool -eq 'sites-update-all' -and $amSteps[0].Approve -eq 'ΕΓΚΡΙΝΩ ALL UPDATES' -and $amSteps[0].Ref -match '^[0-9a-f]{40}$' -and $amSteps[5].Cleanup -eq 'Mega preview') 'all-updates-mega: ALL UPDATES first, then exactly the steps of mega-prices (live after a clean preview, test address always removed)'
     $fr = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'feed-refresh-rehearsal.psd1')
     $frSteps = @($fr.Steps)
     Check ($fr.Phrase -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps.Count -eq 2 -and $frSteps[0].Tool -eq 'feed-refresh-setup' -and $frSteps[0].Approve -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps[0].Args -contains 'apply' -and $frSteps[1].Args -contains 'check' -and -not $frSteps[1].ContainsKey('Approve') -and $frSteps[0].Ref -eq $frSteps[1].Ref) 'feed-refresh-rehearsal (L266): the rehearsal set up with its own phrase, then a read-only check of the same version'
