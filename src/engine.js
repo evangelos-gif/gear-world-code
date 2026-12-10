@@ -22,11 +22,12 @@ import { appBarWanted } from './lib/app.js';
 import { sitemapIndex, sitemapStatic, sitemapProducts, robotsTxt, SITEMAP_CHUNK } from './seo.js';
 import { posterScan } from './lib/poster-scan.js';
 import { guidePage, guidesIndexPage, findGuide, guideProductIds, listedGuides, allGuideProductIds, GUIDES_PATH } from './pages/guides.js';
-import { viewFor, hubViewFor, browseView, homeView, hiddenReason, needsCheck, cacheKeyUrl, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
+import { viewFor, hubViewFor, browseView, homeView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
 import { deliveryCountries } from './lib/delivery.js';
 import { remindProbe, REMIND_UNTIL, REMIND_URL, REMIND_PATH } from './lib/remind.js';
 import { noAlerts } from './lib/retailer-terms.js';
 import { COUNTRY_LANGUAGES, MULTI_LANGUAGE_COUNTRIES } from './lib/country-language.js';
+import { yadoreMarket, yadoreBox, yadoreClick, visitorGate, notAClick, capsFor, yadoreKey, CLICK_PREFIX, YADORE_GAP_SECONDS } from './lib/yadore.js';
 
 // Gear World Hub keeps the one list of members; sites reach it only through a service binding (lessons L92).
 // The address is not public: requests from the internet never carry this host name.
@@ -220,6 +221,12 @@ export function createWorker(site) {
     if (m) {
       const cat = categories.get(m[1]);
       if (!cat) return notFound(path, method, shown);
+      // Yadore (lessons L235): the visitor's own country (never the Group's ?for= browsing), a Yadore market of ours, the
+      // key set and the day come. Its page copy is kept apart (one per market), so no other country ever gets the box.
+      // Only for a GET of a person (or the network's own read-only check, L158) on the real domain: Yadore is not asked
+      // for a bot's, a HEAD's or a test address's copy.
+      const ydPerson = method === 'GET' && (!isBot(request) || QA_BOT.test(request.headers.get('user-agent') || '')) && !isPreviewHost(host, site.domain);
+      const ydMarket = ydPerson ? yadoreMarket(site, env, cat, browsing ? '' : requestCountry(request, url), at) : '';
       return cached(request, env, ctx, async () => {
         const p = readListingParams(url);
         // ?sub= only for a subcategory the site config lists for this category (ZGW birds); anything else is ignored.
@@ -234,8 +241,12 @@ export function createWorker(site) {
         ]);
         if (p.page > 1 && p.page > result.pages && !hasFilters(p)) return notFound(path, method, shown);
         marked(view, result.products);
-        return htmlResponse(categoryPage(shown, cat, p, result, facets, subCounts), { method });
-      }, view);
+        // The box of offers from other stores: page 1 without filters, in a category of the Manager's list (yadore-words.js).
+        const yd = ydMarket && p.page === 1 && !hasFilters(p)
+          ? await yadoreBox(env, ctx, { site, cat, market: ydMarket, own: result.products, at, origin: url.origin })
+          : null;
+        return htmlResponse(categoryPage(shown, cat, p, result, facets, subCounts, yd), { method });
+      }, view, ydMarket ? `yd-${ydMarket}` : '');
     }
 
     m = path.match(/^\/product\/([a-z0-9-]*)-(\d+)\/$/);
@@ -345,6 +356,9 @@ export function createWorker(site) {
     m = path.match(/^\/go\/([a-z0-9-]{1,60})\/?$/);
     if (m) return promoOut(request, env, ctx, url, m[1], view, shown);
 
+    // A click in the box of offers from other stores (Yadore, lessons L235): the signed link of that box.
+    m = path.match(/^\/out\/y\/([A-Za-z0-9_.-]{40,3100})\/?$/);
+    if (m) return yadoreOut(request, env, url, m[1], at);
     m = path.match(/^\/out\/(\d+)\/?$/);
     if (m) return outbound(request, env, ctx, url, Number(m[1]), view);
 
@@ -378,7 +392,10 @@ export function createWorker(site) {
         async () => jsonResponse(await db.stats(env.DB, ukView, site), { cache: 'short' }), env);
     }
     if (path === '/api/fx') return jsonResponse(await exchangeRates(site, ctx), { cache: 'hour' });
-    if (path === '/api/products') return apiProducts(env, url, request, view);
+    // Lessons L263: kept like a page (5 minutes in this data centre, and a copy of a day for when D1 is busy), one copy per
+    // set of parameters the answer depends on and per view group, so the Hub, the app and their checks do not reach D1 on
+    // every call (on 1 Dec 2026 every call of the Hub's Greek view read 8-10 million rows on WGW and HGW).
+    if (path === '/api/products') return withEdgeCache(request, ctx, () => apiProducts(env, url, request, view), env, apiProductsKey(url, view, isBot(request)));
     if (path === '/api/admin/clicks') return adminClicks(request, env, url);
 
     // Static assets (public/) are served by Cloudflare before the Worker runs; anything else is a 404.
@@ -410,8 +427,15 @@ export function createWorker(site) {
   }
 
   // One cached copy per page AND country group (lessons L107), so a visitor never gets another country's page.
-  function cached(request, env, ctx, produce, view) {
+  // extra: a part of the page that only some countries of the group get (the Yadore box of one market, L235).
+  function cached(request, env, ctx, produce, view, extra = '') {
+    if (extra) return withEdgeCache(request, ctx, produce, env, withExtra(cacheKeyUrl(request.url, view), extra));
     return withEdgeCache(request, ctx, produce, env, cacheKeyUrl(request.url, view));
+  }
+  function withExtra(keyUrl, extra) {
+    const key = new URL(keyUrl);
+    key.searchParams.set('gw-extra', extra);
+    return key.toString();
   }
 
   function notFound(path, method, pageSite = site) {
@@ -457,6 +481,49 @@ export function createWorker(site) {
       if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(write); else await write;
     }
     return redirect(target.toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+  }
+
+  // /out/y/<token>: a click in the Yadore box (lessons L235). To the store through Yadore only for a person in that
+  // market's country on the real domain, with a fresh link of a store still on the list and clicks of the day left;
+  // anything else goes back to the category page, with nothing recorded. The click is recorded before the redirect, so
+  // the count of the day is right for the next one.
+  async function yadoreOut(request, env, url, token, at) {
+    // A prefetch or prerender is no click: an answer the browser must not keep or reuse for the real click.
+    if (notAClick(request.headers) === 'prefetch') return new Response(null, { status: 503, headers: secureHeaders({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }) });
+    const r = await yadoreClick({
+      env, site, token, at, categories,
+      country: String((request.cf && request.cf.country) || ''),
+      bot: request.method !== 'GET' || isBot(request) || GOOGLE_CRAWLER.test(request.headers.get('user-agent') || '') || Boolean(notAClick(request.headers)),
+      preview: isPreviewHost(url.hostname, site.domain) || env.CLICK_LOG === 'off'
+    });
+    if (!r.log) return redirect(new URL(r.to, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    // One person: at most YADORE_PER_VISITOR clicks a day on this site and one per offer link (a one-way hash, cache only).
+    let cache = null;
+    try { cache = typeof caches !== 'undefined' && caches.default && env.EDGE_CACHE !== 'off' ? caches.default : null; } catch { cache = null; }
+    const gate = await visitorGate({ origin: url.origin, site, ip: request.headers.get('cf-connecting-ip') || '', token: `${r.log.retailer}|${r.to}`, at, cache, secret: yadoreKey(env) });
+    const toPage = redirect(new URL(r.log.category_slug && categories.has(r.log.category_slug) ? `/category/${r.log.category_slug}/` : '/', url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    if (!gate.ok) return toPage;
+    let pagePath = '';
+    try {
+      const ref = new URL(request.headers.get('referer') || '');
+      if (ref.hostname === url.hostname) pagePath = ref.pathname.slice(0, 300);
+    } catch { /* no referer */ }
+    // Recorded in one statement with the caps of the day (src/db.js logYadoreClick). Not recorded (a cap reached at the
+    // same moment, or the database failing) = not counted, so it does not go to Yadore either.
+    const cap = capsFor(at);
+    let written = 0;
+    try {
+      written = await db.logYadoreClick(env.DB, { ...r.log, page_path: pagePath, country_code: String((request.cf && request.cf.country) || '').slice(0, 2).toUpperCase() },
+        { day: new Date(at).toISOString().slice(0, 10), site: cap ? cap.site : 0, store: cap ? cap.store : 0, prefix: CLICK_PREFIX, at, gap: YADORE_GAP_SECONDS });
+    } catch (err) {
+      console.error('yadore click log failed', err && err.message);
+      return toPage;
+    }
+    if (!written) return toPage;
+    // Counted for this visitor only once the click is recorded (a click sent back costs them nothing; clicks at the same
+    // moment are already one at a time through the 10-second gap of the statement above).
+    await gate.save();
+    return redirect(r.to, 302, { 'X-Robots-Tag': 'noindex, nofollow' });
   }
 
   // /go/<promo id>: a discount code or sale goes to the retailer as an Awin deep link with our clickref.
@@ -536,7 +603,7 @@ export function createWorker(site) {
         ...(photos && photos.has(Number(x.id)) ? { images: photos.get(Number(x.id)) } : {})
       })),
       pagination: { page: result.page, limit, total: result.total, has_more: result.page < result.pages }
-    }, { cache: 'short' });
+    }, { cache: 'page' });
   }
 
   // Sign-up for deal updates. With the service binding HUB (lessons L92) the address goes to the one member list of
@@ -734,7 +801,10 @@ export function createWorker(site) {
         // A busy database (an import running on it, or overloaded: lessons L159) passes in seconds or minutes: 503 with
         // Retry-After, which tells browsers and crawlers to come back, instead of 500.
         const busy = isDbBusy(err);
-        response = htmlResponse(errorPage(pageSite), { status: busy ? 503 : 500, cache: 'none' });
+        // Lessons L263: an /api/ address answers in JSON, never with the HTML error page: {ok:false, error:"busy"} (503,
+        // Retry-After 60) while D1 is busy, {ok:false, error:"error"} (500) otherwise. The Hub and the app read JSON.
+        if (new URL(request.url).pathname.startsWith('/api/')) response = jsonResponse({ ok: false, error: busy ? 'busy' : 'error' }, { status: busy ? 503 : 500, cache: 'none' });
+        else response = htmlResponse(errorPage(pageSite), { status: busy ? 503 : 500, cache: 'none' });
         if (busy) response.headers.set('Retry-After', '60');
       }
       // A visitor gets the site in the language of their country unless they chose one (lessons L162 Poland, L175 every

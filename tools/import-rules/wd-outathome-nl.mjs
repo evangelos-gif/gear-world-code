@@ -7,7 +7,9 @@ import { legacyB, END, WORD } from './lib/wave-b.mjs';
 const S = legacyB({
   key: 'wd-outathome-nl', network: 'daisycon', advertiserId: 16934, retailer: 'Out at Home NL', site: 'ggw', language: 'nl',
   shopUrl: 'https://outathome.com/', minPrice: 10, maxPrice: 6000, maxPerSubcategory: 400,
-  not: [[WORD(['onderdeel', 'onderdelen', 'pin', 'beam', 'pakking', 'o-ring', 'reserve', 'vervangings?']), 'a spare part']],
+  not: [[WORD(['onderdeel', 'onderdelen', 'pin', 'beam', 'pakking', 'o-ring', 'reserve', 'vervangings?']), 'a spare part'],
+    // Bellus wall and fan heaters are for indoors (lessons L256: 8 went to «Patio Heaters» on 30 Nov 2026).
+    [/bellus|wandverwarming|ventilatorkachel|elektrische kachel|binnen|wall heater|fan heater/i, 'an indoor heater, not a garden product']],
   places: [
     ['Garden Furniture & Outdoor Living', 'Pools & Hot Tubs', END(['zwembad', 'zwembaden', 'frame zwembad', 'opzetzwembad', 'spa', 'lay-z-spa', 'jacuzzi', 'bubbelbad'])],
     ['Garden Furniture & Outdoor Living', 'Pools & Hot Tubs', END(['zwembadrobot', 'stofzuiger', 'afdekzeil', 'zwembadverwarming', 'warmtepomp', 'zandfilter', 'filterpomp', 'ladder', 'luchtbed', 'zwemband'])],

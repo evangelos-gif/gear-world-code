@@ -42,7 +42,7 @@ test('L162: the 13 sites have Polski in the menu (after Nederlands), PLN, and a 
     assert.equal(codes.indexOf('pl-PL'), codes.indexOf('nl-NL') + 1, `${s}: after Nederlands`);
     assert.equal(codes.length, 12, `${s}: the 11 languages of the Hub and Polish`);
     assert.deepEqual(site.displayCurrencies, ['GBP', 'EUR', 'PLN', 'ALL', 'RON', 'RUB'], s);
-    assert.match(site.assetVersion, new RegExp(`^(2026-11-15-${s}-pl|2026-11-16-${s}-lang|2026-11-17-${s}-legal|2026-11-19-${s}-popup|2026-11-20-${s}-photos|2026-11-21-${s}-au|2026-11-23-${s}-app)-\\d+$`), `${s}: browsers load the new site.js (L31)`);
+    assert.match(site.assetVersion, new RegExp(`^(2026-11-15-${s}-pl|2026-11-16-${s}-lang|2026-11-17-${s}-legal|2026-11-19-${s}-popup|2026-11-20-${s}-photos|2026-11-21-${s}-au|2026-11-23-${s}-app|2026-12-02-${s}-yadore)-\\d+$`), `${s}: browsers load the new site.js (L31)`);
   }
   assert.match(read('src/pages/layout.js'), /PLN: 'zł PLN'/, 'the currency menu says zł PLN');
 });
@@ -188,11 +188,12 @@ test('L162: the Worker names Polish on the page for a visitor from Poland only, 
   }
 });
 
-test('L162: the Group page says 12 languages for the sites (the Hub keeps its 11)', () => {
+test('L162: the Group page says 12 languages for the sites, and 12 for the Hub too since it is live in Polish (L255, 1 Dec 2026)', () => {
   const g = read('src/group.js');
   assert.ok(g.includes("'12 languages'") && g.includes('Pages in 12 languages,'));
   assert.ok(!/\b11 languages\b/.test(g));
-  assert.match(read('sites/group/site.config.js'), /search across every Gear World site, in 11 languages/, 'the Hub: 11');
+  assert.match(read('sites/group/site.config.js'), /search across every Gear World site, in 12 languages/, 'the Hub: 12');
+  assert.ok(!/\b11 languages\b/.test(read('sites/group/site.config.js')));
 });
 
 // Lessons L175 (owner, 17 Nov 2026, after Linkwise saw the Greek pages in English): every country whose language the

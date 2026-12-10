@@ -279,6 +279,36 @@ export const asOther = sql => String(sql).split("'").map((piece, i) => (i % 2 ? 
 // So the walk names each value by its number (?1, ?2 ...: D1 and SQLite take the same value for every ?N) and binds it
 // once. Only a ? outside quotes is a value: since lessons L202 the view's retailer names are quoted text in the SQL (no
 // value at all), and a name may hold a ?.
+// One list of hidden (or only) retailers per statement (lessons L193, L202, L262). A walk writes the WHERE of the view
+// three times for every category name (the card, its offer count, its better offer), so the list of hidden retailers of
+// a view was written 3 × names times: WGW "Gifts for Her" (6 names) with Priority A was 89,419 characters, at D1's limit,
+// and with the 17 lines of WGW (7 A + 10 B) and the Polish stores of webePartners (L262) it would pass it (the page then
+// numbers the whole category again, 7 s on a big one, L193). Here the lists of the OTHER offers of a group (`o.retailer
+// NOT IN (...)`, asOther(), two per name) are written ONCE, as a common table expression at the top (`WITH gw_l1(r) AS
+// (VALUES ('A'), ('B'))`), and each of them says `NOT IN gw_l1`: from 3 lists per name to 1 per name and 1 in all. The
+// walk's own WHERE (`p.retailer`) keeps its literal list: with `NOT IN gw_l1` there SQLite sorted the whole category
+// (TEMP B-TREE FOR ORDER BY, measured on CGW and HGW), which is what the walk is for. The same rows; SQLite builds the list
+// once (MATERIALIZE). A statement that starts with WITH keeps its own list after ours.
+const LIST_RE = /\b(o\.retailer) (NOT IN|IN) \(('(?:[^']|'')*'(?:, '(?:[^']|'')*')*)\)/g;
+const quotesBefore = (sql, i) => { let n = 0; for (let k = 0; k < i; k++) if (sql.charCodeAt(k) === 39) n++; return n; };
+export function hoistLists(sql) {
+  const text = String(sql);
+  const seen = new Map();
+  for (const m of text.matchAll(LIST_RE)) {
+    if (quotesBefore(text, m.index) % 2) continue; // inside a quoted name: not SQL
+    seen.set(m[3], (seen.get(m[3]) || 0) + 1);
+  }
+  const names = new Map();
+  for (const [list, n] of seen) if (n > 1) names.set(list, `gw_l${names.size + 1}`);
+  if (!names.size) return text;
+  const out = text.replace(LIST_RE, (all, col, op, list, offset) => {
+    if (!names.has(list) || quotesBefore(text, offset) % 2) return all;
+    return `${col} ${op} ${names.get(list)}`;
+  });
+  const ctes = [...names].map(([list, name]) => `${name}(r) AS (VALUES ${list.match(/'(?:[^']|'')*'/g).map(v => `(${v})`).join(', ')})`).join(', ');
+  return /^\s*WITH\s/i.test(out) ? out.replace(/^\s*WITH\s/i, `WITH ${ctes}, `) : `WITH ${ctes}\n    ${out}`;
+}
+
 export function byNumber(sql, first = 1) {
   let n = first - 1;
   let quoted = false;
@@ -331,7 +361,7 @@ function cardStatement(db, stream, where, binds, order, tail, tailBinds = [], hi
   const o = byNumber(order, w.next);
   const t = byNumber(tail, o.next);
   const sql = LAYOUT.legacy ? `${legacyStreamSql(w.sql, hint)}\n    ORDER BY ${o.sql} ${t.sql}` : streamCardSql(w.sql, o.sql, t.sql, hint);
-  return db.prepare(sql).bind(...binds, ...tailBinds);
+  return db.prepare(hoistLists(sql)).bind(...binds, ...tailBinds);
 }
 // The rows named p, read through `hint` (' INDEXED BY <index>' or ''): the new layout's table, or the older layout's view
 // with the hint inside it (fast mode). Without a hint, exactly the FROM of the old queries.
@@ -638,7 +668,8 @@ function countFast(db, filters, f) {
     let key = gk();
     let where = f.sql;
     if (LAYOUT.legacy) {
-      const plain = filters && filters.category && !filters.search && !(LAYOUT.collections && LAYOUT.collections[filters.category]);
+      // L263: a list with no category and no search is counted from the covering index too (every column it needs is in it).
+      const plain = filters && !filters.search && (!filters.category || !(LAYOUT.collections && LAYOUT.collections[filters.category]));
       from = `${LAYOUT.fastFrom(plain ? ' INDEXED BY idx_products_old_cover' : '')} p`;
       if (!LAYOUT.groupById) key = 'p.group_key';
       if (filters && filters.search) where = where.replace(/^p\.is_active = 1/, '+p.is_active = 1');
@@ -686,13 +717,24 @@ async function listFast(db, filters, f, sortName, order, page, perPage, offset) 
   const plainCat = Boolean(filters.category) && !filters.search && !collection;
   // The older layout walks a collection too (L193): one walk per category name of its categories, merged.
   const cats = plainCat ? [filters.category] : LAYOUT.legacy && filters.category && !filters.search && collection ? (collection.from || []) : [];
+  // Lessons L263: on the older layout a list with no category and no search (/api/products of the Hub and the app) is the
+  // walk of EVERY category name of the site, merged like a collection. Before, it numbered every row the view shows
+  // (window functions over ~570,000-670,000 rows for the Hub's Greek view on WGW and HGW: 11-13 s and 8-10 million rows
+  // read a call, D1 "overloaded" on 1 Dec 2026). Only when every active row has a category name of the config (the census
+  // says so), so the walk misses no row; otherwise the numbering, as before. Not with "in stock only": there the walks of
+  // the older layout sort each name's in-stock rows (the stock column of idx_products_old_featured is then fixed and SQLite
+  // does not keep the index order: 1,000,000 rows, 2.6 s against 1.6 s), so that list keeps the numbering, as live.
+  const everyCat = LAYOUT.legacy && !filters.category && !filters.search && !filters.inStock;
   let walk = Infinity;
-  if (cats.length) {
-    const catRows = (await census(db, filters.view && filters.view.cutoff)).filter(x => cats.includes(x.c)).reduce((t, x) => t + x.n, 0);
-    walk = ((offset + perPage) * Math.max(catRows, counted.rows)) / Math.max(1, counted.rows);
+  if (cats.length || everyCat) {
+    const rows = await census(db, filters.view && filters.view.cutoff);
+    const mine = everyCat ? rows : rows.filter(x => cats.includes(x.c));
+    const unnamed = everyCat && rows.some(x => x.c === null && x.n > 0);
+    const catRows = mine.reduce((t, x) => t + x.n, 0);
+    if (!unnamed) walk = ((offset + perPage) * Math.max(catRows, counted.rows)) / Math.max(1, counted.rows);
   }
   if (LAYOUT.legacy) {
-    const names = [...new Set(cats.flatMap(c => LAYOUT.catBinds(c)))];
+    const names = everyCat ? [...new Set(Object.values(LAYOUT.map).flat())] : [...new Set(cats.flatMap(c => LAYOUT.catBinds(c)))];
     const walked = walk <= 2 * counted.rows && (names.length === 1 || LAYOUT.group) ? await legacyWalk(db, f, names, sortName, perPage, offset) : null;
     if (walked) return out(walked);
     const rows = await db.prepare(cardSql(f.sql, order, 'LIMIT ? OFFSET ?')).bind(...f.binds, perPage, offset).all();
@@ -742,6 +784,7 @@ async function legacyWalk(db, f, names, sortName, perPage, offset) {
     }
     sql = `${groups.join('\n    UNION ALL ')}\n    ORDER BY ${w.compound} ${tail}`;
   }
+  sql = hoistLists(sql);
   if (sql.length > D1_SQL_CHARS) return null;
   const r = await db.prepare(sql).bind(...binds).all();
   return names.length > 1 && w.extra ? (r.results || []).map(({ fh: _shuffle, ...row }) => row) : r.results || [];
@@ -1296,6 +1339,35 @@ export async function logClick(db, row) {
       VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .bind(row.product_id, row.awin_advertiser_id, row.retailer, row.category_slug, row.page_path, row.country_code, row.click_ref)
     .run();
+}
+
+// A Yadore click (lessons L235) in ONE statement that also checks the clicks of the day: it is written only while the
+// site has fewer than `site` and the store fewer than `store` clicks since `day` (UTC). D1 runs one write at a time, so
+// clicks at the same moment can never pass the caps together (independent review, 25 Nov 2026). Returns the rows written
+// (0 = a cap was reached). clicked_at is the engine's clock (the real time on the live site; the fixed day in the tests),
+// in the same text form as datetime('now'). gap: no other Yadore click of the site in the last `gap` seconds (no bursts:
+// clicks at the same moment, from one person or many, go one at a time; round 3 of the review).
+export async function logYadoreClick(db, row, { day, site, store, prefix, at, gap = 0 }) {
+  const text = t => new Date(t).toISOString().replace('T', ' ').slice(0, 19);
+  const when = text(at);
+  const caps = 'WHERE (SELECT COUNT(*) FROM affiliate_clicks WHERE clicked_at >= ? AND retailer LIKE ?) < ? AND (SELECT COUNT(*) FROM affiliate_clicks WHERE clicked_at >= ? AND retailer = ?) < ? AND (SELECT COUNT(*) FROM affiliate_clicks WHERE clicked_at > ? AND retailer LIKE ?) < 1';
+  const capArgs = [day, `${prefix}%`, site, day, row.retailer, store, gap > 0 ? text(at - gap * 1000) : '9999-12-31 23:59:59', `${prefix}%`];
+  let r;
+  if (LAYOUT.legacy) {
+    r = await db
+      .prepare(`INSERT INTO affiliate_clicks (product_id, awin_product_id, retailer, brand, site_category, product_name,
+        page_path, language, display_currency, country_code, source, clicked_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'yadore_click', ? ${caps}`)
+      .bind(row.product_id, row.awin_product_id || '', row.retailer || '', row.brand || '', row.site_category || '',
+        row.product_name || '', row.page_path || '', row.language || '', row.display_currency || 'GBP', row.country_code || '', when, ...capArgs)
+      .run();
+  } else {
+    r = await db
+      .prepare(`INSERT INTO affiliate_clicks (product_id, awin_advertiser_id, retailer, category_slug, page_path, country_code, click_ref, clicked_at)
+        SELECT ?, ?, ?, ?, ?, ?, ?, ? ${caps}`)
+      .bind(row.product_id, row.awin_advertiser_id, row.retailer, row.category_slug, row.page_path, row.country_code, row.click_ref, when, ...capArgs)
+      .run();
+  }
+  return Number((r && r.meta && r.meta.changes) || 0);
 }
 
 export async function addNewsletter(db, { email, consentText, sourcePath }) {

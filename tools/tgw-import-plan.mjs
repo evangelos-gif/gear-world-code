@@ -23,6 +23,9 @@ import { bolSection, bolEan, bolStamp, bolTooOld, oldFileMessage } from './impor
 import { linkwiseSection } from './import-rules/lib/linkwise-sections.mjs';
 import { euSection } from './import-rules/lib/eu-sections.mjs';
 import { NETWORKS } from './network-links.mjs';
+import { readCsvRecords, parsePrice } from '../src/lib/csv.js';
+// Moved to src/lib/csv.js (lessons L265), still exported here for the tools that import them from this file.
+export { readCsvRecords, parsePrice };
 import { extraImages, encodeImages, EXTRA_IMAGE_COLUMNS } from '../src/lib/photos.js';
 
 // A shop of another network on these sites (chat 9, 17 Nov 2026, Daisycon Wave 3, lessons L170): sources.json
@@ -157,60 +160,6 @@ function allFeedIds(source, archives) {
 
 // ---------- CSV ----------
 
-function detectDelimiter(headerLine) {
-  let best = ',', bestCount = -1;
-  for (const d of [',', '|', '\t', ';']) {
-    let count = 0, quoted = false;
-    for (const ch of headerLine) {
-      if (ch === '"') quoted = !quoted;
-      else if (ch === d && !quoted) count++;
-    }
-    if (count > bestCount) { best = d; bestCount = count; }
-  }
-  return best;
-}
-
-// Streaming CSV reader: handles quotes, doubled quotes, delimiters and line breaks inside quotes.
-export async function* readCsvRecords(stream) {
-  let delim = null, field = '', record = [], quoted = false, pendingQuote = false, head = '';
-  if (typeof stream.setEncoding === 'function') stream.setEncoding('utf8'); // keeps multi-byte characters whole
-  for await (const chunk of stream) {
-    let text = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
-    if (delim === null) {
-      head += text;
-      const nl = head.search(/\r?\n/);
-      if (nl < 0 && head.length < 1e6) continue;
-      delim = detectDelimiter(nl < 0 ? head : head.slice(0, nl));
-      text = head.replace(/^﻿/, '');
-      head = '';
-    }
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (pendingQuote) {
-        pendingQuote = false;
-        if (ch === '"') { field += '"'; continue; }
-        quoted = false;
-      }
-      if (quoted) {
-        if (ch === '"') pendingQuote = true;
-        else field += ch;
-        continue;
-      }
-      if (ch === '"' && field === '') { quoted = true; continue; }
-      if (ch === delim) { record.push(field); field = ''; continue; }
-      if (ch === '\n') {
-        record.push(field.endsWith('\r') ? field.slice(0, -1) : field);
-        yield record;
-        record = []; field = '';
-        continue;
-      }
-      field += ch;
-    }
-  }
-  if (pendingQuote) quoted = false;
-  if (field !== '' || record.length) { record.push(field.replace(/\r$/, '')); yield record; }
-}
-
 // ---------- Column mapping (Awin feeds differ in which columns they include) ----------
 
 const COLUMNS = {
@@ -288,13 +237,6 @@ export function cleanText(v) {
     .trim();
 }
 
-export function parsePrice(v) {
-  const s = String(v || '').replace(/[^0-9.,]/g, '');
-  if (!s) return NaN;
-  // "1,299.99" -> 1299.99 ; "1299,99" -> 1299.99
-  const norm = /,\d{1,2}$/.test(s) && !s.includes('.') ? s.replace(',', '.') : s.replace(/,/g, '');
-  return Math.round(parseFloat(norm) * 100) / 100;
-}
 
 function detectCurrency(rec, map, source) {
   const c = pick(rec, map.currency).toUpperCase();
@@ -389,7 +331,7 @@ export function tyreProduct(model, brand, description, merchantCategory) {
 // ("Kesärenkaat", "Talvirenkaat", "Ympärivuotiset renkaat") and Elastika-Online GR ("Θερινά ελαστικά", "Χειμερινά
 // ελαστικά", "Eλαστικά όλων των εποχών", whose first letter is a Latin E); their motorbike, truck and industrial tyres
 // ("Pneus moto", "Pneumatici per moto", "Ελαστικά μοτοσικλέτας", "Kuorma-autonrenkaat...") and inner tubes stay out.
-export const CAR_TYRE_CATEGORY = /^(?:sommerreifen|winterreifen|ganzjahresreifen|neum[aá]ticos de verano|neum[aá]ticos de invierno|neum[aá]ticos para todas las estaciones|zomerbanden|winterbanden|all-season banden|opony letnie|opony zimowe|opony ca[łl]oroczne|pneus [ée]t[ée]|pneus d['’]hiver|pneus toutes saisons|pneumatici estivi|pneumatici invernali|pneumatici per tutte le stagioni|kes[äa]renkaat|talvirenkaat|ymp[äa]rivuotiset renkaat|θερινά ελαστικά|χειμερινά ελαστικά|[εe]λαστικά όλων των εποχών)$/i;
+export const CAR_TYRE_CATEGORY = /^(?:sommerreifen|winterreifen|ganzjahresreifen|neum[aá]ticos de verano|neum[aá]ticos de invierno|neum[aá]ticos para todas las estaciones|zomerbanden|winterbanden|all-season banden|opony letnie|opony zimowe|opony ca[łl]oroczne|pneus [ée]t[ée]|pneus d['’]hiver|pneus toutes saisons|pneumatici estivi|pneumatici invernali|pneumatici per tutte le stagioni|pneus de ver[ãa]o|pneus de inverno|pneus para todas as esta[çc][õo]es|kes[äa]renkaat|talvirenkaat|ymp[äa]rivuotiset renkaat|θερινά ελαστικά|χειμερινά ελαστικά|[εe]λαστικά όλων των εποχών)$/i;
 const BRACKET_SIZE = /^((?:\d{2}5(?:\/\d{2,3})?|\d{2}x\d{1,2}(?:[.,]\d{1,2})?)\s+Z?R\s?\d{2}(?:[.,]5)?C?)\s+(\d{2,3}(?:\/\d{2,3})?[A-Z])(?=\s|$)(.*)$/i;
 export function tyreBracketProduct(name, brand, merchantCategory) {
   if (!CAR_TYRE_CATEGORY.test(String(merchantCategory || '').trim())) return { ok: false, reason: 'tyre shop: not a car or van tyre (motorbike, truck or other category)' };

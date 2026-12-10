@@ -66,7 +66,8 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // «Αχρησιμοποίητα 29-11» (L253, sites/_shared/wave-d.js): Chromeburner NL in Dutch splits the Netherlands from Belgium and
 // Alpinestars DE in German Germany from Austria on BGW (10), Valhalla Board Games NL the Netherlands from Belgium on PGW (10);
 // the other lines of the wave join groups that were there.
-const GROUPS = { CGW: 8, AGW: 9, BGW: 10, GGW: 8, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10 };
+// Wave E (1 Dec 2026, L259): AGW 10 with pneucity.com PT in Portuguese, GGW 9 with Rasendoktor DE (Germany apart from Austria).
+const GROUPS = { CGW: 8, AGW: 10, BGW: 10, GGW: 9, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10 };
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
 const WORDS = {
@@ -425,7 +426,7 @@ test('L115: colours from each site\'s palette (text 7:1, icon 3:1, nothing fixed
     assert.match(readFileSync(`sites/${dir}/public/assets/icons.svg`, 'utf8'), /<symbol id="tag" viewBox="0 0 24 24" fill="none" stroke="currentColor"/, `${dir}: the tag icon`);
     // New stylesheet (12 Nov 2026: the compact phone hero and aria-current): a new asset version (lessons L31), the same
     // on every site; KGW one later for its new words (Winter Boots, 14 Nov 2026, L143).
-    assert.match(site.assetVersion, new RegExp(`^(2026-11-12-${dir}-codes-2|2026-11-14-${dir}-boots-1|2026-11-15-${dir}-pl-1|2026-11-16-${dir}-lang-1|2026-11-17-${dir}-legal-1|2026-11-19-${dir}-popup-1|2026-11-20-${dir}-photos-1|2026-11-21-${dir}-au-1|2026-11-23-${dir}-app-1)$`), `${dir}: asset version`);
+    assert.match(site.assetVersion, new RegExp(`^(2026-11-12-${dir}-codes-2|2026-11-14-${dir}-boots-1|2026-11-15-${dir}-pl-1|2026-11-16-${dir}-lang-1|2026-11-17-${dir}-legal-1|2026-11-19-${dir}-popup-1|2026-11-20-${dir}-photos-1|2026-11-21-${dir}-au-1|2026-11-23-${dir}-app-1|2026-12-02-${dir}-yadore-1)$`), `${dir}: asset version`);
   }
   const layout = readFileSync('tools/layout-check.mjs', 'utf8');
   assert.match(layout, /\{ name: 'phone-360', width: 360,/);

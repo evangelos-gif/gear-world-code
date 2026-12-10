@@ -5770,6 +5770,339 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 17d. feed-refresh-setup.ps1 (the nightly feed refresh «Γ», private Worker gear-world-feed-refresh, PHASE 1 = REHEARSAL,
+# lessons L266) with a fake wrangler (Windows only: runs .cmd files and DPAPI). No call reaches Awin: the key test answers
+# through GW_TEST_AWIN_LIST, and the live-version guard through the GW_GUARD_TEST_* hooks set at the top of this file.
+Write-Host 'feed-refresh-setup.ps1: the same 13 sites as the Worker, rehearsal only'
+$frTool = Join-Path (Join-Path $repo 'tools') 'feed-refresh-setup.ps1'
+$frText = [System.IO.File]::ReadAllText($frTool)
+$frJs = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'src') 'feed-refresh.js'))
+$frTpl = [System.IO.File]::ReadAllText((Join-Path (Join-Path (Join-Path $repo 'sites') 'feed-refresh') 'wrangler.jsonc.example'))
+$frPs = @([regex]::Matches($frText, "@\{ Code = '([a-z]{3})'; Db = '([a-z\-]+)'; Layout = '(legacy|native)' \}") | ForEach-Object { $_.Groups[1].Value + '=' + $_.Groups[2].Value + '=' + $_.Groups[3].Value })
+$frJsSites = @([regex]::Matches($frJs, "\{ code: '([a-z]{3})', binding: 'DB_[A-Z]{3}', database: '([a-z\-]+)', layout: '(legacy|native)'") | ForEach-Object { $_.Groups[1].Value + '=' + $_.Groups[2].Value + '=' + $_.Groups[3].Value })
+Check ($frPs.Count -eq 13 -and (($frPs -join ',') -eq ($frJsSites -join ','))) 'feed refresh: the setup tool and the Worker name the same 13 sites, databases and layouts'
+Check (@($frPs | Where-Object { $frTpl.Contains('"REPLACE_WITH_DATABASE_ID_' + $_.Substring(0, 3).ToUpper() + '"') -and $frTpl.Contains('"database_name": "' + $_.Split('=')[1] + '"') }).Count -eq 13 -and $frTpl.Contains('REPLACE_WITH_DATABASE_ID_SALES')) 'feed refresh: the template has a placeholder for each of the 13 site databases and the sales database'
+Check ($frTpl -match '"REFRESH_MODE"\s*:\s*"rehearsal"' -and $frTpl.Contains('"FEED_CYCLE_HOUR": "1"') -and $frTpl.Contains('"FEED_NIGHT_HOURS": "6"') -and $frTpl.Contains('"workers_dev": false') -and $frTpl.Contains('"preview_urls": false') -and $frTpl.Contains('"37 * * * *"') -and -not $frTpl.Contains('"routes"') -and $frText.Contains('Test-RehearsalOnly')) 'feed refresh: the template is rehearsal only, private, every hour at :37 but reading only in the night window, and the tool refuses any other mode'
+Check (-not ($frText -cmatch '\$l\b')) 'feed refresh tool: no variable l that Say would take for its report'
+Check ($frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ'") -and $frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΚΛΕΙΔΙ'") -and $frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ'") -and $frText.Contains("'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΝΑΡΞΗ'")) 'feed refresh tool: its four approval phrases'
+Check (-not $frText.Contains('secret put') -and -not $frText.Contains('Select-SiteDb') -and ([regex]::Matches($frText, "d1 execute \{0\}")).Count -ge 1 -and -not ($frText -match "d1 execute \{0\} --remote[^\r\n]*\`$s\.Db")) 'feed refresh tool: the key only through wrangler''s input (secret bulk); no query on a site database'
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'feed-refresh-setup.ps1 (fake wrangler)'
+    $frHome = Join-Path $work 'fr-home'
+    $frState = Join-Path $work 'fr-state'
+    $frBin = Join-Path $work 'fr-bin'
+    $frOut = Join-Path $frHome 'gear-world-reports'
+    $frWork = Join-Path $frHome 'gear-world-feed-refresh'
+    New-Item -ItemType Directory -Path $frState, $frBin, (Join-Path $frState 'secrets') -Force | Out-Null
+    $frNames = @('gear-world-awin') + @($frPs | ForEach-Object { $_.Split('=')[1] }) + @('gear-world-group-unused')
+    $frIds = @{}
+    foreach ($n in $frNames) { $frIds[$n] = [guid]::NewGuid().ToString() }
+    $frListJson = { param([string[]]$skip) '[' + ((@($frNames | Where-Object { $skip -notcontains $_ }) | ForEach-Object { '{"uuid":"' + $frIds[$_] + '","name":"' + $_ + '"}' }) -join ',') + ']' }
+    $frVer = [guid]::NewGuid().ToString()
+    $frBm = '00000085-0000024c-00004c6d-' + ('7e' * 16)
+    $frCommit = $env:GW_GUARD_TEST_COMMIT
+    $frNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'echo %* | findstr /L /C:"whoami" >nul && goto whoami',
+        'echo %* | findstr /L /C:"secret bulk" >nul && goto secretbulk',
+        'echo %* | findstr /L /C:"secret list" >nul && goto secretlist',
+        'echo %* | findstr /L /C:"sqlite_master" >nul && goto tables',
+        'echo %* | findstr /L /C:"INSERT INTO feed_refresh_meta" >nul && goto metaput',
+        'echo %* | findstr /L /C:"FROM feed_refresh_meta" >nul && goto metaget',
+        'echo %* | findstr /L /C:"SELECT feed_id" >nul && goto feedbad',
+        'echo %* | findstr /L /C:"FROM feed_refresh_feeds" >nul && goto feedstates',
+        'echo %* | findstr /L /C:"FROM feed_refresh_plan" >nul && goto plan',
+        'echo %* | findstr /L /C:"FROM feed_refresh_runs" >nul && goto runs',
+        'echo %* | findstr /L /C:"migrations apply" >nul && goto migrate',
+        'echo %* | findstr /L /C:"time-travel info" >nul && goto timetravel',
+        'echo %* | findstr /L /C:"d1 export" >nul && goto export',
+        'echo %* | findstr /L /C:"d1 list" >nul && goto list',
+        'echo %* | findstr /L /C:"deployments list" >nul && goto deployments',
+        'echo %* | findstr /L /C:"deployments status" >nul && goto depstatus',
+        'echo %* | findstr /L /C:" deploy" >nul && goto deploy',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':whoami',
+        'echo You are logged in with an OAuth Token, associated with the email test@example.com.',
+        'exit /b 0',
+        ':list',
+        'if exist "%GW_FAKE_STATE%\nosales.flag" goto listnosales',
+        'if exist "%GW_FAKE_STATE%\nosite.flag" goto listnosite',
+        ('echo ' + (& $frListJson @())),
+        'exit /b 0',
+        ':listnosales',
+        ('echo ' + (& $frListJson @('gear-world-awin'))),
+        'exit /b 0',
+        ':listnosite',
+        ('echo ' + (& $frListJson @('gaming-gear-world'))),
+        'exit /b 0',
+        ':tables',
+        'if exist "%GW_FAKE_STATE%\migrated.flag" echo [{"results":[{"name":"feed_refresh_runs"},{"name":"feed_refresh_meta"},{"name":"feed_refresh_feeds"},{"name":"feed_refresh_plan"}],"success":true}]',
+        'if not exist "%GW_FAKE_STATE%\migrated.flag" echo [{"results":[],"success":true}]',
+        'exit /b 0',
+        ':metaput',
+        'echo %* | findstr /L /C:"''enabled'', ''0''" >nul && goto meta0',
+        'echo %* | findstr /L /C:"''enabled'', ''1''" >nul && goto meta1',
+        '>"%GW_FAKE_STATE%\commit.txt" echo %GW_GUARD_TEST_COMMIT%',
+        'echo done',
+        'exit /b 0',
+        ':meta0',
+        '>"%GW_FAKE_STATE%\enabled.txt" echo 0',
+        'echo done',
+        'exit /b 0',
+        ':meta1',
+        '>"%GW_FAKE_STATE%\enabled.txt" echo 1',
+        'echo done',
+        'exit /b 0',
+        ':metaget',
+        'if not exist "%GW_FAKE_STATE%\migrated.flag" echo X [ERROR] no such table: feed_refresh_meta',
+        'if not exist "%GW_FAKE_STATE%\migrated.flag" exit /b 1',
+        'set "GWE="',
+        'set "GWC="',
+        'if exist "%GW_FAKE_STATE%\enabled.txt" set /p GWE=<"%GW_FAKE_STATE%\enabled.txt"',
+        'if exist "%GW_FAKE_STATE%\commit.txt" set /p GWC=<"%GW_FAKE_STATE%\commit.txt"',
+        'echo [{"results":[{"key":"enabled","value":"%GWE%"},{"key":"commit","value":"%GWC%"}],"success":true}]',
+        'exit /b 0',
+        ':runs',
+        'if not exist "%GW_FAKE_STATE%\migrated.flag" echo X [ERROR] no such table: feed_refresh_runs',
+        'if not exist "%GW_FAKE_STATE%\migrated.flag" exit /b 1',
+        'echo [{"results":[{"ran_at":"2026-12-05 10:37:00","ok":1,"state":"ok","mode":"rehearsal","feeds_done":12,"feeds_left":30,"seconds":478,"cycle_at":"2026-12-05 09:37:00","message":""},{"ran_at":"2026-12-05 09:37:00","ok":2,"state":"held","mode":"rehearsal","feeds_done":0,"feeds_left":0,"seconds":0,"cycle_at":null,"message":"switched off"},{"ran_at":"2026-12-05 08:37:00","ok":0,"state":"error","mode":"rehearsal","feeds_done":0,"feeds_left":0,"seconds":1,"cycle_at":null,"message":"no AWIN_FEED_KEY secret"}],"success":true}]',
+        'exit /b 0',
+        ':plan',
+        'if not exist "%GW_FAKE_STATE%\plan.flag" echo [{"results":[],"success":true}]',
+        'if not exist "%GW_FAKE_STATE%\plan.flag" exit /b 0',
+        'echo [{"results":[{"site":"agw","feeds":3,"active":500,"matched":420,"price":31,"image":4,"to_out":6,"to_in":2,"hides":9,"big_price":1,"date_bumps":300,"writes":360,"stale":1,"unsafe":0,"cycle_at":"2026-12-05 09:37:00"},{"site":"cgw","feeds":2,"active":120,"matched":110,"price":7,"image":3,"to_out":2,"to_in":1,"hides":4,"big_price":0,"date_bumps":40,"writes":55,"stale":0,"unsafe":1,"cycle_at":"2026-12-05 09:37:00"}],"success":true}]',
+        'exit /b 0',
+        ':feedstates',
+        'if not exist "%GW_FAKE_STATE%\plan.flag" echo [{"results":[],"success":true}]',
+        'if not exist "%GW_FAKE_STATE%\plan.flag" exit /b 0',
+        'echo [{"results":[{"state":"error","n":1},{"state":"held","n":1},{"state":"ok","n":40}],"success":true}]',
+        'exit /b 0',
+        ':feedbad',
+        'echo [{"results":[{"feed_id":555,"merchant":"Nobody Here","state":"error","message":"feed HTTP 404"},{"feed_id":114093,"merchant":"Coes","state":"held","message":"feed brought 10 products, last time 400"}],"success":true}]',
+        'exit /b 0',
+        ':migrate',
+        'echo done > "%GW_FAKE_STATE%\migrated.flag"',
+        'if exist "%GW_FAKE_STATE%\enabled.txt" goto migrated',
+        '>"%GW_FAKE_STATE%\enabled.txt" echo 1',
+        ':migrated',
+        'echo Migrations applied',
+        'exit /b 0',
+        ':timetravel',
+        'if exist "%GW_FAKE_STATE%\ttfail.flag" goto ttfail',
+        ('echo The current bookmark is ''' + $frBm + ''''),
+        'exit /b 0',
+        ':ttfail',
+        'echo X [ERROR] time travel is not available',
+        'exit /b 1',
+        ':export',
+        'echo -- dump > %8',
+        'echo Exported',
+        'exit /b 0',
+        ':depstatus',
+        ('if exist "%GW_FAKE_STATE%\worker.flag" echo Version(s):  (100%%) ' + $frVer),
+        'if exist "%GW_FAKE_STATE%\worker.flag" exit /b 0',
+        'echo X [ERROR] This Worker does not exist on your account. [code: 10007]',
+        'exit /b 1',
+        ':deployments',
+        ('if exist "%GW_FAKE_STATE%\worker.flag" echo Version(s):  (100%%) ' + $frVer),
+        'if exist "%GW_FAKE_STATE%\worker.flag" exit /b 0',
+        'echo X [ERROR] This Worker does not exist on your account. [code: 10007]',
+        'exit /b 1',
+        ':deploy',
+        'if exist "%GW_FAKE_STATE%\deployfail.flag" goto deployfail',
+        'echo up > "%GW_FAKE_STATE%\worker.flag"',
+        'echo Uploaded gear-world-feed-refresh',
+        'exit /b 0',
+        ':deployfail',
+        'echo X [ERROR] A request to the Cloudflare API failed. Something else. [code: 10021]',
+        'exit /b 1',
+        ':secretlist',
+        'if not exist "%GW_FAKE_STATE%\worker.flag" echo X [ERROR] This Worker does not exist on your account. [code: 10007]',
+        'if not exist "%GW_FAKE_STATE%\worker.flag" exit /b 1',
+        'if exist "%GW_FAKE_STATE%\listfail.flag" echo X [ERROR] A request to the Cloudflare API failed. [code: 10013]',
+        'if exist "%GW_FAKE_STATE%\listfail.flag" exit /b 1',
+        'echo [',
+        'for %%F in ("%GW_FAKE_STATE%\secrets\*.txt") do echo {"name":"%%~nF","type":"secret_text"},',
+        'echo {"name":"_end","type":"secret_text"}]',
+        'exit /b 0',
+        ':secretbulk',
+        'if exist "%GW_FAKE_STATE%\bulkfail.flag" echo X [ERROR] A request to the Cloudflare API failed. [code: 10021]',
+        'if exist "%GW_FAKE_STATE%\bulkfail.flag" exit /b 1',
+        'set "GWSECRET="',
+        'for /f "usebackq delims=" %%L in (`more`) do if not defined GWSECRET set "GWSECRET=%%L"',
+        '>"%GW_FAKE_STATE%\bulk.txt" echo %GWSECRET%',
+        '>"%GW_FAKE_STATE%\secrets\AWIN_FEED_KEY.txt" echo %GWSECRET%',
+        'echo Finished processing secrets: 1 secret successfully uploaded',
+        'exit /b 0'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $frBin 'npx.cmd'), $frNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    $oldPath = $env:PATH
+    $env:PATH = $frBin + ';' + $oldPath
+    $env:GW_FAKE_STATE = $frState
+    # The PC's Awin feed key as awin-feed-download keeps it: DPAPI of this Windows user, the plain key.
+    $frKey = 'gwAwinFeed' + ([guid]::NewGuid().ToString('N').Substring(0, 22))
+    $frKeyFile = Join-Path (Join-Path $frHome 'gear-world-secrets') 'awin-feed-key.dat'
+    New-Item -ItemType Directory -Path (Split-Path -Parent $frKeyFile) -Force | Out-Null
+    [System.IO.File]::WriteAllText($frKeyFile, (ConvertFrom-SecureString (ConvertTo-SecureString $frKey -AsPlainText -Force)), [System.Text.Encoding]::ASCII)
+    $env:GW_TEST_FRK_AWIN_FEED_KEY = 'promptAwinKey0123456789ab'
+    $env:GW_TEST_FRS_AWIN_FEED_KEY = 'short'
+    $frCalls = Join-Path $frState 'calls.log'
+    function Run-FRP([string]$prefix, [string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $frTool, '-PcHome', $frHome, '-SkipInstall', '-NoClipboard', '-SecretEnvPrefix', $prefix) + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Run-FR([string[]]$a) { return (Run-FRP 'GW_TEST_NONE_' $a) }
+    function FRText([string]$p) { if (Test-Path -LiteralPath $p) { return [System.IO.File]::ReadAllText($p) } else { return '' } }
+    function FRCount([string]$pattern) { return ([regex]::Matches((FRText $frCalls), $pattern)).Count }
+    function FRBulk { return (FRText (Join-Path $frState 'bulk.txt')).Trim() }
+    function FRLast([string]$filter) {
+        $f = @(Get-ChildItem -LiteralPath $frOut -Filter $filter -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName)
+    }
+    function FRFlag([string]$name, [bool]$on) {
+        $p = Join-Path $frState $name
+        if ($on) { Write-Utf8 $p 'x' } elseif (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
+    }
+    $frChanges = 'migrations apply| deploy --config|secret bulk|time-travel|d1 export|INSERT INTO feed_refresh_meta'
+    $frApply = @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ')
+    $frKeys = @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΚΛΕΙΔΙ')
+    $frNoKey = Join-Path $frHome 'no-such-key.dat'
+    try {
+        # check: reads only
+        Check ((Run-FR @('-Step', 'check')) -eq 0) 'feed refresh check: exit 0'
+        $r = FRLast 'FEED_REFRESH_CHECK_*.txt'
+        Check ($r.Contains('Αποτέλεσμα: 🟢 ΕΝΤΑΞΕΙ') -and $r.Contains('Βάσεις των 13 sites: βρέθηκαν όλες') -and $r.Contains('που λείπουν (θα φτιαχτούν)') -and $r.Contains('δεν υπάρχει ακόμα (θα ανέβει)')) 'feed refresh check: the 13 site databases found, new tables and Worker'
+        Check ($r.Contains('φράση: ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ)') -and $r.Contains('ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΚΛΕΙΔΙ') -and $r.Contains('ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ') -and $r.Contains('ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΝΑΡΞΗ') -and $r.Contains('Δεν γράφει ποτέ σε site')) 'feed refresh check: the plan names the four phrases and that no site is ever written'
+        Check ($r.Contains('Κλειδί των feeds του Awin σε αυτόν τον υπολογιστή (awin-feed-download): υπάρχει') -and $r.Contains('Αυτή η έκδοση κώδικα: ' + $frCommit.Substring(0, 7))) 'feed refresh check: the PC key file is seen (not opened) and the code version shown'
+        Check ((FRCount $frChanges) -eq 0) 'feed refresh check: nothing made, deployed or stored'
+        Check (-not $r.Contains($frIds['gear-world-awin']) -and -not $r.Contains($frIds['gaming-gear-world']) -and -not $r.Contains($frKey)) 'feed refresh check: no database id and no key in the report'
+        # gw-run wiring: the tool runs through the runner, which names the chat at the end
+        $gwOut = @(& $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path (Join-Path $repo 'tools') 'gw-run.ps1') -LocalRepo $repo -Tool feed-refresh-setup -Step check -PcHome $frHome -SkipInstall -NoClipboard -Chat 'Manager test chat')
+        Check ($LASTEXITCODE -eq 0 -and (($gwOut | ForEach-Object { "$_" }) -join "`n").Contains('Manager test chat')) 'feed refresh: runs through gw-run.ps1 -Tool feed-refresh-setup'
+        # apply without -Apply, a wrong phrase, missing databases, key or switch before apply: nothing changes
+        Check ((Run-FR @('-Step', 'apply')) -eq 0 -and (FRCount $frChanges) -eq 0) 'feed refresh apply without -Apply: nothing changes'
+        Check ((Run-FR @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BOL ΑΝΑΝΕΩΣΗ')) -eq 1 -and (FRCount $frChanges) -eq 0) 'feed refresh apply with the wrong phrase: nothing changes'
+        FRFlag 'nosales.flag' $true
+        Check ((Run-FR $frApply) -eq 5 -and (FRCount $frChanges) -eq 0) 'feed refresh apply without the sales database: stops (exit 5)'
+        FRFlag 'nosales.flag' $false
+        FRFlag 'nosite.flag' $true
+        Check ((Run-FR $frApply) -eq 5 -and (FRCount $frChanges) -eq 0 -and (FRLast 'FEED_REFRESH_APPLY_*.txt').Contains('ΔΕΝ βρέθηκαν: gaming-gear-world')) 'feed refresh apply with a site database missing: stops (exit 5), names it'
+        FRFlag 'nosite.flag' $false
+        Check ((Run-FR $frKeys) -eq 7 -and (FRCount $frChanges) -eq 0) 'feed refresh keys before any apply: stops (exit 7)'
+        Check ((Run-FR @('-Step', 'disable', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ')) -eq 7 -and (FRCount $frChanges) -eq 0) 'feed refresh disable before any apply: stops (exit 7)'
+        # the live-version guard: a version without a commit never deploys
+        $env:GW_GUARD_TEST_COMMIT = ''
+        Check ((Run-FR $frApply) -eq 13 -and (FRCount $frChanges) -eq 0) 'feed refresh apply: no known code version, no change (exit 13)'
+        $env:GW_GUARD_TEST_COMMIT = $frCommit
+        # no restore point: nothing changes
+        FRFlag 'ttfail.flag' $true
+        Check ((Run-FR $frApply) -eq 11 -and (FRCount 'migrations apply| deploy --config|secret bulk|d1 export') -eq 0) 'feed refresh apply: no restore point, no change (exit 11)'
+        FRFlag 'ttfail.flag' $false
+        # a failing deploy stops before the key; the undo drops only the tables this run made
+        FRFlag 'deployfail.flag' $true
+        $env:GW_TEST_AWIN_LIST = 'ok:42'
+        Check ((Run-FR $frApply) -eq 7 -and (FRCount 'secret bulk') -eq 0) 'feed refresh apply: a failing deploy stops before the key (exit 7)'
+        $r = FRLast 'FEED_REFRESH_APPLY_*.txt'
+        Check ($r.Contains('DROP TABLE IF EXISTS feed_refresh_runs') -and $r.Contains('DROP TABLE IF EXISTS d1_migrations_feed_refresh') -and -not $r.Contains('wrangler delete --name')) 'feed refresh apply: after a failed deploy the undo drops only the new tables'
+        FRFlag 'deployfail.flag' $false
+        # a key that Awin refuses is not stored; the Worker made in this run is the undo
+        $env:GW_TEST_AWIN_LIST = 'refused'
+        Check ((Run-FR $frApply) -eq 8 -and (FRCount 'secret bulk') -eq 0) 'feed refresh apply: a refused key is not stored (exit 8)'
+        $r = FRLast 'FEED_REFRESH_APPLY_*.txt'
+        Check ($r.Contains('ΔΕΝ δέχτηκε το κλειδί (401/403)') -and -not $r.Contains($frKey)) 'feed refresh apply: the report says Awin refused the key, without the key'
+        Check ($r.Contains('wrangler delete --name gear-world-feed-refresh') -and $r.Contains('δεν γράφει στα sites') -and -not $r.Contains('DROP TABLE') -and -not $r.Contains('secret delete')) 'feed refresh apply: the undo names the Worker this run made (safe: it never writes to the sites)'
+        Check ((FRCount (' deploy --config [^\r\n]* --var GW_COMMIT:' + $frCommit)) -ge 1 -and (FRText (Join-Path $frState 'commit.txt')).Trim() -eq $frCommit) 'feed refresh apply: deployed with its version, which is written to feed_refresh_meta'
+        $cfg = FRText (Join-Path $frWork 'wrangler.jsonc')
+        Check ($cfg.Contains($frIds['gear-world-awin']) -and $cfg.Contains($frIds['pets-gear-world']) -and $cfg.Contains($frIds['technology-gear-world']) -and $cfg.Contains($frIds['construction-gear-customers']) -and -not $cfg.Contains($frIds['gear-world-group-unused']) -and -not $cfg.Contains('REPLACE_WITH') -and $cfg.Contains('"workers_dev": false') -and $cfg.Contains('"REFRESH_MODE": "rehearsal"') -and -not $cfg.Contains('"routes"') -and -not $cfg.Contains($frKey)) 'feed refresh apply: the config on the PC has the 14 database ids found by name, rehearsal, no public address, no key'
+        Check (@(Get-ChildItem -LiteralPath (Join-Path (Join-Path $repo 'sites') 'feed-refresh') -Recurse -File | Where-Object { $_.Name -eq 'wrangler.jsonc' }).Count -eq 0) 'feed refresh apply: no real wrangler.jsonc in the repo folder'
+        # 429: not stored
+        $env:GW_TEST_AWIN_LIST = 'blocked'
+        Check ((Run-FR $frKeys) -eq 8 -and (FRCount 'secret bulk') -eq 0 -and (FRLast 'FEED_REFRESH_KEYS_*.txt').Contains('429')) 'feed refresh keys: Awin answering 429 stores nothing (exit 8)'
+        # with approval: the key from the PC's DPAPI file, after the backup, the tables, the Worker and its version
+        $env:GW_TEST_AWIN_LIST = 'ok:42'
+        Check ((Run-FR @('-Step', 'apply', '-Apply', '-Approve', 'Εγκρίνω ανανέωση τιμών πρόβα')) -eq 0) 'feed refresh apply with approval: exit 0'
+        $c = FRText $frCalls
+        Check ($c.LastIndexOf('time-travel info gear-world-awin') -lt $c.LastIndexOf('d1 export gear-world-awin') -and $c.LastIndexOf('d1 export gear-world-awin') -lt $c.LastIndexOf('migrations apply gear-world-awin --remote') -and $c.LastIndexOf('migrations apply gear-world-awin --remote') -lt $c.LastIndexOf(' deploy --config') -and $c.LastIndexOf(' deploy --config') -lt $c.LastIndexOf('INSERT INTO feed_refresh_meta') -and $c.LastIndexOf('INSERT INTO feed_refresh_meta') -lt $c.LastIndexOf('secret bulk --name gear-world-feed-refresh')) 'feed refresh apply: backup, tables, Worker, its version, then the key'
+        Check ((FRCount 'time-travel info (?!gear-world-awin)') -eq 0 -and (FRCount 'migrations apply (?!gear-world-awin)') -eq 0 -and (FRCount 'd1 execute (?!gear-world-awin)') -eq 0) 'feed refresh: no restore point, migration or query on any site database (the Worker only reads them)'
+        Check ((FRBulk).Contains('"AWIN_FEED_KEY":"' + $frKey + '"') -and (FRCount 'secret bulk') -eq 1 -and -not $c.Contains($frKey)) 'feed refresh apply: the PC key through wrangler''s input (secret bulk), never on a command line'
+        $r = FRLast 'FEED_REFRESH_APPLY_*.txt'
+        Check ($r.Contains('Αποτέλεσμα: 🟢 ΕΤΟΙΜΟ (ΠΡΟΒΑ)') -and $r.Contains('Η πρώτη εκτέλεση που διαβάζει είναι στις 01:37 UTC') -and $r.Contains('κρυπτογραφημένο αρχείο του υπολογιστή') -and $r.Contains('42 feeds προγραμμάτων') -and -not $r.Contains($frKey) -and -not $r.Contains($frIds['gear-world-awin']) -and -not $r.Contains($frVer) -and -not $r.Contains($frBm)) 'feed refresh apply: ready, without the key, database ids, the version or the restore point'
+        Check ($r.Contains('secret delete AWIN_FEED_KEY --name gear-world-feed-refresh') -and $r.Contains('npx wrangler rollback') -and $r.Contains('time-travel restore gear-world-awin') -and $r.Contains('-Step disable') -and $r.Contains('Οι βάσεις των 13 sites ΔΕΝ άλλαξαν') -and $r.Contains('Οι εντολές αναίρεσης (npx wrangler ...) τρέχουν στον φάκελο: ') -and -not $r.Contains('wrangler delete --name')) 'feed refresh apply: the undo names the key, the previous code, the restore point, the switch and its folder'
+        $bk = @(Get-ChildItem -LiteralPath (Join-Path $frWork 'backups') -Directory | Sort-Object Name | Select-Object -Last 1)
+        $rb = FRText (Join-Path $bk[0].FullName 'rollback.txt')
+        Check ($bk.Count -eq 1 -and $rb.Contains($frBm) -and $rb.Contains('npx wrangler rollback ' + $frVer + ' --name gear-world-feed-refresh') -and (Test-Path -LiteralPath (Join-Path $bk[0].FullName 'gear-world-awin.sql'))) 'feed refresh apply: dated backup folder with the database copy, the restore point and the rollback'
+        Check ($r.Contains('🟢 ΕΝΤΑΞΕΙ  feeds τώρα 12, μένουν 30') -and $r.Contains('⏸ ΣΕ ΑΝΑΜΟΝΗ') -and $r.Contains('🔴 ΠΡΟΒΛΗΜΑ') -and $r.Contains('Διακόπτης: ΑΝΟΙΧΤΟΣ')) 'feed refresh apply: the last runs in words (ok, waiting, problem) and the switch'
+        # again: the key is there and kept; the Worker deployed again
+        $puts = FRCount 'secret bulk'
+        $deploys = FRCount ' deploy --config'
+        Check ((Run-FR $frApply) -eq 0 -and (FRCount 'secret bulk') -eq $puts -and (FRCount ' deploy --config') -eq ($deploys + 1) -and (FRLast 'FEED_REFRESH_APPLY_*.txt').Contains('ΠΑΡΑΛΕΙΦΘΗΚΕ (κρατήθηκε το κλειδί')) 'feed refresh apply again: key kept, the Worker deployed again'
+        Check ((Run-FR ($frApply + @('-ReplaceKey'))) -eq 0 -and (FRCount 'secret bulk') -eq ($puts + 1)) 'feed refresh apply -ReplaceKey: the key stored again'
+        FRFlag 'bulkfail.flag' $true
+        $before = FRBulk
+        Check ((Run-FR $frKeys) -eq 8 -and (FRBulk) -eq $before) 'feed refresh keys: a failing upload changes nothing (exit 8)'
+        FRFlag 'bulkfail.flag' $false
+        # keys only: the apply phrase is not the keys phrase; the PC key, or the hidden prompt when there is no file
+        Check ((Run-FR @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ')) -eq 1) 'feed refresh keys: the apply phrase is not the keys phrase (exit 1)'
+        $deploys = FRCount ' deploy --config|migrations apply|time-travel|d1 export'
+        Check ((Run-FRP 'GW_TEST_FRK_' ($frKeys + @('-SecretFile', $frNoKey))) -eq 0 -and (FRBulk).Contains('promptAwinKey0123456789ab') -and (FRCount ' deploy --config|migrations apply|time-travel|d1 export') -eq $deploys) 'feed refresh keys: no file on the PC, the key from the hidden prompt; no deploy, migration or backup'
+        $r = FRLast 'FEED_REFRESH_KEYS_*.txt'
+        Check ($r.Contains('την κρυφή ερώτηση') -and -not $r.Contains('promptAwinKey0123456789ab') -and -not (FRText $frCalls).Contains('promptAwinKey0123456789ab') -and $r.Contains('secret delete AWIN_FEED_KEY') -and -not $r.Contains('time-travel restore')) 'feed refresh keys: no key in the report or on a command line; the undo names the key only'
+        $puts = FRCount 'secret bulk'
+        Check ((Run-FR ($frKeys + @('-SecretFile', $frNoKey))) -eq 0 -and (FRCount 'secret bulk') -eq $puts -and (FRLast 'FEED_REFRESH_KEYS_*.txt').Contains('ΠΑΡΑΛΕΙΦΘΗΚΕ')) 'feed refresh keys: Enter at the hidden prompt changes nothing (ΠΑΡΑΛΕΙΦΘΗΚΕ)'
+        Check ((Run-FRP 'GW_TEST_FRS_' ($frKeys + @('-SecretFile', $frNoKey))) -eq 8 -and (FRCount 'secret bulk') -eq $puts) 'feed refresh keys: a key that does not look right is not stored (exit 8)'
+        Check ((Run-FR $frKeys) -eq 0 -and (FRBulk).Contains($frKey)) 'feed refresh keys: the PC key again'
+        # unreadable key names: the key is not touched
+        FRFlag 'listfail.flag' $true
+        $puts = FRCount 'secret bulk'
+        Check ((Run-FR ($frApply + @('-ReplaceKey'))) -eq 14 -and (FRCount 'secret bulk') -eq $puts) 'feed refresh apply: key names unreadable, the key not changed (exit 14)'
+        FRFlag 'listfail.flag' $false
+        # the switch: off and on, each with its own phrase
+        Check ((Run-FR @('-Step', 'disable')) -eq 0 -and (FRText (Join-Path $frState 'enabled.txt')).Trim() -eq '1') 'feed refresh disable without -Apply: nothing changes'
+        Check ((Run-FR @('-Step', 'disable', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΕΝΑΡΞΗ')) -eq 1 -and (FRText (Join-Path $frState 'enabled.txt')).Trim() -eq '1') 'feed refresh disable with the enable phrase: nothing changes (exit 1)'
+        Check ((Run-FR @('-Step', 'disable', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΑΥΣΗ')) -eq 0 -and (FRText (Join-Path $frState 'enabled.txt')).Trim() -eq '0') 'feed refresh disable: the switch is off'
+        $r = FRLast 'FEED_REFRESH_DISABLE_*.txt'
+        Check ($r.Contains('ΚΛΕΙΣΤΟΣ') -and $r.Contains('-Step enable') -and $r.Contains('καμία κλήση στο Awin')) 'feed refresh disable: the report says what stops and how to turn it on'
+        Check ((Run-FR $frApply) -eq 0 -and (FRLast 'FEED_REFRESH_APPLY_*.txt').Contains('Ο διακόπτης έμεινε ΚΛΕΙΣΤΟΣ: το apply δεν τον ανοίγει ποτέ') -and (FRText (Join-Path $frState 'enabled.txt')).Trim() -eq '0') 'feed refresh apply never turns a switch on that is off, and says so'
+        Check ((Run-FR @('-Step', 'enable', '-Apply', '-Approve', 'εγκρινω ανανεωση τιμων εναρξη')) -eq 0 -and (FRText (Join-Path $frState 'enabled.txt')).Trim() -eq '1') 'feed refresh enable: the switch is on again'
+        # the guard: a Worker that runs a version this one does not contain is never replaced; a Worker that does not
+        # say its version yet is not replaced either
+        Write-Utf8 (Join-Path $frState 'commit.txt') ('cd' * 20)
+        $env:GW_GUARD_TEST_COMPARE = 'behind'
+        $before = FRCount $frChanges
+        Check ((Run-FR $frApply) -eq 13 -and (FRCount $frChanges) -eq $before -and (FRLast 'FEED_REFRESH_APPLY_*.txt').Contains('ΔΕΝ έχει μέσα την έκδοση του Worker cdcdcdc')) 'feed refresh apply: the Worker runs a newer version, no change (exit 13)'
+        $env:GW_GUARD_TEST_COMPARE = 'ahead'
+        Remove-Item -LiteralPath (Join-Path $frState 'commit.txt') -Force
+        Check ((Run-FR $frApply) -eq 13 -and (FRCount $frChanges) -eq $before -and (FRLast 'FEED_REFRESH_APPLY_*.txt').Contains('δεν διάβασα ποια έκδοση τρέχει ο Worker')) 'feed refresh apply: a Worker that does not say its version is not replaced (exit 13)'
+        Write-Utf8 (Join-Path $frState 'commit.txt') $frCommit
+        # the Worker exists but its tables are gone (a restore of gear-world-awin): only the tables, then a clear stop
+        FRFlag 'migrated.flag' $false
+        $deploys = FRCount ' deploy --config|secret bulk'
+        Check ((Run-FR $frApply) -eq 13 -and (FRCount ' deploy --config|secret bulk') -eq $deploys -and (Test-Path -LiteralPath (Join-Path $frState 'migrated.flag'))) 'feed refresh apply: Worker without its tables, only the tables are made and it stops (exit 13), no deploy, no key'
+        $r = FRLast 'FEED_REFRESH_APPLY_*.txt'
+        Check ($r.Contains('ΣΤΑΜΑΤΗΣΑ ΣΚΟΠΙΜΑ μετά τους πίνακες') -and $r.Contains('ξανατρέξε την ίδια εντολή') -and $r.Contains('DROP TABLE IF EXISTS feed_refresh_plan')) 'feed refresh apply: the report explains the next step and the undo of the new tables'
+        Check ((Run-FR $frApply) -eq 0) 'feed refresh apply after the tables are back: exit 0'
+        # check afterwards: the Worker, its key by name, the switch, the last runs, and the rehearsal report
+        Check ((Run-FR @('-Step', 'check')) -eq 0) 'feed refresh check after apply, no cycle yet: exit 0'
+        Check ((FRLast 'FEED_REFRESH_CHECK_*.txt').Contains('κανένας κύκλος ακόμα (η πρώτη εκτέλεση που διαβάζει είναι στις 01:37 UTC')) 'feed refresh check: no cycle yet is said in words, with the first night run'
+        FRFlag 'plan.flag' $true
+        Check ((Run-FR @('-Step', 'check')) -eq 0) 'feed refresh check with a cycle: exit 0'
+        $r = FRLast 'FEED_REFRESH_CHECK_*.txt'
+        Check ($r.Contains('Worker gear-world-feed-refresh: υπάρχει') -and $r.Contains('Κλειδί του Worker: υπάρχει (AWIN_FEED_KEY, μόνο το όνομα)') -and $r.Contains('Έκδοση κώδικα του Worker: ' + $frCommit.Substring(0, 7)) -and $r.Contains('Πίνακες της ανανέωσης: υπάρχουν όλοι') -and -not $r.Contains($frKey)) 'feed refresh check after apply: Worker, key by name, version and tables'
+        Check ($r.Contains('ΠΡΟΒΑ: τι ΘΑ άλλαζε') -and $r.Contains('Κύκλος: 2026-12-05 09:37:00 UTC') -and $r.Contains('AGW: 3 καταστήματα· ενεργά 500, βρέθηκαν στο feed 420· τιμή 31') -and $r.Contains('ΣΥΝΟΛΟ 13 sites: ενεργά 620, βρέθηκαν 530· τιμή 38, εικόνα 7, εξαντλήθηκε 8, ξανά διαθέσιμο 3, θα κρυβόταν 13, άλμα τιμής 1, νέα ημερομηνία 340· εγγραφές περίπου 415')) 'feed refresh check: the rehearsal report per site and the total'
+        Check ($r.Contains('🟡 ΠΡΟΣΟΧΗ: 1 feeds με προϊόντα πάνω από 30 μέρες') -and $r.Contains('🟡 ΠΡΟΣΟΧΗ: 1 feeds λείπουν πάνω από τα μισά') -and $r.Contains('Feeds του κύκλου: error 1, held 1, ok 40') -and $r.Contains('Nobody Here (feed 555): 🔴 ΠΡΟΒΛΗΜΑ feed HTTP 404') -and $r.Contains('Coes (feed 114093): 🟡 ΚΡΑΤΗΘΗΚΕ (L168')) 'feed refresh check: stale, unsafe, held and failed feeds in words'
+        Check ((FRCount "FROM feed_refresh_feeds WHERE read_at BETWEEN \(SELECT cycle_at FROM feed_refresh_runs") -ge 1 -and (FRCount 'd1 execute (?!gear-world-awin)') -eq 0) 'feed refresh check: only the small tables of gear-world-awin, never a site database'
+    } finally {
+        $env:PATH = $oldPath
+        foreach ($v in @('GW_FAKE_STATE', 'GW_TEST_AWIN_LIST', 'GW_TEST_FRK_AWIN_FEED_KEY', 'GW_TEST_FRS_AWIN_FEED_KEY')) { Remove-Item ('Env:\' + $v) -ErrorAction SilentlyContinue }
+        $env:GW_GUARD_TEST_COMMIT = $frCommit
+        $env:GW_GUARD_TEST_COMPARE = 'ahead'
+    }
+}
+
 # 18. hub-members.ps1 (the one member list in the Hub, lessons L92) with a fake wrangler (Windows only: runs .cmd files)
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'hub-members.ps1 (fake wrangler)'
@@ -7049,6 +7382,61 @@ Check (-not (Test-Path -LiteralPath (Join-Path $dcLogs 'wrangler-old.log')) -and
 & $exe @dcArgs | Out-Null
 Check ($LASTEXITCODE -eq 0 -and (Dc-Report).Contains('Δεν υπάρχει τίποτα για σβήσιμο')) 'disk cleanup again: nothing left to delete'
 
+# 21a. reports-archive.ps1 (30 Nov 2026: 8,176 entries in gear-world-reports, more than the 8,000 a folder listing through
+#      the Claude app shows, lessons L257): read-only by default, one phrase, MOVES (never deletes) reports older than
+#      -Days into _archive\<time>, keeps the newest of each kind, backups and _ names, and -Restore moves them back.
+Write-Host 'reports-archive.ps1'
+$ra = Join-Path $work 'reports-archive'
+$raOut = Join-Path $ra 'gear-world-reports'
+function Ra-Old([string]$p, [int]$days) { (Get-Item -LiteralPath $p -Force).LastWriteTime = (Get-Date).AddDays(-1 * $days) }
+Write-Utf8 (Join-Path $raOut 'DISK_CLEANUP_20261101_100000.txt') 'old disk report'
+Write-Utf8 (Join-Path $raOut 'DISK_CLEANUP_20261129_100000.txt') 'new disk report'
+Write-Utf8 (Join-Path $raOut 'D1_NATIVE_INDEX_VERIFY_20261031_100000.txt') 'the only one of its kind'
+Write-Utf8 (Join-Path $raOut 'IMPORT_PLAN_luxe_20261101\report.txt') 'old plan'
+Write-Utf8 (Join-Path $raOut 'IMPORT_PLAN_luxe_20261105\report.txt') 'newest old plan'
+Write-Utf8 (Join-Path $raOut 'GW_BACKUP_HGW\db.sql') 'a backup'
+Write-Utf8 (Join-Path $raOut 'hgw-restore-point-20261101.txt') 'a restore point note'
+Write-Utf8 (Join-Path $raOut 'REPORTS_20261101_100000.txt') 'old joined'
+Write-Utf8 (Join-Path $raOut 'REPORTS_20261102_100000.txt') 'newer joined'
+Ra-Old (Join-Path $raOut 'DISK_CLEANUP_20261101_100000.txt') 29
+Ra-Old (Join-Path $raOut 'D1_NATIVE_INDEX_VERIFY_20261031_100000.txt') 30
+Ra-Old (Join-Path $raOut 'IMPORT_PLAN_luxe_20261101') 29
+Ra-Old (Join-Path $raOut 'IMPORT_PLAN_luxe_20261105') 25
+Ra-Old (Join-Path $raOut 'GW_BACKUP_HGW') 50
+Ra-Old (Join-Path $raOut 'hgw-restore-point-20261101.txt') 29
+Ra-Old (Join-Path $raOut 'REPORTS_20261101_100000.txt') 29
+Ra-Old (Join-Path $raOut 'REPORTS_20261102_100000.txt') 28
+$raArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repo 'tools\reports-archive.ps1'), '-OutDir', $raOut, '-NoClipboard')
+function Ra-Report {
+    $f = @(Get-ChildItem -LiteralPath $raOut -Filter 'ARCHIVE_REPORTS_*.txt' | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+    if ($f.Count -eq 0) { return '' }
+    $t = [System.IO.File]::ReadAllText($f[0].FullName)
+    Remove-Item -LiteralPath $f[0].FullName -Force
+    return $t
+}
+$raBefore = Get-TreeHash $ra
+& $exe @raArgs | Out-Null
+Check ($LASTEXITCODE -eq 0) 'reports archive read-only: exit 0'
+$r = Ra-Report
+Check ($r.Contains('Θα μετακινηθούν στο _archive: 3 ') -and $r.Contains('ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ ΑΝΑΦΟΡΩΝ') -and $r.Contains('Μόνο ανάγνωση') -and $r.Contains('Στοιχεία στην κορυφή του φακέλου τώρα: 9 ')) 'reports archive read-only: 3 of 9 listed with the phrase'
+Check ((Get-TreeHash $ra) -eq $raBefore) 'reports archive read-only: nothing moved'
+& $exe @raArgs -Apply -Approve 'ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ' | Out-Null
+Check ($LASTEXITCODE -eq 1) 'reports archive with a wrong phrase: exit 1'
+[void](Ra-Report)
+Check ((Get-TreeHash $ra) -eq $raBefore) 'reports archive with a wrong phrase: nothing moved'
+& $exe @raArgs -Apply -Approve 'ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ ΑΝΑΦΟΡΩΝ' | Out-Null
+Check ($LASTEXITCODE -eq 0) 'reports archive with the phrase: exit 0'
+$r = Ra-Report
+$raDirs = @(Get-ChildItem -LiteralPath (Join-Path $raOut '_archive') -Directory -ErrorAction SilentlyContinue)
+Check ($r.Contains('ΕΤΟΙΜΟ: μετακινήθηκαν 3 από 3') -and $raDirs.Count -eq 1 -and $raDirs[0].Name -match '^\d{8}_\d{6}$') 'reports archive with the phrase: 3 of 3 moved into one dated folder'
+$raA = $raDirs[0].FullName
+Check ((Test-Path -LiteralPath (Join-Path $raA 'DISK_CLEANUP_20261101_100000.txt')) -and (Test-Path -LiteralPath (Join-Path $raA 'IMPORT_PLAN_luxe_20261101\report.txt')) -and (Test-Path -LiteralPath (Join-Path $raA 'REPORTS_20261101_100000.txt')) -and ([System.IO.File]::ReadAllText((Join-Path $raA 'MOVED.txt'))).Contains('IMPORT_PLAN_luxe_20261101')) 'reports archive: the old reports and the list of what moved are in the archive'
+Check ((Test-Path -LiteralPath (Join-Path $raOut 'DISK_CLEANUP_20261129_100000.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'D1_NATIVE_INDEX_VERIFY_20261031_100000.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'IMPORT_PLAN_luxe_20261105\report.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'GW_BACKUP_HGW\db.sql')) -and (Test-Path -LiteralPath (Join-Path $raOut 'hgw-restore-point-20261101.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'REPORTS_20261102_100000.txt'))) 'reports archive: new reports, the newest of each kind, backups and restore notes stay'
+& $exe @raArgs -Restore $raDirs[0].Name -Apply -Approve 'ΕΓΚΡΙΝΩ ΑΡΧΕΙΟ ΑΝΑΦΟΡΩΝ' | Out-Null
+Check ($LASTEXITCODE -eq 0) 'reports archive restore: exit 0'
+$r = Ra-Report
+Check ($r.Contains('ΕΤΟΙΜΟ: γύρισαν πίσω 3 από 3') -and (Test-Path -LiteralPath (Join-Path $raOut 'IMPORT_PLAN_luxe_20261101\report.txt')) -and (Test-Path -LiteralPath (Join-Path $raOut 'DISK_CLEANUP_20261101_100000.txt')) -and -not (Test-Path -LiteralPath $raA)) 'reports archive restore: everything is back at the top'
+
 # 21b. prices-setup.ps1 (the daily price log, lessons L100) with a fake wrangler (Windows only: runs .cmd files)
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'prices-setup.ps1 (fake wrangler)'
@@ -7577,6 +7965,184 @@ $bgFile = Join-Path $bgUnit 'gate-unit.ps1'
 [System.IO.File]::WriteAllText($bgFile, $bgScript + "`r`n", (New-Object System.Text.UTF8Encoding($true)))
 $bgOut = (@(& $exe -NoProfile -ExecutionPolicy Bypass -File $bgFile) | ForEach-Object { "$_" }) -join "`n"
 Check ($bgOut.Contains('GATE R1=False;R2=True;R3=True;R4=False;R5=False;S=[];C=2;T1=1')) ('bol.com gate: bol.com products without a download time are refused (an old bol.txt too), none to load needs none (' + $bgOut.Trim() + ')')
+
+# 27. yadore.ps1 (Yadore, lessons L235) with a fake wrangler (Windows only): the key goes to the 13 Workers only through
+# wrangler's input (never a command line or the report), one phrase per step, the undo in the report, off and pause.
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'yadore.ps1 (fake wrangler)'
+    $ydTool = Join-Path (Join-Path $repo 'tools') 'yadore.ps1'
+    $ydHome = Join-Path $work 'yd-home'
+    $ydState = Join-Path $work 'yd-state'
+    $ydBin = Join-Path $work 'yd-bin'
+    $ydOut = Join-Path $ydHome 'gear-world-reports'
+    New-Item -ItemType Directory -Path $ydState, $ydBin -Force | Out-Null
+    $ydNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\npx.log"',
+        'if "%3"=="whoami" goto whoami',
+        'if "%3 %4"=="secret list" goto list',
+        'if "%3 %4"=="secret bulk" goto bulk',
+        'if "%3 %4"=="secret delete" goto del',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':whoami',
+        'echo You are logged in with an API Token, associated with the email test@example.com.',
+        'exit /b 0',
+        ':list',
+        'echo [{"name":"OTHER_SECRET","type":"secret_text"}',
+        'if exist "%GW_FAKE_STATE%\%6.key" echo ,{"name":"YADORE_API_KEY","type":"secret_text"}',
+        'if exist "%GW_FAKE_STATE%\%6.pause" echo ,{"name":"YADORE_PAUSE","type":"secret_text"}',
+        'echo ]',
+        'exit /b 0',
+        ':bulk',
+        'if exist "%GW_FAKE_STATE%\fail-bulk-%6.flag" exit /b 1',
+        'findstr "^" > "%GW_FAKE_STATE%\%6.bulk"',
+        'findstr /C:"YADORE_API_KEY" "%GW_FAKE_STATE%\%6.bulk" >nul && type nul > "%GW_FAKE_STATE%\%6.key"',
+        'findstr /C:"YADORE_PAUSE" "%GW_FAKE_STATE%\%6.bulk" >nul && type nul > "%GW_FAKE_STATE%\%6.pause"',
+        'echo Success! Uploaded 1 secret',
+        'exit /b 0',
+        ':del',
+        'if "%5"=="YADORE_API_KEY" del "%GW_FAKE_STATE%\%7.key" 2>nul',
+        'if "%5"=="YADORE_PAUSE" del "%GW_FAKE_STATE%\%7.pause" 2>nul',
+        'echo Success! Deleted secret %5',
+        'exit /b 0'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $ydBin 'npx.cmd'), $ydNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    $ydLog = Join-Path $ydState 'npx.log'
+    $ydKey = 'yd-test-key-0123456789abcdef'
+    $env:GW_FAKE_STATE = $ydState
+    $env:GW_T_YADORE_API_KEY = $ydKey
+    $env:GW_TEST_YADORE_API = '{"ok":true,"markets":["gr","ie","uk"],"lines":["ok"]}'
+    $env:GW_TEST_YADORE_VERSION = ('cd' * 20)
+    $ydOldPath = $env:PATH
+    $env:PATH = $ydBin + ';' + $ydOldPath
+    $ydWorkers = @('construction-gear-uk', 'garden-gear-world', 'home-gear-world', 'kids-gear-world', 'mens-gear-world', 'womens-gear-world', 'car-gear-world', 'biker-gear-world', 'technology-gear-world', 'travel-gear-world', 'sporty-gear-world', 'gaming-gear-world', 'pets-gear-world')
+    function Run-YD([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $ydTool, '-PcHome', $ydHome, '-SkipInstall', '-NoClipboard', '-SecretEnvPrefix', 'GW_T_') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function YDLast([string]$filter) {
+        $f = @(Get-ChildItem -LiteralPath $ydOut -Filter $filter -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName)
+    }
+    function YDLog { if (Test-Path -LiteralPath $ydLog) { return [System.IO.File]::ReadAllText($ydLog) } else { return '' } }
+    function YDCount([string]$ext) { return @(Get-ChildItem -LiteralPath $ydState -Filter ('*.' + $ext) -ErrorAction SilentlyContinue).Count }
+    try {
+        Check ((Run-YD @('-Step', 'keys')) -eq 0 -and (YDCount 'key') -eq 0 -and -not ((YDLog) -match 'secret bulk')) 'yadore keys without -Apply: the plan only, no secret set'
+        $r = YDLast 'YADORE_KEYS_*.txt'
+        Check ($r.Contains('ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ') -and $r.Contains('-Step off') -and $r.Contains('TGW technology-gear-world') -and $r.Contains('YADORE_API_KEY=όχι') -and -not $r.Contains($ydKey)) 'yadore keys plan: the phrase, the undo, the 13 Workers and what they have; never the key'
+        Check ((Run-YD @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE OFF')) -eq 1 -and (YDCount 'key') -eq 0) 'yadore keys with another step''s phrase: nothing changes'
+        Check ((Run-YD @('-Step', 'keys', '-Apply', '-Approve', 'egkrino yadore kleidi')) -eq 1) 'yadore keys: a Latin phrase other than EGKRINO + the Greek words is refused'
+        Check ((Run-YD @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ')) -eq 0 -and (YDCount 'key') -eq 13) 'yadore keys with the phrase: the secret on the 13 Workers'
+        $log = YDLog
+        Check (-not $log.Contains($ydKey) -and @($ydWorkers | Where-Object { -not $log.Contains('secret bulk --name ' + $_) }).Count -eq 0) 'yadore keys: every Worker through secret bulk, the key never on a command line'
+        $b = [System.IO.File]::ReadAllText((Join-Path $ydState 'pets-gear-world.bulk'))
+        Check ($b.Contains('"YADORE_API_KEY"') -and $b.Contains($ydKey)) 'yadore keys: the key went through wrangler''s input'
+        $r = YDLast 'YADORE_KEYS_*.txt'
+        Check ($r.Contains('ΕΤΟΙΜΟ') -and $r.Contains('ίδια έκδοση') -and $r.Contains('-Step off -Apply') -and -not $r.Contains($ydKey)) 'yadore keys report: ready, the same code version, the undo, never the key'
+        Check ((Run-YD @('-Step', 'pause', '-Stores', 'Alpha.gr, https://www.beta.gr/x', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΠΑΥΣΗ')) -eq 0 -and (YDCount 'pause') -eq 13) 'yadore pause: the secret YADORE_PAUSE on the 13 Workers'
+        Check ((YDLast 'YADORE_PAUSE_*.txt').Contains('-Step pause -Clear -Apply')) 'yadore pause: the first pause gives -Clear as its undo (never an empty -Stores)'
+        Check (([System.IO.File]::ReadAllText((Join-Path $ydState 'home-gear-world.bulk'))).Contains('"YADORE_PAUSE":"alpha.gr,beta.gr"')) 'yadore pause: store names cleaned (lower case, no www, no address)'
+        # A name with spaces stays one name, Greek letters reach wrangler as \uXXXX (PS 5.1 pipes ASCII), the list before is shown.
+        $ydGreek = 'Tsakiris  Mallas GR, ' + [string][char]0x0386 + [string][char]0x03BB + [string][char]0x03C6 + [string][char]0x03B1 + '.gr, B&B Toys (UK)'
+        Check ((Run-YD @('-Step', 'pause', '-Stores', $ydGreek, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΠΑΥΣΗ')) -eq 0) 'yadore pause: names with spaces and Greek letters'
+        $b = [System.IO.File]::ReadAllText((Join-Path $ydState 'kids-gear-world.bulk'))
+        Check ($b.Contains('"YADORE_PAUSE":"tsakiris mallas gr,\u03ac\u03bb\u03c6\u03b1.gr,b&b toys (uk)"')) ('yadore pause: one name with its spaces, Greek letters as \u escapes, & and brackets kept (' + $b.Trim() + ')')
+        $r = YDLast 'YADORE_PAUSE_*.txt'
+        Check ($r.Contains('alpha.gr,beta.gr') -and $r.Contains('-Stores ''alpha.gr,beta.gr''')) 'yadore pause: the report shows the list before and the undo with it'
+        $pf = Join-Path (Join-Path $ydHome 'gear-world-secrets') 'yadore-pause.txt'
+        Check ((Test-Path -LiteralPath $pf) -and ([System.IO.File]::ReadAllText($pf, [System.Text.Encoding]::UTF8)).StartsWith('tsakiris mallas gr,')) 'yadore pause: the new list kept on this PC'
+        Check ((Run-YD @('-Step', 'pause', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΠΑΥΣΗ')) -eq 2 -and (YDCount 'pause') -eq 13) 'yadore pause without -Stores or -Clear: refused, nothing changes'
+        Check ((Run-YD @('-Step', 'pause', '-Clear', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΠΑΥΣΗ')) -eq 0 -and (YDCount 'pause') -eq 0) 'yadore pause -Clear: the pause secret is deleted'
+        Write-Utf8 (Join-Path $ydState 'fail-bulk-mens-gear-world.flag') 'x'
+        Remove-Item -LiteralPath (Join-Path $ydState 'mens-gear-world.key') -Force
+        Check ((Run-YD @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ')) -eq 7) 'yadore keys: a failing Worker stops the run (exit 7)'
+        Check ((YDLast 'YADORE_KEYS_*.txt').Contains('Έγιναν ήδη: CGW, GGW, HGW, KGW')) 'yadore keys: the report says which Workers were done before the failure'
+        Remove-Item -LiteralPath (Join-Path $ydState 'fail-bulk-mens-gear-world.flag') -Force
+        Check ((Run-YD @('-Step', 'off', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE OFF')) -eq 0 -and (YDCount 'key') -eq 0) 'yadore off: the key deleted from every Worker that had it'
+        Check ((YDLog).Contains('secret delete YADORE_API_KEY --name pets-gear-world') -and (YDLast 'YADORE_OFF_*.txt').Contains('mens-gear-world: δεν είχε το secret')) 'yadore off: through wrangler secret delete; a Worker without it is left alone'
+        Check ((Run-YD @('-Step', 'keys', '-Sites', 'tgw,pgw', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ')) -eq 0 -and (YDCount 'key') -eq 2) 'yadore keys -Sites: only those sites'
+        Check ((Run-YD @('-Step', 'keys', '-Sites', 'xyz')) -eq 2) 'yadore: unknown site letters refused'
+        $ydKeysBefore = YDCount 'key'
+        Check ((Run-YD @('-Step', 'plan', '-Market', 'de')) -eq 2 -and (YDCount 'key') -eq $ydKeysBefore) 'yadore -Market: only gr or uk (30 Nov 2026), another market is refused before anything runs'
+        $env:GW_T_YADORE_API_KEY = ''
+        Check ((Run-YD @('-Step', 'report')) -eq 1) 'yadore report without a key on this PC: stops (exit 1), asks for -Step plan first'
+        Check ((Run-YD @('-Step', 'keys', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ')) -eq 1) 'yadore keys without a key on this PC: nothing changes'
+    } finally {
+        $env:PATH = $ydOldPath
+        foreach ($n in @('GW_FAKE_STATE', 'GW_T_YADORE_API_KEY', 'GW_TEST_YADORE_API', 'GW_TEST_YADORE_VERSION')) { Remove-Item ('Env:\' + $n) -ErrorAction SilentlyContinue }
+    }
+}
+
+# L265: gw-chain.ps1, several tools with ONE phrase from a 3-line command (owner, 2 Dec 2026: "why are the commands so long").
+Write-Host 'gw-chain.ps1 (L265)'
+$chRepo = Join-Path $work 'chain-repo'
+$chTools = Join-Path $chRepo 'tools'
+New-Item -ItemType Directory -Path (Join-Path $chTools 'chains') -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') 'gw-run.ps1') -Destination $chTools
+Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') 'gw-chain.ps1') -Destination $chTools
+Write-Utf8 (Join-Path $chTools 'fake-step.ps1') ("param([string]`$Name = '', [int]`$Code = 0, [string]`$OutDir = '', [string]`$Approve = '', [switch]`$Apply)`r`n" +
+    "[System.IO.File]::AppendAllText([string]`$env:GW_CHAIN_TEST_LOG, (`$Name + '|' + `$Approve + '|' + [string]`$Apply + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding(`$false)))`r`n" +
+    "if (`$OutDir) { [System.IO.File]::WriteAllText((Join-Path `$OutDir ('STEP_' + `$Name + '.txt')), ('step ' + `$Name), (New-Object System.Text.UTF8Encoding(`$true))) }`r`n" +
+    "exit `$Code`r`n")
+$chOut = Join-Path $work 'chain-out'
+New-Item -ItemType Directory -Path $chOut -Force | Out-Null
+$chRef = ('cd' * 20)
+function Write-Job([string]$Name, [string]$Body) {
+    [System.IO.File]::WriteAllText((Join-Path (Join-Path $chTools 'chains') ($Name + '.psd1')), $Body, (New-Object System.Text.UTF8Encoding($true)))
+}
+function Job-Step([string]$Name, [int]$Code, [string]$Extra) {
+    return ("@{ Name = '" + $Name + "'; Ref = '" + $chRef + "'; Tool = 'fake-step'; Args = @('-Name', '" + $Name + "', '-Code', '" + $Code + "', '-OutDir', '" + $chOut + "', '-Apply'); Approve = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ " + $Name + "'" + $Extra + " }")
+}
+Write-Job 'stops' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα', 'δύο'); Steps = @(`r`n" + (Job-Step 'a' 0 '') + "`r`n" + (Job-Step 'b' 5 '') + "`r`n" + (Job-Step 'c' 0 '') + "`r`n" + (Job-Step 'd' 0 "; Cleanup = 'a'") + "`r`n) }")
+Write-Job 'ok' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(`r`n" + (Job-Step 'a' 0 '') + "`r`n" + (Job-Step 'b' 0 '') + "`r`n) }")
+Write-Job 'badref' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(@{ Name = 'a'; Ref = 'main'; Tool = 'fake-step'; Args = @('-Name', 'a') }) }")
+$chLog = Join-Path $work 'chain-log.txt'
+$chOld = @{ L = $env:GW_CHAIN_TEST_LOG; R = $env:GW_CHAIN_TEST_LOCALREPO }
+$env:GW_CHAIN_TEST_LOG = $chLog
+$env:GW_CHAIN_TEST_LOCALREPO = $chRepo
+$chTool = Join-Path $chTools 'gw-chain.ps1'
+function Run-Chain([string[]]$A) {
+    if (Test-Path -LiteralPath $chLog) { Remove-Item -LiteralPath $chLog -Force }
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $chTool @A -OutDir $chOut -NoClipboard | Out-Null
+    return $LASTEXITCODE
+}
+function Chain-Log { if (Test-Path -LiteralPath $chLog) { return [System.IO.File]::ReadAllText($chLog, [System.Text.Encoding]::UTF8) } else { return '' } }
+try {
+    Check ((Run-Chain @('-Job', 'ok', '-Approve', 'ΕΓΚΡΙΝΩ ΑΛΛΟ')) -eq 1 -and (Chain-Log) -eq '') 'gw-chain (L265): without the job''s phrase no step runs (exit 1)'
+    Check ((Run-Chain @('-Job', 'ok', '-Approve', 'egkrino dokimh alysidas')) -eq 1) 'gw-chain: the phrase is the Greek one (a Latin spelling of the words is not it)'
+    Check ((Run-Chain @('-Job', 'ok', '-Approve', 'Εγκρίνω  δοκιμή αλυσίδας')) -eq 0) 'gw-chain: the phrase without accents or case counts, every step done (exit 0)'
+    $chL = Chain-Log
+    Check ($chL.Contains("a|ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ a|True") -and $chL.Contains("b|ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ b|True") -and $chL.IndexOf('a|') -lt $chL.IndexOf('b|')) 'gw-chain: steps in order through gw-run, each with its own Greek phrase and arguments intact'
+    $chRep = @(Get-ChildItem -LiteralPath $chOut -File -Filter 'GW_CHAIN_OK_*' | Sort-Object LastWriteTime)
+    $chRepText = ''
+    if ($chRep.Count -gt 0) { $chRepText = [System.IO.File]::ReadAllText($chRep[-1].FullName, [System.Text.Encoding]::UTF8) }
+    Check ($chRepText.Contains('ΕΤΟΙΜΟ') -and $chRepText.Contains('===== STEP_a.txt') -and $chRepText.Contains('step b')) 'gw-chain: one report with the reports of every step'
+    Check ((Run-Chain @('-Job', 'stops', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')) -eq 5) 'gw-chain: a failing step stops the chain with its exit code'
+    $chL = Chain-Log
+    Check ($chL.Contains('a|') -and $chL.Contains('b|') -and -not $chL.Contains('c|') -and $chL.Contains('d|')) 'gw-chain: nothing after the failure runs, except the Cleanup step of a step that ran (no test address left behind)'
+    Check ((Run-Chain @('-Job', 'badref', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')) -eq 2 -and (Chain-Log) -eq '') 'gw-chain: a step without a full commit is refused before anything runs (exit 2)'
+    Check ((Run-Chain @('-Job', 'nosuchjob', '-Approve', 'x')) -eq 2) 'gw-chain: an unknown job is refused (exit 2)'
+    Check ((Run-Chain @('-Job', 'Bad Name!', '-Approve', 'x')) -eq 2) 'gw-chain: a bad job name is refused (exit 2)'
+    # The real jobs of this version: UTF-8 BOM (Greek in Windows PowerShell 5.1), valid, and never run here (wrong phrase).
+    foreach ($jf in @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $repo 'tools') 'chains') -File -Filter '*.psd1')) {
+        $jb = [System.IO.File]::ReadAllBytes($jf.FullName)
+        Check ($jb.Length -ge 3 -and $jb[0] -eq 0xEF -and $jb[1] -eq 0xBB -and $jb[2] -eq 0xBF) ('gw-chain job has a UTF-8 BOM: ' + $jf.Name)
+        Copy-Item -LiteralPath $jf.FullName -Destination (Join-Path $chTools 'chains') -Force
+        Check ((Run-Chain @('-Job', $jf.BaseName, '-Approve', 'ΟΧΙ')) -eq 1 -and (Chain-Log) -eq '') ('gw-chain job is valid and runs nothing without its phrase: ' + $jf.BaseName)
+    }
+    $mp = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'mega-prices.psd1')
+    $mpSteps = @($mp.Steps)
+    Check ($mp.Phrase -eq 'ΕΓΚΡΙΝΩ MEGA STORES ΤΙΜΕΣ' -and $mpSteps.Count -eq 5 -and $mpSteps[3].Args -contains '-AfterPreview' -and $mpSteps[4].Cleanup -eq 'preview') 'mega-prices: feeds, catalogue, preview, live only after a clean preview, and the test address always removed'
+    $fr = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'feed-refresh-rehearsal.psd1')
+    $frSteps = @($fr.Steps)
+    Check ($fr.Phrase -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps.Count -eq 2 -and $frSteps[0].Tool -eq 'feed-refresh-setup' -and $frSteps[0].Approve -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps[0].Args -contains 'apply' -and $frSteps[1].Args -contains 'check' -and -not $frSteps[1].ContainsKey('Approve') -and $frSteps[0].Ref -eq $frSteps[1].Ref) 'feed-refresh-rehearsal (L266): the rehearsal set up with its own phrase, then a read-only check of the same version'
+} finally {
+    $env:GW_CHAIN_TEST_LOG = $chOld.L
+    $env:GW_CHAIN_TEST_LOCALREPO = $chOld.R
+}
 
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 

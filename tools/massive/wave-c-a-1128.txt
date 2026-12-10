@@ -11,9 +11,15 @@ wc-ogstreetwear-us:mgw
 wc-bellroy-us:mgw
 wc-horow-us:hgw
 wc-serwall-us:ggw
-# WGW waits (chat 4, L193): wc-chiko-us:wgw wc-hottperfume-us:wgw wc-voogme-us:wgw wc-vyjewelry-us:wgw wc-wowangel-us:wgw
-#   wc-aninebing-us:wgw wc-ecco-us:wgw: 7 more names hidden in WGW's UK view would make the walk of «Gifts for Her» longer than
-#   D1 takes; they come with chat 4's «one hidden list per statement» (wave-c-1128.json, waitingLines).
+# WGW (chat 4, 1 Dec 2026, L262: one list of the other offers per statement gives the walk of «Gifts for Her» room for them).
+# Their lines go live with the ALL UPDATES of Wed 2 Dec 2026; import them only after that (L165, L156).
+wc-chiko-us:wgw
+wc-hottperfume-us:wgw
+wc-voogme-us:wgw
+wc-vyjewelry-us:wgw
+wc-wowangel-us:wgw
+wc-aninebing-us:wgw
+wc-ecco-us:wgw
 # No new line needed (the UK; Linkwise lines already in the sites):
 wc-melodysusie-uk:wgw
 wc-nilfisk-uk:hgw

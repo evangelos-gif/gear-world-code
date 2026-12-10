@@ -369,6 +369,13 @@ export function topCategory(feedCategory) {
 
 // name: product name; feedCategory: the shop's category; paths: the shop's category path; source: its sources.json entry.
 export function classify(name, feedCategory = '', paths = '', source = null) {
+  // sources.json "fixedSlug": a shop that sells one kind of pet product (Hanako Koi DE: koi, pond and aquarium care) keeps
+  // the place of every product it is allowed to list; only what the rules let in is listed. In the import of 30 Nov 2026
+  // its pond pumps, filter balls and a bag went to "Birds", "Toys", "Travel" and "Walking" (lessons L256).
+  if (source && source.fixedSlug) {
+    const r = classify(name, feedCategory, paths, { ...source, fixedSlug: '' });
+    return r && r.ok ? { ...r, slug: source.fixedSlug } : r;
+  }
   if (source && source.aquatics) return classifyAquatics(name);
   const shopCat = [feedCategory, paths].filter(Boolean).join(' | ');
   const r = classifyPets(name, shopCat, { petShop: Boolean(source && source.petShop) });

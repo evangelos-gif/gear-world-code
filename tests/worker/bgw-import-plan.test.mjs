@@ -191,7 +191,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Priority B of «Λείπουν 28-11» (L248): MKC Moto in German, Germany and Austria only ("sections": "eu").
     'MKC Moto DE',
     // «Αχρησιμοποίητα 29-11» (L253): Chromeburner's Dutch feed (NL only) and Alpinestars in German (DE only), "sections": "eu".
-    'Chromeburner NL', 'Alpinestars DE']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
+    'Chromeburner NL', 'Alpinestars DE',
+    // «ΕΝΤΟΛΗ ΗΜΕΡΑΣ» of chat 7, 1 Dec 2026 (wave E, L259): Kohl's BMW Motorrad feed in German (DE only).
+    'Kohl DE', 'iSinwheel UK']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
   assert.equal(src.find(s => s.retailer === 'Webbs Motorcycles').motoShop, true);
   const vevor = src.find(s => s.retailer === 'VEVOR');
   assert.equal(vevor.approved, false);

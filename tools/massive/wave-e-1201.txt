@@ -1,0 +1,18 @@
+# «ΕΝΤΟΛΗ ΗΜΕΡΑΣ» of chat 7, Tue 1 Dec 2026 (chat 3, lessons L259): the older-site pairs of wave E (rules file:site),
+# for tools/legacy-import-batch.ps1 -Pairs 'file:tools/massive/wave-e-1201.txt'. The new-engine shops go with -Sites.
+# The list with the evidence, the shops left out and the ones that wait: tools/massive/wave-e-1201.json.
+we-vistaexpert-uk:mgw
+we-otticanet-uk:mgw
+we-jowissa-uk:mgw
+we-barekind-uk:mgw
+we-rollda-us:mgw
+we-lindex-uk:kgw
+we-northtrampoline-uk:kgw
+we-agadon-uk:hgw
+we-norbreck-uk:hgw
+we-vincasa-fr:hgw
+we-vincasa-uk:hgw
+we-monbento-de:hgw
+we-customsplashbacks-uk:hgw
+we-ningo-us:cgw
+we-rasendoktor-de:ggw

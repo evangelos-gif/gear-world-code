@@ -20,7 +20,11 @@ export function classify({ name, feedCategory = '' }) {
   if (SERVICE.test(n)) return { reject: 'gift card or service' };
   const f = String(feedCategory).toLowerCase().split(/\s+/);
   if (!f.includes('all-mens') || f.includes('all-womens') || f.includes('womens')) return { reject: "not men's (Women's Gear World waits, L193)" };
-  const p = mgwFashion(n, feedCategory);
+  let p = mgwFashion(n, feedCategory);
+  // The shop's folder "loungewear" made fleeces and zip tops «Nightwear» (lessons L256): only a name that says so is nightwear.
+  if (p && p.subcategory === 'Nightwear' && !/pyjamas?|pajamas?|lounge pants?|robes?|dressing gown|nightwear|sleepwear|loungewear/i.test(n)) p = mgwFashion(n, '') || (/fleece|zip/i.test(n) ? { siteCategory: 'Clothing', subcategory: 'Sweatshirts' } : p);
+  // Men's fleeces ("Newark 1/4 Zip Grid Fleece") have no word of the lists: they are sweatshirts (L257).
+  if (!p && /\bfleece\b/i.test(n) && !/blanket|throw|dog/i.test(n)) p = { siteCategory: 'Clothing', subcategory: 'Sweatshirts' };
   if (!p) return { reject: "not men's clothing the site lists" };
   return { site: 'mgw', ...p, name: n };
 }

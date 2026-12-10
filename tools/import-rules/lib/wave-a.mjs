@@ -326,6 +326,8 @@ function euClassify(o, n, feedCategory) {
   if (SERVICE.test(n) || SERVICE.test(feedCategory)) return { reject: 'gift card, voucher or service' };
   if (PART.test(n)) return { reject: 'spare part, filter or consumable' };
   if (EU_NOT.test(head)) return { reject: 'not a home product of HGW (cover, socks, pens, stage fabric ...)' };
+  // The shop's own words for its names first (o.namePlaces: [regex of the name, category, subcategory], lessons L256).
+  for (const [re, cat, sub] of o.namePlaces || []) if (re.test(n)) return { site: 'hgw', siteCategory: cat, subcategory: sub, name: n };
   for (const [re, cat, sub] of o.pathPlaces || []) if (re.test(feedCategory)) return { site: 'hgw', siteCategory: cat, subcategory: sub, name: n };
   if (o.pathOnly) return { reject: o.pathOnlyWhy || 'not in a folder this shop is listed for' };
   const p = hgwEuPlace({ name: n, feedCategory: o.path === false ? '' : feedCategory, lang: o.language, brand: o.brand || '' });

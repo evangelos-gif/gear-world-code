@@ -71,12 +71,16 @@ test('L248: the planner sends "sections": "eu" to the map, and every new-engine 
   const LIST = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-c-1128.json'), 'utf8')).partB;
   // + «Αχρησιμοποίητα 29-11» (L253): the lines of tools/massive/wave-d-1130.json (sites/_shared/wave-d.js).
   const D = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-d-1130.json'), 'utf8'));
+  // + wave E (L259): the lines of tools/massive/wave-e-1201.json (sites/_shared/wave-e.js).
+  const E = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-e-1201.json'), 'utf8'));
+  // + wave F (L260): the lines of tools/massive/wave-f-1201.json (sites/_shared/wave-f.js).
+  const F = JSON.parse(readFileSync(join(ROOT, 'tools/massive/wave-f-1201.json'), 'utf8'));
   for (const site of ['agw', 'bgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw']) {
     const sources = JSON.parse(readFileSync(join(ROOT, `sites/${site}/sources.json`), 'utf8')).sources;
     for (const s of sources.filter(x => x.sections === 'eu')) {
       assert.ok(['de', 'nl', 'fr', 'es', 'it', 'pl', 'da'].includes(s.language), `${site} ${s.retailer}: language ${s.language}`);
-      const line = LIST.lines.find(l => l.site === site && l.retailer === s.retailer) || D.lines.find(l => l.site === site && l.retailer === s.retailer);
-      assert.ok(line, `${site} ${s.retailer}: a line of B or of wave D`);
+      const line = LIST.lines.find(l => l.site === site && l.retailer === s.retailer) || D.lines.find(l => l.site === site && l.retailer === s.retailer) || E.lines.find(l => l.site === site && l.retailer === s.retailer) || F.lines.find(l => l.site === site && l.retailer === s.retailer);
+      assert.ok(line, `${site} ${s.retailer}: a line of B or of wave D, E or F`);
       assert.equal(line.language, s.language, `${site} ${s.retailer}: the same language as its line`);
     }
   }
