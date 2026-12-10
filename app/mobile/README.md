@@ -64,6 +64,7 @@
 - Έκδοση 1.0.4 (runtime 1.0.4). Ο κλάδος `claude/app-look-1209` μένει 1.0.3 για την ενημέρωση από απόσταση του Android (Τετ 9/12).
 - App Store: νέες σημειώσεις για την Apple και keywords χωρίς «deals» (`app/brand/store/appstore-*.md`).
 - Build και υποβολή μόνο με τις φράσεις του εργαλείου, αφού απαντήσει η Apple (ή μετά την ένσταση).
+
 ## Κάρτα Mega Stores: «Amazon» και «eBay» ως ονόματα (κλάδος `claude/app-mega-names-1210`, 10/12/2026)
 Απόφαση του Evangelos «ΕΓΚΡΙΝΩ ΟΝΟΜΑΤΑ AMAZON ΚΑΙ EBAY ΣΤΗΝ ΚΑΡΤΑ MEGA STORES» (block 1, Πέμ 10/12 ~09:40):
 - Στην κάρτα Mega Stores του UK περνούν και τα ονόματα «Amazon» και «eBay», μόνο κείμενο, χωρίς λογότυπο· το πάτημα ανοίγει το megastoresgearworld.com στον browser, όπως πριν (`CARD_NAME_ONLY` στο `src/lib/client.ts`).

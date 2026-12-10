@@ -72,7 +72,7 @@ Gear World 1.0.4: App Review notes (please read first)
 
 About guideline 5.6 (reviews of 1.0.1 and 1.0.3): nothing in Gear World is hidden, and the app works the same during review as for every user. We could not find which part looked hidden, so in 1.0.4 the iPhone app has nothing that our server can switch:
 - Expo Updates is turned off in this iOS build (EXUpdatesEnabled = false): the iPhone runs only the code you review. We have never sent an over-the-air update to iOS, and any change comes in a new build for App Review.
-- The iPhone app no longer reads any settings file from our server (it used to read gearworldhub.com/app-config.json). The retailers it never shows (for example Amazon) are fixed in the build, and so are the store names on the Mega Stores card.
+- The iPhone app no longer reads any settings file from our server (it used to read gearworldhub.com/app-config.json). The retailers whose products it never shows (for example Amazon and eBay) are fixed in the build, and so are the store names on the Mega Stores card.
 - The seasonal banner on Home follows only the date and a list fixed in the build (for example Christmas until 24 December).
 What still comes from our websites is content, the same for everyone with the same delivery country: products, prices, stock, the Gear Worlds that have products for that country, the retailer codes and campaigns, and the picks on Home.
 
@@ -83,7 +83,7 @@ Content depends on the delivery country, because our retailers deliver only to s
 How to review (no sign-in; every step works from the United States):
 1. Home shows the search field and the "Search by photo" and "Search by voice" buttons. Type or say "backpack" and tap Search: results from several Gear Worlds, with a filter by world.
 2. Under the search, "Picked from N Gear Worlds" shows 4 products at a time; the arrows show the next 4. It appears when at least 2 Gear Worlds have products for the delivery country.
-3. On Home, the "Mega Stores" card: "Enter Mega Stores" opens megastoresgearworld.com/us/, our page of large retailers for the United States, in Safari.
+3. On Home, the "Mega Stores" card: store names pass by as text only (in the UK also "Amazon"); a tap or "Enter Mega Stores" opens megastoresgearworld.com/us/, our page of large retailers for the United States, in Safari. The app has no products, prices or links from Amazon or eBay.
 4. Settings > Delivery country > United Kingdom. Search "backpack" again: results from many more Gear Worlds (up to all 13).
 5. Open a product: price, who sells it ("not by Gear World"), stock at that retailer and a Share button. Tap "+ Save".
 6. Turn on Airplane Mode and open the My list tab: the saved product opens with its photo and price. Turn Airplane Mode off.
@@ -91,7 +91,7 @@ How to review (no sign-in; every step works from the United States):
 8. "Search by photo": allow the camera and photograph any product, or choose a photo from the library.
 9. Settings: 12 languages, Delivery country, Appearance (Light, Dark, Same as the phone), who runs the app, privacy policy and affiliate disclosure.
 
-If one of our websites is briefly busy, the app says so ("Gear World is busy right now. Please try again in a minute.") and does not ask that website again until the time it asks for has passed; its results may be missing for that minute.
+If one of our websites is briefly busy, the app says so and waits the time that website asks before trying it again; its results may be missing meanwhile.
 
 The app is made for iPhone; it is not an iPad app. Prices come from retailers and can change.
 
