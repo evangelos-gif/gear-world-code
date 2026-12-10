@@ -5,7 +5,8 @@
 // ID (never through /out/), with the Amazon statement on every page. No database, no cookies, no forms.
 // An idea's `q` is the search on the marketplace; `gw` and `cat` are the Gear World site (promos/network.js) and its
 // category page for the same kind of product (a category page always has products; a site search for several words
-// often has none). Ideas name a kind of product, never a product we have not seen: the marketplace shows the
+// often has none). `tech: true` marks an electronic or electrical product: it also gets the Joybuy UK and AliExpress UK
+// buttons (awinSearch below). Ideas name a kind of product, never a product we have not seen: the marketplace shows the
 // products, prices and sellers. A text written for the UK (a UK plug, UK law, the UKCA mark) has `whyAbroad` (or the
 // guide's `introAbroad`) for visitors from every other country (owner, 21 Nov 2026, lessons L210).
 // Wording (lessons L101, L103, L107): we compare, we do not sell. No "shop", "cart", "buy now", "deals", "sale",
@@ -16,6 +17,7 @@
 // Worker when it is built. The Black Friday block reads the Hub's own file (lessons L188, L195).
 import DICTIONARIES from './i18n.js';
 import EARLY_BLACK_FRIDAY from '../gwh/black-friday/black-friday.json' with { type: 'json' };
+import { AWIN_PUBLISHER_ID } from '../../promos/promos.js';
 
 // No `code` field on purpose: tools that list the shop sites by code (tools/gwh-deals.mjs) must not count this site;
 // its code OGW is used only by tools/ogw-site.ps1 and the reports.
@@ -68,6 +70,17 @@ export default {
   // Nov 2026): the button names eBay before the click (no redirect from our domain), the page says we may earn a
   // commission (the #ad line), text only (no eBay logo), never in the app or on the Hub, no paid traffic to these pages.
   ebay: { host: 'www.ebay.co.uk', rotation: '710-53481-19255-0', campid: '5339249766', deliversTo: ['GB'] },
+  // Joybuy UK and AliExpress UK on the tech ideas (owner, 9 Dec 2026: «Kai joybay», «Kai AliExpress», «Ola pou ehoun
+  // tehnologia»): every idea with `tech: true` gets, after eBay, «See prices on Joybuy» and «See prices on AliExpress»,
+  // a search on the store's own site as an Awin deep link (our publisher ID, the advertiser ID below, clickref
+  // ogw-<page>). Only where the store of site.stores named here delivers (the UK), under the same AMAZON_LINKS switch as
+  // Amazon and eBay (on: the Awin link; preview: the plain search; off: none). The search pages and their own on/off
+  // switches are in src/marketplace-guides.js (AWIN_SEARCHES). The Awin publisher ID is public: it is in every link.
+  awinPublisherId: AWIN_PUBLISHER_ID,
+  awinSearch: {
+    joybuy: { store: 'joybuy', awinmid: 123932 },
+    aliexpress: { store: 'aliexpress-uk', awinmid: 7035 }
+  },
   // Amazon of a country edition (owner, 29 Nov 2026, lessons L252: «Amazon.com για ΗΠΑ με gearworldus-20, Amazon.nl για
   // Ολλανδία με gearworldnl-21»; he listed megastoresgearworld.com in both Associates accounts himself on 29 Nov 2026).
   // Only in that edition: its Amazon card and its page /us/stores/amazon/, /nl/stores/amazon/, with searches on that
@@ -422,13 +435,13 @@ export default {
       teaser: 'Grooming, watches, warm layers and things he will use every day.',
       intro: 'Useful gifts are the ones that get used. These are ideas, not picks: each button opens a page with current models, so you can compare models, sellers and prices yourself.',
       ideas: [
-        { name: 'Beard trimmer', why: 'Cordless with a few comb lengths covers most beards. Check the battery time and whether it can be rinsed.', q: 'cordless beard trimmer', gw: 'MGW', cat: 'grooming-fragrances' },
+        { name: 'Beard trimmer', why: 'Cordless with a few comb lengths covers most beards. Check the battery time and whether it can be rinsed.', q: 'cordless beard trimmer', gw: 'MGW', cat: 'grooming-fragrances', tech: true },
         { name: 'Automatic watch', why: 'No battery to change. Check the case size against a watch he already wears.', q: 'automatic watch men', gw: 'MGW', cat: 'watches' },
         { name: 'Leather wallet', why: 'Slim card holders suit a front pocket. Check how many cards it takes.', q: 'slim leather wallet men', gw: 'MGW', cat: 'bags-accessories' },
         { name: 'Wool beanie and scarf', why: 'Merino or lambswool is warm without being bulky.', q: 'wool beanie scarf set men', gw: 'MGW', cat: 'clothing' },
         { name: 'Multi-tool', why: 'Pliers, screwdrivers and a blade in one. UK law: in public, only a folding blade up to 3 inches that does not lock, unless there is a good reason. Not sold to under-18s.',
           whyAbroad: 'Pliers, screwdrivers and a blade in one. Check the local rules on carrying a blade in public and the minimum age to buy one.', q: 'multi tool pliers', gw: 'MGW', cat: 'everyday-carry' },
-        { name: 'Wireless earbuds', why: 'For the gym or the commute. Check the fit options and how long the case charge lasts.', q: 'wireless earbuds', gw: 'TGW', cat: 'audio' },
+        { name: 'Wireless earbuds', why: 'For the gym or the commute. Check the fit options and how long the case charge lasts.', q: 'wireless earbuds', gw: 'TGW', cat: 'audio', tech: true },
         { name: 'Aftershave or eau de parfum', why: 'A smaller bottle of a scent he likes is better than a big bottle of a guess.', q: 'eau de parfum men', gw: 'MGW', cat: 'grooming-fragrances' },
         { name: 'Backpack for work', why: 'A padded laptop sleeve and a water-resistant fabric matter more than the brand.', q: 'laptop backpack water resistant', gw: 'VGW', cat: 'travel-bags-backpacks' }
       ]
@@ -440,13 +453,13 @@ export default {
       intro: 'A short list of gift ideas that are easy to choose and easy to wrap. Each button opens a page with the current models, so you see the sellers and prices yourself.',
       ideas: [
         { name: 'Hair styler', why: 'Stylers with several heat settings let you use less heat. Check the plug is a UK plug.',
-          whyAbroad: 'Stylers with several heat settings let you use less heat. Check the plug fits the sockets where you live.', q: 'hair styler uk plug', gw: 'WGW', cat: 'beauty-fragrances' },
+          whyAbroad: 'Stylers with several heat settings let you use less heat. Check the plug fits the sockets where you live.', q: 'hair styler uk plug', gw: 'WGW', cat: 'beauty-fragrances', tech: true },
         { name: 'Silver jewellery', why: 'Sterling silver (925) studs or a pendant are a safe size choice.', q: 'sterling silver necklace women', gw: 'WGW', cat: 'jewellery' },
         { name: 'Skincare gift set', why: 'Check the skin type on the box and any ingredients she avoids.', q: 'skincare gift set', gw: 'WGW', cat: 'beauty-fragrances' },
         { name: 'Cashmere or wool scarf', why: 'Natural fibres are warmer and softer. Check the fibre mix on the label.', q: 'cashmere scarf women', gw: 'WGW', cat: 'clothing' },
         { name: 'Scented candle', why: 'Check the wax, the scent notes and the burn time.', q: 'scented candle gift', gw: 'HGW', cat: 'home-decor' },
         { name: 'Crossbody bag', why: 'Hands-free for town and travel. Check the strap length and inside pockets.', q: 'crossbody bag women', gw: 'WGW', cat: 'bags-accessories' },
-        { name: 'Fitness tracker', why: 'Step, sleep and heart-rate tracking in a light band. Check which phones it works with.', q: 'fitness tracker women', gw: 'TGW', cat: 'phones-smartwatches' },
+        { name: 'Fitness tracker', why: 'Step, sleep and heart-rate tracking in a light band. Check which phones it works with.', q: 'fitness tracker women', gw: 'TGW', cat: 'phones-smartwatches', tech: true },
         { name: 'Pyjama set', why: 'Cotton or modal for comfort. Sizes vary by brand, so check the size guide.', q: 'pyjama set women', gw: 'WGW', cat: 'clothing' }
       ]
     },
@@ -461,7 +474,7 @@ export default {
         { name: 'Arts and crafts kit', why: 'Washable paints and pens are easier to clean up. Check the age range.', q: 'arts and crafts kit kids', gw: 'KGW', cat: 'toys-games' },
         { name: 'Board game for families', why: 'Games for 2 to 6 players get played most. Check the playing time and age.', q: 'family board game', gw: 'KGW', cat: 'toys-games' },
         { name: 'Science kit', why: 'Kits for 8 and over need an adult nearby. Read the warnings on the box.', q: 'science kit kids', gw: 'KGW', cat: 'toys-games' },
-        { name: 'Kids headphones', why: 'Look for a volume limit of about 85 dB for young ears.', q: 'kids headphones volume limit', gw: 'KGW', cat: 'kids-tech' },
+        { name: 'Kids headphones', why: 'Look for a volume limit of about 85 dB for young ears.', q: 'kids headphones volume limit', gw: 'KGW', cat: 'kids-tech', tech: true },
         { name: 'Scooter and helmet', why: 'A helmet that fits matters more than the scooter. Check the rider weight limit.', q: 'kids scooter helmet', gw: 'KGW', cat: 'sports-outdoors' },
         { name: 'Soft toy', why: 'For babies and toddlers, choose toys marked for 0+ with no small parts.', q: 'soft toy baby 0+', gw: 'KGW', cat: 'baby-toddler' },
         { name: 'Winter boots for kids', why: 'Waterproof with a warm lining. Measure their feet first: sizes run differently by brand.', q: 'kids winter boots waterproof', gw: 'KGW', cat: 'shoes' }
@@ -473,14 +486,14 @@ export default {
       teaser: 'Chargers, speakers, smart home and small gadgets that get used.',
       intro: 'Tech gifts work best when they fit what someone already has. Check which phone or system the gift works with before you choose.',
       ideas: [
-        { name: 'Portable charger', why: 'About 10,000 mAh charges most phones one and a half to two times. Check it has the same port as their phone.', q: 'power bank 10000mah usb c', gw: 'TGW', cat: 'accessories-storage' },
-        { name: 'Bluetooth speaker', why: 'Water-resistant speakers (IPX5 or more) can go to the garden or the beach.', q: 'bluetooth speaker waterproof', gw: 'TGW', cat: 'audio' },
-        { name: 'Smart plug', why: 'Turns a lamp or fairy lights on from the phone or on a timer. Check the maximum load, and never use one with a heater.', q: 'smart plug uk', gw: 'TGW', cat: 'smart-home-wifi' },
-        { name: 'E-reader', why: 'A light, glare-free screen for books. Check the storage and which e-book store it uses.', q: 'e-reader', gw: 'TGW', cat: 'laptops-computing' },
-        { name: 'Wireless charging pad', why: 'Only for phones with wireless charging. Check the phone model.', q: 'wireless charger pad', gw: 'TGW', cat: 'accessories-storage' },
-        { name: 'Webcam', why: '1080p with a built-in microphone is enough for most calls.', q: 'webcam 1080p microphone', gw: 'TGW', cat: 'laptops-computing' },
-        { name: 'Dash cam', why: 'Front camera with a parking mode. Check the memory card it needs.', q: 'dash cam front', gw: 'AGW', cat: 'car-electronics' },
-        { name: 'Smartwatch', why: 'Check it works with their phone (iPhone or Android) before anything else.', q: 'smartwatch', gw: 'TGW', cat: 'phones-smartwatches' }
+        { name: 'Portable charger', why: 'About 10,000 mAh charges most phones one and a half to two times. Check it has the same port as their phone.', q: 'power bank 10000mah usb c', gw: 'TGW', cat: 'accessories-storage', tech: true },
+        { name: 'Bluetooth speaker', why: 'Water-resistant speakers (IPX5 or more) can go to the garden or the beach.', q: 'bluetooth speaker waterproof', gw: 'TGW', cat: 'audio', tech: true },
+        { name: 'Smart plug', why: 'Turns a lamp or fairy lights on from the phone or on a timer. Check the maximum load, and never use one with a heater.', q: 'smart plug uk', gw: 'TGW', cat: 'smart-home-wifi', tech: true },
+        { name: 'E-reader', why: 'A light, glare-free screen for books. Check the storage and which e-book store it uses.', q: 'e-reader', gw: 'TGW', cat: 'laptops-computing', tech: true },
+        { name: 'Wireless charging pad', why: 'Only for phones with wireless charging. Check the phone model.', q: 'wireless charger pad', gw: 'TGW', cat: 'accessories-storage', tech: true },
+        { name: 'Webcam', why: '1080p with a built-in microphone is enough for most calls.', q: 'webcam 1080p microphone', gw: 'TGW', cat: 'laptops-computing', tech: true },
+        { name: 'Dash cam', why: 'Front camera with a parking mode. Check the memory card it needs.', q: 'dash cam front', gw: 'AGW', cat: 'car-electronics', tech: true },
+        { name: 'Smartwatch', why: 'Check it works with their phone (iPhone or Android) before anything else.', q: 'smartwatch', gw: 'TGW', cat: 'phones-smartwatches', tech: true }
       ]
     },
     {
@@ -489,14 +502,14 @@ export default {
       teaser: 'Controllers, headsets, keyboards and gaming chairs.',
       intro: 'Gamers are particular about their setup. Check the platform (PC, PlayStation, Xbox or Switch) before you choose any of these.',
       ideas: [
-        { name: 'Gaming headset', why: 'Check the platform and whether it is wired or wireless.', q: 'gaming headset', gw: 'PGW', cat: 'headsets' },
-        { name: 'Mechanical keyboard', why: 'For PC players. Quiet switches suit shared rooms.', q: 'mechanical keyboard', gw: 'PGW', cat: 'mice-keyboards' },
-        { name: 'Gaming mouse', why: 'A light mouse with side buttons. Check left- or right-handed.', q: 'gaming mouse', gw: 'PGW', cat: 'mice-keyboards' },
-        { name: 'Extra controller', why: 'Check the console it is made for.', q: 'wireless controller', gw: 'PGW', cat: 'controllers' },
-        { name: 'Gaming chair', why: 'Check the seat height and the weight limit.', q: 'gaming chair', gw: 'PGW', cat: 'chairs-desks' },
-        { name: 'Large mouse mat', why: 'A desk-size mat for keyboard and mouse.', q: 'large desk mouse mat', gw: 'PGW', cat: 'mice-keyboards' },
-        { name: 'Console storage stand', why: 'Keeps controllers and games tidy. Check the console model.', q: 'console stand controller charger', gw: 'PGW', cat: 'consoles' },
-        { name: 'Gift card for their platform', why: 'When you are not sure which game: a gift card for the store they use.', q: 'gaming gift card', gw: 'PGW', cat: 'games-cards' }
+        { name: 'Gaming headset', why: 'Check the platform and whether it is wired or wireless.', q: 'gaming headset', gw: 'PGW', cat: 'headsets', tech: true },
+        { name: 'Mechanical keyboard', why: 'For PC players. Quiet switches suit shared rooms.', q: 'mechanical keyboard', gw: 'PGW', cat: 'mice-keyboards', tech: true },
+        { name: 'Gaming mouse', why: 'A light mouse with side buttons. Check left- or right-handed.', q: 'gaming mouse', gw: 'PGW', cat: 'mice-keyboards', tech: true },
+        { name: 'Extra controller', why: 'Check the console it is made for.', q: 'wireless controller', gw: 'PGW', cat: 'controllers', tech: true },
+        { name: 'Gaming chair', why: 'Check the seat height and the weight limit.', q: 'gaming chair', gw: 'PGW', cat: 'chairs-desks', tech: true },
+        { name: 'Large mouse mat', why: 'A desk-size mat for keyboard and mouse.', q: 'large desk mouse mat', gw: 'PGW', cat: 'mice-keyboards', tech: true },
+        { name: 'Console storage stand', why: 'Keeps controllers and games tidy. Check the console model.', q: 'console stand controller charger', gw: 'PGW', cat: 'consoles', tech: true },
+        { name: 'Gift card for their platform', why: 'When you are not sure which game: a gift card for the store they use.', q: 'gaming gift card', gw: 'PGW', cat: 'games-cards', tech: true }
       ]
     },
     {
@@ -505,12 +518,12 @@ export default {
       teaser: 'Air fryers, coffee, bedding and cosy evenings in.',
       intro: 'Home gifts that make winter evenings easier. Check the size against the space at home before you choose.',
       ideas: [
-        { name: 'Air fryer', why: 'A 4 to 6 litre drawer suits most households. Check the space on the worktop.', q: 'air fryer', gw: 'HGW', cat: 'home-appliances' },
-        { name: 'Coffee machine', why: 'Pods are simple; bean-to-cup suits coffee lovers. Check the cost of pods or beans.', q: 'coffee machine', gw: 'HGW', cat: 'home-appliances' },
-        { name: 'Electric blanket or heated throw', why: 'Check the safety marks, the timer and the washing instructions.', q: 'heated throw', gw: 'HGW', cat: 'bedding-bath' },
+        { name: 'Air fryer', why: 'A 4 to 6 litre drawer suits most households. Check the space on the worktop.', q: 'air fryer', gw: 'HGW', cat: 'home-appliances', tech: true },
+        { name: 'Coffee machine', why: 'Pods are simple; bean-to-cup suits coffee lovers. Check the cost of pods or beans.', q: 'coffee machine', gw: 'HGW', cat: 'home-appliances', tech: true },
+        { name: 'Electric blanket or heated throw', why: 'Check the safety marks, the timer and the washing instructions.', q: 'heated throw', gw: 'HGW', cat: 'bedding-bath', tech: true },
         { name: 'Bedding set', why: 'Check the bed size and the fabric (cotton, linen or brushed cotton for winter).', q: 'duvet cover set', gw: 'HGW', cat: 'bedding-bath' },
         { name: 'Knife set', why: 'Three good knives are better than a block of twelve.', q: 'kitchen knife set', gw: 'HGW', cat: 'kitchen-dining' },
-        { name: 'Slow cooker', why: 'A 3.5 litre pot feeds about four people.', q: 'slow cooker', gw: 'HGW', cat: 'home-appliances' },
+        { name: 'Slow cooker', why: 'A 3.5 litre pot feeds about four people.', q: 'slow cooker', gw: 'HGW', cat: 'home-appliances', tech: true },
         { name: 'Throw and cushions', why: 'An easy way to change a room. Check the washing instructions.', q: 'throw blanket sofa', gw: 'HGW', cat: 'home-decor' },
         { name: 'Indoor herb kit', why: 'A windowsill kit for the cook who has everything.', q: 'indoor herb garden kit', gw: 'GGW', cat: 'plants-growing-garden-care' }
       ]
@@ -521,13 +534,13 @@ export default {
       teaser: 'Cordless tools, socket sets, workwear and car care.',
       intro: 'For people who fix things. Cordless tools of one brand share batteries, so check which battery system they already use.',
       ideas: [
-        { name: 'Cordless drill driver', why: 'Check the battery system (18V or 12V) and whether a battery is included.', q: 'cordless drill driver', gw: 'CGW', cat: 'power-tools' },
+        { name: 'Cordless drill driver', why: 'Check the battery system (18V or 12V) and whether a battery is included.', q: 'cordless drill driver', gw: 'CGW', cat: 'power-tools', tech: true },
         { name: 'Socket set', why: 'A set with 1/4 and 1/2 inch drives covers most car and home jobs.', q: 'socket set', gw: 'AGW', cat: 'garage-tools-equipment' },
         { name: 'Work gloves', why: 'Check the size and the cut level for the work they do.', q: 'work gloves', gw: 'CGW', cat: 'ppe' },
-        { name: 'Head torch', why: 'Rechargeable, so no batteries to buy. Check the brightness (lumens).', q: 'rechargeable head torch', gw: 'CGW', cat: 'site-equipment' },
+        { name: 'Head torch', why: 'Rechargeable, so no batteries to buy. Check the brightness (lumens).', q: 'rechargeable head torch', gw: 'CGW', cat: 'site-equipment', tech: true },
         { name: 'Tool bag', why: 'An open-top bag shows everything at a glance.', q: 'tool bag', gw: 'CGW', cat: 'hand-tools' },
         { name: 'Car care kit', why: 'Wash, wax and microfibre cloths for winter cleaning.', q: 'car care kit', gw: 'AGW', cat: 'car-care-detailing' },
-        { name: 'Laser measure', why: 'Faster than a tape for rooms. Check the range in metres.', q: 'laser distance measure', gw: 'CGW', cat: 'hand-tools' },
+        { name: 'Laser measure', why: 'Faster than a tape for rooms. Check the range in metres.', q: 'laser distance measure', gw: 'CGW', cat: 'hand-tools', tech: true },
         { name: 'Thermal work socks', why: 'A small gift that gets worn all winter.', q: 'thermal work socks', gw: 'CGW', cat: 'workwear' }
       ]
     },
@@ -539,7 +552,7 @@ export default {
       ideas: [
         { name: 'Dog bed', why: 'Measure the dog lying down and add a little. Removable covers are easier to wash.', q: 'washable dog bed', gw: 'ZGW', cat: 'beds-crates' },
         { name: 'Cat tree', why: 'Check the height and how stable the base is.', q: 'cat tree', gw: 'ZGW', cat: 'cats' },
-        { name: 'LED dog collar', why: 'For winter walks in the dark. Check the neck size.', q: 'led dog collar rechargeable', gw: 'ZGW', cat: 'walking' },
+        { name: 'LED dog collar', why: 'For winter walks in the dark. Check the neck size.', q: 'led dog collar rechargeable', gw: 'ZGW', cat: 'walking', tech: true },
         { name: 'Treat puzzle toy', why: 'Slows down fast eaters and keeps them busy.', q: 'dog puzzle toy', gw: 'ZGW', cat: 'toys' },
         { name: 'Grooming brush', why: 'Check the coat type on the brush (short, long or double coat).', q: 'pet grooming brush', gw: 'ZGW', cat: 'grooming' },
         { name: 'Pet carrier', why: 'For trips to the vet. Check the size against the pet and how the door opens.', q: 'pet carrier', gw: 'ZGW', cat: 'travel' },
@@ -556,9 +569,9 @@ export default {
         { name: 'Bypass secateurs', why: 'They cut live stems cleanly. Check the size of the grip.', q: 'bypass secateurs', gw: 'GGW', cat: 'garden-tools' },
         { name: 'Thorn-proof gardening gloves', why: 'For roses and pruning. Check the size.', q: 'thorn proof gardening gloves', gw: 'GGW', cat: 'garden-tools' },
         { name: 'Garden kneeler and seat', why: 'It turns over into a seat. Kind to knees and backs.', q: 'garden kneeler seat', gw: 'GGW', cat: 'garden-tools' },
-        { name: 'Solar garden lights', why: 'No cables to lay. Winter days are short, so check the hours of light.', q: 'solar garden lights', gw: 'GGW', cat: 'outdoor-lighting-garden-electrical' },
+        { name: 'Solar garden lights', why: 'No cables to lay. Winter days are short, so check the hours of light.', q: 'solar garden lights', gw: 'GGW', cat: 'outdoor-lighting-garden-electrical', tech: true },
         { name: 'Garden hose with reel', why: 'Check the length from the tap to the far end of the garden.', q: 'garden hose reel', gw: 'GGW', cat: 'watering-irrigation' },
-        { name: 'Cordless leaf blower', why: 'Check the battery system and whether a battery is included.', q: 'cordless leaf blower', gw: 'GGW', cat: 'power-garden-tools' },
+        { name: 'Cordless leaf blower', why: 'Check the battery system and whether a battery is included.', q: 'cordless leaf blower', gw: 'GGW', cat: 'power-garden-tools', tech: true },
         { name: 'Herb growing kit', why: 'A windowsill kit to start growing indoors in winter.', q: 'herb growing kit', gw: 'GGW', cat: 'plants-growing-garden-care' },
         { name: 'Barbecue tool set', why: 'Long handles keep hands away from the heat.', q: 'bbq tool set', gw: 'GGW', cat: 'bbq-outdoor-cooking' }
       ]
@@ -569,13 +582,13 @@ export default {
       teaser: 'Dash cams, tyre inflators, car care and a warmer seat.',
       intro: 'For people who drive a lot. Check that each product suits their car (socket, size and fittings) before you choose.',
       ideas: [
-        { name: 'Dash cam', why: 'It records the road ahead. Check which memory card it needs.', q: 'dash cam front and rear', gw: 'AGW', cat: 'car-electronics' },
-        { name: 'Cordless tyre inflator', why: 'It fits in the boot. Check the pressure range for the car.', q: 'cordless tyre inflator', gw: 'AGW', cat: 'tyres-wheels' },
-        { name: 'Car vacuum cleaner', why: 'Small and cordless, for seats and footwells.', q: 'cordless car vacuum', gw: 'AGW', cat: 'car-care-detailing' },
+        { name: 'Dash cam', why: 'It records the road ahead. Check which memory card it needs.', q: 'dash cam front and rear', gw: 'AGW', cat: 'car-electronics', tech: true },
+        { name: 'Cordless tyre inflator', why: 'It fits in the boot. Check the pressure range for the car.', q: 'cordless tyre inflator', gw: 'AGW', cat: 'tyres-wheels', tech: true },
+        { name: 'Car vacuum cleaner', why: 'Small and cordless, for seats and footwells.', q: 'cordless car vacuum', gw: 'AGW', cat: 'car-care-detailing', tech: true },
         { name: 'Car phone holder', why: 'Check that it fits the phone and the air vent or the dashboard.', q: 'car phone holder', gw: 'AGW', cat: 'car-electronics' },
-        { name: 'Heated seat cover', why: 'It plugs into the 12V socket. Warm in minutes on cold mornings.', q: 'heated car seat cover 12v', gw: 'AGW', cat: 'interior-comfort' },
+        { name: 'Heated seat cover', why: 'It plugs into the 12V socket. Warm in minutes on cold mornings.', q: 'heated car seat cover 12v', gw: 'AGW', cat: 'interior-comfort', tech: true },
         { name: 'Boot organiser', why: 'It keeps bags and tools from sliding around.', q: 'car boot organiser', gw: 'AGW', cat: 'interior-comfort' },
-        { name: 'OBD2 code reader', why: 'It reads the engine warning codes. Check that it works with their car.', q: 'obd2 code reader', gw: 'AGW', cat: 'diagnostics-battery' },
+        { name: 'OBD2 code reader', why: 'It reads the engine warning codes. Check that it works with their car.', q: 'obd2 code reader', gw: 'AGW', cat: 'diagnostics-battery', tech: true },
         { name: 'Microfibre drying towel', why: 'Dries the car after washing without scratches.', q: 'microfibre car drying towel', gw: 'AGW', cat: 'car-care-detailing' }
       ]
     },
@@ -590,7 +603,7 @@ export default {
         { name: 'Yoga mat', why: 'A thicker mat is kinder to knees. Check the length against their height.', q: 'yoga mat', gw: 'SGW', cat: 'fitness-gym' },
         { name: 'Foam roller', why: 'For tired muscles after training.', q: 'foam roller', gw: 'SGW', cat: 'fitness-gym' },
         { name: 'Running belt', why: 'It holds a phone and keys on a run. Check the waist size.', q: 'running belt phone', gw: 'SGW', cat: 'running' },
-        { name: 'Bike lights set', why: 'Front and rear, rechargeable, for dark winter evenings.', q: 'rechargeable bike lights set', gw: 'SGW', cat: 'cycling' },
+        { name: 'Bike lights set', why: 'Front and rear, rechargeable, for dark winter evenings.', q: 'rechargeable bike lights set', gw: 'SGW', cat: 'cycling', tech: true },
         { name: 'Insulated water bottle', why: 'It keeps drinks cold or hot for hours. Check that it fits the bag or the bike.', q: 'insulated water bottle', gw: 'SGW', cat: 'nutrition-hydration' },
         { name: 'Gym bag with shoe pocket', why: 'Keeps shoes apart from clean clothes.', q: 'gym bag shoe compartment', gw: 'SGW', cat: 'sportswear-shoes-bags' }
       ]
@@ -602,9 +615,9 @@ export default {
       intro: 'For riders of motorbikes and scooters. Sizes differ between brands, so check each size chart before you choose.',
       ideas: [
         { name: 'Winter riding gloves', why: 'Waterproof and warm. Check the size chart of the brand.', q: 'winter motorcycle gloves waterproof', gw: 'BGW', cat: 'boots-gloves' },
-        { name: 'Helmet intercom', why: 'Calls and directions while riding. Check that it fits their helmet.', q: 'motorcycle helmet intercom', gw: 'BGW', cat: 'electronics' },
+        { name: 'Helmet intercom', why: 'Calls and directions while riding. Check that it fits their helmet.', q: 'motorcycle helmet intercom', gw: 'BGW', cat: 'electronics', tech: true },
         { name: 'Motorbike cover', why: 'It keeps rain and dust off a bike parked outside. Check the size of the bike.', q: 'waterproof motorcycle cover', gw: 'BGW', cat: 'luggage-security' },
-        { name: 'Disc lock with alarm', why: 'Small enough for a pocket. A reminder cable stops riding off with it on.', q: 'motorcycle disc lock alarm', gw: 'BGW', cat: 'luggage-security' },
+        { name: 'Disc lock with alarm', why: 'Small enough for a pocket. A reminder cable stops riding off with it on.', q: 'motorcycle disc lock alarm', gw: 'BGW', cat: 'luggage-security', tech: true },
         { name: 'Handlebar phone mount', why: 'Check the size of the handlebar and the phone.', q: 'motorcycle phone mount', gw: 'BGW', cat: 'electronics' },
         { name: 'Hi-vis vest', why: 'Easy to see in the dark and in the rain.', q: 'motorcycle hi vis vest', gw: 'BGW', cat: 'protection' },
         { name: 'Scooter helmet', why: 'Check the head size and the safety mark on the helmet.', q: 'scooter helmet adult', gw: 'BGW', cat: 'helmets' },
@@ -620,9 +633,9 @@ export default {
         { name: 'Cabin suitcase', why: 'Check the size limits of the airlines they fly with.', q: 'cabin suitcase', gw: 'VGW', cat: 'luggage-suitcases' },
         { name: 'Cabin backpack', why: 'A backpack of cabin size with a laptop pocket.', q: 'cabin backpack laptop', gw: 'VGW', cat: 'travel-bags-backpacks' },
         { name: 'Packing cubes', why: 'They keep clothes in order in the suitcase.', q: 'packing cubes', gw: 'VGW', cat: 'travel-accessories' },
-        { name: 'Luggage scale', why: 'Weighs the suitcase before the airport.', q: 'digital luggage scale', gw: 'VGW', cat: 'travel-accessories' },
-        { name: 'Universal travel adapter', why: 'One adapter for many countries. Check the countries they visit.', q: 'universal travel adapter', gw: 'VGW', cat: 'travel-tech' },
-        { name: 'Power bank', why: 'Charges a phone on the move. Airlines limit the size, so check the mAh.', q: 'power bank', gw: 'VGW', cat: 'travel-tech' },
+        { name: 'Luggage scale', why: 'Weighs the suitcase before the airport.', q: 'digital luggage scale', gw: 'VGW', cat: 'travel-accessories', tech: true },
+        { name: 'Universal travel adapter', why: 'One adapter for many countries. Check the countries they visit.', q: 'universal travel adapter', gw: 'VGW', cat: 'travel-tech', tech: true },
+        { name: 'Power bank', why: 'Charges a phone on the move. Airlines limit the size, so check the mAh.', q: 'power bank', gw: 'VGW', cat: 'travel-tech', tech: true },
         { name: 'Travel neck pillow', why: 'For long flights and trains. Memory foam keeps its shape.', q: 'memory foam travel pillow', gw: 'VGW', cat: 'comfort-sleep' },
         { name: 'Passport wallet', why: 'Keeps passport, cards and tickets together.', q: 'passport wallet', gw: 'VGW', cat: 'documents-security' }
       ]
@@ -636,9 +649,9 @@ export default {
         { name: 'Novelty socks', why: 'A safe size choice for most people.', q: 'christmas socks', gw: 'MGW', cat: 'clothing' },
         { name: 'Card game', why: 'Quick games for after Christmas dinner. Check the number of players.', q: 'card game family', gw: 'KGW', cat: 'toys-games' },
         { name: 'Lip balm set', why: 'Small, useful in winter.', q: 'lip balm gift set', gw: 'WGW', cat: 'beauty-fragrances' },
-        { name: 'Keyring torch', why: 'A tiny rechargeable torch for keys or a bag.', q: 'keyring torch rechargeable', gw: 'MGW', cat: 'everyday-carry' },
+        { name: 'Keyring torch', why: 'A tiny rechargeable torch for keys or a bag.', q: 'keyring torch rechargeable', gw: 'MGW', cat: 'everyday-carry', tech: true },
         { name: 'Phone stand', why: 'For video calls and recipes in the kitchen.', q: 'phone stand desk', gw: 'TGW', cat: 'accessories-storage' },
-        { name: 'Hand warmers', why: 'Rechargeable ones last many winters.', q: 'rechargeable hand warmer', gw: 'SGW', cat: 'hiking-climbing-winter' },
+        { name: 'Hand warmers', why: 'Rechargeable ones last many winters.', q: 'rechargeable hand warmer', gw: 'SGW', cat: 'hiking-climbing-winter', tech: true },
         { name: 'Puzzle cube', why: 'A classic that keeps hands busy.', q: 'speed cube puzzle', gw: 'KGW', cat: 'toys-games' },
         { name: 'Luggage tags', why: 'For the traveller in the family.', q: 'luggage tags', gw: 'VGW', cat: 'travel-accessories' }
       ]
@@ -652,9 +665,9 @@ export default {
         { name: 'Thermal base layers', why: 'A thin layer under clothes keeps you warm without bulk.', q: 'thermal base layer', gw: 'SGW', cat: 'hiking-climbing-winter' },
         { name: 'Waterproof jacket', why: 'Check the waterproof rating and the hood.', q: 'waterproof jacket', gw: 'MGW', cat: 'clothing' },
         { name: 'Ice scraper and de-icer', why: 'For frosty mornings. Keep them in the car.', q: 'ice scraper de-icer', gw: 'AGW', cat: 'safety-winter' },
-        { name: 'Car jump starter', why: 'Starts a car with a flat battery without a second car. Check the engine size it supports.', q: 'car jump starter', gw: 'AGW', cat: 'diagnostics-battery' },
+        { name: 'Car jump starter', why: 'Starts a car with a flat battery without a second car. Check the engine size it supports.', q: 'car jump starter', gw: 'AGW', cat: 'diagnostics-battery', tech: true },
         { name: 'Draught excluder', why: 'A simple way to keep a room warmer.', q: 'draught excluder', gw: 'HGW', cat: 'home-decor' },
-        { name: 'Heated gloves', why: 'For cyclists and riders. Check the battery time.', q: 'heated gloves', gw: 'BGW', cat: 'boots-gloves' },
+        { name: 'Heated gloves', why: 'For cyclists and riders. Check the battery time.', q: 'heated gloves', gw: 'BGW', cat: 'boots-gloves', tech: true },
         { name: 'Thermal flask', why: 'Keeps a drink hot for hours on a cold walk.', q: 'thermal flask', gw: 'VGW', cat: 'camping-outdoor' },
         { name: 'Winter walking boots', why: 'Check they are waterproof and have a good grip.', q: 'waterproof walking boots', gw: 'SGW', cat: 'hiking-climbing-winter' }
       ]

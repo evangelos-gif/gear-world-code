@@ -389,6 +389,68 @@ export function ebayStoreShown(site, mode, country = VIEW_BASE) {
   return m === 'preview' || EBAY_CAMPID.test(String((site.ebay || {}).campid || ''));
 }
 
+// ---------------- Joybuy UK and AliExpress UK on the tech ideas (owner, 9 Dec 2026) ----------------
+// «Kane to kai sto Amazon Kai eBay Kai joybay», «Kai AliExpress», «Ola pou ehoun tehnologia».
+// An idea with `tech: true` gets, after eBay, «See prices on Joybuy» and «See prices on AliExpress»: a search on the
+// store's own site for the idea's words, as an Awin deep link (the pattern of affiliateTarget in src/engine.js:
+// cread.php?awinmid=<advertiser>&awinaffid=<publisher>&clickref=<ours>&ued=<search page>), straight from the page (never
+// /out/ or /go/), rel sponsored, text only. Only for the countries the store delivers to (its deliversTo in
+// site.stores: the UK), under the same switch as Amazon and eBay: 'on' = the Awin link (never without our publisher ID
+// and the advertiser ID), 'preview' (the test Worker) = the plain search, nothing of ours in it, 'off' = no button.
+// The search pages, checked on the stores' own sites (never through Awin) on 10 Dec 2026:
+// - Joybuy UK: https://www.joybuy.co.uk/s?k=<words> (its search box builds "/s?" + URLSearchParams({ k: <words>, ... });
+//   /s?k=wireless+earbuds answers with the title "wireless earbuds | Search | Joybuy").
+// - AliExpress: https://www.aliexpress.com/w/wholesale-<words-joined-by-hyphens>.html (the page of "wireless earbuds"
+//   is /w/wholesale-wireless-earbuds.html, title "Wireless earbuds-AliExpress", hreflang en = www.aliexpress.com; its
+//   related searches are written the same way, e.g. "wireless earphones tws" = wholesale-wireless-earphones-tws.html).
+// Each store has its own switch: false = no button for that store, whatever the mode.
+export const JOYBUY_SEARCH = true;
+export const ALIEXPRESS_SEARCH = true;
+const AWIN_SEARCHES = {
+  joybuy: {
+    on: () => JOYBUY_SEARCH, label: 'See prices on Joybuy',
+    url: q => { const u = new URL('https://www.joybuy.co.uk/s'); u.searchParams.set('k', q); return u.toString(); }
+  },
+  aliexpress: {
+    on: () => ALIEXPRESS_SEARCH, label: 'See prices on AliExpress',
+    url: q => {
+      const words = q.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      return words ? `https://www.aliexpress.com/w/wholesale-${words}.html` : '';
+    }
+  }
+};
+export const AWIN_SEARCH_KEYS = Object.keys(AWIN_SEARCHES);
+// The store of site.stores an Awin search belongs to (site.awinSearch.<key>.store), if it is listed.
+function awinSearchStore(site, key) {
+  const cfg = site && site.awinSearch ? site.awinSearch[key] : null;
+  if (!cfg) return null;
+  const store = (site.stores || []).find(s => s.slug === cfg.store);
+  return store && storeListed(site, store) ? store : null;
+}
+export function awinSearchHere(site, key, country = VIEW_BASE) {
+  const store = awinSearchStore(site, key);
+  return Boolean(store) && deliversHere(store, country);
+}
+export function awinSearchUrl(site, key, q, mode, clickref = '') {
+  if (mode !== 'on' && mode !== 'preview') return '';
+  const s = AWIN_SEARCHES[key];
+  const cfg = site && site.awinSearch ? site.awinSearch[key] : null;
+  if (!s || !cfg || !s.on() || !String(q || '').trim()) return '';
+  const target = s.url(String(q).trim());
+  if (!target) return '';
+  if (mode === 'preview') return target;
+  const mid = Number(cfg.awinmid);
+  const aff = Number(site.awinPublisherId);
+  if (!(Number.isInteger(mid) && mid > 0) || !(Number.isInteger(aff) && aff > 0)) return '';
+  const deep = new URL('https://www.awin1.com/cread.php');
+  deep.searchParams.set('awinmid', String(mid));
+  deep.searchParams.set('awinaffid', String(aff));
+  const ref = String(clickref || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64);
+  if (ref) deep.searchParams.set('clickref', ref);
+  deep.searchParams.set('ued', target);
+  return deep.toString();
+}
+
 // The search words of an idea on another country's Amazon (L252): without the UK words of the UK searches ("hair styler
 // uk plug" is "hair styler" on amazon.com and amazon.nl, "smart plug uk" is "smart plug").
 export function marketQuery(q) {
@@ -572,11 +634,18 @@ function ideaButtons(c, idea) {
   const amazon = amazonUrl(site, idea.q, mode);
   // eBay UK only for the countries it is for (L289), under the same switch as Amazon.
   const ebay = ebayHere(site, c.country) ? ebayUrl(site, idea.q, mode, ebayCustomId(c.path)) : '';
+  // Joybuy UK and AliExpress UK only on the tech ideas, only for the countries they deliver to, under the same switch.
+  const awin = idea.tech === true
+    ? AWIN_SEARCH_KEYS.filter(key => awinSearchHere(site, key, c.country))
+      .map(key => ({ key, label: AWIN_SEARCHES[key].label, href: awinSearchUrl(site, key, idea.q, mode, ebayCustomId(c.path)) }))
+      .filter(b => b.href)
+    : [];
   const gw = gearWorldFor(idea.gw);
   const gwUrl = gearWorldUrl(idea.gw, idea.cat);
   return html`<p class="buttons">
     ${amazon ? html`<a class="btn btn-market" href="${amazon}" rel="sponsored nofollow noopener" target="_blank">${t('See prices on Amazon')}</a>` : ''}
     ${ebay ? html`<a class="btn btn-market btn-ebay" href="${ebay}" rel="sponsored nofollow noopener" target="_blank">${t('See prices on eBay')}</a>` : ''}
+    ${awin.map(b => html`<a class="btn btn-market btn-${b.key}" href="${b.href}" rel="sponsored nofollow noopener" target="_blank">${t(b.label)}</a>`)}
     ${gwUrl ? html`<a class="btn btn-gw" href="${c.gw(gwUrl)}" rel="noopener" target="_blank"><span>${t('Browse on {0}', keep(gw.name))}</span></a>` : ''}
   </p>`;
 }
