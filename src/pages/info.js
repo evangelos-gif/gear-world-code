@@ -14,9 +14,9 @@ function contactLink(site) {
   return site.contactEmail ? html`<a href="mailto:${site.contactEmail}">${site.contactEmail}</a>` : PLACEHOLDER;
 }
 
-// The legal texts last changed on 10 Dec 2026 (the sign-up form is "Get our weekly email", no longer "Get deal updates",
-// on the privacy and cookies pages: words of the L107 list, chat 2; the date of the paste that brings it live: if that day
-// moves, move this date with it); before: 5 Dec 2026 (Kelkoo in the same box, on the about, money, privacy and cookies
+// The legal texts last changed on 11 Dec 2026, the day the change goes live (written on 10 Dec 2026: the sign-up form is
+// "Get our weekly email", no longer "Get deal updates", on the privacy and cookies pages: words of the L107 list, chat 2;
+// the date of the paste that brings it live: if that day moves, move this date with it); before: 5 Dec 2026 (Kelkoo in the same box, on the about, money, privacy and cookies
 // pages, lessons L276); before: 2 Dec
 // 2026 (the box of offers from other stores through Yadore on the privacy and cookies pages, lessons L235); before:
 // 23 Nov 2026 (the cookies page: the browser storage of a closed Gear World app row, lessons
@@ -26,8 +26,8 @@ function contactLink(site) {
 // 2026 (the retailer links go through Awin or CJ, Google Ads compliance, lessons
 // L107; before: 8 Nov 2026, Cloudflare Turnstile on the "Get deal updates" form, L106; 7 Nov 2026, who runs Gear World,
 // L101); keep this date honest (L103).
-const UPDATED = '10 December 2026';
-const UPDATED_ISO = '2026-12-10';
+const UPDATED = '11 December 2026';
+const UPDATED_ISO = '2026-12-11';
 
 // Who runs the network and how to reach them, the same on every site and on the Hub (Google Ads review, 7 Nov 2026,
 // lessons L101). Owner's decision, 7 Nov 2026: "Run by Evangelos Kalogerakis, United Kingdom" and the email, no address.

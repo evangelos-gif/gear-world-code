@@ -15,6 +15,7 @@ import { shownCountries } from './lib/delivery.js';
 import { searchMatch, searchPlan, SEARCH_WINDOW } from './lib/search-rank.js';
 import { isDbBusy } from './lib/http.js';
 import { parseImages } from './lib/photos.js';
+import { legacyPriceKeySql } from './lib/price-history.js';
 
 // The legacy layout also returns the old category name: Gear World Hub search shows it (lessons L22).
 let CARD_COLUMNS = NATIVE_CARD_COLUMNS;
@@ -128,6 +129,11 @@ function buildSource(site) {
     // The product page's view when the table has the extra photos column (lessons L206): the same view with `images` at
     // the end. Used only after hasImagesColumn() said the column is there, so it never names a column that is not.
     photoFrom: viewOf(',\n    images'),
+    // The product page with the price history on (src/lib/price-history.js): the same view with the product's key in the
+    // price log at the end (price_key, the SQL of sites/prices/price-log.js on the table's own columns). Used only while the
+    // site has the PRICES binding, so without it the page reads exactly as before.
+    keyFrom: viewOf(`,\n    ${legacyPriceKeySql('products')} AS price_key`),
+    photoKeyFrom: viewOf(`,\n    images,\n    ${legacyPriceKeySql('products')} AS price_key`),
     // Category filters use the old column, so its index is used.
     catSql: slug => `p.site_category IN (${(map[slug] || ['']).map(() => '?').join(', ')})`,
     catBinds: slug => (map[slug] || ['']),
@@ -922,17 +928,21 @@ export async function getGuideProducts(db, ids) {
 // opts.photos (the product page only, lessons L206): the product's extra photos as product.images, an array of 0-4 https
 // addresses (src/lib/photos.js). The new layout's SELECT * has the column once it exists; the older layout's view names
 // its columns, so it adds `images` only when hasImagesColumn() found it. The query reads the same one row by its key.
+// opts.priceKey (the product page with the price history on): the older layout adds price_key, the product's key in the
+// price log; the newer layout's SELECT * has stable_key already. Still the same one row by its key.
 export async function getProduct(db, id, opts = {}) {
   const read = from => db.prepare(`SELECT * FROM ${from} p WHERE p.id = ? AND p.is_active = 1 LIMIT 1`).bind(id).first();
+  const keyed = Boolean(opts.priceKey && LAYOUT.legacy);
+  const plain = keyed ? LAYOUT.keyFrom : LAYOUT.from;
   let raw;
   if (opts.photos && LAYOUT.legacy && (await hasImagesColumn(db))) {
     // The column went away again (a rollback with DROP COLUMN) within the 10 minutes: the page reads as before at once.
-    try { raw = await read(LAYOUT.photoFrom); } catch (err) {
+    try { raw = await read(keyed ? LAYOUT.photoKeyFrom : LAYOUT.photoFrom); } catch (err) {
       if (!/no such column: images/i.test(String((err && err.message) || err))) throw err;
       photosSeen.set(db, { ok: false, until: Date.now() + FAST_RECHECK_MS });
-      raw = await read(LAYOUT.from);
+      raw = await read(plain);
     }
-  } else raw = await read(LAYOUT.from);
+  } else raw = await read(plain);
   const row = fix(raw);
   if (row && opts.photos) row.images = parseImages(row.images, row.image_url);
   return row;

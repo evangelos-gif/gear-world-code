@@ -340,6 +340,16 @@ article.prose { padding: 8px 0 48px; }
 .spec-sheet div { display: grid; grid-template-columns: minmax(120px, 2fr) 3fr; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); }
 .spec-sheet dt { color: var(--text-2); }
 .spec-sheet dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* Price history (owner, 10 Dec 2026, src/pages/price-history.js): the line on a white card. Its colours are in the SVG
+   itself (blue line, orange newest day, never red or green); the words and numbers keep the text colours. The axes are
+   HTML: the prices left of the line, the first and last dates under it. */
+.ph-box { max-width: 760px; padding: 14px 16px 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--paper-edge); border-radius: var(--radius); }
+.ph-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; }
+.ph-y { grid-column: 1; grid-row: 1; margin: 0; display: flex; flex-direction: column; justify-content: space-between; color: var(--ink-2); font-size: .85rem; line-height: 1.2; text-align: right; white-space: nowrap; }
+.ph-flat .ph-y { justify-content: center; }
+.ph-svg { grid-column: 2; grid-row: 1; display: block; width: 100%; height: 160px; overflow: visible; }
+.ph-x { grid-column: 2; grid-row: 2; display: flex; justify-content: space-between; gap: 12px; margin: 6px 0 0; color: var(--ink-2); font-size: .85rem; }
+.ph-note { margin: 10px 0 0; color: var(--ink-2); font-size: .9rem; }
 
 /* ---------- Newsletter ---------- */
 .newsletter { padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); max-width: 640px; }

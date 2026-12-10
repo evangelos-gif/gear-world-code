@@ -1,7 +1,8 @@
 // gear-world-prices - Wrangler config TEMPLATE. The private Worker that logs the prices of the 13 Gear World sites once
 // a day (lessons L100). No public address: no routes, workers.dev and preview addresses off. It only runs on its cron,
 // every 15 minutes, one site per run (UTC). It READS the 13 site databases (one SELECT at a time, readOnly() in
-// price-log.js) and WRITES only to its own database gear-world-prices. The real file (wrangler.jsonc) is made on the PC
+// price-log.js) and WRITES only to its own database gear-world-prices. The 13 sites reach it through their service
+// binding PRICES (GET /history, one product's recorded prices, read-only: history.js); nobody else can. The real file (wrangler.jsonc) is made on the PC
 // by tools/prices-setup.ps1 (with tools/prices-config.mjs) and is never committed, because it holds the database IDs.
 {
   "name": "gear-world-prices",

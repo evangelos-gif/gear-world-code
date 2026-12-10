@@ -28,7 +28,9 @@
   "ai": { "binding": "AI" },
   // Poster QR scans (lessons L76): the private Worker that counts them (tools/poster-setup.ps1 makes it first).
   // The live config on the PC gets the same line from tools/poster-setup.ps1.
-  "services": [{ "binding": "HUB", "service": "gear-world-hub" }, { "binding": "POSTERS", "service": "gear-world-posters" }],
+  // Price history on the product pages (src/lib/price-history.js): PRICES, the private price Worker (GET /history,
+  // read-only); tools/<site>-cloudflare.ps1 adds it to the live config on the PC (tools/prices-binding.mjs).
+  "services": [{ "binding": "HUB", "service": "gear-world-hub" }, { "binding": "POSTERS", "service": "gear-world-posters" }, { "binding": "PRICES", "service": "gear-world-prices" }],
   "observability": { "enabled": true }
   // Custom domain is added only at launch, with approval (ΕΓΚΡΙΝΩ AGW DOMAIN):
   // "routes": [

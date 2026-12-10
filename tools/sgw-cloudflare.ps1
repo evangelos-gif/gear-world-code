@@ -171,7 +171,9 @@ function Mask-Id([string]$id) { if ($id.Length -ge 8) { return $id.Substring(0, 
 # the result back.
 $BindingHelpers = @(
     @{ name = 'HUB'; service = 'gear-world-hub'; file = 'hub-binding.mjs'; check = 'check-hub'; add = 'add-hub' },
-    @{ name = 'POSTERS'; service = 'gear-world-posters'; file = 'poster-config.mjs'; check = 'check'; add = 'add' }
+    @{ name = 'POSTERS'; service = 'gear-world-posters'; file = 'poster-config.mjs'; check = 'check'; add = 'add' },
+    # Price history on the product pages (owner, 10 Dec 2026): the private price Worker, read-only (tools/prices-binding.mjs).
+    @{ name = 'PRICES'; service = 'gear-world-prices'; file = 'prices-binding.mjs'; check = 'check'; add = 'add' }
 )
 function Invoke-BindingHelper($b, [string]$mode, [string]$file) {
     $helper = Join-Path (Join-Path $repo 'tools') $b.file
@@ -440,6 +442,7 @@ switch ($Step) {
         }
         foreach ($b in $bindMissing) {
             if ($b.name -eq 'HUB') { Say ('  - Η σύνδεση HUB (gear-world-hub) λείπει από τη ρύθμιση του υπολογιστή: μπαίνει, με αντίγραφο της ρύθμισης πρώτα. Το {0} παίρνει για πρώτη φορά το «Get deal updates», και η αναζήτηση σε άλλες γλώσσες μετράει στο ημερήσιο όριο του Hub.' -f $Domain) }
+            elseif ($b.name -eq 'PRICES') { Say ('  - Η σύνδεση PRICES (gear-world-prices) λείπει από τη ρύθμιση του υπολογιστή: μπαίνει, με αντίγραφο της ρύθμισης πρώτα. Το {0} δείχνει το «Ιστορικό τιμών» στις σελίδες προϊόντων, μόνο με ανάγνωση από τον ιδιωτικό Worker των τιμών (καμία βάση, κανένα κλειδί).' -f $Domain) }
             else { Say ('  - Η σύνδεση {0} ({1}) λείπει από τη ρύθμιση του υπολογιστή: μπαίνει, με αντίγραφο της ρύθμισης πρώτα (μέτρηση των αφισών).' -f $b.name, $b.service) }
         }
         Say ('  - Η δοκιμαστική διεύθυνση {0}.<λογαριασμός>.workers.dev και τα preview URLs του live Worker κλείνουν, αν είναι ανοιχτά (F04): το site ανοίγει μόνο στο {1}, πίσω από τους κανόνες ασφαλείας του. Πρώτα αντίγραφο της ρύθμισης (wrangler.jsonc.before-no-test-address-<ώρα>).' -f $WorkerName, $Domain)
