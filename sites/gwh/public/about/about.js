@@ -42,5 +42,6 @@
     var row = T[els[n].getAttribute("data-about")];
     if (row && row[i]) els[n].textContent = row[i];
   }
-  if (T.title[i]) document.title = T.title[i] + " | Gear World Hub";
+  // L293: on gearworld.gr only the name «Gear World».
+  if (T.title[i]) document.title = T.title[i] + (document.documentElement.getAttribute("data-gw-edition") === "gr" ? " | Gear World" : " | Gear World Hub");
 })();

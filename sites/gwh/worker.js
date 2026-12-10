@@ -1959,8 +1959,10 @@ export async function withGrEdition(request, response) {
     return t.replace(/^<html/i, '<html lang="el-GR" data-country-lang="el-GR" data-gw-edition="gr"');
   });
   text = text.replace(/(<link rel="canonical" href=")https:\/\/gearworldhub\.com(\/[^"]*)(")/i, `$1${GR_ORIGIN}$2$3`);
-  text = text.replace(/<head>[\s\S]*?<\/head>/i, head => head.replace(/Gear World Hub/g, "Gear World"));
-  text = text.replace(/\s*<small>Hub<\/small>/g, "").replace(/<strong>Gear World Hub<\/strong>/g, "<strong>Gear World</strong>")
+  // Only «Gear World» on the whole page, the text the browser shows before its scripts run too (the addresses
+  // gearworldhub.com and contact@gearworldhub.com are lower case and stay).
+  text = text.replace(/Gear World Hub/g, "Gear World");
+  text = text.replace(/\s*<small>Hub<\/small>/g, "")
     .replace(/(class="lg-brand"[^>]*>Gear <span>World<\/span>) Hub(<\/a>)/g, "$1$2");
   if (path === "/" || path === "/index.html") {
     text = text.replace(/<title>[^<]*<\/title>/i, `<title>${GR_TITLE}</title>`);
@@ -1968,7 +1970,8 @@ export async function withGrEdition(request, response) {
     text = text.replace(/(<div class="hero-copy">\s*<span class="eyebrow">)[^<]*(<\/span>)/i, `$1${GR_EYEBROW}$2`);
     text = text.replace(/(<div class="hero-copy">[\s\S]*?<h1>)[\s\S]*?(<\/h1>)/i, `$1${GR_H1}$2`);
     text = text.replace(/(<div class="gwh2-lead" data-gwh2="lead">)[^<]*(<\/div>)/i, `$1${GR_LEAD}$2`);
-    text = text.replace(/<!-- GWH-EMAIL-SIGNUP-START -->[\s\S]*?<!-- GWH-EMAIL-SIGNUP-END -->/, "<!-- GWH-EMAIL-SIGNUP: not on gearworld.gr yet (L293) -->");
+    // The anchor stays, so a "Tell me first" link to #newsletter does not jump to nothing.
+    text = text.replace(/<!-- GWH-EMAIL-SIGNUP-START -->[\s\S]*?<!-- GWH-EMAIL-SIGNUP-END -->/, '<!-- GWH-EMAIL-SIGNUP: not on gearworld.gr yet (L293) --><div id="newsletter" hidden></div>');
   }
   return new Response(text, { status: response.status, statusText: response.statusText, headers });
 }

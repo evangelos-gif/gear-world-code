@@ -55,7 +55,8 @@ test('L293: gearworld.gr is Greek from the server for a visitor from the UK and 
     assert.ok(text.includes(`<span class="eyebrow">${GR_EYEBROW}</span>`));
     assert.ok(text.includes(`<h1>${GR_H1}</h1>`));
     assert.ok(text.includes(`data-gwh2="lead">${GR_LEAD}</div>`));
-    assert.ok(!/Gear World Hub/.test(head(text)), 'no «Gear World Hub» in the head');
+    assert.ok(!/Gear World Hub/.test(text), 'no «Gear World Hub» anywhere on the page');
+    assert.ok(text.includes('<div id="newsletter" hidden></div>'), 'the #newsletter anchor stays');
     assert.ok(!text.includes('<small>Hub</small>') && !text.includes('<strong>Gear World Hub</strong>'), 'only «Gear World»');
     assert.ok(!text.includes('id="gwhEmailForm"'), 'no email box: its Turnstile knows only gearworldhub.com');
     assert.ok(text.includes('class="gwh2-country-bar"'), 'the bar for a visitor outside the UK, as from Greece');
@@ -150,7 +151,7 @@ test('L293: /about/, the legal pages and /my-list/ are Greek on gearworld.gr, wi
     assert.match(htmlTag(text), /lang="el-GR"/, p);
     assert.match(htmlTag(text), /data-gw-edition="gr"/, p);
     assert.equal(canonical(text), 'https://gearworld.gr' + p, p);
-    assert.ok(!/Gear World Hub/.test(head(text)), p);
+    assert.ok(!/Gear World Hub/.test(text), p);
     assert.ok(!/class="lg-brand"[^>]*>Gear <span>World<\/span> Hub/.test(text), p);
     assert.ok(!text.includes('<small>Hub</small>'), p);
   }
@@ -195,6 +196,15 @@ test('L293: the Greek texts name only «Gear World», match translations.js, and
   }
   assert.match(tr, /document\.title = GR_EDITION && locale === "el-GR" \? GR_TITLE :/);
   assert.match(tr, /window\.GWH_languageChosen = \(\) => chosenLocale \|\| \(GR_EDITION && currentLocale === "el-GR"\);/, 'site links open the sites in Greek');
+});
+
+test('L293: the cookie banner and /about/ name only «Gear World» on gearworld.gr, and it is counted like the Hub', () => {
+  const an = readFileSync(`${PUB}/analytics.js`, 'utf8');
+  assert.ok(an.includes('const LIVE = /^(www\\.)?(gearworldhub\\.com|gearworld\\.gr)$/.test(window.location.hostname);'));
+  assert.ok(an.includes('if (text) text.textContent = GR_EDITION ? t.text.replace(/Gear World Hub/g, "Gear World") : t.text;'));
+  const ab = readFileSync(`${PUB}/about/about.js`, 'utf8');
+  assert.ok(ab.includes('=== "gr" ? " | Gear World" : " | Gear World Hub"'));
+  assert.ok(readFileSync(`${PUB}/about/index.html`, 'utf8').includes('/about/about.js?v=20261210-gr1'));
 });
 
 test('L293: legal.js on gearworld.gr: the Greek policies name «Gear World» and gearworld.gr, never «Hub»', () => {

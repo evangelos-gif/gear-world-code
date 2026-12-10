@@ -279,7 +279,7 @@
   the live step (gearworldhub.com/gr/ must already send to gearworld.gr): wrangler triggers deploy from a copy of the Hub's
   wrangler.toml with the 4 Custom Domains gearworldhub.com, www.gearworldhub.com, gearworld.gr and www.gearworld.gr
   (wrangler keeps only the domains it is given, so the Hub's own two are always in the list; the code is not uploaded
-  again, the D1 and the sites do not change), then it waits up to 10 minutes for https://gearworld.gr/ to answer in Greek.
+  again, the D1 and the sites do not change), then it tries https://gearworld.gr/ up to 24 times, 20 seconds apart.
   Phrases of this release, in this order: ΕΓΚΡΙΝΩ HUB GR PREVIEW, ΕΓΚΡΙΝΩ HUB GR LIVE, ΕΓΚΡΙΝΩ HUB GR DOMAIN,
   ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW (one paste: gw-chain -Job gearworld-gr, one phrase ΕΓΚΡΙΝΩ GEARWORLD.GR LIVE).
   Report: <home>\gear-world-reports\GWH_HUB_V2_<STEP>_<time>.txt (also copied to the clipboard)
@@ -1407,7 +1407,7 @@ if ($Step -eq 'gr-domain') {
     $grLive = $false
     $miss = @()
     $last = 0
-    for ($try = 1; $try -le 30; $try++) {
+    for ($try = 1; $try -le 24; $try++) {
         Start-Sleep -Seconds 20
         $g = Get-Web ($GrUrl + '/?gwcheck=' + $stamp + '-' + $try) 'GB'
         $last = $g.status
@@ -1418,7 +1418,7 @@ if ($Step -eq 'gr-domain') {
     }
     if (-not $grLive) {
         if ($last -eq 200) { Say ('gearworld.gr: ΠΡΟΒΛΗΜΑ - ανοίγει, αλλά λείπει/λάθος: {0}. Στείλε στο Claude αυτή την αναφορά.' -f ($miss -join ', ')) $Bad; Finish 17 }
-        Say ('gearworld.gr: ΠΡΟΣΟΧΗ - δεν άνοιξε ακόμα από αυτόν τον υπολογιστή σε 10 λεπτά (απάντηση {0}): το Cloudflare ετοιμάζει ακόμα το DNS ή το https, ή ο υπολογιστής κρατά την παλιά απάντηση του DNS. Δεν χρειάζεται να κάνεις κάτι: το Claude το ελέγχει από έξω.' -f $last) $Warn
+        Say ('gearworld.gr: ΠΡΟΣΟΧΗ - δεν άνοιξε ακόμα από αυτόν τον υπολογιστή μετά από 24 δοκιμές (απάντηση {0}): το Cloudflare ετοιμάζει ακόμα το DNS ή το https, ή ο υπολογιστής κρατά την παλιά απάντηση του DNS. Δεν χρειάζεται να κάνεις κάτι: το Claude το ελέγχει από έξω.' -f $last) $Warn
         Finish 0
     }
     Say 'gearworld.gr: ανοίγει στα ελληνικά, canonical gearworld.gr, μόνο «Gear World»: ΕΝΤΑΞΕΙ' $Ok

@@ -11,7 +11,9 @@
     "homegearworld.com", "gardengearworld.com", "sportygearworld.com", "technologygearworld.com",
     "cargearworld.com", "travelgearworld.com", "bikergearworld.com", "gaminggearworld.com", "petsgearworld.com"
   ];
-  const LIVE = /^(www\.)?gearworldhub\.com$/.test(window.location.hostname);
+  // L293: gearworld.gr, the Greek page of Gear World, counts the same way (the same Worker and the same policies).
+  const LIVE = /^(www\.)?(gearworldhub\.com|gearworld\.gr)$/.test(window.location.hostname);
+  const GR_EDITION = document.documentElement.getAttribute("data-gw-edition") === "gr";
   // One choice for analytics and ads. The older key (analytics only, before 3/11/2026) still allows analytics
   // until the visitor answers the new question.
   const CONSENT_KEY = "gwh_cookie_consent";
@@ -203,7 +205,8 @@
   function translateBanner() {
     const t = COPY[locale()] || COPY["en-GB"];
 
-    if (text) text.textContent = t.text;
+    // L293: on gearworld.gr only the name «Gear World».
+    if (text) text.textContent = GR_EDITION ? t.text.replace(/Gear World Hub/g, "Gear World") : t.text;
     if (accept) accept.textContent = t.accept;
     if (reject) reject.textContent = t.reject;
   }
