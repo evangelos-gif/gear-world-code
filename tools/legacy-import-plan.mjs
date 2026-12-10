@@ -650,6 +650,9 @@ function renderPlan({ R, files, rows, products, accepted, rejected, sqlFiles, no
     withEan ? `- ${fmt(withEan)} of ${fmt(all.length)} products have an EAN, so the same product from other retailers can be shown together.`
       : '- The feed has no EAN, so these products are not joined with the same product from other retailers.',
     ...(R.addOnly ? [`- Add-only plan: it covers only part of ${R.retailer}. Its other products on the site stay as they are; nothing is hidden.`] : []),
+    // Chat 4 / Manager, 10 Dec 2026: on these sites the name follows the feed (a frozen old name could show a size or model
+    // the retailer no longer sells, L107), and the address is built from the saved name, so it follows the name too.
+    '- Page addresses: on this site the address follows the product name, so a product the feed renames gets the address of its new name; its old address answers with one 301 to it, and the sitemap lists only the new one.',
     '- Nothing was changed. An import needs a backup of the site database first and your approval phrase.');
   return L.join('\n') + '\n';
 }

@@ -1148,11 +1148,16 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
   // The extra photos (lessons L206): in the same statement as the row the import writes anyway (no extra row is written),
   // only for a row from a file with the photo columns; any other row never names the column, so its photos stay as they are.
   const colsImg = [...cols, 'images'];
-  const updateCols = cols.filter(c => c !== 'stable_key' && c !== 'awin_advertiser_id' && c !== 'merchant_product_id');
+  // The page address (chat 4, 10 Dec 2026: Search Console «Page with redirect» on BGW, «…48-size-22611» had become
+  // «…48-black-size-22611» after an import renamed the product): a product already on the site keeps its product_slug,
+  // whatever its new name, so the address Google knows keeps answering 200 and stays the one in the sitemap. Its name,
+  // price and the rest still follow the feed; the new name's address answers with a 301 to the kept one (the engine finds
+  // products by id). Only a new product gets an address from its name (the INSERT part).
+  const updateCols = cols.filter(c => c !== 'stable_key' && c !== 'awin_advertiser_id' && c !== 'merchant_product_id' && c !== 'product_slug');
   // "keepSiteNames" (VEVOR NL, lessons L79): the shop's feed is in Dutch and the site shows the names translated into English.
   // A product already on the site keeps its shown name, address and description; only a new product comes in with the feed's text.
   const keepNames = new Set(sources.filter(s => s.keepSiteNames).map(shopIdOf));
-  const keptCols = updateCols.filter(c => c !== 'product_name' && c !== 'product_slug' && c !== 'description');
+  const keptCols = updateCols.filter(c => c !== 'product_name' && c !== 'description');
   const all = [...products.values()];
   const sqlFiles = [];
   for (let i = 0; writeSql && i < all.length; i += SQL_ROWS_PER_FILE) {
@@ -1212,6 +1217,7 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
   for (const r of paused) L.push(`${r.retailer}: PAUSED (${r.paused}), not read; its products on the site are left exactly as they are.`);
   for (const r of closed) L.push(`${r.retailer}: CLOSED (${r.closed}), not read; ALL its products still shown on the site are hidden (9999-finish.sql, nothing deleted).`);
   for (const s of sources.filter(x => x.keepSiteNames)) L.push(`${s.retailer}: names and descriptions of products already on the site are kept (translated into English, lessons L79). A new product comes in with the feed's own text, to be translated.`);
+  L.push('Page addresses: a product already on the site keeps its address (product_slug) when the feed renames it; only a new product gets an address from its name.');
   L.push('');
   L.push(`== Result: ${stats.accepted} of ${stats.rows} rows would be imported (${pct(stats.accepted, stats.rows)}) ==`);
   if (stats.sizesJoined) L.push(`sizes and colours joined into one product (Google format feeds): ${stats.sizesJoined} rows`);
