@@ -528,10 +528,10 @@ export default {
         { name: 'Mechanical keyboard', why: 'For PC players. Quiet switches suit shared rooms.', q: 'mechanical keyboard', gw: 'PGW', cat: 'mice-keyboards', tech: true },
         { name: 'Gaming mouse', why: 'A light mouse with side buttons. Check left- or right-handed.', q: 'gaming mouse', gw: 'PGW', cat: 'mice-keyboards', tech: true },
         { name: 'Extra controller', why: 'Check the console it is made for.', q: 'wireless controller', gw: 'PGW', cat: 'controllers', tech: true },
-        { name: 'Gaming chair', why: 'Check the seat height and the weight limit.', q: 'gaming chair', gw: 'PGW', cat: 'chairs-desks', tech: true },
-        { name: 'Large mouse mat', why: 'A desk-size mat for keyboard and mouse.', q: 'large desk mouse mat', gw: 'PGW', cat: 'mice-keyboards', tech: true },
+        { name: 'Gaming chair', why: 'Check the seat height and the weight limit.', q: 'gaming chair', gw: 'PGW', cat: 'chairs-desks' },
+        { name: 'Large mouse mat', why: 'A desk-size mat for keyboard and mouse.', q: 'large desk mouse mat', gw: 'PGW', cat: 'mice-keyboards' },
         { name: 'Console storage stand', why: 'Keeps controllers and games tidy. Check the console model.', q: 'console stand controller charger', gw: 'PGW', cat: 'consoles', tech: true },
-        { name: 'Gift card for their platform', why: 'When you are not sure which game: a gift card for the store they use.', q: 'gaming gift card', gw: 'PGW', cat: 'games-cards', tech: true }
+        { name: 'Gift card for their platform', why: 'When you are not sure which game: a gift card for the store they use.', q: 'gaming gift card', gw: 'PGW', cat: 'games-cards' }
       ]
     },
     {

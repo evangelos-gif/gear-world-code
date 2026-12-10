@@ -59,9 +59,16 @@ test('Joybuy/AliExpress: the config has our public Awin publisher ID, the two ad
 
 test('Joybuy/AliExpress: the tech ideas are marked, the others are not', () => {
   const byName = (slug, name) => site.guides.find(g => g.slug === slug).ideas.find(i => i.name === name);
-  for (const slug of ['tech-gift-ideas', 'gift-ideas-for-gamers']) {
+  for (const slug of ['tech-gift-ideas']) {
     const g = site.guides.find(x => x.slug === slug);
     assert.ok(g.ideas.length && g.ideas.every(i => i.tech === true), slug);
+  }
+  // Gamers: the electronic ideas only. Never a gift card (digital codes from third-party sellers on AliExpress are the
+  // kind of CD-key sellers we never show), never a chair or a mouse mat (not electronic, site.config.js "tech: true").
+  const gamers = site.guides.find(x => x.slug === 'gift-ideas-for-gamers');
+  for (const i of gamers.ideas) {
+    const notTech = ['Gift card for their platform', 'Gaming chair', 'Large mouse mat'].includes(i.name);
+    assert.equal(i.tech === true, !notTech, `gift-ideas-for-gamers: ${i.name}`);
   }
   for (const [slug, name] of [['christmas-gift-ideas-for-him', 'Wireless earbuds'], ['christmas-gift-ideas-for-her', 'Fitness tracker'],
     ['christmas-gift-ideas-for-kids', 'Kids headphones'], ['gift-ideas-for-drivers', 'Dash cam'], ['travel-gift-ideas', 'Power bank'],
