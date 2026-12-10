@@ -1663,7 +1663,21 @@ if ($Step -eq 'preview') {
     $bfOn = ([System.IO.File]::ReadAllText((Join-Path (Join-Path $gwh 'public') 'hub-v2.js')) -match '"black-friday":\s*true')
     if ($url -and $bfOn) { Say ('Για να δεις το μπάνερ της Black Friday πριν τις 27/11: {0}/?gwh-date=2026-11-28' -f $url) }
     elseif ($url) { Say 'Η Black Friday είναι ΚΛΕΙΣΤΗ (promos.js): η δοκιμαστική διεύθυνση δείχνει τη σελίδα όπως θα βγει live, χωρίς μπάνερ Black Friday.' }
-    if ($url -and -not $NoHttpCheck) { Start-Sleep -Seconds 8; Test-Site $url $false }
+    # L293 (10/12/2026, 3 runs): a test Worker made a moment before answered some requests with Cloudflare's own 404
+    # (/api/turnstile, /my-list/, two /stores/ pages) while it was not yet everywhere. The checks start only after the
+    # test address answered 6 times in a row (its own /api/turnstile and the home page), every 3 seconds, at most 3 minutes.
+    if ($url -and -not $NoHttpCheck) {
+        $warmRow = 0
+        for ($w = 1; $w -le 60 -and $warmRow -lt 6; $w++) {
+            Start-Sleep -Seconds 3
+            $wa = Get-Web ($url + '/api/turnstile?gwwarm=' + $stamp + '-' + $w)
+            $wb = Get-Web ($url + '/?gwwarm=' + $stamp + '-' + $w) 'GB'
+            if ($wa.status -eq 200 -and $wb.status -eq 200) { $warmRow++ } else { $warmRow = 0 }
+        }
+        if ($warmRow -ge 6) { Say ('Η δοκιμαστική διεύθυνση απαντά σταθερά (6 φορές στη σειρά, μετά από {0} δοκιμές): ΕΝΤΑΞΕΙ' -f ($w - 1)) $Ok }
+        else { Say 'Η δοκιμαστική διεύθυνση δεν απάντησε σταθερά σε 3 λεπτά: οι έλεγχοι γίνονται ούτως ή άλλως.' $Warn }
+        Test-Site $url $false
+    }
     Say ''
     Say 'ΕΤΟΙΜΟ: άνοιξε τη δοκιμαστική διεύθυνση στο κινητό σου. Το live gearworldhub.com δεν άλλαξε.' $Ok
     Finish 0

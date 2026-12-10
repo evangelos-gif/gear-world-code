@@ -255,4 +255,7 @@ test('L293: gwh-hub-v2.ps1: the phrases of this release, the Greek checks, and g
   // 10/12/2026 16:40: 2 of the 8 /stores/ pages of a test Worker made a minute before did not answer 200 once.
   assert.ok(tool.includes("for ($rt = 1; $rt -le 2 -and $rp.status -ne 200; $rt++) { Start-Sleep -Seconds 5;"));
   assert.ok(tool.includes("if ($rp.status -ne 200) { $rbad += ('{0} (απάντηση {1})' -f $rs, $rp.status) }"), 'the report names the answer');
+  // 10/12/2026 17:46: the new test Worker answered some requests with Cloudflare's 404; the checks wait for 6 answers in a row.
+  const warm = tool.slice(tool.indexOf('$warmRow = 0'));
+  assert.ok(warm.indexOf("for ($w = 1; $w -le 60 -and $warmRow -lt 6; $w++)") > 0 && warm.indexOf("Test-Site $url $false") > warm.indexOf("if ($wa.status -eq 200 -and $wb.status -eq 200) { $warmRow++ } else { $warmRow = 0 }"));
 });
