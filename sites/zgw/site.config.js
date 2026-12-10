@@ -24,7 +24,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-zgw-allupd-1',
+  assetVersion: '2026-12-11-zgw-allupd-2',
   promos: promosFor('ZGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'zgw',
@@ -130,9 +130,9 @@ export default {
 
   homeTitle: 'Pets Gear World | Compare Pet Food, Dog Beds, Cat Trees, Leads & Toys',
   homeDescription:
-    'Compare prices on dog and cat food, treats, beds and crates, leads and collars, toys, cat trees and litter, grooming, bowls, carriers, small pet, bird and fish supplies and horse riding gear across retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on dog and cat food, treats, beds and crates, leads and collars, toys, cat trees and litter, grooming, bowls, carriers, small pet, bird and fish supplies and horse riding gear across retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare pet supplies prices in one place',
-  heroText: 'Food and treats, beds, leads, toys, cat trees and litter, grooming, bowls and carriers for dogs, cats, small pets, birds, fish and horses from retailers in the UK and Europe. Find the deal, then buy direct from the retailer.',
+  heroText: 'Food and treats, beds, leads, toys, cat trees and litter, grooming, bowls and carriers for dogs, cats, small pets, birds, fish and horses from retailers in the UK and Europe. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search dog beds, cat litter, dog food...',
   topic: 'pet supplies',
   topicTitle: 'Pet Supplies',

@@ -145,16 +145,14 @@ export function retailerOffersPage(site, slug, now = Date.now()) {
   });
 }
 
-// One short line at the top of every page.
+// One short line at the top of every page. A code's or coupon's terms only as the retailer's, after "Terms set by
+// <retailer>:", as in the code cards; never "<retailer>: 10% off with code X" (until 11 Dec 2026, words of the L107 list).
 export function promoBarHtml(site, now = Date.now()) {
   const p = barPromo(site, now);
   if (!p) return '';
+  const terms = p.kind === 'code' || p.kind === 'coupon';
   return html`<div class="promo-bar"><p class="wrap promo-row"><span aria-hidden="true">${p.bar}</span>
-  ${p.kind === 'code'
-    ? (hasMinimum(p)
-      ? tr('{0}: {1} off {2}+ with code {3}', keepName(p.retailer), amount(p), money(p.minSpend, p.currency), keepName(p.code))
-      : tr('{0}: {1} off with code {2}', keepName(p.retailer), amount(p), keepName(p.code)))
-    : p.kind === 'coupon' ? tr('{0}: {1} off when you spend {2}', keepName(p.retailer), money(p.off, p.currency), money(p.minSpend, p.currency))
-    : tr('Campaign by {0}', keepName(p.retailer))}
+  ${terms ? html`${tr('Terms set by {0}:', keepName(p.retailer))} ${offerText(p)}` : tr('Campaign by {0}', keepName(p.retailer))}
+  ${p.kind === 'code' ? html`<span class="promo-bar-code">· ${tr('Code')} <strong translate="no">${p.code}</strong></span>` : ''}
   <a href="${OFFERS_PATH}${p.slug}/">${tr('All codes')}<span aria-hidden="true"> &rarr;</span></a></p></div>`;
 }

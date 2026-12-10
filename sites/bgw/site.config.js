@@ -22,7 +22,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-bgw-allupd-1',
+  assetVersion: '2026-12-11-bgw-allupd-2',
   promos: promosFor('BGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'bgw',
@@ -125,9 +125,9 @@ export default {
 
   homeTitle: 'Biker Gear World | Compare Motorbike Helmets, Riding Gear, Parts & Scooters',
   homeDescription:
-    'Compare prices on motorbike helmets, riding gear, parts, luggage and locks, intercoms, electric scooters and kick scooters across retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on motorbike helmets, riding gear, parts, luggage and locks, intercoms, electric scooters and kick scooters across retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare motorbike and scooter gear prices in one place',
-  heroText: 'Helmets, riding gear, parts and tools, luggage and locks, intercoms, electric scooters, kick scooters and mopeds from retailers in the UK and Europe. Find the deal, then buy direct from the retailer.',
+  heroText: 'Helmets, riding gear, parts and tools, luggage and locks, intercoms, electric scooters, kick scooters and mopeds from retailers in the UK and Europe. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search helmets, disc locks, scooters...',
   topic: 'motorbike and scooter gear',
   topicTitle: 'Motorbike & Scooter Gear',

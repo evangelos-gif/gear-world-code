@@ -68,7 +68,7 @@ ${newest.length ? html`<section class="wrap section" aria-labelledby="new-h">
   <h2 id="how-h">${tr('How {0} works', site.name)}</h2>
   <ol class="steps">
     <li><h3>Find the product</h3><p>Search or browse by category. Every listing shows the current price and the retailer.</p></li>
-    <li><h3>Compare the deal</h3><p>Filter by brand, price and stock. When a retailer lists an RRP, we show it next to the price.</p></li>
+    <li><h3>Compare prices</h3><p>Filter by brand, price and stock. When a retailer lists an RRP, we show it next to the price.</p></li>
     <li><h3>Buy from the retailer</h3><p>The button takes you to the retailer's own website. You pay them directly, at their price.</p></li>
   </ol>
 </section>

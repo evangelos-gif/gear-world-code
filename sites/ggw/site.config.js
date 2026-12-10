@@ -20,7 +20,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-ggw-allupd-1',
+  assetVersion: '2026-12-11-ggw-allupd-2',
   // Discount codes and sales from retailers (promos/promos.js, lessons L32), with the Awin publisher id
   // used for their links. The id is public: it is part of every Awin link.
   promos: promosFor('GGW'),
@@ -129,9 +129,9 @@ export default {
 
   homeTitle: 'Garden Gear World | Compare Garden Tools, Mowers, Watering & Garden Care',
   homeDescription:
-    'Compare prices on garden tools, lawn mowers, trimmers, watering and garden care across retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on garden tools, lawn mowers, trimmers, watering and garden care across retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare garden prices in one place',
-  heroText: 'Garden tools, power tools, watering and garden care in one place. Find the deal, then buy direct from the retailer.',
+  heroText: 'Garden tools, power tools, watering and garden care in one place. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search mowers, trimmers, hoses...',
   topic: 'garden',
   topicTitle: 'Garden',

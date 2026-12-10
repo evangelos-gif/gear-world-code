@@ -21,7 +21,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-vgw-allupd-1',
+  assetVersion: '2026-12-11-vgw-allupd-2',
   promos: promosFor('VGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'vgw',
@@ -121,9 +121,9 @@ export default {
 
   homeTitle: 'Travel Gear World | Compare Luggage, Travel Bags, Accessories & Camping Gear',
   homeDescription:
-    'Compare prices on suitcases, cabin bags, travel backpacks, packing cubes, travel adapters and camping gear from many retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on suitcases, cabin bags, travel backpacks, packing cubes, travel adapters and camping gear from many retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare travel gear prices in one place',
-  heroText: 'Suitcases, cabin bags, backpacks, travel accessories and camping gear from many retailers. Find the deal, then buy direct from the retailer.',
+  heroText: 'Suitcases, cabin bags, backpacks, travel accessories and camping gear from many retailers. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search cabin bags, packing cubes, travel adapters...',
   topic: 'travel gear',
   topicTitle: 'Travel Gear',

@@ -32,9 +32,11 @@ test('the 6 engine tools: no "no commission" line; the network of the links, fro
     assert.match(t, /\$fix = (Get-NetworkLabel \$r|\$\(if \('Tooled Up', 'My Tool Shed' -contains \[string\]\$r\.retailer\) \{ 'η νέα μηχανή φτιάχνει link Awin' \} else \{ Get-NetworkLabel \$r \}\))\r\n/, f);
     assert.match(t, /if \(\$known -lt \$n\) \{ \$parts \+= ,@\('άλλο δίκτυο', \(\$n - \$known\)\) \}/, f);
     assert.deepEqual(shapesOf(t), first, `${f}: the same networks as ${TOOLS[0]}`);
-    // The lines this change wrote end in CRLF (cgw-engine.ps1 keeps the 14 LF-only lines it already had).
+    // The lines this change wrote end in CRLF, and since 11 Dec 2026 every line of the 6 tools (cgw-engine.ps1 had 14
+    // LF-only lines, CLAUDE.md: UTF-8 with BOM and CRLF).
     const block = t.slice(t.indexOf('# The affiliate network of each product link'), t.indexOf('# The version of the Worker that is live now'));
     assert.ok(block.length > 1000 && !/[^\r]\n/.test(block), `${f}: CRLF`);
+    assert.ok(!/(^|[^\r])\n/.test(t) && t.endsWith('\r\n'), `${f}: every line ends in CRLF`);
     // Windows PowerShell 5.1 only (CLAUDE.md).
     assert.ok(!/\?\?|\?\.|&&|\|\||-AsHashtable|-Parallel/.test(block), `${f}: PowerShell 5.1 syntax`);
   }

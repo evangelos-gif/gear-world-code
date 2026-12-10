@@ -21,7 +21,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-wgw-allupd-1',
+  assetVersion: '2026-12-11-wgw-allupd-2',
   promos: promosFor('WGW'),
   // Buying guides (/guides/, lessons L82): words in guides.js, prices and stock live from the database.
   guides,
@@ -147,9 +147,9 @@ export default {
 
   homeTitle: "Women's Gear World | Compare Women's Clothing, Jewellery, Watches & Beauty",
   homeDescription:
-    "Compare prices on women's clothing, jewellery, watches, shoes, bags and beauty across retailers. Independent price comparison: find the deal, then buy direct.",
+    "Compare prices on women's clothing, jewellery, watches, shoes, bags and beauty across retailers. Independent price comparison: find the product, then buy direct.",
   heroTitle: "Compare women's fashion prices in one place",
-  heroText: 'Clothing, jewellery, watches, shoes, bags and beauty in one place. Find the deal, then buy direct from the retailer.',
+  heroText: 'Clothing, jewellery, watches, shoes, bags and beauty in one place. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search dresses, necklaces, perfume...',
   topic: "women's fashion",
   topicTitle: "Women's Fashion",

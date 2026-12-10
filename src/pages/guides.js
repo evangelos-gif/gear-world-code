@@ -222,13 +222,13 @@ export function guidesIndexPage(site, guides = site.guides) {
   ${breadcrumbs(crumbs)}
   <article class="prose">
     <h1>Buying guides</h1>
-    <p>Our guides compare a few products on the facts the shops list and on the prices we compare. We do not test products and we do not score them.</p>
+    <p>Our guides compare a few products on the facts the retailers list and on the prices we compare. We do not test products and we do not score them.</p>
     <ul class="guide-list">${guides.map(g => html`<li><h2><a href="${guidePath(g)}">${g.title}</a></h2><p>${g.description}</p></li>`)}</ul>
   </article>
 </div>`;
   return page(site, {
     title: `Buying guides | ${site.name}`,
-    description: `Buying guides from ${site.name}: products compared on the facts the shops list and on price.`,
+    description: `Buying guides from ${site.name}: products compared on the facts the retailers list and on price.`,
     path: GUIDES_PATH,
     robots: guides.length ? 'index,follow' : 'noindex,follow',
     body,

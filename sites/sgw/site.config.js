@@ -21,7 +21,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-sgw-allupd-1',
+  assetVersion: '2026-12-11-sgw-allupd-2',
   promos: promosFor('SGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'sgw',
@@ -123,9 +123,9 @@ export default {
 
   homeTitle: 'Sporty Gear World | Compare Fitness, Running, Cycling, Football & Sports Gear',
   homeDescription:
-    'Compare prices on gym equipment, running shoes, bikes, football boots, tennis rackets, kayaks, sports nutrition and sportswear across retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on gym equipment, running shoes, bikes, football boots, tennis rackets, kayaks, sports nutrition and sportswear across retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare sports gear prices in one place',
-  heroText: 'Gym and fitness equipment, running, cycling, football, tennis, water sports, sports nutrition and sportswear from retailers around the world. Find the deal, then buy direct from the retailer.',
+  heroText: 'Gym and fitness equipment, running, cycling, football, tennis, water sports, sports nutrition and sportswear from retailers around the world. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search dumbbells, running shoes, footballs...',
   topic: 'sports gear',
   topicTitle: 'Sports Gear',

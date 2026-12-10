@@ -21,7 +21,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-kgw-allupd-1',
+  assetVersion: '2026-12-11-kgw-allupd-2',
   promos: promosFor('KGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'kgw',
@@ -123,9 +123,9 @@ export default {
 
   homeTitle: "Kids' Gear World | Compare Kids' Clothing, Toys, Baby Gear & Tech",
   homeDescription:
-    "Compare prices on kids' clothing, toys and games, baby and toddler gear, shoes, sports, kids' tech and school bags across retailers. Independent price comparison: find the deal, then buy direct.",
+    "Compare prices on kids' clothing, toys and games, baby and toddler gear, shoes, sports, kids' tech and school bags across retailers. Independent price comparison: find the product, then buy direct.",
   heroTitle: "Compare kids' gear prices in one place",
-  heroText: 'Clothing, toys, baby gear, shoes, sports and school bags in one place. Find the deal, then buy direct from the retailer.',
+  heroText: 'Clothing, toys, baby gear, shoes, sports and school bags in one place. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search toys, hoodies, scooters...',
   topic: "kids' gear",
   topicTitle: "Kids' Gear",

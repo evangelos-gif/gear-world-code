@@ -58,7 +58,7 @@ export function comparePage(site, products, ids) {
   const table = products.length ? html`<div class="compare-scroll" role="region" aria-label="Comparison table" tabindex="0">
 <table class="compare-table">
   <thead><tr><th scope="col"><span class="visually-hidden">Detail</span></th>${products.map(p => html`<th scope="col" class="${pick && pick.id === p.id ? 'is-pick' : ''}">
-    ${pick && pick.id === p.id ? html`<span class="pick-badge">Our pick · Best value</span>` : ''}
+    ${pick && pick.id === p.id ? html`<span class="pick-badge">Our pick</span>` : ''}
     <a class="compare-photo" href="${productPath(p)}"><img src="${p.image_url}" alt="" width="160" height="160" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>
     <a class="compare-name" href="${productPath(p)}" translate="no">${p.product_name}</a>
     <a class="compare-remove" href="${without(p.id)}">Remove</a>
@@ -79,8 +79,9 @@ export function comparePage(site, products, ids) {
 </table>
 </div>` : '';
 
+  // "Our pick" alone, with the reason in words (pickText): never "Best value", a claim we cannot prove (lessons L107).
   const pickBox = pick && pick.id ? html`<div class="pick-box">
-  <p class="pick-label">Our pick · Best value</p>
+  <p class="pick-label">Our pick</p>
   <p class="pick-name" translate="no"><a href="${productPath(pick.best)}">${pick.best.product_name}</a></p>
   <p>${pickText(site, pick)}</p>
 </div>` : pick && pick.note === 'different-categories'

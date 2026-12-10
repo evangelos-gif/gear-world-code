@@ -180,9 +180,11 @@ test('discount codes: neutral description, "published through their affiliate pr
   assert.ok(r.includes(`<span translate="no">${retailer}</span> with the button and enter the code at checkout. <span translate="no">${retailer}</span> sets the final terms`), 'how to use a code: both names kept');
   assert.ok(!/affiliate partners/.test(r));
   const bar = toString(promoBarHtml(shop, NOW));
-  assert.ok(bar.includes(`<span translate="no">${retailer}</span>: `), bar);
+  // The bar: the code's terms after "Terms set by <retailer>:", the retailer and the code each in a translate="no" element
+  // (L107 list, 11 Dec 2026: until then "<retailer>: £4 off £20+ with code X").
+  assert.ok(bar.includes(`Terms set by <span translate="no">${retailer}</span>:</span> `), bar);
   const code = (shop.promos.find(p => p.kind === 'code' && p.start <= '2026-11-08' && p.end >= '2026-11-08') || {}).code;
-  if (/with code/.test(bar)) assert.ok(bar.includes(`with code <span translate="no">${code}</span>`) || /data-i18n-keep="0 3"/.test(bar), bar);
+  assert.ok(bar.includes(`<strong translate="no">${code}</strong>`) && !/with code/.test(bar), bar);
 });
 
 test('the Car guide: "Price from (retailers listed)", not "From (our shops)" or "Lowest price" (L107); its buttons keep the retailer name', async () => {

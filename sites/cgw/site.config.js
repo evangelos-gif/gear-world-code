@@ -20,7 +20,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-cgw-allupd-1',
+  assetVersion: '2026-12-11-cgw-allupd-2',
   promos: promosFor('CGW'),
   // Buying guides (/guides/, lessons L82): words in guides.js, prices and stock live from the database.
   guides,
@@ -128,9 +128,9 @@ export default {
 
   homeTitle: 'Construction Gear World | Compare Power Tools, Hand Tools, Workwear & PPE',
   homeDescription:
-    'Compare prices on power tools, hand tools, workwear, safety boots, PPE and site equipment from retailers in the UK and Europe. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on power tools, hand tools, workwear, safety boots, PPE and site equipment from retailers in the UK and Europe. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare construction gear prices in one place',
-  heroText: 'Power tools, hand tools, workwear, safety boots, PPE and site equipment from retailers in the UK and Europe. Find the deal, then buy direct from the retailer.',
+  heroText: 'Power tools, hand tools, workwear, safety boots, PPE and site equipment from retailers in the UK and Europe. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search drills, safety boots, hi-vis...',
   topic: 'construction gear',
   topicTitle: 'Construction Gear',

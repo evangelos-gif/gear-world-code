@@ -53,7 +53,7 @@ test('wording: no "UK retailers", no "around the world" and no "UK and Europe" o
   const env = envOf();
   const home = await (await get('/', env)).text();
   assert.ok(!/UK retailers|around the world|UK and Europe/i.test(home));
-  assert.match(home, /from many retailers\. Find the deal/);
+  assert.match(home, /from many retailers\. Find the product, then buy direct from the retailer\./);
   const about = await (await get('/about/', env)).text();
   assert.ok(!/UK and Europe/.test(about));
   assert.match(about, /It lists products from many retailers/);

@@ -20,7 +20,7 @@ export default [
       'If you already own 18V batteries from one of the two brands, stay with that brand, because a battery only fits tools from its own brand.',
       'If you are starting from zero, look at the two twin kits first: the DeWalt DCK266P2 and the Makita DLX2180TJ are both a brushless combi drill and impact driver with two 5 Ah batteries, a charger and a case. Their prices today are in the tables below.'
     ],
-    howWeChose: 'We have not tested these tools, and we do not score them. We picked three like-for-like pairs from the Makita and DeWalt tools sold by Tooled Up and My Tool Shed: a twin kit, an impact driver without battery, and a spare battery. We compared them on facts the shops list (what is in the box, voltage, battery size, torque where listed) and on price. Every product was in stock when we checked.',
+    howWeChose: 'We have not tested these tools, and we do not score them. We picked three like-for-like pairs from the Makita and DeWalt tools sold by Tooled Up and My Tool Shed: a twin kit, an impact driver without battery, and a spare battery. We compared them on facts the retailers list (what is in the box, voltage, battery size, torque where listed) and on price. Every product was in stock when we checked.',
     blocks: [
       {
         type: 'table',
@@ -40,7 +40,7 @@ export default [
       {
         type: 'offers',
         heading: 'The six products we picked',
-        columns: ['Product', 'Type', 'Specs (as the shop lists them)'],
+        columns: ['Product', 'Type', 'Specs (as the retailer lists them)'],
         shops: ['My Tool Shed', 'Tooled Up'],
         rows: [
           { name: 'DeWalt DCK266P2 Twin Kit', cells: ['Twin kit', '18 V XR; brushless combi drill + impact driver; 2 × 5 Ah, charger, ToughSystem case'], offers: { 'My Tool Shed': 29689, 'Tooled Up': 875 } },
@@ -59,14 +59,14 @@ export default [
           {
             name: 'DeWalt DCK266P2 18V XR Brushless Combi Drill and Impact Driver Kit', ids: [875, 29689],
             pros: 'the same contents as the Makita kit: two brushless tools, two 5 Ah batteries, a charger and a ToughSystem case.',
-            cons: 'the shops do not list torque, speed or weight for the two tools in this kit.',
+            cons: 'the retailers do not list torque, speed or weight for the two tools in this kit.',
             forWho: 'anyone starting a cordless set from zero who wants a drill and a driver.',
             skip: 'anyone who already owns Makita LXT batteries.'
           },
           {
             name: 'Makita DLX2180TJ 18V LXT Brushless Combi Drill and Impact Driver Kit', ids: [1008, 33217],
             pros: 'two brushless tools, two 5 Ah batteries, a charger and a case; the batteries also fit the Makita impact driver and battery below.',
-            cons: 'the shops do not list torque, speed or weight for the two tools in this kit.',
+            cons: 'the retailers do not list torque, speed or weight for the two tools in this kit.',
             forWho: 'anyone who has chosen the Makita LXT range, or already has LXT tools.',
             skip: 'anyone who already owns DeWalt 18V XR batteries.'
           }
@@ -101,14 +101,14 @@ export default [
           {
             name: 'DeWalt DCB182 18V XR 4 Ah Battery', ids: [26479],
             pros: 'fits DeWalt 18V XR tools.',
-            cons: '4 Ah, 1 Ah less than the Makita battery; one shop only (My Tool Shed), so there is no second price to compare.',
+            cons: '4 Ah, 1 Ah less than the Makita battery; one retailer only (My Tool Shed), so there is no second price to compare.',
             forWho: 'a second battery for a DeWalt 18V XR kit.',
             skip: 'anyone who wants the longest run time per battery.'
           },
           {
             name: 'Makita BL1850B 18V LXT 5 Ah Battery', ids: [37328],
             pros: '5 Ah, the bigger of the two batteries; fits Makita 18V LXT tools.',
-            cons: 'one shop only (My Tool Shed), so there is no second price to compare.',
+            cons: 'one retailer only (My Tool Shed), so there is no second price to compare.',
             forWho: 'a second battery for a Makita LXT kit.',
             skip: 'DeWalt owners; it does not fit their tools.'
           }
@@ -116,9 +116,9 @@ export default [
       },
       {
         type: 'text',
-        heading: 'Same product, different shops',
+        heading: 'Same product, different retailers',
         paragraphs: [
-          'The four tools above are sold by both My Tool Shed and Tooled Up, with the same barcode, so the table shows the price at each shop. The two batteries are sold by My Tool Shed only. Delivery costs can change the total, so check the final price at checkout.'
+          'The four tools above are sold by both My Tool Shed and Tooled Up, with the same barcode, so the table shows the price at each retailer. The two batteries are sold by My Tool Shed only. Delivery costs can change the total, so check the final price at checkout.'
         ]
       }
     ]

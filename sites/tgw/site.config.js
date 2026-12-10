@@ -20,7 +20,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-tgw-allupd-1',
+  assetVersion: '2026-12-11-tgw-allupd-2',
   // Key prefix for what a visitor's browser remembers (compare list, cart, language, currency).
   // Discount codes and sales from retailers (promos/promos.js, lessons L32), with the Awin publisher id
   // used for their links. The id is public: it is part of every Awin link.
@@ -87,9 +87,9 @@ export default {
   // Shown in <title> of the home page and in social previews.
   homeTitle: 'Technology Gear World | Compare Laptops, Phones, Audio & Smart Tech',
   homeDescription:
-    'Compare prices on laptops, phones, headphones, gaming, TVs and smart home tech across retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on laptops, phones, headphones, gaming, TVs and smart home tech across retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare tech prices in one place',
-  heroText: 'Laptops, phones, audio, gaming and smart home in one place. Find the deal, then buy direct from the retailer.',
+  heroText: 'Laptops, phones, audio, gaming and smart home in one place. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search laptops, headphones, TVs...',
   // Words used inside sentences of the shared pages.
   topic: 'tech',

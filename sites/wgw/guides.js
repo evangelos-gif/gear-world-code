@@ -9,7 +9,7 @@
 export default [
   {
     slug: 'perfume-gift-sets-under-30',
-    title: 'Best perfume gift sets for her',
+    title: 'Perfume gift sets for her',
     description: 'Six perfume gift sets compared on what is in the box, eau de parfum or eau de toilette, and price per ml at Bazta, Plusshop and Joybuy.',
     written: '2026-10-28',
     prices: {
@@ -17,14 +17,14 @@ export default [
       34983: 14.59, 31794: 15.35, 35074: 28.99, 31827: 31.99, 28505: 29.0
     },
     lead: [
-      'The table below works out the price per ml of each set from today\'s lowest price. If you would rather give one named bottle, look at the Ghost Sweetheart 30 ml Eau de Parfum gift set.'
+      'The table below works out the price per ml of each set from the smaller price in its row. If you would rather give one named bottle, look at the Ghost Sweetheart 30 ml Eau de Parfum gift set.'
     ],
-    howWeChose: 'We have not tested or smelled these sets, and we do not score them. We picked six fragrance gift sets from the women\'s products we compare, on three facts: a known fragrance brand, what the set contains as the shop lists it (bottle size, number of bottles, eau de parfum or eau de toilette), and price, including price per ml where the sizes are listed. Every set was in stock when we checked. Three of the six are from Lattafa.',
+    howWeChose: 'We have not tested or smelled these sets, and we do not score them. We picked six fragrance gift sets from the women\'s products we compare, on three facts: a known fragrance brand, what the set contains as the retailer lists it (bottle size, number of bottles, eau de parfum or eau de toilette), and price, including price per ml where the sizes are listed. Every set was in stock when we checked. Three of the six are from Lattafa.',
     blocks: [
       {
         type: 'offers',
         heading: 'Compare the six sets',
-        columns: ['Gift set', 'In the box (as the shop lists it)', 'Type', 'Price per ml'],
+        columns: ['Gift set', 'In the box (as the retailer lists it)', 'Type', 'Price per ml'],
         shops: ['Bazta', 'Plusshop', 'Joybuy'],
         perUnit: 'ml',
         rows: [
@@ -82,7 +82,7 @@ export default [
           {
             name: 'Ghost Sweetheart Eau de Parfum 30ml Gift Set', ids: [28505],
             pros: 'one 30 ml eau de parfum from Ghost; in stock at Joybuy.',
-            cons: 'one shop only, so there is no second price to compare; the listing does not say what else is in the gift set.',
+            cons: 'one retailer only, so there is no second price to compare; the listing does not say what else is in the gift set.',
             forWho: 'someone who would rather give one named bottle.',
             skip: 'anyone who wants several fragrances to try.'
           }
@@ -90,9 +90,9 @@ export default [
       },
       {
         type: 'text',
-        heading: 'Same set, different shops',
+        heading: 'Same set, different retailers',
         paragraphs: [
-          'Five of the six sets are sold by both Bazta and Plusshop, with the same barcode, so the table shows the price at each shop. Delivery costs can change the total, so check the final price at checkout.'
+          'Five of the six sets are sold by both Bazta and Plusshop, with the same barcode, so the table shows the price at each retailer. Delivery costs can change the total, so check the final price at checkout.'
         ]
       }
     ]

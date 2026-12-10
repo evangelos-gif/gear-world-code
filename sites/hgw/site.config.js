@@ -20,7 +20,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-hgw-allupd-1',
+  assetVersion: '2026-12-11-hgw-allupd-2',
   promos: promosFor('HGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'hgw',
@@ -129,9 +129,9 @@ export default {
 
   homeTitle: 'Home Gear World | Compare Furniture, Appliances, Lighting & Home Essentials',
   homeDescription:
-    'Compare prices on furniture, kitchen and dining, home appliances, bedding, decor, lighting, storage, cleaning, smart home and home office across retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on furniture, kitchen and dining, home appliances, bedding, decor, lighting, storage, cleaning, smart home and home office across retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare home gear prices in one place',
-  heroText: 'Furniture, appliances, lighting, bedding, decor and home office in one place. Find the deal, then buy direct from the retailer.',
+  heroText: 'Furniture, appliances, lighting, bedding, decor and home office in one place. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search sofas, lamps, air fryers...',
   topic: 'home gear',
   topicTitle: 'Home Gear',

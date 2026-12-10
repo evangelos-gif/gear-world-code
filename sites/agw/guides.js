@@ -19,7 +19,7 @@ export default [
     lead: [
       'Buy a battery charger if the car is parked near a mains socket and the battery runs down slowly; buy a jump starter if you need to start the car wherever it stops. A charger refills the battery over hours; a jump starter starts the engine in seconds from its own battery, but it does not recharge the car\'s battery.'
     ],
-    howWeChose: 'We have not tested these products, and we do not score them. From the 116 battery chargers and 112 jump starters we compare, we picked three of each from known brands, on facts the shops list: amps, battery types and voltage for chargers; peak amps, engine size, weight and size for jump starters; and price. Every product was in stock when we checked.',
+    howWeChose: 'We have not tested these products, and we do not score them. From the 116 battery chargers and 112 jump starters we compare, we picked three of each from known brands, on facts the retailers list: amps, battery types and voltage for chargers; peak amps, engine size, weight and size for jump starters; and price. Every product was in stock when we checked.',
     blocks: [
       {
         type: 'table',
@@ -37,7 +37,7 @@ export default [
       {
         type: 'offers',
         heading: 'The six products we picked',
-        columns: ['Product', 'Type', 'Specs (as the shop lists them)'],
+        columns: ['Product', 'Type', 'Specs (as the retailer lists them)'],
         shops: ['My Tool Shed', 'Tooled Up', 'Joybuy'],
         rows: [
           { name: 'Sealey 100HF Compact Auto Smart 1amp', cells: ['Charger', '1 A; 6 V and 12 V; lead acid, EFB, AGM/GEL'], offers: { 'My Tool Shed': 6391, 'Tooled Up': 2965 } },
@@ -84,7 +84,7 @@ export default [
           {
             name: 'AstroAI S8 Jump Starter', ids: [8895],
             pros: '1,500 A peak; listed for petrol engines up to 6.0 L and diesel up to 3.0 L; 0.43 kg; also a power bank with two USB outputs and a torch.',
-            cons: 'one shop only (Joybuy), so there is no second price to compare; the listing gives peak amps but not cranking amps.',
+            cons: 'one retailer only (Joybuy), so there is no second price to compare; the listing gives peak amps but not cranking amps.',
             forWho: 'a light pack for the glovebox of an average car.',
             skip: 'owners of diesel engines above 3.0 L.'
           },
@@ -106,9 +106,9 @@ export default [
       },
       {
         type: 'text',
-        heading: 'Same product, different shops',
+        heading: 'Same product, different retailers',
         paragraphs: [
-          'Five of the six products are sold by both My Tool Shed and Tooled Up, with the same barcode, so the table shows the price at each shop. Delivery costs can change the total, so check the final price at checkout.'
+          'Five of the six products are sold by both My Tool Shed and Tooled Up, with the same barcode, so the table shows the price at each retailer. Delivery costs can change the total, so check the final price at checkout.'
         ]
       }
     ]

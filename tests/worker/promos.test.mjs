@@ -73,8 +73,11 @@ test('bar on every page, codes page, retailer page, and the sitemap lists them',
   const env = { DB: fakeDb() };
   const info = await (await get(worker, '/about/', env)).text();
   assert.match(info, /class="promo-bar"/);
-  // The retailer name and the code stay untranslated, each in its own translate="no" span (lessons L103).
-  assert.match(info, /<span translate="no">Joybuy<\/span>: £4 off £20\+ with code <span translate="no">halloween<\/span>/);
+  // The retailer name and the code stay untranslated, each in its own translate="no" span (lessons L103). The terms are
+  // the retailer's, after "Terms set by <retailer>:" as in the code cards (11 Dec 2026, L107 list: until then
+  // "Joybuy: £4 off £20+ with code halloween").
+  assert.match(info, /<span data-i18n="Terms set by \{0\}:" data-i18n-0="Joybuy" data-i18n-keep="0">Terms set by <span translate="no">Joybuy<\/span>:<\/span> <span data-i18n="\{0\} off when you spend \{1\}" data-i18n-0="£4" data-i18n-1="£20">£4 off when you spend £20<\/span>\s*<span class="promo-bar-code">· <span data-i18n="Code">Code<\/span> <strong translate="no">halloween<\/strong><\/span>/);
+  assert.ok(!/with code|\+ with/.test(info), 'no "with code" line in the bar');
   assert.match(info, /href="\/discount-codes\/joybuy\/"/);
   const page = await (await get(worker, '/discount-codes/joybuy/', env)).text();
   assert.match(page, /<meta name="robots" content="index,follow">/);
@@ -159,7 +162,8 @@ test('a coupon (money off, no code to type): after the codes, before the sales, 
   assert.match(page, /href="\/go\/joybuy-joy-day"/);
   assert.ok(!/promo-code-card|btn-copy/.test(page), 'no code to copy');
   const bar = await (await get(createWorker(siteWith([{ ...coupon, bar: '🎮' }])), '/about/', { DB: fakeDb() })).text();
-  assert.match(bar, /<span translate="no">Joybuy<\/span>: £15 off when you spend £99/);
+  assert.match(bar, /Terms set by <span translate="no">Joybuy<\/span>:<\/span> <span data-i18n="\{0\} off when you spend \{1\}" data-i18n-0="£15" data-i18n-1="£99">£15 off when you spend £99<\/span>/);
+  assert.ok(!/promo-bar-code/.test(bar), 'a coupon has no code to show');
   assert.ok(!/undefined/.test(bar));
 });
 
@@ -179,7 +183,7 @@ test('L186: a code with the retailer\'s own percentage: "10% off your order" wit
   assert.match(page, /<span class="promo-terms-label"><span data-i18n="Terms set by \{0\}:"[^>]*>Terms set by <span translate="no">Joybuy<\/span>:<\/span><\/span> <span data-i18n="\{0\} off your order"/, 'the terms, labelled as the retailer\'s');
   assert.ok(!/undefined|NaN|£0/.test(page), 'no empty amount and no "£0" minimum');
   const bar = await (await get(createWorker(siteWith([{ ...pct, bar: '🎁' }])), '/about/', { DB: fakeDb() })).text();
-  assert.match(bar, /<span translate="no">Joybuy<\/span>: 10% off with code <span translate="no">EARLYBF10<\/span>/);
+  assert.match(bar, /Terms set by <span translate="no">Joybuy<\/span>:<\/span> <span data-i18n="\{0\} off your order" data-i18n-0="10%">10% off your order<\/span>\s*<span class="promo-bar-code">· <span data-i18n="Code">Code<\/span> <strong translate="no">EARLYBF10<\/strong><\/span>/);
   assert.ok(!/undefined|NaN/.test(bar));
 });
 

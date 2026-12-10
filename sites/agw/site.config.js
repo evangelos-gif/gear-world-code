@@ -22,7 +22,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-agw-allupd-1',
+  assetVersion: '2026-12-11-agw-allupd-2',
   promos: promosFor('AGW'),
   // Buying guides (/guides/, lessons L82): words in guides.js, prices and stock live from the database.
   guides,
@@ -128,9 +128,9 @@ export default {
 
   homeTitle: 'Car Gear World | Compare Garage Tools, Car Parts, Car Care & Accessories',
   homeDescription:
-    'Compare prices on garage tools, car parts, tyres, car care, dash cams and car accessories from many retailers. Independent price comparison: find the deal, then buy direct.',
+    'Compare prices on garage tools, car parts, tyres, car care, dash cams and car accessories from many retailers. Independent price comparison: find the product, then buy direct.',
   heroTitle: 'Compare car gear prices in one place',
-  heroText: 'Garage tools, parts, car care, dash cams and accessories from many retailers. Find the deal, then buy direct from the retailer.',
+  heroText: 'Garage tools, parts, car care, dash cams and accessories from many retailers. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search trolley jacks, dash cams, wiper blades...',
   topic: 'car gear',
   topicTitle: 'Car Gear',

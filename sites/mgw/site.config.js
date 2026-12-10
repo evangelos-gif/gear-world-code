@@ -20,7 +20,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-mgw-allupd-1',
+  assetVersion: '2026-12-11-mgw-allupd-2',
   promos: promosFor('MGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'mgw',
@@ -130,9 +130,9 @@ export default {
 
   homeTitle: "Men's Gear World | Compare Men's Clothing, Watches, Jewellery & Grooming",
   homeDescription:
-    "Compare prices on men's clothing, watches, jewellery, shoes, grooming and everyday carry across retailers. Independent price comparison: find the deal, then buy direct.",
+    "Compare prices on men's clothing, watches, jewellery, shoes, grooming and everyday carry across retailers. Independent price comparison: find the product, then buy direct.",
   heroTitle: "Compare men's gear prices in one place",
-  heroText: 'Clothing, watches, jewellery, shoes, grooming and everyday carry in one place. Find the deal, then buy direct from the retailer.',
+  heroText: 'Clothing, watches, jewellery, shoes, grooming and everyday carry in one place. Find the product, then buy direct from the retailer.',
   searchPlaceholder: 'Search watches, jackets, rings...',
   topic: "men's gear",
   topicTitle: "Men's Gear",
