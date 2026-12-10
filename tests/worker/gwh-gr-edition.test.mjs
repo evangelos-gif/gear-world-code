@@ -252,4 +252,7 @@ test('L293: gwh-hub-v2.ps1: the phrases of this release, the Greek checks, and g
   const prev = tool.slice(tool.indexOf("$cfg = Write-PreviewConfig $gwh $dbId"));
   assert.ok(prev.indexOf(`$d.text -match "reading 'tag'" -and $PreviewName -ne $HubWorker -and $PreviewName -match '-preview$'`) > 0);
   assert.ok(prev.indexOf("Invoke-Wrangler $emptyHalf ('delete {0}' -f $PreviewName)") < prev.indexOf("if ($d.code -ne 0) { Say 'Το ανέβασμα απέτυχε."));
+  // 10/12/2026 16:40: 2 of the 8 /stores/ pages of a test Worker made a minute before did not answer 200 once.
+  assert.ok(tool.includes("for ($rt = 1; $rt -le 2 -and $rp.status -ne 200; $rt++) { Start-Sleep -Seconds 5;"));
+  assert.ok(tool.includes("if ($rp.status -ne 200) { $rbad += ('{0} (απάντηση {1})' -f $rs, $rp.status) }"), 'the report names the answer');
 });

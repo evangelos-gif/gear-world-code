@@ -866,8 +866,14 @@ function Test-Site([string]$base, [bool]$isLive) {
     $rbad = @()
     foreach ($rs in $rslugs) {
         $rp = Get-Web ($base + '/stores/' + $rs + '/?gwcheck=' + $stamp)
+        # L293 (10/12/2026 16:40): on a test Worker made a minute before, 2 of the 8 pages did not answer 200 once
+        # (the same files answered 200 on gearworldhub.com). A page that does not answer 200 is asked twice more, 5
+        # seconds apart, before it counts as a problem; its answer is named in the report.
+        for ($rt = 1; $rt -le 2 -and $rp.status -ne 200; $rt++) { Start-Sleep -Seconds 5; $rp = Get-Web ($base + '/stores/' + $rs + '/?gwcheck=' + $stamp + '-' + $rt) }
         $rpHtml = (New-Object System.Text.UTF8Encoding($false)).GetString($rp.bytes)
-        if ($rp.status -ne 200 -or -not $rpHtml.Contains('<link rel="canonical" href="https://gearworldhub.com/stores/' + $rs + '/">') -or $rpHtml -match '/(out|go)/') { $rbad += $rs }
+        if ($rp.status -ne 200) { $rbad += ('{0} (απάντηση {1})' -f $rs, $rp.status) }
+        elseif (-not $rpHtml.Contains('<link rel="canonical" href="https://gearworldhub.com/stores/' + $rs + '/">')) { $rbad += ('{0} (canonical)' -f $rs) }
+        elseif ($rpHtml -match '/(out|go)/') { $rbad += ('{0} (/out/ ή /go/)' -f $rs) }
     }
     if ($rcard -and $rlist.status -eq 200 -and $rslugs.Count -ge 1 -and $rbad.Count -eq 0) { Say ('  Κάρτα «Stores» στην αρχική και {0} σελίδες καταστημάτων στο /stores/ (L166): ΕΝΤΑΞΕΙ' -f $rslugs.Count) $Ok }
     else { Say ('  Σελίδες /stores/ (L166): ΠΡΟΒΛΗΜΑ - κάρτα: {0}, λίστα: απάντηση {1}, σελίδες: {2}, με πρόβλημα: {3}' -f $rcard, $rlist.status, $rslugs.Count, ($rbad -join ', ')) $Bad }
