@@ -190,8 +190,10 @@ test('L114: the code cards say nothing of our own: no saving, percentage, "deals
 test('L114: every text of the code cards is in every dictionary of the 4 sites, without partner, official, trusted or basket words', () => {
   const KEYS = ['Black Friday', 'Code', 'Copy code', '{0} off when you spend {1}', 'Valid until {0}', 'View at {0}', 'Discount codes',
     '{0} discount codes', 'Discount codes and offers', 'No codes right now', 'Check back soon. In the meantime, compare prices in the categories.',
-    'Codes and sales that retailers publish through their affiliate programmes. Every code has an end date and is removed when it ends.',
-    'Codes and sales that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends.',
+    // 10 Dec 2026 (L107 words, chat 2): "campaigns", not "sales"; the terms labelled as the retailer's.
+    'Codes and campaigns that retailers publish through their affiliate programmes. Every code has an end date and is removed when it ends.',
+    'Codes and campaigns that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends.',
+    'Terms set by {0}:', 'Retailer campaigns', 'Campaign by {0}',
     'Copy the code, open {0} with the button and enter the code at checkout. {0} sets the final terms, so check the discount before you pay.'];
   // Partner, official, trusted and basket/cart words in the 10 languages (lessons L103: a translation may add them).
   const BAD = /partner|partenai|partener|партн|συνεργ|parceir|offiziell|officiel|ufficial|oficial|officieel|zyrtar|επίσημ|официальн|vertrauens|de confiance|affidabil|de confianza|de confiança|betrouwba|besueshm|de încredere|αξιόπιστ|надёжн|надежн|warenkorb|panier|carrell|carrito|carrinho|winkelwagen|winkelmand|shport|coșul|καλάθι|корзин|\bcart\b|basket|trusted/i;

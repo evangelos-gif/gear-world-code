@@ -63,6 +63,23 @@ function buildLayout(site) {
   // Collections: pages made from other categories (e.g. "Gifts for Him": watches, jewellery... in a price
   // range, plus anything named "gift"). A product keeps its own category; it is also listed here.
   LAYOUT.collections = Object.fromEntries(((site && site.categories) || []).filter(c => c.collection).map(c => [c.slug, c.collection]));
+  // What the kept numbers depend on in the config (memo() puts it in every key): the view of the older layout (its category
+  // and retailer names), grouping and the collections.
+  LAYOUT.sig = shortHash(JSON.stringify([LAYOUT.legacy, LAYOUT.from, LAYOUT.group, LAYOUT.collections]));
+}
+
+// A short fixed hash of a text (cyrb53), for the memo keys: the same text always gives the same 14 hex digits.
+function shortHash(text) {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
 }
 
 function buildSource(site) {
@@ -368,14 +385,22 @@ function cardStatement(db, stream, where, binds, order, tail, tailBinds = [], hi
 const rowsFrom = (hint = '') => (LAYOUT.legacy && hint ? `${LAYOUT.fastFrom(hint)} p` : `${LAYOUT.from} p${hint}`);
 
 // Numbers that change only when an import runs (counts, filters, the site's census) are kept for a while by the engine
-// (src/engine.js, in the Worker's cache): memo(name, args, seconds, compute). Without one (tests, local checks) every call
-// reads D1, as before.
+// (src/engine.js, in the Worker's cache, src/lib/memo.js): memo(name, args, seconds, compute). Without one (tests, local
+// checks) every call reads D1, as before. Every one of them is kept an hour (10 Dec 2026, chat 4: with 15 minutes the
+// collection and list counts of WGW still ran ~95 times in 12 hours, ~1.47 million rows each, and D1 said "overloaded"),
+// in fast mode and without it (an older database, or indexes dropped to go back: there they read every row). The key of
+// each question is its name, everything its answer depends on (args: the SQL and its values, or the view's hidden and
+// only retailers and its date, the only parts of a view that change the SQL, src/lib/visibility.js visibleSql) and the
+// site's layout (LAYOUT.sig: the category names and retailer names of its config), so a deploy that changes them never
+// reads the numbers of the old config. The site's own domain is in the key's address (src/lib/memo.js).
 let MEMO = null;
 export function useMemo(fn) { MEMO = typeof fn === 'function' ? fn : null; }
-const memo = (name, args, seconds, compute) => (MEMO ? MEMO(name, args, seconds, compute) : compute());
-const COUNT_SECONDS = 15 * 60;
-const CENSUS_SECONDS = 60 * 60;
-const viewKey = view => (view ? `${view.group || ''}|${view.cutoff || ''}|${view.checkFrom || ''}` : '');
+const memo = (name, args, seconds, compute) => (MEMO ? MEMO(name, { ...args, layout: LAYOUT.sig || '' }, seconds, compute) : compute());
+export const STATS_SECONDS = 60 * 60;
+const COUNT_SECONDS = STATS_SECONDS;
+const CENSUS_SECONDS = STATS_SECONDS;
+// The parts of a view that change what the SQL reads (visibleSql: the hidden or only retailers and the oldest date shown).
+const viewArgs = view => (view ? { hidden: view.hidden || null, only: view.only || null, cutoff: view.cutoff || '' } : null);
 
 // One read of the covering index for the whole site (fast mode): the active rows per category and retailer, how many of
 // them were checked on or after `cutoff`, and the newest check. The home page's counts, its retailers and its date, the
@@ -504,11 +529,12 @@ async function collectionCounts(db, view = null) {
   }));
   return out;
 }
-// The same in fast mode, kept for a while like the other counts (lessons L193): a collection's count reads every row of its
-// categories (the words of its names: "gift"), MGW's "Gifts for Him" 5 of its 7 categories, on every home page.
+// The same, kept for a while like the other counts (lessons L193; without fast mode too since 10 Dec 2026): a collection's
+// count reads every row of its categories (the words of its names: "gift"), MGW's "Gifts for Him" 5 of its 7 categories,
+// WGW's "Gifts for Her" about 1.47 million rows (D1 query insights, 10 Dec 2026), on every home page.
 function collectionCountsKept(db, view = null) {
   if (!Object.keys(LAYOUT.collections || {}).length) return collectionCounts(db, view);
-  const args = { view: view ? { hidden: view.hidden || null, only: view.only || null, cutoff: view.cutoff || '' } : null };
+  const args = { view: viewArgs(view) };
   return memo('collections', args, COUNT_SECONDS, () => collectionCounts(db, view));
 }
 
@@ -792,14 +818,14 @@ async function legacyWalk(db, f, names, sortName, perPage, offset) {
 
 // Products per subcategory of a category (only for a category whose site config lists subcategories: ZGW birds).
 // A subcategory with `match` (words in the name, TGW Mini PCs) is counted by those words, under its own name.
-// Fast mode (L159): kept for a while (memo) like the other counts. The words of a subcategory (TGW Mini PCs) are found in
-// every name of the category: on the live TGW about 65,000 rows and 200 ms of D1 for every page of Laptops & Computing.
+// Kept for a while (memo) like the other counts (L159; without fast mode too, since 10 Dec 2026). The words of a
+// subcategory (TGW Mini PCs) are found in every name of the category: on the live TGW about 65,000 rows and 200 ms of D1
+// for every page of Laptops & Computing, 2.3-2.7 s on 10 Dec 2026.
 export async function subcategoryCounts(db, category, subs = [], view = null) {
-  if (!(await fastMode(db))) return subcategoryRead(db, category, subs, view);
   const args = {
     category,
     subs: (subs || []).map(x => [x && x.name, (x && x.match) || null, (x && x.exclude) || null]),
-    view: view ? { hidden: view.hidden || null, only: view.only || null, cutoff: view.cutoff || '' } : null
+    view: viewArgs(view)
   };
   return memo('subcats', args, COUNT_SECONDS, () => subcategoryRead(db, category, subs, view));
 }
@@ -825,9 +851,10 @@ async function subcategoryRead(db, category, subs, view) {
 // subMatch needs the name), kept for a while (memo). Without the hint SQLite chose the brand index for the brands and read
 // the rows of every brand of the site (local test, 1,000,000 rows: 2.2 s).
 export async function facets(db, category, subMatch = null, view = null) {
-  if (!(await fastMode(db))) return facetsRead(db, category, subMatch, view, '');
+  const args = { category, subMatch, view: viewArgs(view) };
+  // Without fast mode the same three queries without the index hint (the same answer, kept the same way).
+  if (!(await fastMode(db))) return memo('facets', args, COUNT_SECONDS, () => facetsRead(db, category, subMatch, view, ''));
   const plain = !(LAYOUT.collections && LAYOUT.collections[category]);
-  const args = { category, subMatch, view: view ? { hidden: view.hidden || null, only: view.only || null, cutoff: view.cutoff || '' } : null };
   const cover = LAYOUT.legacy ? ' INDEXED BY idx_products_old_cover' : ' INDEXED BY idx_products_cat_cover';
   try { return await memo('facets', args, COUNT_SECONDS, () => facetsRead(db, category, subMatch, view, plain ? cover : '')); }
   catch (err) { return noIndexRetry(db, err, () => facets(db, category, subMatch, view)); }
@@ -1188,28 +1215,33 @@ export async function homeData(db, categorySlugs, opts = {}) {
     try { return await homeFast(db, categorySlugs, opts, v, fresh); }
     catch (err) { return noIndexRetry(db, err, () => homeData(db, categorySlugs, opts)); }
   }
-  const queries = [
-    db.prepare(`SELECT category_slug AS slug, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)} GROUP BY category_slug`).bind(...v.binds),
-    db.prepare(`SELECT retailer AS name, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)} GROUP BY retailer ORDER BY n DESC, retailer`).bind(...v.binds),
-    db.prepare(`SELECT MAX(last_seen_at) AS t FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)}`).bind(...v.binds)
-  ];
-  if (hasRrp()) {
-    queries.push(db.prepare(cardSql(`p.is_active = 1 AND p.in_stock = 1 AND p.was_price > p.price
-      AND (p.was_price - p.price) / p.was_price BETWEEN 0.05 AND 0.9${andVis(v)}${fresh.sql}`, '(p.was_price - p.price) / p.was_price DESC, p.id ASC', 'LIMIT 11')).bind(...v.binds, ...fresh.binds));
-  }
-  const [counts, retailers, updated, deals] = await db.batch(queries);
+  // The three numbers that read every active row of the view (counts per category, retailers, the date) are kept for a
+  // while (memo), like the census of fast mode; "Below RRP" and the newest cards are read as before.
+  const countsRead = async () => {
+    const [counts, retailers, updated] = await db.batch([
+      db.prepare(`SELECT category_slug AS slug, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)} GROUP BY category_slug`).bind(...v.binds),
+      db.prepare(`SELECT retailer AS name, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)} GROUP BY retailer ORDER BY n DESC, retailer`).bind(...v.binds),
+      db.prepare(`SELECT MAX(last_seen_at) AS t FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)}`).bind(...v.binds)
+    ]);
+    return { counts: counts.results || [], retailers: retailers.results || [], updated: updated.results?.[0]?.t || '' };
+  };
+  const dealsRead = hasRrp()
+    ? db.prepare(cardSql(`p.is_active = 1 AND p.in_stock = 1 AND p.was_price > p.price
+      AND (p.was_price - p.price) / p.was_price BETWEEN 0.05 AND 0.9${andVis(v)}${fresh.sql}`, '(p.was_price - p.price) / p.was_price DESC, p.id ASC', 'LIMIT 11')).bind(...v.binds, ...fresh.binds).all()
+    : null;
+  const [kept, deals] = await Promise.all([opts.full ? countsRead() : memo('home', { view: viewArgs(opts.view) }, COUNT_SECONDS, countsRead), dealsRead]);
   const newest = { results: await newestCards(db, 11, opts) };
-  const byCat = Object.fromEntries((counts.results || []).map(r => [r.slug, Number(r.n)]));
+  const byCat = Object.fromEntries(kept.counts.map(r => [r.slug, Number(r.n)]));
   const totalProducts = Object.values(byCat).reduce((a, b) => a + b, 0);
-  Object.assign(byCat, await collectionCounts(db, opts.view));
+  Object.assign(byCat, opts.full ? await collectionCounts(db, opts.view) : await collectionCountsKept(db, opts.view));
   const categoryCounts = Object.fromEntries(categorySlugs.map(s => [s, byCat[s] || 0]));
   return {
     categoryCounts,
     totalProducts,
     deals: fixAll(deals ? deals.results : []),
     newest: fixAll(newest.results),
-    retailers: retailers.results || [],
-    lastUpdated: updated.results?.[0]?.t || ''
+    retailers: kept.retailers,
+    lastUpdated: kept.updated
   };
 }
 
@@ -1272,11 +1304,14 @@ export async function stats(db, view = null, site = null) {
     rows = [...by].map(([name, fresh]) => ({ name: String(name ?? ''), fresh })).filter(x => x.fresh > 0)
       .sort((a, b) => binary(nocase(a.name), nocase(b.name)));
   } else {
-    const fresh = cutoff ? 'SUM(CASE WHEN p.last_seen_at >= ? THEN 1 ELSE 0 END)' : 'COUNT(*)';
-    const r = await db.prepare(
-      `SELECT retailer, ${fresh} AS fresh FROM ${LAYOUT.from} p WHERE p.is_active = 1 GROUP BY retailer ORDER BY retailer COLLATE NOCASE`
-    ).bind(...(cutoff ? [cutoff] : [])).all();
-    rows = (r.results || []).map(x => ({ name: String(x.retailer ?? ''), fresh: Number(x.fresh || 0) })).filter(x => x.fresh > 0);
+    // Without fast mode: one read of every active row, kept for a while (memo) like the census.
+    rows = await memo('stats', { cutoff }, CENSUS_SECONDS, async () => {
+      const fresh = cutoff ? 'SUM(CASE WHEN p.last_seen_at >= ? THEN 1 ELSE 0 END)' : 'COUNT(*)';
+      const r = await db.prepare(
+        `SELECT retailer, ${fresh} AS fresh FROM ${LAYOUT.from} p WHERE p.is_active = 1 GROUP BY retailer ORDER BY retailer COLLATE NOCASE`
+      ).bind(...(cutoff ? [cutoff] : [])).all();
+      return (r.results || []).map(x => ({ name: String(x.retailer ?? ''), fresh: Number(x.fresh || 0) })).filter(x => x.fresh > 0);
+    });
   }
   const inUk = name => !view || ((!view.hidden || !view.hidden.includes(name)) && (!view.only || view.only.includes(name)));
   const uk = rows.filter(x => inUk(x.name));
@@ -1298,10 +1333,13 @@ export async function categoryCounts(db, view = null) {
     for (const x of censusFor(all, view)) if (x.c) out[x.c] = (out[x.c] || 0) + x.count;
     return Object.assign(out, await collectionCountsKept(db, view));
   }
-  const v = vis(view);
-  const r = await db.prepare(`SELECT category_slug AS slug, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)} GROUP BY category_slug`).bind(...v.binds).all();
-  const out = Object.fromEntries((r.results || []).filter(x => x.slug).map(x => [x.slug, Number(x.n)]));
-  return Object.assign(out, await collectionCounts(db, view));
+  // Without fast mode: every active row of the view, kept for a while (memo) like the census.
+  const out = await memo('catcounts', { view: viewArgs(view) }, CENSUS_SECONDS, async () => {
+    const v = vis(view);
+    const r = await db.prepare(`SELECT category_slug AS slug, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1${andVis(v)} GROUP BY category_slug`).bind(...v.binds).all();
+    return Object.fromEntries((r.results || []).filter(x => x.slug).map(x => [x.slug, Number(x.n)]));
+  });
+  return Object.assign({ ...out }, await collectionCountsKept(db, view));
 }
 
 // The sitemaps list the products of the UK view only (lessons L107): never a product the page would hide.

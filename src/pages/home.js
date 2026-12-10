@@ -75,8 +75,8 @@ ${newest.length ? html`<section class="wrap section" aria-labelledby="new-h">
 
 ${site.turnstileSiteKey ? html`<section class="wrap section" aria-labelledby="news-h">
   <div class="newsletter">
-    <h2 id="news-h">Get deal updates</h2>
-    <p>${tr('The best deals from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time.', site.name)}</p>
+    <h2 id="news-h">Get our weekly email</h2>
+    <p>${tr('Product picks and retailer codes from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time.', site.name)}</p>
     <form data-newsletter>
       <label for="news-email">${tr('Email address')}</label>
       <input id="news-email" name="email" type="email" autocomplete="email" required maxlength="254">

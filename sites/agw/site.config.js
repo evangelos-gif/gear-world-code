@@ -22,7 +22,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-05-agw-kelkoo-1',
+  assetVersion: '2026-12-10-agw-words-1',
   promos: promosFor('AGW'),
   // Buying guides (/guides/, lessons L82): words in guides.js, prices and stock live from the database.
   guides,

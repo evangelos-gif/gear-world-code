@@ -35,8 +35,19 @@ function offerText(p) {
     if (p.on) return tr('{0} off {1}', amount(p), keepName(p.on));
     return hasMinimum(p) ? tr('{0} off when you spend {1}', amount(p), money(p.minSpend, p.currency)) : tr('{0} off your order', amount(p));
   }
-  // A sale: only "Sale at <retailer>", never "up to n% off" or a saving we cannot check (lessons L107).
-  return tr('{0} sale', keepName(p.retailer));
+  // A retailer's campaign without a code (kind 'sale'): only "Campaign by <retailer>", never "sale", "up to n% off" or a
+  // saving we cannot check (lessons L107; "<retailer> sale" until 10 Dec 2026, words of the L107 list, chat 2).
+  return tr('Campaign by {0}', keepName(p.retailer));
+}
+
+// The terms of a code or coupon are the retailer's own (its figure, its minimum, its product line), shown as such in the
+// normal text of the card: "Terms set by <retailer>: 10% off when you spend £30". Never a big "10% off" headline (until
+// 10 Dec 2026 the line was the card's headline, words of the L107 list, chat 2); a campaign has no terms line.
+function offerLine(p) {
+  if (p.kind === 'code' || p.kind === 'coupon') {
+    return html`<p class="promo-offer"><span class="promo-terms-label">${tr('Terms set by {0}:', keepName(p.retailer))}</span> ${offerText(p)}</p>`;
+  }
+  return html`<p class="promo-offer">${offerText(p)}</p>`;
 }
 
 // The button says "View at <retailer>", as on every product (owner's rule, stricter than L103: never the word "shop"
@@ -48,7 +59,7 @@ function promoCard(p, site) {
   return html`<li class="promo-card${p.kind === 'code' ? ' promo-code-card' : ''}">
   ${p.campaign ? html`<p class="promo-campaign">${tr(p.campaign)}</p>` : ''}
   ${p.kind === 'code' ? html`<p class="promo-code"><span class="promo-code-label">${tr('Code')}</span> <strong translate="no">${p.code}</strong></p>` : ''}
-  <p class="promo-offer">${offerText(p)}</p>
+  ${offerLine(p)}
   ${view && view.everyRetailer ? deliveryLine(site, p.retailer, { cls: 'notice-ship', max: 0 }) : ''}
   <p class="promo-valid">${tr('Valid until {0}', ukDate(p.end))}</p>
   <p class="promo-actions">
@@ -64,7 +75,7 @@ function retailerBlock(promos, headingTag, site) {
   const h = headingTag;
   return html`
   ${codes.length ? html`${raw(`<${h}>`)}${tr('Discount codes')}${raw(`</${h}>`)}<ul class="promo-list">${codes.map(p => promoCard(p, site))}</ul>` : ''}
-  ${sales.length ? html`${raw(`<${h}>`)}${tr('Sales and campaigns')}${raw(`</${h}>`)}<ul class="promo-list">${sales.map(p => promoCard(p, site))}</ul>` : ''}`;
+  ${sales.length ? html`${raw(`<${h}>`)}${tr('Retailer campaigns')}${raw(`</${h}>`)}<ul class="promo-list">${sales.map(p => promoCard(p, site))}</ul>` : ''}`;
 }
 
 function howTo(retailer) {
@@ -80,7 +91,7 @@ export function offersIndexPage(site, now = Date.now()) {
   ${breadcrumbs(crumbs)}
   <header class="page-head">
     <h1>${tr('Discount codes and offers')}</h1>
-    <p class="lede">${tr('Codes and sales that retailers publish through their affiliate programmes. Every code has an end date and is removed when it ends.')}</p>
+    <p class="lede">${tr('Codes and campaigns that retailers publish through their affiliate programmes. Every code has an end date and is removed when it ends.')}</p>
   </header>
   ${seasonBanner(site, 'offers-list', now, promos.length)}
   <div id="offers-list"></div>
@@ -94,7 +105,7 @@ export function offersIndexPage(site, now = Date.now()) {
     title: `Discount codes and offers | ${site.name}`,
     // Who publishes the codes, and that this site only lists them (Google Ads review, lessons L103): never "our
     // retailers" or "Shop through <site>".
-    description: `Current discount codes and sales from ${retailers.map(r => r.name).join(', ') || `retailers listed on ${site.name}`}, with end dates. Codes published by the retailers, compared on ${site.name}.`,
+    description: `Current discount codes and campaigns from ${retailers.map(r => r.name).join(', ') || `retailers listed on ${site.name}`}, with end dates. Codes published by the retailers, compared on ${site.name}.`,
     path: OFFERS_PATH,
     robots: promos.length ? 'index,follow' : 'noindex,follow',
     body,
@@ -115,7 +126,7 @@ export function retailerOffersPage(site, slug, now = Date.now()) {
   ${breadcrumbs(crumbs)}
   <header class="page-head">
     <h1>${tr('{0} discount codes', keepName(retailer))}</h1>
-    <p class="lede">${tr('Codes and sales that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends.', keepName(retailer))}</p>
+    <p class="lede">${tr('Codes and campaigns that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends.', keepName(retailer))}</p>
   </header>
   ${promos.length ? html`${retailerBlock(promos, 'h2', site)}${howTo(retailer)}`
     : html`<div class="empty"><h2>${tr('No codes right now')}</h2><p>${tr('Check back soon. In the meantime, compare prices in the categories.')}</p></div>`}
@@ -124,8 +135,9 @@ export function retailerOffersPage(site, slug, now = Date.now()) {
   return page(site, {
     title: `${retailer} discount codes${codes.length ? ` (${codes.length} active)` : ''} | ${site.name}`,
     description: codes.length
-      ? `${codes.length} ${retailer} discount codes from ${retailer}'s affiliate programme, with end dates: ${codes.slice(0, 3).map(c => `${c.code} (${amount(c)} off${c.on ? ` ${c.on}` : ''}${hasMinimum(c) ? ` ${money(c.minSpend, c.currency)}` : ''})`).join(', ')}.`
-      : `${retailer} discount codes and sales, when ${retailer} has them.`,
+      // The codes and their end dates; their terms are on the page, never "n% off" in the search result (L107 list, chat 2).
+      ? `${codes.length} ${retailer} discount codes from ${retailer}'s affiliate programme, with end dates: ${codes.slice(0, 3).map(c => `${c.code} (until ${ukDate(c.end).text})`).join(', ')}. ${retailer} sets the terms of each code.`
+      : `${retailer} discount codes and campaigns, when ${retailer} has them.`,
     path,
     robots: promos.length ? 'index,follow' : 'noindex,follow',
     body,
@@ -143,6 +155,6 @@ export function promoBarHtml(site, now = Date.now()) {
       ? tr('{0}: {1} off {2}+ with code {3}', keepName(p.retailer), amount(p), money(p.minSpend, p.currency), keepName(p.code))
       : tr('{0}: {1} off with code {2}', keepName(p.retailer), amount(p), keepName(p.code)))
     : p.kind === 'coupon' ? tr('{0}: {1} off when you spend {2}', keepName(p.retailer), money(p.off, p.currency), money(p.minSpend, p.currency))
-    : tr('{0} sale', keepName(p.retailer))}
+    : tr('Campaign by {0}', keepName(p.retailer))}
   <a href="${OFFERS_PATH}${p.slug}/">${tr('All codes')}<span aria-hidden="true"> &rarr;</span></a></p></div>`;
 }

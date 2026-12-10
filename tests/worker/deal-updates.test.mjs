@@ -61,7 +61,13 @@ for (const code of codes) {
     const html = await home.text();
     assert.match(html, /<form class="deal-form" action="\/api\/newsletter" method="post">/);
     assert.match(html, /name="consent" value="yes" required/);
-    assert.match(html, /Get deal updates/);
+    // 10 Dec 2026 (L107 words, chat 2): "Get our weekly email", what the email has, "Sign up"; never "deals" or "the best".
+    assert.match(html, /<h2 id="deal-updates-h">Get our weekly email<\/h2>/);
+    assert.match(html, /Product picks and retailer codes from <span translate="no">|Product picks and retailer codes from /);
+    assert.match(html, /Send me the weekly Gear World email\./);
+    assert.match(html, /<button type="submit">Sign up<\/button>/);
+    const box = html.slice(html.indexOf('<section class="deal-updates"'), html.indexOf('</section>', html.indexOf('<section class="deal-updates"')));
+    assert.ok(box.length > 100 && !/\b(deals?|best|save|sale|shop)\b|% off/i.test(box.replace(/<[^>]+>/g, ' ')), 'no L107 words in the box');
     // Turnstile (F02, lessons L07, L106): the box carries the public sitekey and the form name; the site script loads
     // Turnstile only when the visitor starts using it.
     assert.ok(html.includes(`<div class="du-turnstile" data-du-turnstile data-sitekey="${SITEKEY}" data-action="deal-updates"></div>`));
@@ -78,7 +84,9 @@ for (const code of codes) {
     assert.deepEqual(DB.writes.filter(w => /newsletter|customers|rate_limits/i.test(w)), [], 'the site database is not written');
     // The privacy policy names the shared list and MailerLite.
     const privacy = await (await worker.fetch(new Request(`https://${site.domain}/privacy/`, { headers: { 'User-Agent': PHONE } }), { DB, FX_FETCH, ...link }, { waitUntil() {} })).text();
-    assert.match(privacy, /Deal updates\./);
+    assert.match(privacy, /Weekly email\./);
+    assert.match(privacy, /the "Get our weekly email" form/);
+    assert.doesNotMatch(privacy, /Deal updates|Get deal updates|deal and new-site emails/);
     assert.match(privacy, /MailerLite/);
   });
 }
@@ -133,7 +141,7 @@ test('the Hub says too many, or is down: the visitor is told, and JSON works too
   assert.match(await x.text(), /The security check failed/);
   const ok = fakeHub();
   const j = await worker.fetch(new Request(`https://${site.domain}/api/newsletter`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: `https://${site.domain}` }, body: JSON.stringify({ email: 'a@b.co', consent: true, turnstile_token: TOKEN }) }), { DB, FX_FETCH, HUB: ok.HUB }, {});
-  assert.deepEqual(await j.json(), { ok: true, message: 'Thanks. You are signed up for deal updates. Every email has an unsubscribe link.' });
+  assert.deepEqual(await j.json(), { ok: true, message: 'Thanks. You are signed up for the weekly email. Every email has an unsubscribe link.' });
 });
 
 test('without the Hub link: no form, and an older site has no sign-up address at all (its database never changes)', async () => {

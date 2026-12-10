@@ -21,7 +21,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-05-sgw-kelkoo-1',
+  assetVersion: '2026-12-10-sgw-words-1',
   promos: promosFor('SGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'sgw',

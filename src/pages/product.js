@@ -81,7 +81,7 @@ export function hiddenProductPage(site, product, category, notice, yd = null) {
 }
 
 // "Remind me on 27 Nov" (lessons L182, src/lib/remind.js): closed until the visitor opens it, under the buttons. A
-// normal form post that the site script sends as JSON; the Turnstile widget is the one of "Get deal updates". It goes
+// normal form post that the site script sends as JSON; the Turnstile widget is the one of "Get our weekly email". It goes
 // away by itself on 27 Nov at 06:00 London (the engine stops showing it, and the script removes it from an older copy).
 // No "deals", percentage or "Was" in its texts (lessons L103, L107). Never on a bol.com product (lessons L204: its terms
 // allow no alerts of any kind, src/lib/retailer-terms.js).

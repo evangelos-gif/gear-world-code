@@ -1,6 +1,6 @@
 // Gear World sites (shared by every site on the engine; TGW keeps the master copy). One small script; every page also works without it.
 // Parts: language (L24, with country names for "Delivers to", L62), currency (L25), saved list (L26, L101), compare (L23),
-// voice search, newsletter, the Turnstile check of "Get deal updates" (L106), the small sign-up window and "Remind me on
+// voice search, newsletter, the Turnstile check of "Get our weekly email" (L106), the small sign-up window and "Remind me on
 // 27 Nov" (L182), discount codes (L32), the seasonal banner of the deals pages, the photo gallery of a product page (L206),
 // the Google Play badge of the home page (L218).
 (function () {
@@ -470,7 +470,7 @@
     });
   }
 
-  // ---------- "Get deal updates": Cloudflare Turnstile (lessons L07, L106) ----------
+  // ---------- "Get our weekly email": Cloudflare Turnstile (lessons L07, L106) ----------
   // The box stays a normal form post. Turnstile loads only when the visitor starts using the box (nothing loads for
   // anyone else); its token goes with the form (the hidden field cf-turnstile-response) and the Hub checks it. A form
   // sent before the check has finished waits, with a short note.
@@ -515,7 +515,7 @@
     });
   }
 
-  // Cloudflare's Turnstile script, added once for every box that needs it ("Get deal updates", the small sign-up window,
+  // Cloudflare's Turnstile script, added once for every box that needs it ("Get our weekly email", the small sign-up window,
   // "Remind me on 27 Nov"), and only when the visitor starts using one of them. cb(true) once window.turnstile is there.
   var turnstileState = 'idle';
   var turnstileWaiting = [];
@@ -582,11 +582,11 @@
   }
 
   // ---------- The small sign-up window (lessons L182) ----------
-  // The weekly email of "Get deal updates" (same /api/newsletter, same consent text, same Turnstile widget), offered once
+  // The weekly email of the "Get our weekly email" box (same /api/newsletter, same consent text, same Turnstile widget), offered once
   // in a small box at the bottom of the screen. Made only by this script after the page has loaded, so search engines
   // never see it. It appears only: after the visitor has answered the cookie banner; after 30 seconds on the page or
   // half-way down it, whichever comes first; at most once a month (only the date is kept, <store>-popup-date); never
-  // after a sign-up (<store>-popup-done); never while the "Get deal updates" box or the compare bar is on the screen;
+  // after a sign-up (<store>-popup-done); never while the "Get our weekly email" box or the compare bar is on the screen;
   // never on the legal pages. No dark backdrop and no focus trap: the × button (44 px) and Esc close it. Above the compare
 // bar when that opens later (body.has-compare-bar).
   var POPUP_DAYS = 30;
@@ -596,7 +596,7 @@
     try { window.localStorage.setItem(STORE + '-probe', '1'); window.localStorage.removeItem(STORE + '-probe'); return true; } catch (e) { return false; }
   }
   function setupPopup() {
-    // The "Get deal updates" answer page after a sign-up: no window again on this device.
+    // The "Get our weekly email" answer page after a sign-up: no window again on this device.
     if (document.querySelector('[data-signed-up]')) write('popup-done', '1');
     var footer = document.getElementById('deal-updates');
     var keyBox = footer ? footer.querySelector('[data-du-turnstile]') : null;
@@ -664,7 +664,7 @@
       var x = el('span', '', '×');
       x.setAttribute('aria-hidden', 'true');
       close.appendChild(x);
-      var text = el('p', 'pop-text', t('Get our weekly email: prices we\'ve checked and the stores\' codes.'));
+      var text = el('p', 'pop-text', t('Get our weekly email: product picks and the retailers\' codes.'));
       text.id = 'pop-text';
       var form = el('form', 'pop-form');
       var label = el('label', 'visually-hidden', t('Email address'));
@@ -686,7 +686,7 @@
       tick.required = true;
       var privacy = el('a', '', t('Privacy policy'));
       privacy.href = '/privacy/';
-      var words = el('span', '', t('Email me deals from Gear World.') + ' ');
+      var words = el('span', '', t('Send me the weekly Gear World email.') + ' ');
       words.appendChild(privacy);
       consent.appendChild(tick);
       consent.appendChild(words);

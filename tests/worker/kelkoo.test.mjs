@@ -351,10 +351,10 @@ test('L276: the box note for both networks and the new texts of the about, money
   for (const p of ['/about/', '/how-we-make-money/', '/privacy/', '/cookies/']) for (const k of translatableTexts(String(infoPage(tgw, p)))) texts.add(k);
   for (const k of NEW) { assert.ok(texts.has(k), k); keys.add(k); }
   assert.match(String(infoPage(tgw, '/privacy/')), /<a href="https:\/\/www\.kelkoo\.co\.uk\/company-pages\/privacy-policy\/">Kelkoo privacy policy<\/a>/);
-  assert.match(read('src/pages/info.js'), /const UPDATED = '5 December 2026';\nconst UPDATED_ISO = '2026-12-05';/, 'the legal pages carry the day Kelkoo goes live');
+  assert.match(read('src/pages/info.js'), /const UPDATED = '(5 December 2026';\nconst UPDATED_ISO = '2026-12-05|10 December 2026';\nconst UPDATED_ISO = '2026-12-10)';/, 'the legal pages carry the day Kelkoo goes live (or a later change: 10 Dec 2026, the weekly email form)');
   let files = 0;
   for (const s of SITES.filter(x => x !== 'group' && x !== 'ogw')) {
-    assert.match(config[s].assetVersion, new RegExp(`^2026-12-05-${s}-kelkoo-\\d+$`), `${s}: browsers load the new dictionaries (L31)`);
+    assert.match(config[s].assetVersion, new RegExp(`^(2026-12-05-${s}-kelkoo|2026-12-10-${s}-words)-\\d+$`), `${s}: browsers load the new dictionaries (L31; -words- 10 Dec 2026)`);
     for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
       const d = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
       for (const k of keys) {

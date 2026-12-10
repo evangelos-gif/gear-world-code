@@ -14,8 +14,10 @@ function contactLink(site) {
   return site.contactEmail ? html`<a href="mailto:${site.contactEmail}">${site.contactEmail}</a>` : PLACEHOLDER;
 }
 
-// The legal texts last changed on 5 Dec 2026 (Kelkoo in the same box, on the about, money, privacy and cookies pages,
-// lessons L276; the date of the paste that brings it live: if that day moves, move this date with it); before: 2 Dec
+// The legal texts last changed on 10 Dec 2026 (the sign-up form is "Get our weekly email", no longer "Get deal updates",
+// on the privacy and cookies pages: words of the L107 list, chat 2; the date of the paste that brings it live: if that day
+// moves, move this date with it); before: 5 Dec 2026 (Kelkoo in the same box, on the about, money, privacy and cookies
+// pages, lessons L276); before: 2 Dec
 // 2026 (the box of offers from other stores through Yadore on the privacy and cookies pages, lessons L235); before:
 // 23 Nov 2026 (the cookies page: the browser storage of a closed Gear World app row, lessons
 // L218); before: 18 Nov 2026
@@ -24,8 +26,8 @@ function contactLink(site) {
 // 2026 (the retailer links go through Awin or CJ, Google Ads compliance, lessons
 // L107; before: 8 Nov 2026, Cloudflare Turnstile on the "Get deal updates" form, L106; 7 Nov 2026, who runs Gear World,
 // L101); keep this date honest (L103).
-const UPDATED = '5 December 2026';
-const UPDATED_ISO = '2026-12-05';
+const UPDATED = '10 December 2026';
+const UPDATED_ISO = '2026-12-10';
 
 // Who runs the network and how to reach them, the same on every site and on the Hub (Google Ads review, 7 Nov 2026,
 // lessons L101). Owner's decision, 7 Nov 2026: "Run by Evangelos Kalogerakis, United Kingdom" and the email, no address.
@@ -104,9 +106,9 @@ const PAGES = {
 <li><strong>Clicks to retailers.</strong> When you select a "View at" button we record the product, the retailer, the page you were on, the date and your country as reported by our hosting provider. We do not record your IP address or anything that identifies you. We use this to understand which products are useful (legitimate interests). If you came to this site from one of our ads or campaign links, the campaign name and source of that link (utm_campaign, utm_source) go with the click to the affiliate network (Awin, or for a few retailers CJ), so we can see which campaigns are useful. They do not identify you.</li>
 <li><strong>Sponsored offers.</strong> When you select a button in the box marked "Sponsored", we record the store, the page you were on, the date and your country in the same way, and you go to the store through Yadore (Yadore GmbH, Germany), which records the click so that the store pays for it. To keep these clicks real, a one-way scrambled (hashed) form of your IP address is kept in our hosting provider's cache until the end of that day, only to count your clicks in the box (legitimate interests).</li>
 <li><strong>Sponsored offers through Kelkoo.</strong> For an offer in that box that comes through Kelkoo (Kelkoo Group, France), we record the click in the same way. The link also tells Kelkoo the address of the page you were on and which of our sites it comes from, so that Kelkoo can check and pay the click. It carries nothing that identifies you.</li>
-${site.dealUpdates ? html`<li><strong>Deal updates.</strong> If you sign up with the "Get deal updates" form, we keep your email address, the site you signed up on, the date and the consent you gave. The list is shared by the Gear World sites and kept by Gear World Hub (gearworldhub.com), and the emails are sent for us by MailerLite (our email service provider). We use it only to send deal and new-site emails (consent). Every email has an unsubscribe link, and you can also ask us by email to delete your address.</li>
+${site.dealUpdates ? html`<li><strong>Weekly email.</strong> If you sign up with the "Get our weekly email" form, we keep your email address, the site you signed up on, the date and the consent you gave. The list is shared by the Gear World sites and kept by Gear World Hub (gearworldhub.com), and the emails are sent for us by MailerLite (our email service provider). We use it only to send the weekly email and emails about new Gear World sites (consent). Every email has an unsubscribe link, and you can also ask us by email to delete your address.</li>
 <li><strong>Abuse protection.</strong> To stop automated abuse of the form we keep a one-way scrambled (hashed) form of your IP address for up to one hour, and the form uses Cloudflare Turnstile, which checks that you are a person when you start to fill it in (legitimate interests).</li>
-<li><strong>Small sign-up window.</strong> On some pages a small window at the bottom of the screen offers the same weekly email. It works like the "Get deal updates" form, and we also note that you signed up there.</li>
+<li><strong>Small sign-up window.</strong> On some pages a small window at the bottom of the screen offers the same weekly email. It works like the "Get our weekly email" form, and we also note that you signed up there.</li>
 <li><strong>Remind me on 27 Nov.</strong> <span>If you ask for a reminder on a product page, we keep your email address, the site, up to three products you chose, the date and the consent you gave. Gear World Hub keeps this list, and MailerLite (our email service provider) sends you one email on 27 November 2026 with links to those products on the Gear World sites (consent). This does not sign you up for the weekly email. We delete the list on 28 November 2026, and you can ask us by email to delete your address sooner.</span> <span>MailerLite records whether that email is opened and which links in it are clicked, so we can see whether reminders are useful.</span></li>` : html`<li><strong>Newsletter.</strong> If you sign up, we keep your email address, the date and the consent text you agreed to. We use it only to send the newsletter (consent). You can withdraw consent at any time by emailing us, and we will delete your address.</li>
 <li><strong>Abuse protection.</strong> To stop automated abuse of forms we keep a one-way scrambled (hashed) form of your IP address for up to one hour, and the form uses Cloudflare Turnstile (legitimate interests).</li>`}
 <li><strong>Hosting.</strong> The site is hosted by Cloudflare, which processes technical data such as IP addresses to deliver and protect the site.</li>
@@ -130,7 +132,7 @@ ${site.googleAds === false ? html`<p>We do not use advertising or tracking cooki
   ? (site.dealUpdates ? 'Our service providers (Cloudflare, MailerLite) may process data outside the UK and the European Economic Area with appropriate safeguards.' : 'Our service provider (Cloudflare) may process data outside the UK and the European Economic Area with appropriate safeguards.')
   : (site.dealUpdates ? 'Our service providers (Cloudflare, MailerLite and, only after you allow it, Google) may process data outside the UK and the European Economic Area with appropriate safeguards.' : 'Our service providers (Cloudflare and, only after you allow it, Google) may process data outside the UK and the European Economic Area with appropriate safeguards.')}</p>
 <h2>How long we keep data</h2>
-<p>Click records: up to 26 months. ${site.dealUpdates ? 'Deal updates: until you unsubscribe.' : 'Newsletter: until you unsubscribe.'} Abuse protection: up to one hour.${site.googleAds === false ? '' : ' Google Ads cookies: up to 90 days, or until you select "Reject".'}</p>
+<p>Click records: up to 26 months. ${site.dealUpdates ? 'Weekly email: until you unsubscribe.' : 'Newsletter: until you unsubscribe.'} Abuse protection: up to one hour.${site.googleAds === false ? '' : ' Google Ads cookies: up to 90 days, or until you select "Reject".'}</p>
 ${site.dealUpdates ? html`<p>Reminders for 27 Nov: deleted on 28 November 2026.</p>` : ''}
 <h2>Your rights</h2>
 <p>You can ask for access to, correction or deletion of your data, ask us to restrict or stop using it, and ask for a copy. Write to us at this address:</p>
@@ -153,7 +155,7 @@ ${site.googleAds === false ? html`<p>${tr('{0} does not set advertising, analyti
 <p>${tr('Cookies: {0}, and {1} or similar {2} cookies when you came from a Google ad, each kept up to 90 days.', { text: '_gcl_au', keep: true }, { text: '_gcl_aw', keep: true }, { text: '_gcl_', keep: true })} Selecting "Reject" later removes them from this site.</p>
 <p><a href="https://policies.google.com/privacy">Google privacy policy</a></p>`}
 <h2>Strictly necessary</h2>
-<p>Our hosting provider Cloudflare may set short-lived security cookies to protect the site from bots. ${site.dealUpdates ? 'If you use the "Get deal updates" form, Cloudflare Turnstile checks that you are a person.' : 'If you use the newsletter form, Cloudflare Turnstile checks that you are a person.'} These are needed for the site to work safely and do not track you across sites.</p>
+<p>Our hosting provider Cloudflare may set short-lived security cookies to protect the site from bots. ${site.dealUpdates ? 'If you use the "Get our weekly email" form, Cloudflare Turnstile checks that you are a person.' : 'If you use the newsletter form, Cloudflare Turnstile checks that you are a person.'} These are needed for the site to work safely and do not track you across sites.</p>
 ${site.dealUpdates ? html`<p>The small sign-up window and "Remind me on 27 Nov" use the same check.</p>` : ''}
 <p>${tr('If you open this site from a country page of Gear World Group, the cookie {0} keeps that country (two letters, nothing else) for one day, so every page shows only the products that deliver there.', { text: 'gw_for', keep: true })} "Show what delivers to my country" at the top of the page removes it.</p>
 <h2>Saved on your device</h2>
@@ -251,7 +253,7 @@ export function errorPage(site) {
   return page(site, { title: `Error | ${site.name}`, description: 'Error', path: '/', canonical: null, robots: 'noindex,nofollow', body });
 }
 
-// The answer to the "Get deal updates" form when it is sent without JavaScript (a normal form post), and to "Remind me
+// The answer to the "Get our weekly email" form when it is sent without JavaScript (a normal form post), and to "Remind me
 // on 27 Nov" (opts). After a sign-up to the weekly email the page carries data-signed-up: the site script then never
 // shows the small sign-up window again on this device (lessons L182).
 export function dealUpdatesPage(site, ok, message, opts = {}) {
@@ -264,5 +266,5 @@ export function dealUpdatesPage(site, ok, message, opts = {}) {
     <p><a href="/">${tr('Go to the home page')}</a></p>
   </article>
 </div>`;
-  return page(site, { title: `${remind ? opts.title : 'Deal updates'} | ${site.name}`, description: remind ? 'Reminder sign-up.' : 'Deal updates sign-up.', path: opts.path || '/api/newsletter', canonical: null, robots: 'noindex,nofollow', body });
+  return page(site, { title: `${remind ? opts.title : 'Weekly email'} | ${site.name}`, description: remind ? 'Reminder sign-up.' : 'Weekly email sign-up.', path: opts.path || '/api/newsletter', canonical: null, robots: 'noindex,nofollow', body });
 }

@@ -166,6 +166,48 @@ function Read-Db([string]$folder, [string]$sql) {
     return @($rows[0].results)
 }
 
+# The affiliate network of each product link (read-only report): Awin, or the network it goes through, with the link
+# shapes of src/lib/network-subids.js networkOfLink() and its CJ click domains (CJ_CLICK_HOSTS). Chat 4, 10 Dec 2026:
+# every shop without Awin links has a Linkwise, CJ, Daisycon, Rakuten, Adtraction or bol.com link, so the report says
+# which, never "no commission". No % and no < or > here: Invoke-Wrangler refuses them (so instr(), never LIKE).
+$NetworkShapes = @(
+    @('awin', 'Awin', 'substr(affiliate_url, 1, 22) = ''https://www.awin1.com/'''),
+    @('linkwise', 'Linkwise', 'instr(affiliate_url, ''://go.linkwi.se/'')'),
+    @('cj', 'CJ', '(instr(affiliate_url, ''anrdoezrs.net/'') OR instr(affiliate_url, ''dpbolvw.net/'') OR instr(affiliate_url, ''jdoqocy.com/'') OR instr(affiliate_url, ''kqzyfj.com/'') OR instr(affiliate_url, ''tkqlhce.com/'') OR instr(affiliate_url, ''emjcd.com/'') OR instr(affiliate_url, ''qksrv.net/'') OR instr(affiliate_url, ''ftjcfx.com/'') OR instr(affiliate_url, ''lduhtrp.net/'') OR instr(affiliate_url, ''awltovhc.com/'') OR instr(affiliate_url, ''tqlkg.com/'') OR instr(affiliate_url, ''apmebf.com/'') OR instr(affiliate_url, ''afcyhf.com/'') OR instr(affiliate_url, ''lqdhgjs.com/'') OR instr(affiliate_url, ''yceml.net/'') OR instr(affiliate_url, ''mjbpab.com/''))'),
+    @('daisycon', 'Daisycon', '(instr(affiliate_url, ''/c/?'') AND instr(affiliate_url, ''si='') AND instr(affiliate_url, ''wi=''))'),
+    @('rakuten', 'Rakuten', 'instr(affiliate_url, ''linksynergy.com/'')'),
+    @('adtraction', 'Adtraction', '(instr(affiliate_url, ''/t/t?'') AND instr(affiliate_url, ''as=''))'),
+    @('bol', 'bol.com', 'instr(affiliate_url, ''bol.com/click/click'')')
+)
+
+# One row per retailer: n products, and how many of them go through each network (each link counted once, in the order
+# above; anything else is "άλλο δίκτυο").
+function Get-NetworkSql {
+    $when = @()
+    $sums = @()
+    foreach ($s in $NetworkShapes) {
+        $when += ('WHEN {0} THEN ''{1}''' -f $s[2], $s[0])
+        $sums += ('SUM(net = ''{0}'') AS {0}' -f $s[0])
+    }
+    return ('SELECT retailer, COUNT(*) AS n, ' + ($sums -join ', ') + ' FROM (SELECT retailer, CASE ' + ($when -join ' ') +
+        ' ELSE ''other'' END AS net FROM products WHERE is_active = 1) GROUP BY retailer ORDER BY n DESC')
+}
+
+# "ήδη Awin", or the network(s) of the links: "Linkwise", "CJ", "Awin 10, CJ 5", "άλλο δίκτυο".
+function Get-NetworkLabel($row) {
+    $n = [int]$row.n
+    if ([int]$row.awin -eq $n) { return 'ήδη Awin' }
+    $parts = @()
+    $known = 0
+    foreach ($s in $NetworkShapes) {
+        $c = [int]$row.($s[0])
+        if ($c -gt 0) { $parts += ,@($s[1], $c); $known += $c }
+    }
+    if ($known -lt $n) { $parts += ,@('άλλο δίκτυο', ($n - $known)) }
+    if ($parts.Count -eq 1) { return [string]$parts[0][0] }
+    return (($parts | ForEach-Object { '{0} {1}' -f $_[0], $_[1] }) -join ', ')
+}
+
 # The version of the Worker that is live now (for going back). Read-only.
 function Get-LiveVersion([string]$folder, [string]$name) {
     $r = Invoke-Wrangler $folder ('deployments list --name {0}' -f $name) -NonInteractive -Retry
@@ -320,11 +362,11 @@ if ($cats) {
     Say 'Προϊόντα ανά κατηγορία (ενεργά):'
     foreach ($c in $cats) { Say ('  {0,-45} {1}' -f $c.site_category, $c.n) }
 }
-$rets = Read-Db $wgw 'SELECT retailer, COUNT(*) AS n, SUM(CASE WHEN substr(affiliate_url, 1, 22) = ''https://www.awin1.com/'' THEN 1 ELSE 0 END) AS awin FROM products WHERE is_active = 1 GROUP BY retailer ORDER BY n DESC'
+$rets = Read-Db $wgw (Get-NetworkSql)
 if ($rets) {
-    Say 'Καταστήματα (προϊόντα / ήδη με link Awin στη βάση):'
+    Say 'Καταστήματα (προϊόντα / με link Awin / δίκτυο των links στη βάση):'
     foreach ($r in $rets) {
-        $fix = $(if ([int]$r.awin -eq [int]$r.n) { 'ήδη Awin' } else { 'ΧΩΡΙΣ Awin: χωρίς προμήθεια' })
+        $fix = Get-NetworkLabel $r
         Say ('  {0,-25} {1,6} / {2,-6} {3}' -f $r.retailer, $r.n, $r.awin, $fix)
     }
 }

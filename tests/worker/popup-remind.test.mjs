@@ -1,7 +1,7 @@
 // The small sign-up window and "Remind me on 27 Nov" (lessons L182, owner's decisions of 16 and 17 Nov 2026).
 // - The window: made only by the site script after the page has loaded, at the bottom of the screen, after the cookie
 //   answer, after 30 seconds or half-way down the page, at most once a month, never after a sign-up, never while the
-//   "Get deal updates" box is on the screen, never on the legal pages; the same /api/newsletter, sent as form 'popup'.
+//   "Get our weekly email" box is on the screen, never on the legal pages; the same /api/newsletter, sent as form 'popup'.
 // - "Remind me on 27 Nov": on the page of a product the visitor may see, until the end of 27 Nov (London), while the
 //   Hub says its list is open; email + an unticked box + Turnstile; the product's name and our own /product/ address go
 //   to the Hub (never /out/ or /go/), the visitor's IP address never does.
@@ -94,7 +94,7 @@ test('the window: only from the script, with every condition of the owner\'s lis
   assert.match(part, /document\.querySelector\('\[data-lang-note\]'\)/, 'not on the legal pages');
   assert.match(part, /STORE \+ '-cookie-consent'/, 'only after the cookie answer');
   assert.match(part, /banner && !banner\.hidden\) return false;/);
-  assert.match(part, /new IntersectionObserver[\s\S]*observe\(footer\)/, 'not while the "Get deal updates" box is on the screen');
+  assert.match(part, /new IntersectionObserver[\s\S]*observe\(footer\)/, 'not while the "Get our weekly email" box is on the screen');
   assert.match(part, /footerSeen \|\| compareOpen\(\)/);
   assert.match(part, /ev\.key === 'Escape'/, 'Esc closes it');
   assert.match(part, /close\.setAttribute\('aria-label', t\('Close'\)\)/);
@@ -103,7 +103,8 @@ test('the window: only from the script, with every condition of the owner\'s lis
   assert.match(part, /sendJson\('\/api\/newsletter', \{[^}]*form: 'popup' \}/, 'the same endpoint, counted as the window');
   assert.match(part, /tick\.type = 'checkbox';\n\s+tick\.name = 'consent';\n\s+tick\.required = true;/);
   assert.doesNotMatch(part, /tick\.checked = true/, 'the box is never ticked for the visitor');
-  assert.match(part, /t\('Email me deals from Gear World\.'\)/, 'the consent text of the box');
+  assert.match(part, /t\('Send me the weekly Gear World email\.'\)/, 'the consent text of the box (10 Dec 2026: no "deals", L107 words)');
+  assert.match(part, /t\('Get our weekly email: product picks and the retailers\\' codes\.'\)/, 'what the email has (no "prices we\'ve checked")');
   assert.match(part, /appearance: 'interaction-only'/, 'the check takes no room unless it needs the visitor');
   // Nothing of it in a server page: search engines never see it.
   assert.match(JS, /setupRemind\(\);\n\s+setupPopup\(\);/);
@@ -126,7 +127,7 @@ test('the window sends form "popup" to the Hub; the box sends "box"; anything el
   const env = { DB, FX_FETCH, HUB, TURNSTILE_SITE_KEY: SITEKEY };
   const r = await postJson(worker, site, '/api/newsletter', { email: 'Pop@Example.com', consent: true, page: '/deals/', website: '', turnstile_token: TOKEN, form: 'popup' }, env);
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { ok: true, message: 'Thanks. You are signed up for deal updates. Every email has an unsubscribe link.' });
+  assert.deepEqual(await r.json(), { ok: true, message: 'Thanks. You are signed up for the weekly email. Every email has an unsubscribe link.' });
   assert.equal(calls.at(-1).body.form, 'popup');
   assert.equal(calls.at(-1).body.email, 'pop@example.com');
   assert.ok(!JSON.stringify(calls.at(-1).body).includes('203.0.113.7'));
@@ -339,11 +340,11 @@ test('POST /api/remind: a product whose retailer does not deliver to the visitor
 test('every text the script writes for the window and the reminder, and every new legal sentence, is in the 143 dictionaries', async () => {
   const part = JS.slice(JS.indexOf('function sendJson'), JS.indexOf('// ---------- Discount codes'));
   const keys = new Set([...part.matchAll(/\bt\('((?:[^'\\]|\\.)+)'\)/g)].map(m => m[1].replace(/\\'/g, "'")));
-  for (const k of ['Close', 'Get our weekly email: prices we\'ve checked and the stores\' codes.', 'Email me deals from Gear World.', 'Sign up', 'Your email address', 'Privacy policy']) assert.ok(keys.has(k), k);
+  for (const k of ['Close', 'Get our weekly email: product picks and the retailers\' codes.', 'Send me the weekly Gear World email.', 'Sign up', 'Your email address', 'Privacy policy']) assert.ok(keys.has(k), k);
   // The server's answers, which the script shows through t().
   for (const k of ['Thanks. We will email you once, on 27 Nov, with a link to this product.', 'Reminders for 27 Nov are closed.', 'Tick the box to get the reminder email.',
     'This product is no longer listed.', 'We cannot set a reminder for this product in your country.']) keys.add(k);
-  // The legal pages of a site with "Get deal updates" (Hub link and sitekey).
+  // The legal pages of a site with "Get our weekly email" (Hub link and sitekey).
   const site = (await import('../../sites/hgw/site.config.js')).default;
   const worker = createWorker(site);
   const env = { DB: fakeD1('hgw', site), FX_FETCH, HUB: fakeHub().HUB, TURNSTILE_SITE_KEY: SITEKEY };
