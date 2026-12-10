@@ -8110,6 +8110,10 @@ try {
     $fr = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'feed-refresh-rehearsal.psd1')
     $frSteps = @($fr.Steps)
     Check ($fr.Phrase -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps.Count -eq 2 -and $frSteps[0].Tool -eq 'feed-refresh-setup' -and $frSteps[0].Approve -eq 'ΕΓΚΡΙΝΩ ΑΝΑΝΕΩΣΗ ΤΙΜΩΝ ΠΡΟΒΑ' -and $frSteps[0].Args -contains 'apply' -and $frSteps[1].Args -contains 'check' -and -not $frSteps[1].ContainsKey('Approve') -and $frSteps[0].Ref -eq $frSteps[1].Ref) 'feed-refresh-rehearsal (L266): the rehearsal set up with its own phrase, then a read-only check of the same version'
+    # L293: gearworld.gr: preview, live only after a clean preview, the 4 Custom Domains, and the test address always goes.
+    $gg = Import-PowerShellDataFile -LiteralPath (Join-Path (Join-Path (Join-Path $repo 'tools') 'chains') 'gearworld-gr.psd1')
+    $ggSteps = @($gg.Steps)
+    Check ($gg.Phrase -eq 'ΕΓΚΡΙΝΩ GEARWORLD.GR LIVE' -and $ggSteps.Count -eq 4 -and @($ggSteps | Where-Object { $_.Tool -ne 'gwh-hub-v2' -or $_.Ref -ne $ggSteps[0].Ref }).Count -eq 0 -and ($ggSteps[0].Args -join ' ') -eq '-Step preview -Apply -NoClipboard' -and $ggSteps[1].Args -contains '-AfterPreview' -and ($ggSteps[2].Args -join ' ') -eq '-Step gr-domain -Apply -NoClipboard' -and $ggSteps[3].Cleanup -eq 'preview' -and ($ggSteps[3].Args -join ' ') -eq '-Step remove-preview -Apply -NoClipboard') 'gearworld-gr: preview, live after a clean preview, gearworld.gr on the Hub Worker, the test address always goes (L293)'
 } finally {
     $env:GW_CHAIN_TEST_LOG = $chOld.L
     $env:GW_CHAIN_TEST_LOCALREPO = $chOld.R
