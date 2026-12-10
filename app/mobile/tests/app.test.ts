@@ -860,7 +860,7 @@ test('Mega Stores card: the stores of the country pass by, never the 5 big Linkw
   // The Hub's newer lists win (app-config.json "mega_stores"), checked the same way; a broken list is dropped.
   const live = parseAppConfig({ mega_stores: { gb: ['Joybuy', 'Amazon UK', 'joybuy', 'New Store UK', 7, ' '], GR: ['Public', 'Parex GR'], XXX: ['a'], DE: 'x' } }).megaStores;
   assert.deepEqual(Object.keys(live).sort(), ['GB', 'GR']);
-  assert.deepEqual(megaStoreNames('GB', null, live), ['Joybuy', 'Amazon', 'New Store']);
+  assert.deepEqual(megaStoreNames('GB', null, live), ['Joybuy', 'Amazon', 'eBay', 'New Store']);
   assert.deepEqual(megaStoreNames('CY', null, live), ['Parex'], 'Cyprus follows the Greek list from the Hub');
   assert.deepEqual(megaStoreNames('DE', null, live).slice(0, 1), ['Westwing'], 'no list from the Hub: the app\'s own');
   assert.deepEqual(megaStoreNames('FR', null, { FR: ['A'] }), [], 'no card where Mega Stores has no page');
@@ -881,10 +881,14 @@ test('Mega Stores card: the stores of the country pass by, never the 5 big Linkw
 
 test('Mega Stores card, owner 10/12/2026: "Amazon" and "eBay" as UK names only; no Amazon or eBay product, price, link or search', () => {
   setHiddenRetailers([]);
-  // The Hub's UK list today (app-config.json, 10/12/2026): "Amazon" first, no eBay yet.
+  // The Hub's UK list on 10/12/2026 (app-config.json): "Amazon" first, no eBay. eBay still shows, right after Amazon.
   const hubGb = { GB: ['Amazon', 'AliExpress UK', 'Joybuy', 'Tooled Up'] };
-  assert.deepEqual(megaStoreNames('GB', null, hubGb), ['Amazon', 'AliExpress', 'Joybuy', 'Tooled Up']);
-  // eBay appears once the Mega Stores list has it, in its own spelling, as text.
+  assert.deepEqual(megaStoreNames('GB', null, hubGb), ['Amazon', 'eBay', 'AliExpress', 'Joybuy', 'Tooled Up']);
+  // A UK list without either, or an empty one: both, first.
+  assert.deepEqual(megaStoreNames('GB', null, { GB: ['Joybuy', 'Tooled Up'] }), ['Amazon', 'eBay', 'Joybuy', 'Tooled Up']);
+  assert.deepEqual(megaStoreNames('GB', null, { GB: [] }), ['Amazon', 'eBay']);
+  assert.deepEqual(megaStoreNames('GB', null, { GB: ['Joybuy', 'eBay UK'] }), ['Amazon', 'Joybuy', 'eBay'], 'each once');
+  // When the Mega Stores list has eBay, it keeps the Hub's order, in its own spelling, as text.
   const withEbay = { GB: ['Amazon UK', 'eBay UK', 'EBAY', 'Joybuy'] };
   assert.deepEqual(megaStoreNames('GB', null, withEbay), ['Amazon', 'eBay', 'Joybuy'], 'one each, written "Amazon" and "eBay"');
   // The Hub can take eBay off (if eBay does not approve the app) without a new app version (Android).
@@ -892,6 +896,10 @@ test('Mega Stores card, owner 10/12/2026: "Amazon" and "eBay" as UK names only; 
   assert.deepEqual(megaStoreNames('GB', null, withEbay), ['Amazon', 'Joybuy']);
   setHiddenRetailers(['eBay UK']);
   assert.deepEqual(megaStoreNames('GB', null, withEbay), ['Amazon', 'Joybuy']);
+  assert.deepEqual(megaStoreNames('GB', null, hubGb), ['Amazon', 'AliExpress', 'Joybuy', 'Tooled Up'], 'hidden: not added back');
+  setHiddenRetailers(['Amazon', 'eBay']);
+  assert.deepEqual(megaStoreNames('GB', null, hubGb), ['AliExpress', 'Joybuy', 'Tooled Up']);
+  assert.deepEqual(megaStoreNames('GB'), megaStoreNames('GB').filter(n => !/amazon|ebay/i.test(n)));
   setHiddenRetailers([]);
   // Only the UK card: other countries never show them.
   for (const c of ['DE', 'US', 'PL', 'NL', 'GR', 'CY']) {

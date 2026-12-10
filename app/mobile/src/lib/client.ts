@@ -144,7 +144,7 @@ const megaName = (s: string) => s.trim().replace(/\s+(?:GR|CY|UK|GB|DE|NL|PL|US)
 /**
  * The stores that pass by on the Mega Stores card for the person's country: the Hub's newest list when it sent one,
  * else the app's own. Never the 5 big Linkwise retailers or a retailer the Hub hides (same rule as products); Amazon and
- * eBay only as names on the UK card (CARD_NAME_ONLY).
+ * eBay only as names on the UK card (CARD_NAME_ONLY), and there always, unless the Hub hides them.
  */
 export function megaStoreNames(country: string, phoneRegion?: string | null, live?: MegaStoresMap | null): string[] {
   const code = megaCode(country, phoneRegion);
@@ -153,13 +153,14 @@ export function megaStoreNames(country: string, phoneRegion?: string | null, liv
   const list = own(code) ?? (code === 'CY' ? own('GR') : undefined) ?? MEGA_STORE_NAMES[code] ?? [];
   const seen = new Set<string>();
   const names: string[] = [];
+  const hiddenName = (key: string) => [...state.hidden].some(h => h.replace(/\s+(?:gr|cy|uk|gb|de|nl|pl|us)$/, '') === key);
   for (const raw of list) {
     const name = megaName(raw);
     const key = norm(name);
     if (!key || seen.has(key)) continue;
     const nameOnly = (CARD_NAME_ONLY[code] ?? []).find(n => norm(n) === key);
     if (nameOnly) {
-      if ([...state.hidden].some(h => h.replace(/\s+(?:gr|cy|uk|gb|de|nl|pl|us)$/, '') === key)) continue;
+      if (hiddenName(key)) continue;
       seen.add(key);
       names.push(nameOnly);
       continue;
@@ -167,6 +168,19 @@ export function megaStoreNames(country: string, phoneRegion?: string | null, liv
     if (!isShown({ retailer: raw }) || !isShown({ retailer: name })) continue;
     seen.add(key);
     names.push(name);
+  }
+  // Owner 10/12/2026: the UK card always shows "Amazon" and "eBay", even when the Hub's list lacks one (it had no eBay
+  // on 10/12). A missing one goes right after the one before it (eBay after Amazon), else first. The Hub's hidden list
+  // (hidden_retailers) still takes either off without a new app version.
+  let at = 0;
+  for (const n of CARD_NAME_ONLY[code] ?? []) {
+    const key = norm(n);
+    const i = names.indexOf(n);
+    if (i >= 0) { at = i + 1; continue; }
+    if (hiddenName(key)) continue;
+    names.splice(at, 0, n);
+    seen.add(key);
+    at += 1;
   }
   return names.slice(0, 30);
 }
