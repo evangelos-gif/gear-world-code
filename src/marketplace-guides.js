@@ -34,8 +34,9 @@ const AMAZON_TRADEMARK = 'Amazon and the Amazon logo are trademarks of Amazon.co
 export const AMAZON_ABROAD = 'Amazon UK (amazon.co.uk) delivers to the United Kingdom. Before you choose, check on Amazon whether it delivers to your country too.';
 export const AMAZON_FOOT = 'Gift ideas on Amazon UK (delivery to the United Kingdom)';
 // The legal texts last changed on this day (UK and EU GDPR wording as approved for the Gear World sites on 17 Nov 2026;
-// 19 Nov 2026: how the page language is chosen, L195; 24 Nov 2026: the Linkwise links of the direct stores, L226).
-const LEGAL_UPDATED = '2026-11-24';
+// 19 Nov 2026: how the page language is chosen, L195; 24 Nov 2026: the Linkwise links of the direct stores, L226;
+// 10 Dec 2026: the Awin links of the Joybuy and AliExpress buttons on the tech ideas, L103).
+const LEGAL_UPDATED = '2026-12-10';
 
 const asset = (site, p) => `/assets/${p}?v=${encodeURIComponent(site.assetVersion)}`;
 
@@ -408,11 +409,11 @@ export const JOYBUY_SEARCH = true;
 export const ALIEXPRESS_SEARCH = true;
 const AWIN_SEARCHES = {
   joybuy: {
-    on: () => JOYBUY_SEARCH, label: 'See prices on Joybuy',
+    on: () => JOYBUY_SEARCH, name: 'Joybuy', label: 'See prices on Joybuy',
     url: q => { const u = new URL('https://www.joybuy.co.uk/s'); u.searchParams.set('k', q); return u.toString(); }
   },
   aliexpress: {
-    on: () => ALIEXPRESS_SEARCH, label: 'See prices on AliExpress',
+    on: () => ALIEXPRESS_SEARCH, name: 'AliExpress', label: 'See prices on AliExpress',
     url: q => {
       const words = q.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
       return words ? `https://www.aliexpress.com/w/wholesale-${words}.html` : '';
@@ -834,6 +835,21 @@ export function blackFridayParts(site, now = Date.now(), country = VIEW_BASE) {
   const elsewhere = all.started.length + all.extra.length - here.started.length - here.extra.length;
   return { today, bf, cyber, days: daysBetween(today, bf), started: here.started, extra: here.extra, elsewhere };
 }
+
+// The 7 checks (site.checks) as the lists and their page show them: the Black Friday title and intro only in the window
+// of the Black Friday block and the hero's Black Friday button (from the countdown to the end of Cyber Monday, UK day,
+// the same site.blackFriday and site.cyberMonday, L208); after Cyber Monday its `after` title and intro (chat 1, 10 Dec
+// 2026). The same address and steps either way, so no link breaks and nothing says Black Friday until the next countdown.
+export function checksText(site, now = Date.now()) {
+  const k = site.checks;
+  if (!k) return null;
+  const today = ukDay(new Date(now));
+  const bf = site.blackFriday;
+  const cyber = site.cyberMonday || (bf ? addDays(bf, 3) : '');
+  return bf && cyber && today <= cyber ? k : { ...k, ...(k.after || {}) };
+}
+// The moment a page is written for (the Worker gives c.now; a page built without it: now).
+const pageNow = c => (Number.isFinite(c.now) ? c.now : Date.now());
 
 function blackFridayBlock(c, now) {
   const { site, t } = c;
@@ -2044,7 +2060,7 @@ export function appRow(c) {
 // buttons (the countdown first, full width), with no big title or paragraph before them, on a phone and on a computer.
 export function homePage(c, now = new Date(), storeData = {}) {
   const { site, t, tx, mode } = c;
-  const all = [...site.guides, site.checks].filter(Boolean);
+  const all = [...site.guides, checksText(site, now instanceof Date ? now.getTime() : Number(now))].filter(Boolean);
   const hubName = (site.hub && site.hub.name) || 'Gear World Hub';
   // The edition's country after the title (L214): «… · Ελλάδα».
   const where = c.edition ? ` · ${c.region}` : '';
@@ -2110,14 +2126,14 @@ export function guidePage(c, guide) {
   </li>`)}</ol>
 </section>
 <section class="wrap section">
-  <p><a href="${c.href(`/guides/${site.checks.slug}/`)}">${t(site.checks.title)}</a> · <a href="${c.href('/#guides')}">${t('All gift guides')}</a></p>
+  <p><a href="${c.href(`/guides/${site.checks.slug}/`)}">${t(checksText(site, pageNow(c)).title)}</a> · <a href="${c.href('/#guides')}">${t('All gift guides')}</a></p>
 </section>`
   });
 }
 
 export function checksPage(c) {
   const { site, t, tx } = c;
-  const k = site.checks;
+  const k = checksText(site, pageNow(c));
   return shell(c, {
     title: `${tx(k.title)} | ${site.name}`,
     description: `${tx(k.teaser)} ${tx('Seven checks that take a few minutes.')}`,
@@ -2145,6 +2161,18 @@ const storeNames = list => (list.length ? html`${list.map((s, i) => html`${i ? '
 const directNames = c => storeNames(directStores(c.site, ANY_COUNTRY, c.lw));
 // The direct stores with prices right now (L227): the legal pages say "prices" only while some are shown.
 const pricedNames = c => storeNames(directStores(c.site, ANY_COUNTRY, c.lw).filter(s => freshPrices(c.prices, s, c.now)));
+// The stores whose buttons on the tech ideas are our own Awin links on this page (Joybuy and AliExpress, owner 9 Dec
+// 2026), as "Joybuy and AliExpress" in the page's language (the names never translated), or '' without them: only
+// where the buttons are (Amazon links on: the test Worker has plain searches, off has none; their countries, L210).
+function awinNames(c) {
+  if (c.mode !== 'on' || !(c.site.guides || []).some(g => (g.ideas || []).some(i => i.tech === true))) return '';
+  const names = AWIN_SEARCH_KEYS.filter(key => awinSearchHere(c.site, key, c.country) && awinSearchUrl(c.site, key, 'gift', 'on'))
+    .map(key => AWIN_SEARCHES[key].name);
+  if (!names.length) return '';
+  let parts = null;
+  try { parts = new Intl.ListFormat(c.lang, { style: 'long', type: 'conjunction' }).formatToParts(names); } catch { parts = null; }
+  return parts ? html`${parts.map(p => (p.type === 'element' ? keep(p.value) : p.value))}` : storeNames(names.map(name => ({ name })));
+}
 const LEGAL = {
   '/about/': c => ({
     title: 'About',
@@ -2182,6 +2210,7 @@ ${withMarkets(c.mode)
     ? html`<p>${c.t('The buttons of the gift guides open categories of the Gear World sites. Those sites link to retailers through affiliate networks and may earn a commission; you pay the same price.')}</p>`
     : html`<p>${c.t('At the moment this site has no affiliate links of its own: its buttons open categories of the Gear World sites. Those sites link to retailers through affiliate networks and may earn a commission; you pay the same price.')}</p>`}
 ${c.mode === 'on' || c.amazonLegal === 'on' ? html`<h2 translate="no">Amazon</h2><p>${amazonStatement(c)}</p><p>${c.t(AMAZON_TRADEMARK)}</p>` : ''}
+${awinNames(c) ? html`<h2 translate="no">Awin</h2><p>${c.t('On the tech gift ideas, the buttons that open a search on {0} are our own affiliate links through Awin, an affiliate network. If you buy after following one, the store may pay us a commission. You pay the same price as you would if you went to the store directly.', awinNames(c))}</p>` : ''}
 ${directNames(c) ? html`<h2 translate="no">Linkwise</h2><p>${c.t('The gift ideas on the pages of {0} are our own affiliate links through Linkwise, an affiliate network. If you buy after following one, the store may pay us a commission. You pay the same price as you would if you went to the store directly.', directNames(c))}</p>` : ''}
 <h2>${c.t('The Gear World sites')}</h2>
 <p>${directNames(c)
@@ -2210,7 +2239,8 @@ ${item(c, 'Hosting.', 'The site is hosted by Cloudflare, which processes technic
 ${item(c, 'Product photos.', 'The photos on the store pages load from the retailers\' image servers, which receive technical data such as your IP address to send the image. We tell them nothing about the page you are on.')}
 </ul>
 <h2>${c.t('When you follow a link')}</h2>
-<p>${c.t('When you follow a link to another site, that site\'s own privacy policy applies. The site you open may set its own cookies to know where you came from, so it can pay a commission.')}${directNames(c) ? html` ${c.t('The gift ideas on the pages of {0} first pass through Linkwise (go.linkwi.se), which records the click and may set a cookie so the store can pay the commission.', directNames(c))}` : ''}</p>
+<p>${c.t('When you follow a link to another site, that site\'s own privacy policy applies. The site you open may set its own cookies to know where you came from, so it can pay a commission.')}${directNames(c) ? html` ${c.t('The gift ideas on the pages of {0} first pass through Linkwise (go.linkwi.se), which records the click and may set a cookie so the store can pay the commission.', directNames(c))}` : ''}${awinNames(c) ? html` ${c.t('On the tech gift ideas, the buttons that open a search on {0} first pass through Awin (awin1.com), which records the click and may set a cookie so the store can pay the commission.', awinNames(c))}` : ''}</p>
+${awinNames(c) ? html`<p><a href="https://www.awin.com/gb/privacy">${c.t('Awin privacy policy')}</a></p>` : ''}
 <h2>${c.t('Sharing and transfers')}</h2>
 <p>${c.t('We do not sell personal data. Our service provider (Cloudflare) may process data outside the UK and the European Economic Area with appropriate safeguards.')}</p>
 <h2>${c.t('Your rights')}</h2>

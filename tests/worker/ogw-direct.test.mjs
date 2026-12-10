@@ -253,7 +253,8 @@ test('L226: with the code the legal pages say what the Linkwise links are, in ev
   assert.ok(!w.includes('At the moment this site has no affiliate links of its own'), 'no more "no affiliate links of its own"');
   const privacy = visible((await get('/privacy/', { cc: 'GB', env: LW })).text);
   assert.ok(privacy.includes('first pass through Linkwise (go.linkwi.se), which records the click and may set a cookie'), 'privacy: the click through Linkwise');
-  assert.ok(privacy.includes('Last updated: 24 November 2026'));
+  // The date moved on with the Awin part of 10 Dec 2026 (the Joybuy and AliExpress buttons, L103).
+  assert.ok(privacy.includes('Last updated: 10 December 2026'));
   const about = visible((await get('/about/', { cc: 'GB', env: LW })).text);
   assert.ok(about.includes('show gift ideas of the store itself, each with a Linkwise link'), 'about');
   const gr = visible((await get('/gr/stores/public-gr/')).text);
