@@ -464,7 +464,7 @@ export default {
         { name: 'Multi-tool', why: 'Pliers, screwdrivers and a blade in one. UK law: in public, only a folding blade up to 3 inches that does not lock, unless there is a good reason. Not sold to under-18s.',
           whyAbroad: 'Pliers, screwdrivers and a blade in one. Check the local rules on carrying a blade in public and the minimum age to buy one.', q: 'multi tool pliers', gw: 'MGW', cat: 'everyday-carry' },
         { name: 'Wireless earbuds', why: 'For the gym or the commute. Check the fit options and how long the case charge lasts.', q: 'wireless earbuds', gw: 'TGW', cat: 'audio', tech: true },
-        { name: 'Aftershave or eau de parfum', why: 'A smaller bottle of a scent he likes is better than a big bottle of a guess.', q: 'eau de parfum men', gw: 'MGW', cat: 'grooming-fragrances' },
+        { name: 'Aftershave or eau de parfum', why: 'Pick a scent he already likes, even in a small bottle, rather than a big bottle of a guess.', q: 'eau de parfum men', gw: 'MGW', cat: 'grooming-fragrances' },
         { name: 'Backpack for work', why: 'A padded laptop sleeve and a water-resistant fabric matter more than the brand.', q: 'laptop backpack water resistant', gw: 'VGW', cat: 'travel-bags-backpacks' }
       ]
     },
@@ -506,7 +506,7 @@ export default {
       slug: 'tech-gift-ideas',
       title: 'Tech gift ideas',
       teaser: 'Chargers, speakers, smart home and small gadgets that get used.',
-      intro: 'Tech gifts work best when they fit what someone already has. Check which phone or system the gift works with before you choose.',
+      intro: 'Tech gifts are easier to choose when they fit what someone already has. Check which phone or system the gift works with before you choose.',
       ideas: [
         { name: 'Portable charger', why: 'About 10,000 mAh charges most phones one and a half to two times. Check it has the same port as their phone.', q: 'power bank 10000mah usb c', gw: 'TGW', cat: 'accessories-storage', tech: true },
         { name: 'Bluetooth speaker', why: 'Water-resistant speakers (IPX5 or more) can go to the garden or the beach.', q: 'bluetooth speaker waterproof', gw: 'TGW', cat: 'audio', tech: true },
@@ -544,7 +544,7 @@ export default {
         { name: 'Coffee machine', why: 'Pods are simple; bean-to-cup suits coffee lovers. Check the cost of pods or beans.', q: 'coffee machine', gw: 'HGW', cat: 'home-appliances', tech: true },
         { name: 'Electric blanket or heated throw', why: 'Check the safety marks, the timer and the washing instructions.', q: 'heated throw', gw: 'HGW', cat: 'bedding-bath', tech: true },
         { name: 'Bedding set', why: 'Check the bed size and the fabric (cotton, linen or brushed cotton for winter).', q: 'duvet cover set', gw: 'HGW', cat: 'bedding-bath' },
-        { name: 'Knife set', why: 'Three good knives are better than a block of twelve.', q: 'kitchen knife set', gw: 'HGW', cat: 'kitchen-dining' },
+        { name: 'Knife set', why: 'Look for a small set of the knives that get used every day, rather than a block of twelve.', q: 'kitchen knife set', gw: 'HGW', cat: 'kitchen-dining' },
         { name: 'Slow cooker', why: 'A 3.5 litre pot feeds about four people.', q: 'slow cooker', gw: 'HGW', cat: 'home-appliances', tech: true },
         { name: 'Throw and cushions', why: 'An easy way to change a room. Check the washing instructions.', q: 'throw blanket sofa', gw: 'HGW', cat: 'home-decor' },
         { name: 'Indoor herb kit', why: 'A windowsill kit for the cook who has everything.', q: 'indoor herb garden kit', gw: 'GGW', cat: 'plants-growing-garden-care' }
@@ -649,7 +649,7 @@ export default {
     {
       slug: 'travel-gift-ideas',
       title: 'Travel gift ideas',
-      teaser: 'Cabin bags, packing cubes, travel tech and better sleep on the way.',
+      teaser: 'Cabin bags, packing cubes, travel tech and a neck pillow for the way.',
       intro: 'For people who travel. Airlines set their own size and weight limits, so check them before you choose.',
       ideas: [
         { name: 'Cabin suitcase', why: 'Check the size limits of the airlines they fly with.', q: 'cabin suitcase', gw: 'VGW', cat: 'luggage-suitcases' },
@@ -697,11 +697,19 @@ export default {
   ],
   // An article, not a list of ideas: how to check a price before you choose, on Black Friday or any day. It promises no
   // discounts and does not say we track prices on this site.
+  // The 7 checks: under the Black Friday title and intro from the countdown to the end of Cyber Monday (blackFriday and
+  // cyberMonday above, the window of the hero's Black Friday button, L208); after Cyber Monday with `after` (chat 1, 10 Dec
+  // 2026: Black Friday and Cyber Monday 2026 are over), in the lists of every page and on the page itself. The address and
+  // the steps stay the same (no broken links); nothing says Black Friday until the next countdown starts.
   checks: {
     slug: 'black-friday-checks-before-you-choose',
     title: 'Black Friday: 7 checks before you choose',
     teaser: 'How to tell whether a price is good, wherever you compare.',
     intro: 'These checks take a few minutes and work on any marketplace, on Black Friday or any other day of the year.',
+    after: {
+      title: '7 checks before you choose',
+      intro: 'These checks take a few minutes and work on any marketplace, on any day of the year.'
+    },
     steps: [
       { name: 'Compare the same model', text: 'Search for the exact model number, not just the name. Two products with the same name can be different models.' },
       { name: 'Look at who sells it', text: 'On a marketplace, the seller can be the marketplace itself or another business. The product page says who sells it and who sends it.' },
