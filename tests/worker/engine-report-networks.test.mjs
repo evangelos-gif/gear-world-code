@@ -55,7 +55,7 @@ test('the SQL of the report counts each link once, in the network networkOfLink(
   const LINKS = [
     'https://www.awin1.com/cread.php?awinmid=30645&awinaffid=3057233&ued=https%3A%2F%2Fwww.coes.co.uk%2Fa',
     'https://www.awin1.com/pclick.php?p=1&a=1&m=123932',
-    'https://go.linkwi.se/z/12345-0/CD99999/?lnkurl=https%3A%2F%2Fwww.example.gr%2Fp',
+    'https://go.linkwi.se/z/12345-0/CD123/?lnkurl=https%3A%2F%2Fwww.example.gr%2Fp',
     'https://www.anrdoezrs.net/click-100-200?url=https%3A%2F%2Fwww.example.co.uk%2Fp',
     'https://www.kqzyfj.com/click-100-200',
     'https://www.tkqlhce.com/click-100-200?url=x',
