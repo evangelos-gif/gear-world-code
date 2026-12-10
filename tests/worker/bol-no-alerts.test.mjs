@@ -206,7 +206,19 @@ test('L204: the refusal is in the 143 dictionaries of the 13 sites', () => {
 
 test('L204: nothing on the sites or the Hub reads Price Watch; Price Watch and the alerts use the one rule', () => {
   const files = execFileSync('git', ['ls-files', 'src', 'sites/gwh', 'sites/group'], { encoding: 'utf8' }).split('\n').filter(f => /\.(m?js|html)$/.test(f) && f !== 'src/lib/retailer-terms.js');
-  for (const f of files) assert.ok(!/price_last|price_log|PRICES_DB|gear-world-prices/.test(read(f)), `${f} reads Price Watch: it must leave bol.com out first (noAlerts)`);
+  // The one reader on the sites (price history of the product page, owner 10 Dec 2026): it asks the price Worker only for a
+  // product that noAlerts() lets through, and the price Worker answers nothing for a bol.com key (bolPriceKey).
+  const READERS = {
+    'src/lib/price-history.js': t => /import \{ noAlerts \} from '\.\/retailer-terms\.js';/.test(t) && /if \(noAlerts\(product\)\) return false;/.test(t)
+  };
+  for (const f of files) {
+    const text = read(f);
+    if (READERS[f]) { assert.ok(READERS[f](text), `${f} reads Price Watch: it must leave bol.com out first (noAlerts)`); continue; }
+    assert.ok(!/price_last|price_log|PRICES_DB|gear-world-prices/.test(text), `${f} reads Price Watch: it must leave bol.com out first (noAlerts)`);
+  }
+  const history = read('sites/prices/history.js');
+  assert.match(history, /import \{ bolPriceKey \} from '\.\.\/\.\.\/src\/lib\/retailer-terms\.js';/);
+  assert.match(history, /if \(bolPriceKey\(key, site\.legacy\)\) return json\(\{ v: 1, runs: \[\], log: \[\] \}\);/);
   assert.match(read('sites/prices/price-log.js'), /import \{ noAlertsSql, bolPriceKey \} from '\.\.\/\.\.\/src\/lib\/retailer-terms\.js';/);
   assert.match(read('src/pages/product.js'), /site\.remindOpen && site\.dealTurnstileKey && !noAlerts\(product\) \? remindBox/);
   assert.match(read('src/engine.js'), /if \(noAlerts\(product\)\) return answer\(false, 'Reminders are not available for this product\.', 400\);/);
