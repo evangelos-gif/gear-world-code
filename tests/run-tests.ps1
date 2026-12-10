@@ -1544,17 +1544,19 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((Run-Cf @('-Step', 'update', '-Apply', '-Approve', 'wrong')) -eq 1 -and ([regex]::Matches((Calls), 'wrangler deploy')).Count -eq $deploysBefore) 'zgw cloudflare update with wrong phrase: no deploy'
         Check ((Run-Cf @('-Step', 'update', '-Apply', '-Approve', 'egkrino zgw update', '-NoHttpCheck')) -eq 0 -and ([regex]::Matches((Calls), 'wrangler deploy')).Count -eq $deploysBefore + 1) 'zgw cloudflare update with approval: deploys once'
         # As live on 8/11/2026: the PC config of ZGW had POSTERS but no HUB (no "Get deal updates", no translation limit).
-        $zFull = '"services": [{ "binding": "HUB", "service": "gear-world-hub" }, { "binding": "POSTERS", "service": "gear-world-posters" }],'
+        $zFull = '"services": [{ "binding": "HUB", "service": "gear-world-hub" }, { "binding": "POSTERS", "service": "gear-world-posters" }, { "binding": "PRICES", "service": "gear-world-prices" }],'
         $zText = [System.IO.File]::ReadAllText($cfg)
-        Check ($zText.Contains($zFull)) 'zgw cloudflare: the config made from the template has HUB and POSTERS'
+        Check ($zText.Contains($zFull)) 'zgw cloudflare: the config made from the template has HUB, POSTERS and PRICES'
         [System.IO.File]::WriteAllText($cfg, $zText.Replace($zFull, '"services": [{ "binding": "POSTERS", "service": "gear-world-posters" }],'), (New-Object System.Text.UTF8Encoding($false)))
         Check ((Run-Cf @('-Step', 'update')) -eq 0 -and ([regex]::Matches((Calls), 'wrangler deploy')).Count -eq $deploysBefore + 1 -and -not ([System.IO.File]::ReadAllText($cfg)).Contains('gear-world-hub')) 'zgw cloudflare update without -Apply: HUB missing, nothing changes'
         $zPlan = @(Get-ChildItem -LiteralPath $cfOut -Filter 'ZGW_CLOUDFLARE_UPDATE_*.txt' | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
         Check ($zPlan.Count -eq 1 -and ([System.IO.File]::ReadAllText($zPlan[0].FullName)).Contains('παίρνει για πρώτη φορά το «Get deal updates»')) 'zgw cloudflare update plan: petsgearworld.com gets "Get deal updates" for the first time'
+        Check (([System.IO.File]::ReadAllText($zPlan[0].FullName)).Contains('Η σύνδεση PRICES (gear-world-prices) λείπει')) 'zgw cloudflare update plan: says PRICES (price history) will be added'
         Check ((Run-Cf @('-Step', 'update', '-Apply', '-Approve', 'egkrino zgw update', '-NoHttpCheck')) -eq 0 -and ([regex]::Matches((Calls), 'wrangler deploy')).Count -eq $deploysBefore + 2) 'zgw cloudflare update (config without HUB): deploys once'
         $zAfter = [System.IO.File]::ReadAllText($cfg)
         $zBind = @(Get-ChildItem -LiteralPath $cfWork -Filter 'wrangler.jsonc.before-bindings-*')
         Check ($zAfter.Contains('{ "binding": "HUB", "service": "gear-world-hub" }') -and $zAfter.Contains('gear-world-posters') -and $zAfter -match '"workers_dev"\s*:\s*false' -and $zBind.Count -eq 1 -and -not ([System.IO.File]::ReadAllText($zBind[0].FullName)).Contains('gear-world-hub')) 'zgw cloudflare update: HUB added after a copy of the config, POSTERS and the rest kept (L106)'
+        Check (([regex]::Matches($zAfter, '"PRICES"')).Count -eq 1 -and -not ([System.IO.File]::ReadAllText($zBind[0].FullName)).Contains('gear-world-prices')) 'zgw cloudflare update: PRICES (price history, gear-world-prices) added once in the same step, after the same copy'
         Check ((Run-Cf @('-Step', 'update', '-Apply', '-Approve', 'egkrino zgw update', '-NoHttpCheck')) -eq 0 -and @(Get-ChildItem -LiteralPath $cfWork -Filter 'wrangler.jsonc.before-bindings-*').Count -eq 1) 'zgw cloudflare update again: HUB already there, no new copy'
         $reports = @(Get-ChildItem -LiteralPath $cfOut -Filter 'ZGW_CLOUDFLARE_*.txt' -ErrorAction SilentlyContinue)
         Check ($reports.Count -ge 6) 'zgw cloudflare: a report for every run'

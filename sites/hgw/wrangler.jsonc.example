@@ -28,7 +28,10 @@
   "services": [
     { "binding": "GW_HUB", "service": "gear-world-hub" },
     // Poster QR scans (lessons L76): the private Worker that counts them (tools/poster-setup.ps1 makes it first).
-    { "binding": "POSTERS", "service": "gear-world-posters" }
+    { "binding": "POSTERS", "service": "gear-world-posters" },
+    // Price history on the product pages (src/lib/price-history.js): the private price Worker answers GET /history,
+    // read-only. No database id here: the sites never bind the price database itself.
+    { "binding": "PRICES", "service": "gear-world-prices" }
   ],
   // Keep any setting added in the Cloudflare dashboard (secrets are always kept).
   "keep_vars": true,

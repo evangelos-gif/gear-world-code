@@ -98,8 +98,33 @@ for (const s of PRICE_SITES) {
   check(ok, `${s.code}: ${r.status} ${r.error || ''} products ${r.products}/${shown[s.code]} (skipped ${r.skipped}), log ${logged}, last ${last}, writes ${r.writes}`);
 }
 const total = query('gear-world-prices', 'SELECT COUNT(*) AS n FROM price_log')[0].n;
+// The product pages' question (GET /history, src/lib/price-history.js), on the real local D1: one product of TGW and one
+// of CGW (older layout), the day of the runs above.
+const probe = {};
+for (const code of ['tgw', 'cgw']) probe[code] = query('gear-world-prices', `SELECT pkey, day, price FROM price_log WHERE site = '${code}' ORDER BY pkey LIMIT 1`)[0];
+const histories = {};
 calls = [];
-await withDev(async () => { for (let i = 0; i < 3; i++) calls.push(await cron()); });
+await withDev(async () => {
+  for (let i = 0; i < 3; i++) calls.push(await cron());
+  for (const code of Object.keys(probe)) {
+    const p = probe[code];
+    if (!p) continue;
+    const q = new URLSearchParams({ site: code, key: p.pkey, end: p.day });
+    const res = await fetch(`${base}/history?${q}`);
+    histories[code] = { status: res.status, body: await res.json().catch(() => null) };
+  }
+  histories.bad = (await fetch(`${base}/history?site=xyz&key=a&end=2026-12-10`)).status;
+  histories.root = (await fetch(`${base}/`)).status;
+});
+for (const code of Object.keys(probe)) {
+  const p = probe[code];
+  const h = histories[code] || {};
+  const b = h.body || {};
+  const ok = p && h.status === 200 && b.v === 1 && Array.isArray(b.runs) && b.runs.length === 1 && b.runs[0][0] === p.day && b.runs[0][1] === 'ok'
+    && Array.isArray(b.log) && b.log.length === 1 && b.log[0][0] === p.day && b.log[0][1] === p.price;
+  check(ok, `price history of a ${code.toUpperCase()} product through GET /history: ${JSON.stringify(h)}`);
+}
+check(histories.bad === 400 && histories.root === 404, `GET /history refuses an unknown site (${histories.bad}); every other address is still 404 (${histories.root})`);
 const again = query('gear-world-prices', 'SELECT COUNT(*) AS n, SUM(attempts) AS a FROM price_runs')[0];
 check(calls.every(c => c === 200) && query('gear-world-prices', 'SELECT COUNT(*) AS n FROM price_log')[0].n === total && again.n === 13 && again.a === 13,
   'more runs the same day: nothing new, no site taken twice');

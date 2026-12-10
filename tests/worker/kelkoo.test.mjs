@@ -354,7 +354,7 @@ test('L276: the box note for both networks and the new texts of the about, money
   assert.match(read('src/pages/info.js'), /const UPDATED = '5 December 2026';\nconst UPDATED_ISO = '2026-12-05';/, 'the legal pages carry the day Kelkoo goes live');
   let files = 0;
   for (const s of SITES.filter(x => x !== 'group' && x !== 'ogw')) {
-    assert.match(config[s].assetVersion, new RegExp(`^2026-12-05-${s}-kelkoo-\\d+$`), `${s}: browsers load the new dictionaries (L31)`);
+    assert.match(config[s].assetVersion, new RegExp(`^(2026-12-05-${s}-kelkoo|2026-12-10-${s}-history)-\\d+$`), `${s}: browsers load the new dictionaries (L31)`);
     for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
       const d = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
       for (const k of keys) {

@@ -32,6 +32,7 @@ import { noAlerts } from './lib/retailer-terms.js';
 import { COUNTRY_LANGUAGES, MULTI_LANGUAGE_COUNTRIES } from './lib/country-language.js';
 import { yadoreMarket, yadoreBox, yadoreClick, visitorGate, notAClick, yadoreKey, YADORE_GAP_SECONDS } from './lib/yadore.js';
 import { kelkooKey } from './lib/kelkoo.js';
+import { historyOn, priceHistoryFor } from './lib/price-history.js';
 
 // Gear World Hub keeps the one list of members; sites reach it only through a service binding (lessons L92).
 // The address is not public: requests from the internet never carry this host name.
@@ -282,8 +283,10 @@ export function createWorker(site) {
       const ydCountry = ydPerson && !browsing ? requestCountry(request, url) : '';
       const ydAny = ydCountry ? yadoreMarket(site, env, null, ydCountry, at, { anyCategory: true }) : '';
       return cached(request, env, ctx, async () => {
-        // photos: the product's extra photos for the gallery (lessons L206), only on this page.
-        const product = await db.getProduct(env.DB, Number(m[2]), { photos: true });
+        // photos: the product's extra photos for the gallery (lessons L206), only on this page. priceKey: its key in the
+        // price log, only while the price history is on (the PRICES binding, src/lib/price-history.js).
+        const history = historyOn(env);
+        const product = await db.getProduct(env.DB, Number(m[2]), { photos: true, priceKey: history });
         if (!product) {
           const alt = await db.activeVariantOf(env.DB, Number(m[2]));
           return alt ? redirect(new URL(productPath(alt), url.origin).toString(), 301) : notFound(path, method, shown);
@@ -300,14 +303,18 @@ export function createWorker(site) {
         // "Remind me on 27 Nov" (lessons L182): only with the "Get deal updates" box (Hub link and Turnstile sitekey),
         // until 27 Nov 06:00 (London), and while the Hub's list is open; asked at the same time as the database.
         const askHub = Boolean(shown.dealTurnstileKey) && at <= REMIND_UNTIL;
-        const [similar, offers, open] = await Promise.all([db.similarProducts(env.DB, product, 8, { view }), db.offersFor(env.DB, product, 12, { view }),
-          askHub ? remindOpen(hubBinding(env), at) : false]);
-        shown.remindOpen = open;
         marked(view, [product]);
+        // Price history (owner, 10 Dec 2026): one question to the price Worker, at the same time as the database; never
+        // longer than HISTORY_TIMEOUT_MS, and a failure only leaves the block out. Kept an hour per day and data centre.
+        const askHistory = history ? priceHistoryFor(env, { site, product, legacy: db.isLegacy(), at,
+          memo: memoAllowed(env) ? edgeMemo(site.domain, caches.default) : null }) : null;
+        const [similar, offers, open, series] = await Promise.all([db.similarProducts(env.DB, product, 8, { view }), db.offersFor(env.DB, product, 12, { view }),
+          askHub ? remindOpen(hubBinding(env), at) : false, askHistory]);
+        shown.remindOpen = open;
         marked(view, similar);
         marked(view, offers);
         const yd = await ydFor([product, ...offers, ...similar]);
-        return htmlResponse(productPage(shown, product, pcat, similar, offers, yd), { method });
+        return htmlResponse(productPage(shown, product, pcat, similar, offers, yd, series), { method });
       }, view, ydAny ? `yd-${ydAny}` : '');
     }
 

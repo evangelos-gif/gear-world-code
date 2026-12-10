@@ -8,6 +8,7 @@ import { titleName } from '../lib/title.js';
 import { noAlerts } from '../lib/retailer-terms.js';
 import { parseImages } from '../lib/photos.js';
 import { yadoreSection } from './listing.js';
+import { priceHistorySection } from './price-history.js';
 
 function specsList(product) {
   let specs = {};
@@ -133,7 +134,8 @@ function photoGallery(product, extras) {
     </div>`;
 }
 
-export function productPage(site, product, category, similar, offers = [], yd = null) {
+// history: the price history of this product (src/lib/price-history.js), or null: no block, the page as before.
+export function productPage(site, product, category, similar, offers = [], yd = null, history = null) {
   const photos = productPhotos(product);
   const path = productPath(product);
   const price = formatPrice(product.price, product.currency || site.currency, site.locale);
@@ -227,7 +229,9 @@ export function productPage(site, product, category, similar, offers = [], yd = 
       <a class="btn btn-deal" href="/out/${o.id}" rel="sponsored nofollow noopener" target="_blank">${viewAt(o.retailer)}</a>
     </li>`)}</ul>
     <p class="offer-note">${site.database && site.database.groupTable ? tr('The same product at each retailer, matched by its product code. Prices and stock as the retailers report them.') : tr('Same product code (EAN) at each retailer. Prices and stock as the retailers report them.')}</p>
-  </section>` : ''}
+  </section>` : ''}${history ? html`
+
+  ${priceHistorySection(site, history)}` : ''}
 
   ${description ? html`<section class="section prose" aria-labelledby="desc-h">
     <h2 id="desc-h">About this product</h2>
