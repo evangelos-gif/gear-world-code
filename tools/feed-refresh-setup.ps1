@@ -419,6 +419,8 @@ function Show-Runs([string]$folder) {
         # ok: 1 = good, 2 = held (switch off, cycle done, before 01:00 UTC; never a problem), 0 = problem.
         $state = '🔴 ΠΡΟΒΛΗΜΑ'
         if ([int]$x.ok -eq 1) { $state = '🟢 ΕΝΤΑΞΕΙ' } elseif ([int]$x.ok -eq 2) { $state = '⏸ ΣΕ ΑΝΑΜΟΝΗ' }
+        # L292: a run that started and never finished (Cloudflare stopped it: memory or time limit), with the feed it read.
+        if ([string]$x.state -eq 'running') { $state = '🔴 ΔΕΝ ΤΕΛΕΙΩΣΕ (το σταμάτησε το Cloudflare: μνήμη ή χρόνος, ή τρέχει ακόμα)' }
         Say ('    {0}  {1}  feeds τώρα {2}, μένουν {3}, {4} δευτ.  {5}' -f $x.ran_at, $state, $x.feeds_done, $x.feeds_left, $x.seconds, [string]$x.message)
     }
 }

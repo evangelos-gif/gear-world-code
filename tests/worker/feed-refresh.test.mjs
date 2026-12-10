@@ -13,7 +13,7 @@ import { gzipSync } from 'node:zlib';
 import {
   refreshRun, feedWanted, createFeedRefresh, PAGE_ROWS, loadRows,
   FEED_SITES, AWIN_COLUMNS, awinListUrl, awinFeedUrl, maskKey, parseAwinFeedList, rowsSql, namesFor, readFeedFor, planSite,
-  feedHeld, SITE_DATE_DAYS, inNightWindow, nightStart, settingsOf, stamp
+  feedHeld, SITE_DATE_DAYS, inNightWindow, nightStart, settingsOf, stamp, addWanted, idsSql, loadIds, MAX_SITE_ROWS, RUNNING_NOTE, bestFirst, bestFeeds, FeedStore, FeedIndex
 } from '../../src/feed-refresh.js';
 
 const NOW = new Date('2026-12-02T02:00:00Z');
@@ -77,16 +77,22 @@ test('a feed is read as a stream: only the products some site has are kept, merc
   const head = 'merchant_name,aw_product_id,merchant_product_id,search_price,currency,in_stock,merchant_image_url,last_updated\n';
   let body = '';
   for (let i = 1; i <= 2000; i++) body += `Coes,${i},M${i},${(10 + i / 100).toFixed(2)},GBP,1,https://img.example/${i}.jpg,2026-12-01 20:00:00\n`;
+  // L292: the sites give only the wanted ids (never their rows) before the rest of the feed is read.
+  const want = { aw: new Set(), mid: new Set() };
+  for (const r of [{ id: 1, awin_product_id: '5', merchant_product_id: '' }, { id: 2, awin_product_id: '30645:M7', merchant_product_id: '' },
+    { id: 9, awin_product_id: '', merchant_product_id: 'M1999' }]) addWanted(want, r);
   const out = await readFeedFor(chunksOf(head + body, 4096), async merchant => {
     asked = merchant;
-    return [{ code: 'cgw', rows: [{ id: 1, awin_product_id: '5', merchant_product_id: '' }, { id: 2, awin_product_id: '30645:M7', merchant_product_id: '' }] },
-      { code: 'hgw', rows: [{ id: 9, awin_product_id: '', merchant_product_id: 'M1999' }] }];
+    return { sites: [{ code: 'cgw', ids: new Set([1, 2]) }, { code: 'hgw', ids: new Set([9]) }], want };
   });
   assert.equal(asked, 'Coes');
   assert.equal(out.feed.rows, 2000);
   assert.equal(out.feed.newest, '2026-12-01 20:00:00');
   assert.deepEqual([...out.feed.byAw.keys()].sort(), ['1999', '5', '7']);
   assert.equal(out.feed.byMid.size, 3);
+  assert.deepEqual(out.sites.map(s => s.code), ['cgw', 'hgw']);
+  // Never a picture (L283, L292): a kept product carries no picture, even when the file has one.
+  for (const p of out.feed.byAw.values()) assert.equal(p.image, '');
 });
 
 function feedOf(entries, newest = '2026-12-01 20:00:00') {
@@ -487,7 +493,7 @@ test('L283 write: price, stock and the "price checked" date only, never a pictur
   assert.equal(siteWrites(c).length, before);
 });
 
-test('L283 write: the rehearsal is unchanged (also with the phase 2 tables): pictures counted, nothing applied, no site write', async () => {
+test('L283 write: the rehearsal is unchanged (also with the phase 2 tables): nothing applied, no site write; L292: no picture counted', async () => {
   const env = writeWorld({ REFRESH_MODE: 'rehearsal' });
   for (const aw of [1, 2, 3]) addLegacy(env.DB_CGW, { aw });
   const before = productsOf(env.DB_CGW);
@@ -496,7 +502,8 @@ test('L283 write: the rehearsal is unchanged (also with the phase 2 tables): pic
   assert.equal(productsOf(env.DB_CGW), before);
   assert.equal(siteWrites(env.DB_CGW).length, 0);
   const plan = env.SALES_DB.sql.prepare("SELECT * FROM feed_refresh_plan WHERE site = 'cgw'").get();
-  assert.deepEqual([plan.applied, plan.price, plan.image, plan.hides], [0, 1, 2, 1], 'the rehearsal still counts the (false) picture changes');
+  // L292: the rehearsal now shows exactly what the write would do: a picture is never counted (never written, L283).
+  assert.deepEqual([plan.applied, plan.price, plan.image, plan.hides], [0, 1, 0, 1], 'the rehearsal counts no picture changes');
   assert.equal(env.SALES_DB.sql.prepare('SELECT COUNT(*) AS n FROM feed_refresh_hidden').get().n, 0);
   assert.equal(runsOf(env).pop().mode, 'rehearsal');
 });
@@ -910,4 +917,167 @@ test('L283 unhide end to end: the Worker hides, the owner shows again, the next 
   await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-03T01:37:00Z').now, sleepFn: noSleep() });
   assert.equal(rowOf(env.DB_CGW, 4).is_active, 1, 'the next night does not hide a row the owner showed again');
   assert.match(env.SALES_DB.sql.prepare('SELECT message FROM feed_refresh_feeds').get().message, /1 not hidden again \(shown again by the owner\)/);
+});
+
+// ================================================================ L292: memory (10 Dec 2026) =========================
+// On the nights of 9 and 10 Dec 2026 Cloudflare stopped the Worker ("exceededMemory") at every feed of AliExpress UK
+// (~215,000 active rows on 11 sites, all held at once with name and picture). These tests keep the new shape: ids before
+// the feed, the full rows one site at a time after it, no name and no picture, and a row for every run that reads.
+
+test('L292: no picture column from Awin; the rows SQL reads no name and no picture; the ids SQL reads only ids, page by page', () => {
+  for (const c of core.IMAGE_COLUMNS) assert.ok(!AWIN_COLUMNS.includes(c), c);
+  for (const c of ['merchant_name', 'aw_product_id', 'merchant_product_id', 'search_price', 'currency', 'in_stock', 'last_updated']) assert.ok(AWIN_COLUMNS.includes(c), c);
+  for (const layout of ['legacy', 'native']) {
+    assert.doesNotMatch(rowsSql(layout), /product_name|image_url|description|affiliate_url/);
+  }
+  assert.equal(idsSql(), `SELECT id, awin_product_id, merchant_product_id FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`);
+  assert.ok(MAX_SITE_ROWS >= 3 * 63383, 'room for the biggest shop of 10 Dec 2026 (AliExpress UK on TGW) three times');
+});
+
+test('L292: loadIds keeps no row, only the wanted keys and the row ids, page by page; over the limit the site is left out', async () => {
+  const db = fakeD1(LEGACY, 'cgw');
+  for (let aw = 1; aw <= PAGE_ROWS + 3; aw++) addLegacy(db, { aw });
+  const want = { aw: new Set(), mid: new Set() };
+  const got = await loadIds(db, ['Coes'], want);
+  assert.equal(got.tooMany, 0);
+  assert.equal(got.ids.size, PAGE_ROWS + 3);
+  assert.equal(want.aw.size, PAGE_ROWS + 3);
+  assert.equal(db.log.length, 2);
+  assert.ok(db.log.every(l => l.text === idsSql()));
+  const small = await loadIds(db, ['Coes'], { aw: new Set(), mid: new Set() }, { max: 3 });
+  assert.deepEqual([small.ids, small.tooMany > 3], [null, true]);
+  // loadRows with only: a row that was not among the ids is not read into the plan.
+  const rows = await loadRows(db, 'legacy', ['Coes'], { only: new Set([1, 2]) });
+  assert.deepEqual(rows.map(r => r.id), [1, 2]);
+  assert.ok(rows.every(r => !('product_name' in r) && !('image_url' in r) && r.retailer === 'Coes'));
+});
+
+// A run against a big shop on three sites, with the order of every site query and of the feed's last bytes.
+function orderedWorld(patch) {
+  const env = writeWorld(patch);
+  const seq = [];
+  const kind = t => (t === idsSql() ? 'ids' : (/ AS site_date/.test(t) ? 'rows' : 'other'));
+  for (const s of FEED_SITES) {
+    const db = env[s.binding];
+    const orig = db.prepare;
+    const wrap = st => ({ ...st, bind: (...a) => wrap(st.bind(...a)), all: async () => { const r = await st.all(); seq.push([s.code, kind(st.text)]); if (db.afterAll) db.afterAll(st.text); return r; } });
+    db.prepare = text => wrap(orig(text));
+  }
+  return { env, seq };
+}
+// The feed's gzip bytes handed out in small pieces; 'feed-end' when the reader has taken the last one.
+function piecewise(bytes, seq, size = 256) {
+  let i = 0;
+  return new ReadableStream({ pull(c) { if (i >= bytes.length) { seq.push(['awin', 'feed-end']); c.close(); return; } c.enqueue(bytes.slice(i, i + size)); i += size; } });
+}
+
+for (const mode of ['rehearsal', 'write']) {
+  test(`L292 ${mode}: the ids of every site before the feed, the full rows one site at a time after it; a row added in between is never planned or hidden`, async () => {
+    const { env, seq } = orderedWorld({ REFRESH_MODE: mode });
+    for (let aw = 1; aw <= 6; aw++) addLegacy(env.DB_CGW, { aw });
+    addLegacy(env.DB_CGW, { aw: 7000 }); // not in the feed: hidden in write mode (one feed, safe)
+    for (let aw = 1; aw <= 6; aw++) { addNative(env.DB_TGW, { aw }); addNative(env.DB_AGW, { aw }); }
+    // An import adds a row to CGW right after CGW's ids were read (it is not in the feed).
+    let added = false;
+    env.DB_CGW.afterAll = text => { if (!added && text === idsSql()) { added = true; addLegacy(env.DB_CGW, { aw: 9999 }); } };
+    const feedRows = []; for (let aw = 1; aw <= 3000; aw++) feedRows.push({ aw, price: aw <= 6 ? 12 : 10 });
+    const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: feedRows }]);
+    const fetchFn = async url => {
+      const r = await A.fetch(url);
+      if (!new URL(url).pathname.includes('/fid/')) return r;
+      return new Response(piecewise(new Uint8Array(await r.arrayBuffer()), seq));
+    };
+    const r = await refreshRun(env, { fetchFn, now: clock('2026-12-02T01:37:00Z').now, sleepFn: noSleep() });
+    assert.equal(r.state, 'ok', r.message);
+    const at = k => seq.findIndex(x => x[0] === k[0] && x[1] === k[1]);
+    const ids = seq.filter(x => x[1] === 'ids'), rows = seq.filter(x => x[1] === 'rows');
+    assert.deepEqual(ids.map(x => x[0]), ['cgw', 'tgw', 'agw']);
+    assert.deepEqual(rows.map(x => x[0]), ['cgw', 'tgw', 'agw']);
+    const end = at(['awin', 'feed-end']);
+    assert.ok(end > 0, 'the feed was read to its end');
+    assert.ok(seq.findLastIndex(x => x[1] === 'ids') < seq.findIndex(x => x[1] === 'rows'), 'every site gave its ids before any full row was read');
+    assert.ok(seq.findIndex(x => x[1] === 'rows') > end, 'no full row was read before the end of the feed');
+    // The row added after the ids is left for the next night: not planned, not hidden.
+    assert.equal(rowOf(env.DB_CGW, 9999).is_active, 1);
+    const plan = env.SALES_DB.sql.prepare("SELECT active, matched, price, image, hides FROM feed_refresh_plan WHERE site = 'cgw'").get();
+    assert.deepEqual([plan.active, plan.matched, plan.price, plan.image], [7, 6, 6, 0]);
+    assert.equal(plan.hides, 1);
+    assert.equal(rowOf(env.DB_CGW, 7000).is_active, mode === 'write' ? 0 : 1);
+    if (mode === 'write') {
+      assert.deepEqual(env.SALES_DB.sql.prepare('SELECT product_id FROM feed_refresh_hidden').all().map(x => x.product_id), [rowOf(env.DB_CGW, 7000).id]);
+      assert.equal(rowOf(env.DB_CGW, 1).price, 12);
+      assert.equal(rowOf(env.DB_TGW, 1).price, 12);
+    }
+  });
+}
+
+test('L292: a run that reads has its row from the start ("running", with the feed it reads); a finished run completes the same row', async () => {
+  const env = world();
+  for (const aw of [1, 2]) addLegacy(env.DB_CGW, { aw });
+  // Finished: one row, ok.
+  await refreshRun(env, { fetchFn: fakeAwin({ feedRows: [{ aw: 1 }, { aw: 2 }] }).fetch, now: clock('2026-12-02T01:37:00Z').now });
+  let runs = runsOf(env);
+  assert.equal(runs.length, 1);
+  assert.deepEqual([runs[0].state, runs[0].ok], ['ok', 1]);
+  assert.doesNotMatch(runs[0].message, /not finished/);
+  // Stopped while reading (as when Cloudflare stops it): a feed that never ends. The row says so, with the feed.
+  const env2 = world();
+  for (const aw of [1, 2]) addLegacy(env2.DB_CGW, { aw });
+  const stall = async url => (new URL(url).pathname.startsWith('/datafeed/list/') ? new Response(LIST) : new Response(new ReadableStream({ pull() { return new Promise(() => {}); } })));
+  refreshRun(env2, { fetchFn: stall, now: clock('2026-12-02T01:37:00Z').now });
+  for (let i = 0; i < 1000 && !/Reading feed/.test(runsOf(env2)[0]?.message || ''); i++) await new Promise(resolve => setTimeout(resolve, 5));
+  runs = runsOf(env2);
+  assert.equal(runs.length, 1);
+  assert.deepEqual([runs[0].state, runs[0].ok, runs[0].cycle_at], ['running', 0, '2026-12-02 01:37:00']);
+  assert.ok(runs[0].message.startsWith(RUNNING_NOTE));
+  assert.match(runs[0].message, /Reading feed 114093 \(Coes\)/);
+  // Outside the night window nothing is started: one finished row, as before.
+  const env3 = world();
+  await refreshRun(env3, { fetchFn: stall, now: clock('2026-12-02T12:37:00Z').now });
+  assert.deepEqual(runsOf(env3).map(x => x.state), ['held']);
+});
+
+test('L292: the feeds of one shop take the shop\'s places in the queue best first; other shops and unmeasured feeds keep their order', () => {
+  const q = [{ fid: 115671, adv: 7035, name: 'AliExpress UK' }, { fid: 1, adv: 30645, name: 'Coes' }, { fid: 115675, adv: 7035, name: 'AliExpress UK' },
+    { fid: 115677, adv: 7035, name: 'AliExpress UK' }, { fid: 2, adv: 9, name: 'Solo' }, { fid: 115678, adv: 7035, name: 'AliExpress UK' }];
+  // The numbers of the rehearsal of 10 Dec 2026 (rows found on the 13 sites); 115678 was never measured.
+  const best = new Map([[115671, 138], [115675, 161], [115677, 193540]]);
+  const out = bestFirst(q, best);
+  assert.deepEqual(out.map(j => j.fid), [115677, 1, 115675, 115671, 2, 115678]);
+  assert.deepEqual(bestFirst(q, new Map()).map(j => j.fid), q.map(j => j.fid), 'no report yet: the list order');
+  assert.equal(out.length, q.length);
+});
+
+test('L292: in a new cycle the feed that found the most rows claims the shop (L283: one feed per shop and site), the other is a duplicate', async () => {
+  const env = writeWorld();
+  for (let aw = 1; aw <= 5; aw++) addLegacy(env.DB_CGW, { aw });
+  // The report of an earlier cycle: feed 500 (first in the Awin list) found 1 row, feed 600 found 5.
+  env.SALES_DB.sql.exec(`INSERT INTO feed_refresh_plan (cycle_at, site, network, feed_id, merchant, active, matched) VALUES
+    ('2026-12-01 01:37:00', 'cgw', 'awin', 500, 'Coes', 5, 1), ('2026-12-01 01:37:00', 'cgw', 'awin', 600, 'Coes', 5, 5)`);
+  assert.deepEqual([...(await bestFeeds(env.SALES_DB)).entries()].sort(), [[500, 1], [600, 5]]);
+  const A = awinWith([{ fid: 500, adv: 30645, name: 'Coes', rows: [{ aw: 1, price: 20 }] },
+    { fid: 600, adv: 30645, name: 'Coes', rows: [1, 2, 3, 4, 5].map(aw => ({ aw, price: 15 })) }]);
+  await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: noSleep() });
+  const states = Object.fromEntries(env.SALES_DB.sql.prepare('SELECT feed_id, state FROM feed_refresh_feeds').all().map(x => [x.feed_id, x.state]));
+  assert.deepEqual(states, { 500: 'duplicate', 600: 'ok' });
+  assert.deepEqual([1, 2, 3, 4, 5].map(aw => rowOf(env.DB_CGW, aw).price), [15, 15, 15, 15, 15]);
+});
+
+test('L292: the compact feed store gives the planner the same answers as feedProduct objects, never a picture', () => {
+  const store = new FeedStore();
+  const byAw = new FeedIndex(store);
+  const items = [{ aw: '1', price: 12.5, currency: 'GBP', inStock: true, stockText: 'in stock', image: 'https://img.example/1.jpg' },
+    { aw: '2', price: NaN, currency: 'EUR', inStock: false, stockText: '0' }, { aw: '3', price: 9, currency: 'GBP', inStock: null, stockText: '' }];
+  for (const p of items) byAw.set(p.aw, store.add(p));
+  assert.deepEqual(byAw.get('1'), { price: 12.5, currency: 'GBP', inStock: true, stockText: 'in stock', image: '' });
+  assert.deepEqual(byAw.get('2'), { price: null, currency: 'EUR', inStock: false, stockText: '0', image: '' });
+  assert.deepEqual(byAw.get('3'), { price: 9, currency: 'GBP', inStock: null, stockText: '', image: '' });
+  assert.equal(byAw.get('4'), undefined);
+  assert.deepEqual([byAw.has('1'), byAw.has('4'), byAw.size, [...byAw.keys()]], [true, false, 3, ['1', '2', '3']]);
+  assert.deepEqual(store.list, ['GBP', 'in stock', 'EUR', '0', ''], 'each currency and stock word kept once');
+  // The planner on the compact store decides exactly as on plain objects.
+  const rows = [row(1, { price: 10 }), row(2), row(3, { stock_status: 'out_of_stock' }), row(4)].map(r => ({ ...r, image_url: undefined, product_name: undefined }));
+  const plain = feedOf(items.map(p => ({ ...p, mid: '', image: '' })));
+  const compact = { byAw, byMid: new FeedIndex(store), rows: 3, newest: '2026-12-01 20:00:00', newestFile: 0 };
+  assert.deepEqual(planSite({ rows, feed: compact, indexRows: [], now: NOW }), planSite({ rows, feed: plain, indexRows: [], now: NOW }));
 });

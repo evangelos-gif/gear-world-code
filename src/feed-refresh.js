@@ -64,10 +64,11 @@ export const FEED_SITES = [
   { code: 'pgw', binding: 'DB_PGW', database: 'gaming-gear-world', layout: 'native' },
   { code: 'zgw', binding: 'DB_ZGW', database: 'pets-gear-world', layout: 'native' }
 ];
-// Only the columns the refresh reads (a full Awin row is ~2 KB, these ~250 bytes): less to download and to parse.
+// Only the columns the refresh reads (a full Awin row is ~2 KB, these ~100 bytes): less to download and to parse. No
+// picture column (L292): the refresh never writes a picture (owner 7 Dec 2026, L283), in either mode, and the five
+// picture addresses were most of the bytes of every row.
 export const AWIN_COLUMNS = ['merchant_name', 'aw_product_id', 'merchant_product_id', 'search_price', 'store_price', 'currency',
-  'in_stock', 'stock_quantity', 'stock_status', 'merchant_image_url', 'large_image', 'merchant_thumb_url', 'aw_image_url',
-  'aw_thumb_url', 'last_updated', 'data_feed_last_updated'];
+  'in_stock', 'stock_quantity', 'stock_status', 'last_updated', 'data_feed_last_updated'];
 
 export function awinListUrl(key) {
   return `https://${AWIN_HOST}/datafeed/list/apikey/${encodeURIComponent(key)}`;
@@ -106,11 +107,31 @@ export async function parseAwinFeedList(chunks) {
 // retailer names of the shop on that site (the PC tool's way, L58; every site has an index on retailer). The new layout's
 // in_stock becomes the stock words the planner compares, and each layout's own date is site_date.
 export const PAGE_ROWS = 5000;
+// L292 (10 Dec 2026): on the nights of 9 and 10 Dec the Worker was stopped by Cloudflare ("exceededMemory", 128 MB) at
+// every feed of AliExpress UK: since the import of 8 Dec the shop has ~215,000 active rows on 11 sites (TGW 63,383,
+// AGW 58,109, SGW 36,158 ...), and every row of every site was held at once, with its name and picture address (~600
+// bytes each), before the feed was read. Now a row carries only what the planner reads (no name, no picture), the
+// feed is matched against the ids alone (idsSql, loadIds), and the full rows are read one site at a time, after the
+// feed, and let go before the next site: at most one site's rows of one shop are in memory.
 export function rowsSql(layout) {
   const stock = layout === 'native' ? "CASE WHEN in_stock = 1 THEN 'in stock' ELSE 'out_of_stock' END AS stock_status" : 'stock_status';
   const date = layout === 'native' ? 'last_seen_at' : 'updated_at';
-  return `SELECT id, awin_product_id, merchant_product_id, price, currency, ${stock}, image_url, is_active, ${date} AS site_date, product_name
+  return `SELECT id, awin_product_id, merchant_product_id, price, currency, ${stock}, is_active, ${date} AS site_date
     FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`;
+}
+// The ids only (both layouts): what the feed is matched against before any full row is read.
+export function idsSql() {
+  return `SELECT id, awin_product_id, merchant_product_id FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`;
+}
+// A shop with more active rows than this on ONE site is left out on that site for the run (recorded, never a crash):
+// ~3 times the biggest shop of 10 Dec 2026 (AliExpress UK on TGW, 63,383).
+export const MAX_SITE_ROWS = 200000;
+// The ids a feed is matched against (the PC tool's keys, L58): the Awin product id, the shop's own id after
+// "<advertiser>:", and merchant_product_id.
+export function addWanted(want, r) {
+  const id = String(r.awin_product_id || '');
+  if (id) { want.aw.add(id); const c = id.indexOf(':'); if (c > 0) want.mid.add(id.slice(c + 1)); }
+  if (r.merchant_product_id) want.mid.add(String(r.merchant_product_id));
 }
 // A D1 that is "overloaded" or busy (lessons L283: Avocadostore DE, 3 big feeds, 5-7 Dec 2026, even when only reading):
 // wait BUSY_WAIT_MS and try once more. "too many SQL variables" is a mistake of the code, never busy (L193).
@@ -127,19 +148,39 @@ export async function busyRetry(fn, sleep = waitMs) {
 
 // The active rows of these retailer names on one site, a page at a time (a big shop never comes back as one huge result).
 // Each row keeps the retailer name it was found by (the hidden-rows record says which name a hidden row had).
-export async function loadRows(db, layout, names, { sleep } = {}) {
+// only (L292): the ids read before the feed (loadIds); a row that came after them is left for the next night, so a row
+// the feed was never matched against is never planned (it would look "gone" and be hidden).
+export async function loadRows(db, layout, names, { sleep, only = null } = {}) {
   const sql = rowsSql(layout);
   const out = [];
   for (const name of names) {
     let after = 0;
     for (;;) {
       const page = (await busyRetry(() => db.prepare(sql).bind(name, after).all(), sleep)).results || [];
-      for (const r of page) { r.retailer = name; out.push(r); }
+      for (const r of page) { if (only && !only.has(Number(r.id))) continue; r.retailer = name; out.push(r); }
       if (page.length < PAGE_ROWS) break;
       after = Number(page[page.length - 1].id);
     }
   }
   return out;
+}
+// L292: the ids of these retailer names on one site, a page at a time, straight into the feed's wanted keys (want: { aw,
+// mid } Sets, shared by all sites of the feed); no row is kept. Returns the row ids (for loadRows' only), or tooMany
+// when the shop has more than MAX_SITE_ROWS rows there.
+export async function loadIds(db, names, want, { sleep, max = MAX_SITE_ROWS } = {}) {
+  const sql = idsSql();
+  const ids = new Set();
+  for (const name of names) {
+    let after = 0;
+    for (;;) {
+      const page = (await busyRetry(() => db.prepare(sql).bind(name, after).all(), sleep)).results || [];
+      if (ids.size + page.length > max) return { ids: null, tooMany: ids.size + page.length };
+      for (const r of page) { ids.add(Number(r.id)); addWanted(want, r); }
+      if (page.length < PAGE_ROWS) break;
+      after = Number(page[page.length - 1].id);
+    }
+  }
+  return { ids, tooMany: 0 };
 }
 // The active retailer names of a site (once per cycle; the index on retailer answers it).
 export async function siteRetailers(db) {
@@ -157,13 +198,46 @@ export function namesFor(siteRetailers, merchantName) {
   return want ? siteRetailers.filter(r => keyOf(r) === want) : [];
 }
 
-// One feed read as a stream, keeping only the rows some site has (by Awin id or the shop's own id): a feed of 700,000
-// products never fills the memory, only the products on the sites do. merchant_name is read from the first row, before
-// the sites are asked (rowsFor), so the rows are known before the rest of the feed is read.
-export async function readFeedFor(chunks, rowsFor) {
-  const byAw = new Map(), byMid = new Map();
+// L292: the products a feed brought for the sites, kept compact. AliExpress UK feed 115677 matched 193,540 rows on 10
+// Dec 2026; as one object per product in two Maps that was ~48 MB, here ~25 MB: one Map from the key (Awin id or the
+// shop's id) to a slot, and the slot's price, currency, stock and stock word in plain arrays of numbers. get() gives the
+// planner the same shape as feedProduct (never a picture).
+export class FeedStore {
+  constructor() { this.price = []; this.cur = []; this.stock = []; this.word = []; this.words = new Map(); this.list = []; }
+  code(s) { let c = this.words.get(s); if (c === undefined) { c = this.list.length; this.list.push(s); this.words.set(s, c); } return c; }
+  add(p) {
+    this.price.push(Number.isFinite(p.price) ? p.price : NaN);
+    this.cur.push(this.code(String(p.currency || '')));
+    this.stock.push(p.inStock === true ? 1 : (p.inStock === false ? 0 : 2));
+    this.word.push(this.code(String(p.stockText ?? '')));
+    return this.price.length - 1;
+  }
+  at(i) {
+    const s = this.stock[i];
+    return { price: Number.isFinite(this.price[i]) ? this.price[i] : null, currency: this.list[this.cur[i]], inStock: s === 1 ? true : (s === 0 ? false : null),
+      stockText: this.list[this.word[i]], image: '' };
+  }
+}
+export class FeedIndex {
+  constructor(store) { this.store = store; this.map = new Map(); }
+  has(k) { return this.map.has(k); }
+  get(k) { const i = this.map.get(k); return i === undefined ? undefined : this.store.at(i); }
+  set(k, i) { this.map.set(k, i); return this; }
+  get size() { return this.map.size; }
+  keys() { return this.map.keys(); }
+  *values() { for (const i of this.map.values()) yield this.store.at(i); }
+}
+
+// One feed read as a stream, keeping only the products some site has (by Awin id or the shop's own id): a feed of
+// 900,000 products never fills the memory. merchant_name is read from the first row, before the sites are asked
+// (wantFor), so the wanted ids are known before the rest of the feed is read. L292: wantFor gives the sites of the shop
+// and the wanted ids ({ sites, want: { aw, mid } }), never the rows (they are read one site at a time after the feed),
+// and a kept product never carries a picture (the refresh never writes one, L283).
+export async function readFeedFor(chunks, wantFor) {
+  const store = new FeedStore();
+  const byAw = new FeedIndex(store), byMid = new FeedIndex(store);
   let h = null, rows = 0, newest = '', merchant = '', sites = null;
-  const wantAw = new Set(), wantMid = new Set();
+  let want = { aw: new Set(), mid: new Set() };
   for await (const rec of readCsvRecords(chunks)) {
     if (!h) { h = rec.map(x => String(x).trim().toLowerCase().replace(/^﻿/, '')); continue; }
     if (rec.length < 3) continue;
@@ -171,22 +245,22 @@ export async function readFeedFor(chunks, rowsFor) {
     rows++;
     if (sites === null) {
       merchant = get('merchant_name');
-      sites = await rowsFor(merchant);
-      for (const s of sites) for (const r of s.rows) {
-        const id = String(r.awin_product_id || '');
-        if (id) { wantAw.add(id); const c = id.indexOf(':'); if (c > 0) wantMid.add(id.slice(c + 1)); }
-        if (r.merchant_product_id) wantMid.add(String(r.merchant_product_id));
-      }
+      const w = (await wantFor(merchant)) || {};
+      sites = Array.isArray(w.sites) ? w.sites : [];
+      if (w.want && w.want.aw && w.want.mid) want = w.want;
     }
     const upd = get('last_updated') || get('data_feed_last_updated');
     if (upd && upd > newest) newest = upd;
     const aw = get('aw_product_id'), mid = get('merchant_product_id');
-    const hit = (aw && wantAw.has(aw) && !byAw.has(aw)) || (mid && wantMid.has(mid) && !byMid.has(mid));
+    const hit = (aw && want.aw.has(aw) && !byAw.has(aw)) || (mid && want.mid.has(mid) && !byMid.has(mid));
     if (!hit) continue;
     const p = feedProduct(get);
-    if (p.aw && !byAw.has(p.aw)) byAw.set(p.aw, p);
-    if (p.mid && !byMid.has(p.mid)) byMid.set(p.mid, p);
+    const slot = store.add(p);
+    if (p.aw && !byAw.has(p.aw)) byAw.set(p.aw, slot);
+    if (p.mid && !byMid.has(p.mid)) byMid.set(p.mid, slot);
   }
+  // The wanted ids are let go here: only the products the feed brought for the sites stay.
+  want = null;
   return { feed: { byAw, byMid, rows, newest, newestFile: 0 }, merchant, sites: sites || [] };
 }
 
@@ -396,6 +470,32 @@ export function hiddenStatements(sales, { site, cycleAt, fid, rows, at }) {
 
 // L283: the feeds of a cycle that belong to a shop with more than one feed (the same Awin programme, or the same shop
 // name): such a shop hides nothing (a product missing from one feed may be in another).
+// L292: with one feed per shop and site in a cycle (L283) the first feed of a shop decides what is refreshed. On 10 Dec
+// 2026 the first of AliExpress UK's 15 feeds (115671) found 138 of its 215,286 rows on the sites, feed 115677 found
+// 193,540; the first of AliExpress PL's 21 found 0 (the best 10,338), of Coolblue BE's 16 found 27 (the best 6,345). So
+// the feeds of each shop take the queue places the shop already has, best first: the most rows found in one cycle of
+// the kept report (feed_refresh_plan, 7 cycles); a feed never measured goes after the measured ones, in list order.
+export async function bestFeeds(sales) {
+  const best = new Map();
+  try {
+    const r = await sales.prepare('SELECT feed_id, MAX(m) AS best FROM (SELECT cycle_at, feed_id, SUM(matched) AS m FROM feed_refresh_plan GROUP BY cycle_at, feed_id) GROUP BY feed_id').all();
+    for (const x of r.results || []) best.set(Number(x.feed_id), Number(x.best) || 0);
+  } catch { /* no report yet: list order */ }
+  return best;
+}
+export function bestFirst(queue, best) {
+  const groups = new Map();
+  (queue || []).forEach((j, i) => { const k = keyOf(j.name) || `#${j.adv}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(i); });
+  const out = (queue || []).slice();
+  for (const places of groups.values()) {
+    if (places.length < 2) continue;
+    const jobs = places.map((i, n) => ({ j: queue[i], n, b: best && best.has(Number(queue[i].fid)) ? best.get(Number(queue[i].fid)) : -1 }));
+    jobs.sort((x, y) => (y.b - x.b) || (x.n - y.n));
+    places.forEach((at, n) => { out[at] = jobs[n].j; });
+  }
+  return out;
+}
+
 export function multiFeeds(queue) {
   const byAdv = new Map(), byName = new Map();
   for (const j of queue || []) {
@@ -410,6 +510,8 @@ export const claimKey = (site, name) => `${site}|${name}`;
 
 // ---------------------------------------------------------------- the nightly run (cron every hour at :37) ----------
 export const DEFAULTS = { cycleHour: 1, nightHours: 6, maxSeconds: 480, keepCycles: 7, keepRuns: 1000 };
+// The message of a run's row while it reads (L292). Left like this, the run was stopped before its end.
+export const RUNNING_NOTE = 'Started, not finished: if the run is over, Cloudflare stopped it (memory or time limit).';
 export const stamp = d => d.toISOString().replace('T', ' ').slice(0, 19);
 export function settingsOf(env) {
   const int = (v, d, lo, hi) => { const n = Number.parseInt(String(v ?? ''), 10); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
@@ -478,10 +580,19 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
   // The real mode of the run (L283); an unknown value is recorded as it was given (letters only), and held below.
   const modeName = (known ? set.mode : set.mode.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20)) || 'unknown';
   const run = { state: 'ok', ok: 1, mode: modeName, feedsDone: 0, feedsLeft: 0, cycleAt: null, message: '', writes: 0 };
+  // L292: a run that reads is recorded when it starts ('running', ok 0) and its row is completed at the end; a row left
+  // 'running' is a run Cloudflare stopped (memory or time), with the feed it was reading. Before, such a run left no row.
+  let runId = null;
   const finish = async () => {
     const secs = Math.round((now() - t0) / 1000);
-    await sales.prepare('INSERT INTO feed_refresh_runs (ran_at, ok, state, mode, feeds_done, feeds_left, seconds, cycle_at, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(stamp(t0), run.ok, run.state, run.mode, run.feedsDone, run.feedsLeft, secs, run.cycleAt, maskKey(run.message, key).slice(0, 500)).run();
+    const msg = maskKey(run.message, key).slice(0, 500);
+    if (runId) {
+      await sales.prepare('UPDATE feed_refresh_runs SET ok = ?, state = ?, mode = ?, feeds_done = ?, feeds_left = ?, seconds = ?, cycle_at = ?, message = ? WHERE id = ?')
+        .bind(run.ok, run.state, run.mode, run.feedsDone, run.feedsLeft, secs, run.cycleAt, msg, runId).run();
+    } else {
+      await sales.prepare('INSERT INTO feed_refresh_runs (ran_at, ok, state, mode, feeds_done, feeds_left, seconds, cycle_at, message) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(stamp(t0), run.ok, run.state, run.mode, run.feedsDone, run.feedsLeft, secs, run.cycleAt, msg).run();
+    }
     await sales.prepare('DELETE FROM feed_refresh_runs WHERE id <= (SELECT MAX(id) FROM feed_refresh_runs) - ?').bind(DEFAULTS.keepRuns).run();
     return run;
   };
@@ -499,6 +610,19 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     run.message = `outside the night window (${hh(set.cycleHour)}-${hh(set.cycleHour + set.nightHours)} UTC): nothing read`;
     return finish();
   }
+  try {
+    const r = await sales.prepare("INSERT INTO feed_refresh_runs (ran_at, ok, state, mode, feeds_done, feeds_left, seconds, cycle_at, message) VALUES (?, 0, 'running', ?, 0, 0, 0, NULL, ?) RETURNING id")
+      .bind(stamp(t0), run.mode, RUNNING_NOTE).first();
+    runId = r && Number(r.id) > 0 ? Number(r.id) : null;
+  } catch { runId = null; }
+  // The feed this run is reading, in its row (one small write per feed): what a stopped run was doing.
+  const progress = async job => {
+    if (!runId) return;
+    try {
+      await sales.prepare('UPDATE feed_refresh_runs SET feeds_done = ?, seconds = ?, cycle_at = ?, message = ? WHERE id = ?')
+        .bind(run.feedsDone, Math.round((now() - t0) / 1000), run.cycleAt, `${RUNNING_NOTE} Reading feed ${job.fid} (${String(job.name || '').slice(0, 60)}).`, runId).run();
+    } catch { /* the run goes on */ }
+  };
   let cycle = null;
   const saveBudget = async () => {
     try {
@@ -538,7 +662,8 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
       // ran out) never leaves the same ones out again (the queue would otherwise always start from the top of the list).
       const left = new Set(cycle && Array.isArray(cycle.queue) ? cycle.queue.slice(Number(cycle.pos) || 0).map(j => j.fid) : []);
       const carried = queue.filter(j => left.has(j.fid));
-      const ordered = carried.concat(queue.filter(j => !left.has(j.fid)));
+      // L292: and the feeds of one shop best first (the one that found the most of its rows in the kept cycles).
+      const ordered = bestFirst(carried.concat(queue.filter(j => !left.has(j.fid))), await bestFeeds(sales));
       cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, listed: feeds.length, carried: carried.length, used: 0, budget: set.writeBudget,
         hidden: 0, hideLimit: set.hideLimit, claims: {} };
       run.message = `new cycle: ${ordered.length} feeds of ${feeds.length} listed` + (carried.length ? `, ${carried.length} first (not reached last cycle)` : '');
@@ -580,6 +705,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     while (cycle.pos < cycle.queue.length && (now() - t0) / 1000 < set.maxSeconds && !stopAll) {
       if (writing && cycle.used >= cycle.budget) { cycle.out = true; break; }
       const job = cycle.queue[cycle.pos];
+      await progress(job);
       const f0 = now();
       let state = 'ok', rowsNow = 0, merchant = '', advance = true;
       const msgs = [];
@@ -588,8 +714,10 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
         if (!res.ok || !res.body) throw new Error('feed HTTP ' + res.status);
         const before = await sales.prepare("SELECT rows_last FROM feed_refresh_feeds WHERE network = 'awin' AND feed_id = ?").bind(job.fid).first();
         const dups = [], siteErrors = [];
+        // L292: before the feed only the ids of every site go into the wanted keys; the rows come one site at a time below.
         const read = await readFeedFor(gunzip(res.body), async m => {
           const out = [];
+          const want = { aw: new Set(), mid: new Set() };
           for (const s of sites) {
             const db = env[s.binding];
             const all = Array.from(new Set([...namesFor(cycle.retailers[s.code] || [], m), ...namesFor(cycle.retailers[s.code] || [], job.name)]));
@@ -601,14 +729,22 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             if (stopped.has(s.code)) { siteErrors.push(`${s.code}: not written (${stopped.get(s.code)})`); continue; }
             for (const nm of names) cycle.claims[claimKey(s.code, nm)] = job.fid;
             try {
-              out.push({ code: s.code, layout: s.layout, db, names, rows: await loadRows(db, s.layout, names, { sleep }) });
+              const got = await loadIds(db, names, want, { sleep });
+              if (got.tooMany) { siteErrors.push(`${s.code}: left out, more than ${MAX_SITE_ROWS} active rows of the shop (L292)`); continue; }
+              out.push({ code: s.code, layout: s.layout, db, names, ids: got.ids, rows: null });
             } catch (e) {
               siteErrors.push(`${s.code}: rows not read (${short(e)})`);
               if (writing) stopped.set(s.code, 'D1 busy or failed earlier in this run');
             }
           }
-          return out;
+          return { sites: out, want };
         });
+        // L292: the full rows of ONE site, read after the feed and let go after that site (planOne/finally).
+        const rowsOf = async s => {
+          s.rows = await loadRows(s.db, s.layout, s.names, { sleep, only: s.ids });
+          s.ids = null;
+          return s.rows;
+        };
         rowsNow = read.feed.rows;
         merchant = read.merchant;
         msgs.push(...siteErrors);
@@ -623,25 +759,40 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
           // REHEARSAL: what WOULD change, only into the report.
           const stmts = [];
           let stale = false;
+          let failed = siteErrors.length > 0;
           for (const s of read.sites) {
-            if (!costsBySite[s.code]) costsBySite[s.code] = await busyRetry(() => indexRowsOf(s.db), sleep);
-            const p = planSite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], now: t0 });
-            if (p.stale) stale = true;
-            stmts.push(planRowStatement(sales, { cycleAt: cycle.at, site: s.code, fid: job.fid, merchant, v: p, applied: false }));
+            try {
+              if (!costsBySite[s.code]) costsBySite[s.code] = await busyRetry(() => indexRowsOf(s.db), sleep);
+              const p = planSite({ rows: await rowsOf(s), feed: read.feed, indexRows: costsBySite[s.code], now: t0 });
+              if (p.stale) stale = true;
+              stmts.push(planRowStatement(sales, { cycleAt: cycle.at, site: s.code, fid: job.fid, merchant, v: p, applied: false }));
+            } catch (e) {
+              msgs.push(`${s.code}: rows not read (${short(e)})`); failed = true;
+            } finally {
+              s.rows = null; s.ids = null;
+            }
           }
           if (stmts.length) await sales.batch(stmts);
-          if (siteErrors.length) state = 'error'; else if (stale) state = 'stale';
+          if (failed) state = 'error'; else if (stale) state = 'stale';
           if (dupNote) msgs.push(dupNote);
         } else {
-          // WRITE (L283): price, stock and the "price checked" date; NEVER a picture: the feed's pictures are emptied.
-          for (const p of read.feed.byAw.values()) p.image = '';
-          for (const p of read.feed.byMid.values()) p.image = '';
+          // WRITE (L283): price, stock and the "price checked" date; NEVER a picture: the feed keeps none (readFeedFor,
+          // FeedStore, L292), and planWrite drops image_url again.
           let stale = false, budgetOut = false, timeUp = false, failed = siteErrors.length > 0;
           for (const s of read.sites) {
+            // L292: one site's rows at a time; the site before lets go of its rows here.
+            for (const o of read.sites) if (o !== s) { o.rows = null; o.ids = null; }
             const room = cycle.budget - cycle.used;
             if (room <= 0) { budgetOut = true; msgs.push(`${s.code}: not reached (write budget)`); break; }
             let plan, statements;
             const at = stamp(now());
+            try {
+              await rowsOf(s);
+            } catch (e) {
+              msgs.push(`${s.code}: rows not read (${short(e)})`); failed = true;
+              stopped.set(s.code, 'D1 busy or failed earlier in this run');
+              continue;
+            }
             try {
               if (!costsBySite[s.code]) costsBySite[s.code] = await busyRetry(() => indexRowsOf(s.db), sleep);
               plan = planWrite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], layout: s.layout, now: t0, maxWrites: room,
@@ -695,6 +846,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             }
             if (budgetOut || timeUp) break;
           }
+          for (const o of read.sites) { o.rows = null; o.ids = null; }
           if (failed) state = 'error'; else if (budgetOut) state = 'budget'; else if (stale) state = 'stale';
           if (dupNote) msgs.push(dupNote);
           // The budget used up: the night stops, and this feed goes first next night (only its differences are left).
