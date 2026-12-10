@@ -92,7 +92,11 @@ test('Big Christmas gifts: the UK view has an Amazon and an eBay button per idea
   }
   for (const i of guide.ideas) assert.ok(part.includes(`href="${gearWorldUrl(i.gw, i.cat)}"`), `${i.name}: its Gear World category`);
   assert.ok(!/href="[^"]*\/(out|go)\//.test(text), 'never /out/ or /go/');
-  assert.ok(!/awin1\.com/.test(text));
+  // awin1.com only in the Joybuy and AliExpress buttons of the 8 tech ideas (merge with the buttons branch, L293).
+  const awin = [...text.matchAll(/<a class="btn btn-market btn-(joybuy|aliexpress)" href="(https:\/\/www\.awin1\.com\/[^"]*)" rel="sponsored nofollow noopener" target="_blank">/g)];
+  assert.equal(awin.length, 16, 'one Joybuy and one AliExpress button per tech idea');
+  assert.equal((text.match(/awin1\.com/g) || []).length, 16, 'awin1.com nowhere else');
+  for (const m of awin) assert.ok(new URL(m[2].replace(/&amp;/g, '&')).searchParams.get('clickref').length <= 50, 'clickref ≤ 50');
   assert.match(text, /<strong>#ad<\/strong>/, '#ad at the top');
   // Without Amazon links: no marketplace button, the Gear World buttons stay.
   const off = ideasPart((await get(`/guides/${SLUG}/`, { env: OFF })).text);

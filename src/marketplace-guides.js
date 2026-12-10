@@ -445,7 +445,8 @@ export function awinSearchUrl(site, key, q, mode, clickref = '') {
   const deep = new URL('https://www.awin1.com/cread.php');
   deep.searchParams.set('awinmid', String(mid));
   deep.searchParams.set('awinaffid', String(aff));
-  const ref = String(clickref || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64);
+  // Awin's Click Reference report shows 50 characters (src/engine.js cuts promo clickrefs at 50 too, L293).
+  const ref = String(clickref || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 50);
   if (ref) deep.searchParams.set('clickref', ref);
   deep.searchParams.set('ued', target);
   return deep.toString();

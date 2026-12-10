@@ -89,7 +89,7 @@ test('Joybuy/AliExpress: awinSearchUrl is an Awin deep link with "on", the plain
     assert.equal(awinSearchUrl({ ...site, awinSearch: { ...site.awinSearch, [key]: { ...site.awinSearch[key], awinmid: '' } } }, key, 'x', 'on'), '', `${key}: never without the advertiser ID`);
     assert.equal(awinSearchUrl({ ...site, awinSearch: {} }, key, 'x', 'on'), '', key);
     const long = new URL(awinSearchUrl(site, key, 'x', 'on', `ogw-${'a'.repeat(200)}&x=1`));
-    assert.ok(long.searchParams.get('clickref').length <= 64 && /^[a-z0-9-]+$/.test(long.searchParams.get('clickref')), `${key}: a clean clickref`);
+    assert.ok(long.searchParams.get('clickref').length <= 50 && /^[a-z0-9-]+$/.test(long.searchParams.get('clickref')), `${key}: a clean clickref`);
   }
   assert.equal(awinSearchUrl(site, 'temu', 'x', 'on'), '', 'only the known stores');
   // The words as each store writes them.
@@ -119,7 +119,7 @@ test('Joybuy/AliExpress: every UK guide has one Joybuy and one AliExpress button
         assert.equal(u.origin + u.pathname, 'https://www.awin1.com/cread.php');
         assert.equal(u.searchParams.get('awinmid'), st.mid);
         assert.equal(u.searchParams.get('awinaffid'), String(site.awinPublisherId));
-        assert.equal(u.searchParams.get('clickref'), `ogw-guides-${g.slug}`.slice(0, 64));
+        assert.equal(u.searchParams.get('clickref'), `ogw-guides-${g.slug}`.slice(0, 50));
         assert.equal(u.searchParams.get('ued'), st.search(idea.q));
         assert.equal(label, st.label, 'the button names the store before the click');
         assert.ok(/ rel="sponsored nofollow noopener" target="_blank"/.test(tag), tag);
