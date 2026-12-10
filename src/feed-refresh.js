@@ -113,15 +113,24 @@ export const PAGE_ROWS = 5000;
 // bytes each), before the feed was read. Now a row carries only what the planner reads (no name, no picture), the
 // feed is matched against the ids alone (idsSql, loadIds), and the full rows are read one site at a time, after the
 // feed, and let go before the next site: at most one site's rows of one shop are in memory.
+// L292, D1 query insights of 10 Dec 2026: on the older layout SQLite answered "is_active = 1 AND retailer = ? AND id > ?"
+// with idx_products_active (is_active, rowid), i.e. every active row from the last id on, then the shop: on HGW 116 such
+// pages read 92,510,275 rows in one night (~800,000 a page), on WGW 67,618,231. "+is_active" keeps that index out, so
+// the older sites use idx_products_retailer (retailer, rowid) (MGW, WGW, KGW, HGW, GGW; CGW the retailer index without
+// the id order): only the shop's own rows. The new layout already uses idx_products_retailer (is_active, retailer,
+// rowid) and keeps its WHERE.
+export function shopWhere(layout) {
+  return layout === 'native' ? 'is_active = 1 AND retailer = ? AND id > ?' : '+is_active = 1 AND retailer = ? AND id > ?';
+}
 export function rowsSql(layout) {
   const stock = layout === 'native' ? "CASE WHEN in_stock = 1 THEN 'in stock' ELSE 'out_of_stock' END AS stock_status" : 'stock_status';
   const date = layout === 'native' ? 'last_seen_at' : 'updated_at';
   return `SELECT id, awin_product_id, merchant_product_id, price, currency, ${stock}, is_active, ${date} AS site_date
-    FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`;
+    FROM products WHERE ${shopWhere(layout)} ORDER BY id LIMIT ${PAGE_ROWS}`;
 }
-// The ids only (both layouts): what the feed is matched against before any full row is read.
-export function idsSql() {
-  return `SELECT id, awin_product_id, merchant_product_id FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`;
+// The ids only: what the feed is matched against before any full row is read.
+export function idsSql(layout) {
+  return `SELECT id, awin_product_id, merchant_product_id FROM products WHERE ${shopWhere(layout)} ORDER BY id LIMIT ${PAGE_ROWS}`;
 }
 // A shop with more active rows than this on ONE site is left out on that site for the run (recorded, never a crash):
 // ~3 times the biggest shop of 10 Dec 2026 (AliExpress UK on TGW, 63,383).
@@ -167,8 +176,8 @@ export async function loadRows(db, layout, names, { sleep, only = null } = {}) {
 // L292: the ids of these retailer names on one site, a page at a time, straight into the feed's wanted keys (want: { aw,
 // mid } Sets, shared by all sites of the feed); no row is kept. Returns the row ids (for loadRows' only), or tooMany
 // when the shop has more than MAX_SITE_ROWS rows there.
-export async function loadIds(db, names, want, { sleep, max = MAX_SITE_ROWS } = {}) {
-  const sql = idsSql();
+export async function loadIds(db, names, want, { sleep, max = MAX_SITE_ROWS, layout = 'native' } = {}) {
+  const sql = idsSql(layout);
   const ids = new Set();
   for (const name of names) {
     let after = 0;
@@ -729,7 +738,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             if (stopped.has(s.code)) { siteErrors.push(`${s.code}: not written (${stopped.get(s.code)})`); continue; }
             for (const nm of names) cycle.claims[claimKey(s.code, nm)] = job.fid;
             try {
-              const got = await loadIds(db, names, want, { sleep });
+              const got = await loadIds(db, names, want, { sleep, layout: s.layout });
               if (got.tooMany) { siteErrors.push(`${s.code}: left out, more than ${MAX_SITE_ROWS} active rows of the shop (L292)`); continue; }
               out.push({ code: s.code, layout: s.layout, db, names, ids: got.ids, rows: null });
             } catch (e) {

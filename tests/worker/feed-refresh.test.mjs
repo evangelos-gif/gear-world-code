@@ -65,7 +65,7 @@ test('the 13 sites, each with its layout; the rows SQL of each layout only reads
     const sql = rowsSql(layout);
     assert.match(sql, /^SELECT /);
     assert.doesNotMatch(sql, /\b(UPDATE|INSERT|DELETE|DROP|ALTER)\b/i);
-    assert.match(sql, /WHERE is_active = 1 AND retailer = \? AND id > \? ORDER BY id LIMIT 5000/);
+    assert.match(sql, layout === 'native' ? /WHERE is_active = 1 AND retailer = \? AND id > \? ORDER BY id LIMIT 5000/ : /WHERE \+is_active = 1 AND retailer = \? AND id > \? ORDER BY id LIMIT 5000/);
     assert.match(sql, layout === 'native' ? /last_seen_at AS site_date/ : /updated_at AS site_date/);
   }
   assert.deepEqual(namesFor(['Coes', 'COES', 'Tooled-Up', 'Reidl'], 'coes'), ['Coes', 'COES']);
@@ -930,7 +930,10 @@ test('L292: no picture column from Awin; the rows SQL reads no name and no pictu
   for (const layout of ['legacy', 'native']) {
     assert.doesNotMatch(rowsSql(layout), /product_name|image_url|description|affiliate_url/);
   }
-  assert.equal(idsSql(), `SELECT id, awin_product_id, merchant_product_id FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`);
+  assert.equal(idsSql('native'), `SELECT id, awin_product_id, merchant_product_id FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`);
+  // The older layout keeps idx_products_active out ("+is_active"): only the shop's rows are read, not every active row (L292).
+  assert.equal(idsSql('legacy'), `SELECT id, awin_product_id, merchant_product_id FROM products WHERE +is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`);
+  assert.match(rowsSql('legacy'), /WHERE \+is_active = 1 AND retailer = \? AND id > \?/);
   assert.ok(MAX_SITE_ROWS >= 3 * 63383, 'room for the biggest shop of 10 Dec 2026 (AliExpress UK on TGW) three times');
 });
 
@@ -938,12 +941,12 @@ test('L292: loadIds keeps no row, only the wanted keys and the row ids, page by 
   const db = fakeD1(LEGACY, 'cgw');
   for (let aw = 1; aw <= PAGE_ROWS + 3; aw++) addLegacy(db, { aw });
   const want = { aw: new Set(), mid: new Set() };
-  const got = await loadIds(db, ['Coes'], want);
+  const got = await loadIds(db, ['Coes'], want, { layout: 'legacy' });
   assert.equal(got.tooMany, 0);
   assert.equal(got.ids.size, PAGE_ROWS + 3);
   assert.equal(want.aw.size, PAGE_ROWS + 3);
   assert.equal(db.log.length, 2);
-  assert.ok(db.log.every(l => l.text === idsSql()));
+  assert.ok(db.log.every(l => l.text === idsSql('legacy')));
   const small = await loadIds(db, ['Coes'], { aw: new Set(), mid: new Set() }, { max: 3 });
   assert.deepEqual([small.ids, small.tooMany > 3], [null, true]);
   // loadRows with only: a row that was not among the ids is not read into the plan.
@@ -956,7 +959,7 @@ test('L292: loadIds keeps no row, only the wanted keys and the row ids, page by 
 function orderedWorld(patch) {
   const env = writeWorld(patch);
   const seq = [];
-  const kind = t => (t === idsSql() ? 'ids' : (/ AS site_date/.test(t) ? 'rows' : 'other'));
+  const kind = t => (t === idsSql('legacy') || t === idsSql('native') ? 'ids' : (/ AS site_date/.test(t) ? 'rows' : 'other'));
   for (const s of FEED_SITES) {
     const db = env[s.binding];
     const orig = db.prepare;
@@ -979,7 +982,7 @@ for (const mode of ['rehearsal', 'write']) {
     for (let aw = 1; aw <= 6; aw++) { addNative(env.DB_TGW, { aw }); addNative(env.DB_AGW, { aw }); }
     // An import adds a row to CGW right after CGW's ids were read (it is not in the feed).
     let added = false;
-    env.DB_CGW.afterAll = text => { if (!added && text === idsSql()) { added = true; addLegacy(env.DB_CGW, { aw: 9999 }); } };
+    env.DB_CGW.afterAll = text => { if (!added && text === idsSql('legacy')) { added = true; addLegacy(env.DB_CGW, { aw: 9999 }); } };
     const feedRows = []; for (let aw = 1; aw <= 3000; aw++) feedRows.push({ aw, price: aw <= 6 ? 12 : 10 });
     const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: feedRows }]);
     const fetchFn = async url => {
@@ -1080,4 +1083,21 @@ test('L292: the compact feed store gives the planner the same answers as feedPro
   const plain = feedOf(items.map(p => ({ ...p, mid: '', image: '' })));
   const compact = { byAw, byMid: new FeedIndex(store), rows: 3, newest: '2026-12-01 20:00:00', newestFile: 0 };
   assert.deepEqual(planSite({ rows, feed: compact, indexRows: [], now: NOW }), planSite({ rows, feed: plain, indexRows: [], now: NOW }));
+});
+
+test('L292: on the older layout the shop is read through the retailer index, never every active row (D1 insights of 10 Dec 2026)', () => {
+  // The same plan as the live MGW, WGW, KGW, HGW and GGW: without "+" idx_products_active (is_active, rowid) was chosen,
+  // and each page read every active row from the last id on (HGW: 92,510,275 rows in 116 pages in one night).
+  const legacy = fakeD1(LEGACY, 'hgw').sql;
+  const planOf = (sql, args) => legacy.prepare('EXPLAIN QUERY PLAN ' + sql).all(...args).map(r => r.detail).join(' | ');
+  assert.match(planOf('SELECT id FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT 5000', ['Coes', 0]), /idx_products_active/);
+  for (const sql of [idsSql('legacy'), rowsSql('legacy')]) {
+    const plan = planOf(sql, ['Coes', 0, ...(sql.includes('LIMIT ?') ? [PAGE_ROWS] : [])]);
+    assert.match(plan, /USING INDEX idx_products_retailer \(retailer=\? AND rowid>\?\)/, plan);
+    assert.doesNotMatch(plan, /TEMP B-TREE/);
+  }
+  // The new layout's own index already starts with is_active: its WHERE stays as it was.
+  const native = fakeD1(NATIVE, 'tgw').sql;
+  const plan = native.prepare('EXPLAIN QUERY PLAN ' + idsSql('native')).all('Coes', 0).map(r => r.detail).join(' | ');
+  assert.match(plan, /idx_products_retailer|PRIMARY KEY|rowid/, plan);
 });
