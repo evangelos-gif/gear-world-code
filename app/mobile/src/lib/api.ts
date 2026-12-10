@@ -263,11 +263,25 @@ export function parseHubResult(r: Record<string, unknown>): Product | null {
   };
 }
 
-export function parseSearch(data: HubSearchResponse): SearchResult {
+/**
+ * The Hub's "delivers_to" of a result, when it sends one: with a chosen delivery country, a product shows only if the
+ * retailer delivers there (10/12/2026: the Hub's search and picks for Greece also listed UK-only products, e.g. 86 of
+ * 104 for "backpack"). A result without the list stays.
+ */
+export function deliversTo(r: unknown, country: string): boolean {
+  if (!country) return true;
+  const list = (r as { delivers_to?: unknown } | null)?.delivers_to;
+  if (!Array.isArray(list) || list.length === 0) return true;
+  return list.some(c => typeof c === 'string' && c.trim().toUpperCase() === country);
+}
+
+export function parseSearch(data: HubSearchResponse, chosenCountry: string = ''): SearchResult {
   if (!data || data.ok !== true) throw new ApiError(data?.error || 'Search failed');
-  const products = (data.results ?? []).map(parseHubResult).filter((p): p is Product => p !== null && isShown(p));
+  const products = (data.results ?? []).filter(r => deliversTo(r, chosenCountry)).map(parseHubResult)
+    .filter((p): p is Product => p !== null && isShown(p));
+  // The counts per Gear World are of the products shown, so a world filter never says more than it shows (10/12/2026).
   const counts: Record<string, number> = {};
-  for (const [k, v] of Object.entries(data.sites ?? {})) if (Number(v) > 0) counts[k.toUpperCase()] = Number(v);
+  for (const p of products) counts[p.worldKey] = (counts[p.worldKey] ?? 0) + 1;
   return { products, counts, partial: Boolean(data.partial) };
 }
 
@@ -279,7 +293,7 @@ export function searchUrl(query: string): string {
 }
 
 export async function searchAll(query: string): Promise<SearchResult> {
-  return parseSearch(await fetchJson<HubSearchResponse>(searchUrl(query), {}, 20000));
+  return parseSearch(await fetchJson<HubSearchResponse>(searchUrl(query), {}, 20000), deliveryCountry());
 }
 
 // ---------- «Picked from N Gear Worlds» (the Hub's new look, 7/12/2026, lessons L282) ----------
@@ -313,7 +327,7 @@ export function parsePicks(data: unknown, chosenCountry: string = ''): Picks {
   const seen = new Set<string>();
   const products: Product[] = [];
   for (const r of d.results) {
-    if (!r || typeof r !== 'object') continue;
+    if (!r || typeof r !== 'object' || !deliversTo(r, country)) continue;
     const p = parseHubResult(r as Record<string, unknown>);
     if (!p || !p.image || p.price === null || seen.has(p.key) || !isShown(p)) continue;
     seen.add(p.key);

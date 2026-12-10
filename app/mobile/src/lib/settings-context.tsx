@@ -40,6 +40,8 @@ export async function loadStoredSettings(): Promise<{ country: Country | ''; meg
   ]);
   const code: Country | '' = IPHONE_UK_GR_ONLY ? iosDeliveryCountry(country, phoneRegion()) : isCountry(country) ? country : '';
   setDeliveryCountry(code);
+  // iPhone: the default of the first start is stored, so it stays the same if the phone's region changes later.
+  if (IPHONE_UK_GR_ONLY && code && country !== code) await AsyncStorage.setItem(COUNTRY_KEY, code).catch(() => undefined);
   if (!READS_APP_CONFIG) {
     setHiddenRetailers(IOS_HIDDEN_RETAILERS);
     return { country: code, megaStores: {} };

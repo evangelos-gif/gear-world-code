@@ -73,7 +73,7 @@ Availability and delivery country
 The app is offered in the United Kingdom and Greece. Products depend only on the delivery country, never on location or IP address: United Kingdom (the default) or Greece (the default when the iPhone's region is Greece or Cyprus). Home shows it under the search field ("Delivery country: United Kingdom"); tap it, or open Settings, to change it. From the United States you see exactly what our UK users see: UK retailers and prices in GBP. With Greece you see fewer products, because fewer retailers deliver there.
 
 Changes since 1.0.3 (guideline 5.6)
-Nothing in Gear World is hidden, and nothing can change after review. In 1.0.4 the iPhone app has no over-the-air updates (Expo Updates is off in this iOS build), reads no settings file from our server, has no "Automatic" (location-based) delivery country, and no longer has the seasonal banner, the Mega Stores card or the retailer codes section. From our websites come only products, prices, stock and the picks on Home.
+Nothing in Gear World is hidden, and no feature can be switched on or off from our server. In 1.0.4 the iPhone app has no over-the-air updates (Expo Updates is off in this iOS build), reads no settings file from our server, has no "Automatic" (location-based) delivery country, and no longer has the seasonal pictures (a fixed "Many retailers, one search" panel stays), the Mega Stores card or the retailer codes section. From our websites come only content: the list of Gear Worlds, products, prices, stock and the picks on Home. A product shows only if its retailer delivers to the delivery country.
 
 How to review (no sign-in)
 1. Home: type or say "backpack" and tap Search. Results come from several Gear Worlds, with a World filter.

@@ -9,7 +9,7 @@ import { LOCALES, pickLocale, fill, lookup, HUB_LOCALES, hubLocale } from '../sr
 import { APP_STRINGS, APP_KEYS } from '../src/i18n/app-strings.ts';
 import {
   parseRegistry, parseSearch, parseSiteProduct, parseHubResult, worldProductsUrl, safeBase, safeHttps, outUrl, isValidEmail, FALLBACK_WORLDS,
-  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey, parsePicks, PICKS_URL, picksUrl,
+  checkedDay, productsByIdUrl, pickAsked, searchUrl, fetchJson, ApiError, RETRY, retryAfterMs, isBusy, errorKey, parsePicks, PICKS_URL, picksUrl, deliversTo,
   type Product
 } from '../src/lib/api.ts';
 import {
@@ -1014,6 +1014,7 @@ test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): 
   assert.match(settings, /export const IPHONE_UK_GR_ONLY = IPHONE_RULES;/);
   assert.match(settings, /if \(IPHONE_UK_GR_ONLY\) setDeliveryCountry\(iosDeliveryCountry\(null, phoneRegion\(\)\)\);/, 'from the first request');
   assert.match(settings, /const code: Country \| '' = IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(country, phoneRegion\(\)\)/, 'stored, and in the background check');
+  assert.match(settings, /if \(IPHONE_UK_GR_ONLY && code && country !== code\) await AsyncStorage\.setItem\(COUNTRY_KEY, code\)/, 'the first default is stored');
   assert.match(settings, /useState<Country \| ''>\(\(\) => \(IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(null, phoneRegion\(\)\) : ''\)\)/);
   assert.match(settings, /const code: Country \| '' = IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(chosen, phoneRegion\(\)\) : chosen;/);
   const screen = read('../src/app/(tabs)/settings.tsx');
@@ -1058,6 +1059,25 @@ test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): 
     const src = readFileSync(f, 'utf8');
     if (/megaStoresUrl\(|<MegaStoresCard/.test(src) && !/mega-stores-card\.tsx$|client\.ts$/.test(f)) assert.match(src, /SHOWS_MEGA_STORES &&/, f);
   }
+});
+
+test('delivery country (10/12/2026): a Hub result shows only where its retailer delivers; counts are of what shows', () => {
+  const row = (site: string, id: number, to: string[] | undefined) => ({ id, site, site_name: site, site_url: `https://${site}.example.com`,
+    product_name: `P${id}`, retailer: 'Store X', price: 10, currency: 'EUR', image_url: 'https://cdn.example.com/a.jpg', delivers_to: to });
+  assert.equal(deliversTo({ delivers_to: ['GB'] }, 'GR'), false);
+  assert.equal(deliversTo({ delivers_to: ['gb', 'GR'] }, 'GR'), true);
+  assert.equal(deliversTo({ delivers_to: [] }, 'GR'), true, 'no list: it stays');
+  assert.equal(deliversTo({}, 'GR'), true);
+  assert.equal(deliversTo({ delivers_to: ['GB'] }, ''), true, 'no chosen country: nothing is dropped');
+  const results = [row('tgw', 1, ['GB']), row('tgw', 2, ['GB', 'GR']), row('cgw', 3, ['GR']), row('cgw', 4, undefined), row('hgw', 5, ['GB'])];
+  const gr = parseSearch({ ok: true, sites: { tgw: 40, cgw: 30, hgw: 9 }, results }, 'GR');
+  assert.deepEqual(gr.products.map(p => p.id), ['2', '3', '4']);
+  assert.deepEqual(gr.counts, { TGW: 1, CGW: 2 }, 'the counts of the products shown, not the Hub\'s totals');
+  const gb = parseSearch({ ok: true, results }, 'GB');
+  assert.deepEqual(gb.products.map(p => p.id), ['1', '2', '4', '5']);
+  const picks = parsePicks({ ok: true, country_code: 'GR', results }, 'GR');
+  assert.deepEqual(picks.products.map(p => p.id), ['2', '3', '4']);
+  assert.deepEqual(picks.worlds, ['TGW', 'CGW']);
 });
 
 function files(rel: string): string[] {

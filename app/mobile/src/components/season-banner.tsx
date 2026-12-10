@@ -88,7 +88,7 @@ export function SeasonBanner({ hasDeals, dealsLoaded, seasonsOn, onTarget }: {
 
   return (
     <DarkScope>
-      <View style={s.card} accessibilityRole="summary" accessibilityLabel={t('seasonAria')}>
+      <View style={s.card} accessibilityRole="summary" accessibilityLabel={slide.kind === 'season' ? t('seasonAria') : undefined}>
         {slide.kind === 'season' ? (
           <Image source={{ uri: `${HUB_URL}/seasonal/${slide.season.file}.jpg?v=${SEASON_MEDIA_VERSION}` }}
             style={[StyleSheet.absoluteFill, slide.season.mirror && s.mirror]} contentFit="cover" transition={200}
