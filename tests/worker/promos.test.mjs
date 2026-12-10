@@ -80,8 +80,13 @@ test('bar on every page, codes page, retailer page, and the sitemap lists them',
   assert.match(page, /<meta name="robots" content="index,follow">/);
   assert.match(page, /<strong translate="no">halloween<\/strong>/);
   assert.match(page, /Valid until/);
-  // A sale says "Sale at Joybuy" and its campaign: no percentage or saving (lessons L107).
-  assert.match(page, /<span data-i18n="\{0\} sale" data-i18n-0="Joybuy" data-i18n-keep="0"><span translate="no">Joybuy<\/span> sale<\/span>/);
+  // A retailer's campaign says "Campaign by Joybuy" and its name: no percentage, saving or "sale" (lessons L107; 10 Dec
+  // 2026, L107 words, chat 2: until then "Joybuy sale" under "Sales and campaigns").
+  assert.match(page, /<span data-i18n="Campaign by \{0\}" data-i18n-0="Joybuy" data-i18n-keep="0">Campaign by <span translate="no">Joybuy<\/span><\/span>/);
+  assert.match(page, /<h2><span data-i18n="Retailer campaigns">Retailer campaigns<\/span><\/h2>/);
+  // A code's terms are the retailer's, in the card's normal text: never a big "£4 off" headline.
+  assert.match(page, /<p class="promo-offer"><span class="promo-terms-label"><span data-i18n="Terms set by \{0\}:" data-i18n-0="Joybuy" data-i18n-keep="0">Terms set by <span translate="no">Joybuy<\/span>:<\/span><\/span> <span data-i18n="\{0\} off \{1\}"|<p class="promo-offer"><span class="promo-terms-label"><span data-i18n="Terms set by \{0\}:" data-i18n-0="Joybuy" data-i18n-keep="0">Terms set by <span translate="no">Joybuy<\/span>:<\/span><\/span> <span data-i18n="\{0\} off (when you spend \{1\}|your order)"/);
+  assert.ok(!/\b(sales?|deals?|best)\b/i.test(page.replace(/<[^>]+>/g, ' ').replace(/rel="sponsored[^"]*"/g, '')), 'no "sale", "deal" or "best" in the page text');
   assert.ok(!/% off|up to \d|Save \d/i.test(page), 'no percentage or saving');
   assert.ok(!page.includes('ended'), 'expired code not shown');
   assert.match(page, /href="\/go\/joybuy-live" rel="sponsored nofollow/);
@@ -127,12 +132,13 @@ test('when all offers have ended: no bar, and the codes page says so and is noin
   assert.ok(!map.includes('/discount-codes/'));
 });
 
-test('a sale shows only "Sale at <retailer>" and its campaign; one with a percentage or an extra saving is not shown (L107)', async () => {
+test('a retailer campaign (kind sale) shows only "Campaign by <retailer>" and its name; one with a percentage or an extra saving is not shown (L107)', async () => {
   const household = { ...base, id: 'joybuy-household', kind: 'sale', campaign: 'Household & Cleaning', start: day(-1), end: day(3) };
   const worker = createWorker(siteWith([household]));
   const page = await (await get(worker, '/discount-codes/joybuy/', { DB: fakeDb() })).text();
   assert.match(page, /data-i18n="Household &amp; Cleaning"/);
-  assert.match(page, /data-i18n="\{0\} sale"/);
+  assert.match(page, /data-i18n="Campaign by \{0\}"/);
+  assert.ok(!/data-i18n="\{0\} sale"|Sales and campaigns|promo-terms-label/.test(page), 'no "sale" and no terms line on a campaign');
   assert.ok(!/% off|when you spend|every Thursday/.test(page), 'no figure we cannot check');
   assert.ok(!/&lt;span/.test(page), 'no escaped HTML');
   // The old shape (upTo, extraOff): not complete any more, so it never shows.
@@ -164,7 +170,13 @@ test('L186: a code with the retailer\'s own percentage: "10% off your order" wit
   const page = await (await get(worker, '/discount-codes/joybuy/', { DB: fakeDb() })).text();
   assert.match(page, /data-i18n="\{0\} off your order" data-i18n-0="10%">10% off your order</);
   assert.match(page, /data-i18n="\{0\} off when you spend \{1\}" data-i18n-0="15%" data-i18n-1="£50">15% off when you spend £50</);
-  assert.match(page, /EARLYBF10 \(10% off\), EIN15 \(15% off £50\)|EIN15 \(15% off £50\), EARLYBF10 \(10% off\)/, 'the description');
+  // The description (the search result) names the codes and their end dates, never "n% off" (10 Dec 2026, L107 words).
+  const desc = page.match(/<meta name="description" content="([^"]*)">/)[1];
+  assert.match(desc, /EARLYBF10 \(until \d{1,2} [A-Z][a-z]{2} 2026\)/, desc);
+  assert.match(desc, /EIN15 \(until \d{1,2} [A-Z][a-z]{2} 2026\)/, desc);
+  assert.match(desc, /Joybuy sets the terms of each code\./, desc);
+  assert.ok(!/% off|off £/.test(desc), desc);
+  assert.match(page, /<span class="promo-terms-label"><span data-i18n="Terms set by \{0\}:"[^>]*>Terms set by <span translate="no">Joybuy<\/span>:<\/span><\/span> <span data-i18n="\{0\} off your order"/, 'the terms, labelled as the retailer\'s');
   assert.ok(!/undefined|NaN|£0/.test(page), 'no empty amount and no "£0" minimum');
   const bar = await (await get(createWorker(siteWith([{ ...pct, bar: '🎁' }])), '/about/', { DB: fakeDb() })).text();
   assert.match(bar, /<span translate="no">Joybuy<\/span>: 10% off with code <span translate="no">EARLYBF10<\/span>/);
@@ -267,6 +279,6 @@ test('8 Dec 2026: ROBOT5, 10TORCH, 1212 and JOLLY10 are what the Awin emails say
   assert.match(pets, /10% off <span translate="no">all but chicken feeders and drinkers<\/span>/);
   const home = await page('hgw', 'HGW');
   assert.match(home, /5% off your order/);
-  // (HGW's page keeps the Joybuy sale cards, "Sale at Joybuy", lessons L107.)
-  for (const html of [sgw, pets]) assert.ok(!/\b(sale|deals?)\b/i.test(html.replace(/<[^>]+>/g, ' ').replace(/Sales and campaigns/g, '')), 'no "sale" or "deals" (L107)');
+  // (HGW's page has Joybuy's campaigns: "Campaign by Joybuy" under "Retailer campaigns" since 10 Dec 2026.)
+  for (const html of [sgw, pets, home]) assert.ok(!/\b(sales?|deals?|best)\b/i.test(html.replace(/<[^>]+>/g, ' ')), 'no "sale", "deals" or "best" (L107)');
 });

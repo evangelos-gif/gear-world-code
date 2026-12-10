@@ -44,7 +44,7 @@ export function hubBinding(env) {
 export function hubReady(env) {
   return Boolean(hubBinding(env));
 }
-// The public Turnstile sitekey of the "Get deal updates" box (security fixes F02, lessons L106). It is a Worker secret
+// The public Turnstile sitekey of the "Get our weekly email" box (security fixes F02, lessons L106). It is a Worker secret
 // TURNSTILE_SITE_KEY, set on every site by tools/gw-security-fixes.ps1 -Step turnstile (a sitekey is public, but this way
 // it needs no change in the code or the configs). The Hub checks the token with its own secret key. Without a valid
 // sitekey the box is not shown, because the Hub would refuse every sign-up.
@@ -164,7 +164,7 @@ export function createWorker(site) {
     const url = new URL(request.url);
     const method = request.method;
     const host = url.hostname.toLowerCase();
-    // "Get deal updates" is on when this Worker can reach Gear World Hub (service binding HUB, lessons L92).
+    // "Get our weekly email" is on when this Worker can reach Gear World Hub (service binding HUB, lessons L92).
     site.dealUpdates = hubReady(env);
     // The box itself needs the Turnstile sitekey too (F02, L106); never on a test address (it is not one of the widget's
     // hostnames, and a test Worker must not sign anyone up).
@@ -297,7 +297,7 @@ export function createWorker(site) {
         const ydMarket = ydAny && pcat ? yadoreMarket(site, env, pcat, ydCountry, at) : '';
         const ydFor = (own) => ydMarket ? yadoreBox(env, ctx, { site, cat: pcat, market: ydMarket, own, at, origin: url.origin, product, page: url.pathname }) : null;
         if (reason) return htmlResponse(hiddenProductPage(shown, product, pcat, reason, await ydFor([])), { method });
-        // "Remind me on 27 Nov" (lessons L182): only with the "Get deal updates" box (Hub link and Turnstile sitekey),
+        // "Remind me on 27 Nov" (lessons L182): only with the "Get our weekly email" box (Hub link and Turnstile sitekey),
         // until 27 Nov 06:00 (London), and while the Hub's list is open; asked at the same time as the database.
         const askHub = Boolean(shown.dealTurnstileKey) && at <= REMIND_UNTIL;
         const [similar, offers, open] = await Promise.all([db.similarProducts(env.DB, product, 8, { view }), db.offersFor(env.DB, product, 12, { view }),
@@ -674,9 +674,10 @@ export function createWorker(site) {
     }, { cache: 'page' });
   }
 
-  // Sign-up for deal updates. With the service binding HUB (lessons L92) the address goes to the one member list of
-  // Gear World Hub, for every site, older ones included (their own databases do not change, L28). Without it, newer
-  // sites keep their own newsletter table as before. Works as a plain form post (an HTML answer) or as JSON.
+  // Sign-up for the weekly email ("Get our weekly email", until 10 Dec 2026 "Get deal updates"). With the service binding
+  // HUB (lessons L92) the address goes to the one member list of Gear World Hub, for every site, older ones included (their
+  // own databases do not change, L28). Without it, newer sites keep their own newsletter table as before. Works as a plain
+  // form post (an HTML answer) or as JSON.
   async function newsletter(request, env, url, pageSite = site) {
     const ctype = (request.headers.get('content-type') || '').toLowerCase();
     const isForm = ctype.includes('application/x-www-form-urlencoded') || ctype.includes('multipart/form-data');
@@ -697,12 +698,12 @@ export function createWorker(site) {
       }
     } catch { return answer(false, 'The form data could not be read.', 400); }
     if (!data || typeof data !== 'object') return answer(false, 'The form data could not be read.', 400);
-    const thanks = 'Thanks. You are signed up for deal updates. Every email has an unsubscribe link.';
+    const thanks = 'Thanks. You are signed up for the weekly email. Every email has an unsubscribe link.';
     // A filled hidden field means a bot: the same answer as a real sign-up, and nothing is kept.
     if (String(data.website || '').trim()) return answer(true, thanks, 200);
     const email = String(data.email || '').trim().toLowerCase();
     if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/.test(email)) return answer(false, 'Enter a valid email address.', 400);
-    if (data.consent !== true) return answer(false, 'Tick the box to agree to receive deal emails.', 400);
+    if (data.consent !== true) return answer(false, 'Tick the box to agree to receive the weekly email.', 400);
     const ip = request.headers.get('cf-connecting-ip') || 'unknown';
     const page = /^\/[^/\\]/.test(String(data.page || '')) || data.page === '/' ? String(data.page).slice(0, 200) : '/';
 

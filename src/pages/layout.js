@@ -381,25 +381,27 @@ export function searchForm(site, value = '', cls = '') {
 </form>`;
 }
 
-// "Get deal updates": a plain form post. It is shown only when the site can pass the sign-up to Gear World Hub (service
-// binding HUB), which keeps the one list of members (lessons L92), and when it has its Turnstile sitekey (F02, L07,
-// L106): the site script loads Turnstile only when the visitor starts using the form, and its token goes with the form.
+// "Get our weekly email" (until 10 Dec 2026 "Get deal updates": words of the L107 list, chat 2): a plain form post. It is
+// shown only when the site can pass the sign-up to Gear World Hub (service binding HUB), which keeps the one list of
+// members (lessons L92), and when it has its Turnstile sitekey (F02, L07, L106): the site script loads Turnstile only when
+// the visitor starts using the form, and its token goes with the form. It says what the email has (product picks and the
+// retailers' codes), never "deals" or "the best".
 function dealUpdates(site, path) {
   if (!site.dealUpdates || !site.dealTurnstileKey) return '';
   return html`<section class="deal-updates" id="deal-updates" aria-labelledby="deal-updates-h">
   <div class="wrap deal-updates-row">
     <div class="deal-updates-text">
-      <h2 id="deal-updates-h">Get deal updates</h2>
-      <p>${tr('The best deals from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time.', site.name)}</p>
+      <h2 id="deal-updates-h">Get our weekly email</h2>
+      <p>${tr('Product picks and retailer codes from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time.', site.name)}</p>
     </div>
     <form class="deal-form" action="/api/newsletter" method="post">
       <label class="visually-hidden" for="du-email">Email address</label>
       <input id="du-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="Your email address">
       <input type="hidden" name="page" value="${path || '/'}">
       <span class="du-hp" aria-hidden="true"><label for="du-website">Leave this empty</label><input id="du-website" name="website" type="text" tabindex="-1" autocomplete="off"></span>
-      <label class="du-consent"><input type="checkbox" name="consent" value="yes" required> Email me deals from Gear World. <a href="/privacy/">Privacy policy</a></label>
+      <label class="du-consent"><input type="checkbox" name="consent" value="yes" required> Send me the weekly Gear World email. <a href="/privacy/">Privacy policy</a></label>
       <div class="du-turnstile" data-du-turnstile data-sitekey="${site.dealTurnstileKey}" data-action="deal-updates"></div>
-      <button type="submit">Get deal updates</button>
+      <button type="submit">Sign up</button>
       <p class="du-status" data-du-status role="status" aria-live="polite" hidden></p>
     </form>
   </div>

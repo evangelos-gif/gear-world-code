@@ -33,11 +33,17 @@ const SHOP_LANGS = /Partnerhändler|Affiliate-Partnern|vertrauenswürdig|Nach Ka
 
 test('the 143 dictionaries: the neutral texts in every language, and no shop, partner or "trusted" word left', () => {
   const NEW = ['Browse by category', 'retailer compared', 'retailers compared', '{0} compares prices across retailers.', 'Retailer link',
-    'Codes and sales that retailers publish through their affiliate programmes. Every code has an end date and is removed when it ends.',
-    'Codes and sales that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends.'];
+    'Codes and campaigns that retailers publish through their affiliate programmes. Every code has an end date and is removed when it ends.',
+    'Codes and campaigns that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends.'];
   const GONE = ['Shop by category', 'retailer partner', 'retailer partners', '{0} compares prices from trusted retailers.', 'Buy', 'From (our shops)',
     'Codes and sales that retailers give to their affiliate partners. Every code has an end date and is removed when it ends.',
-    'Codes and sales that {0} gives to its affiliate partners. Every code has an end date and is removed when it ends.'];
+    'Codes and sales that {0} gives to its affiliate partners. Every code has an end date and is removed when it ends.',
+    // 10 Dec 2026 (L107 words, chat 2): no "sales", "deals" or "the best" in the sign-up box and the codes pages.
+    'Codes and sales that retailers publish through their affiliate programmes. Every code has an end date and is removed when it ends.',
+    'Codes and sales that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends.',
+    'Get deal updates', 'Deal updates.', 'Email me deals from Gear World.', 'Sales and campaigns', '{0} sale',
+    'The best deals from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time.',
+    "Get our weekly email: prices we've checked and the stores' codes."];
   let files = 0;
   for (const c of CODES) {
     const dir = `sites/${c}/public/assets/i18n`;
@@ -74,7 +80,7 @@ test('the site code and settings: no shop or partner wording in what pages show 
     assert.ok(!/visually-hidden">Buy</.test(code), `${f}: a hidden "Buy" header`);
   }
   for (const c of CODES) {
-    assert.match(readFileSync(`sites/${c}/site.config.js`, 'utf8'), new RegExp(`assetVersion: '(2026-11-08-${c}-(cleanup|security)|2026-11-09-${c}-compliance|2026-11-1[02]-${c}-codes|2026-11-14-${c}-boots|2026-11-15-${c}-pl|2026-11-16-${c}-lang|2026-11-17-${c}-legal|2026-11-19-${c}-popup|2026-11-20-${c}-photos|2026-11-21-${c}-au|2026-11-23-${c}-app|2026-12-02-${c}-yadore|2026-12-05-${c}-kelkoo)-\\d+'`), `${c}: a new asset version for the new dictionaries (L31; -security- for L106, -codes- for L115)`);
+    assert.match(readFileSync(`sites/${c}/site.config.js`, 'utf8'), new RegExp(`assetVersion: '(2026-11-08-${c}-(cleanup|security)|2026-11-09-${c}-compliance|2026-11-1[02]-${c}-codes|2026-11-14-${c}-boots|2026-11-15-${c}-pl|2026-11-16-${c}-lang|2026-11-17-${c}-legal|2026-11-19-${c}-popup|2026-11-20-${c}-photos|2026-11-21-${c}-au|2026-11-23-${c}-app|2026-12-02-${c}-yadore|2026-12-05-${c}-kelkoo|2026-12-10-${c}-words)-\\d+'`), `${c}: a new asset version for the new dictionaries (L31; -security- for L106, -codes- for L115)`);
     // The served script, stylesheet and icons have no shop words even in a comment, and no shopping-cart drawing.
     for (const f of ['site.js', 'site.css', 'icons.svg']) {
       const text = readFileSync(`sites/${c}/public/assets/${f}`, 'utf8');
@@ -154,7 +160,7 @@ test('discount codes: neutral description, "published through their affiliate pr
   const desc = idx.match(/<meta name="description" content="([^"]+)">/)[1];
   assert.ok(!/Shop through|our retailers/.test(desc), desc);
   assert.match(desc, /Codes published by the retailers, compared on Technology Gear World\.$/);
-  assert.match(idx, /Codes and sales that retailers publish through their affiliate programmes\./);
+  assert.match(idx, /Codes and campaigns that retailers publish through their affiliate programmes\./);
   // Without any code, the description names nobody: "retailers listed on <site>".
   const none = offersIndexPage({ ...tgw, promos: [] }, NOW).match(/<meta name="description" content="([^"]+)">/)[1];
   assert.match(none, /from retailers listed on Technology Gear World, with end dates\./);
@@ -167,7 +173,7 @@ test('discount codes: neutral description, "published through their affiliate pr
   const retailer = shop.promos.find(p => p.slug === slug).retailer;
   const k = `data-i18n-0="${retailer}" data-i18n-keep="0">`;
   assert.ok(r.includes(`<h1><span data-i18n="{0} discount codes" ${k}<span translate="no">${retailer}</span> discount codes</span></h1>`), 'heading');
-  assert.ok(r.includes(`<span data-i18n="Codes and sales that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends." ${k}Codes and sales that <span translate="no">${retailer}</span> publishes`), 'lede');
+  assert.ok(r.includes(`<span data-i18n="Codes and campaigns that {0} publishes through its affiliate programme. Every code has an end date and is removed when it ends." ${k}Codes and campaigns that <span translate="no">${retailer}</span> publishes`), 'lede');
   // The card button: "View at <retailer>", never "Shop at" (owner's rule, stricter than L103: lessons L114).
   assert.ok(r.includes(`<span data-i18n="View at {0}" ${k}View at <span translate="no">${retailer}</span></span></a>`), '"View at"');
   assert.ok(!/Shop at/.test(r), 'no "Shop at"');
@@ -248,7 +254,7 @@ test('the Hub legal pages say what is there: no affiliate links on the Hub, who 
   // And on 9/11/2026 (Awin or CJ, L107), on 15/11/2026 (the cookie gw_for of the Group's country links, L160), and on
   // 17/11/2026 (translated, EU GDPR and EU consumer law, L176), and on 18/11/2026 (the small sign-up window and "Remind
   // me on 27 Nov", L182).
-  assert.match(readFileSync('src/pages/info.js', 'utf8'), /const UPDATED = '(18 November 2026';\nconst UPDATED_ISO = '2026-11-18|23 November 2026';\nconst UPDATED_ISO = '2026-11-23|2 December 2026';\nconst UPDATED_ISO = '2026-12-02|5 December 2026';\nconst UPDATED_ISO = '2026-12-05)';/); // L218: the cookies page names the app row's browser storage; L235: the Yadore box
+  assert.match(readFileSync('src/pages/info.js', 'utf8'), /const UPDATED = '(18 November 2026';\nconst UPDATED_ISO = '2026-11-18|23 November 2026';\nconst UPDATED_ISO = '2026-11-23|2 December 2026';\nconst UPDATED_ISO = '2026-12-02|5 December 2026';\nconst UPDATED_ISO = '2026-12-05|10 December 2026';\nconst UPDATED_ISO = '2026-12-10)';/); // L218: the cookies page names the app row's browser storage; L235: the Yadore box
 });
 
 function hub() {

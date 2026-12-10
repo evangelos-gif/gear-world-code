@@ -2119,6 +2119,11 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((WDeploys) -eq 0 -and -not ($c -match 'delete|rollback|INSERT|UPDATE')) 'wgw check: only reads'
         $rep = @(Get-ChildItem -LiteralPath $wOut -Filter 'WGW_ENGINE_CHECK_*.txt' | Select-Object -Last 1)
         Check ($rep.Count -eq 1 -and ([System.IO.File]::ReadAllText($rep[0].FullName)).Contains($wVer)) 'wgw check: report shows the live version'
+        # 10 Dec 2026 (chat 4): a retailer without Awin links is named by the network of its links, never "no commission"
+        # (the fake rows have no link of a known network: "άλλο δίκτυο").
+        $wRepText = $(if ($rep.Count -eq 1) { [System.IO.File]::ReadAllText($rep[0].FullName) } else { '' })
+        Check ($wRepText.Contains('Tooled Up') -and $wRepText.Contains('άλλο δίκτυο') -and -not $wRepText.Contains('χωρίς προμήθεια')) 'wgw check: the report names the network of the links (no "no commission")'
+        Check ((WCalls) -match 'SUM\(net = ''linkwise''\) AS linkwise' -and (WCalls) -match 'instr\(affiliate_url, ''anrdoezrs\.net/''\)') 'wgw check: the report counts the links of each network (Linkwise, CJ ...)'
         Check ((Run-W @('-Step', 'preview')) -eq 0 -and (WDeploys) -eq 0) 'wgw preview without -Apply: no deploy'
         Check ((Run-W @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ WGW SWITCH')) -eq 1 -and (WDeploys) -eq 0) 'wgw preview with the wrong phrase: no deploy'
         Check ((Run-W @('-Step', 'preview', '-Apply', '-Approve', 'egkrino wgw preview')) -eq 0 -and (WDeploys) -eq 1) 'wgw preview with approval: deploys once'
