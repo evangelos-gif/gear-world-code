@@ -2430,6 +2430,21 @@ export function createGuidesWorker(site, deps = {}) {
         const urls = [...pagePaths(site, baseMode, lw), ...cats].map(p => `<url><loc>https://${site.domain}${p}</loc></url>`).join('\n');
         return textResponse(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, { type: 'application/xml', method: request.method });
       }
+      // A store or guide address typed with capitals (/stores/eBay/, /guides/Big-Christmas-Gifts, /GR/stores/Parex-GR/):
+      // 301 to the same address in lowercase, with the final slash and the query string, when that store or guide exists
+      // (the addresses of the site are all lowercase). Anything else answers as before.
+      const capPath = /[A-Z]/.test(url.pathname) && url.pathname.match(/^(\/[a-z]{2})?\/(stores|guides)\/([^/]+)(\/.*)?$/i);
+      if (capPath) {
+        const pre = (capPath[1] || '').toLowerCase();
+        const kind = capPath[2].toLowerCase();
+        const slug = capPath[3].toLowerCase();
+        const known = kind === 'stores' ? stores.has(slug) && (!pre || EDITIONS.some(e => e.prefix === pre))
+          : !pre && (guides.has(slug) || slug === site.checks.slug);
+        if (known) {
+          url.pathname = url.pathname.toLowerCase().replace(/\/?$/, '/');
+          return redirect(url.toString(), 301);
+        }
+      }
       if (lw && env && env.CATALOG) catState = await catalogState(env.CATALOG, nowMs());
       const catStores = catState.stores;
       // A country edition (L214): /gr/ and /gr/stores/<store>/, in the edition's language for everyone (Google too) unless

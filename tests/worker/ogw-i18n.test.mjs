@@ -85,7 +85,9 @@ const OFFER_KEYS = new Set(['{0} off when you spend {1}', '{0} off your order', 
   'For {0} products, when you spend {1} or more on {0}', 'On your order, no minimum spend']);
 // Texts that are names or the same word in a language on purpose.
 const SAME = new Set(['Black Friday', 'Black Friday {0}', 'Black Friday: {0} · Cyber Monday: {1}', 'Einhell', 'Code', 'Cookies', 'Contact',
-  'Hosting.', 'Email.', 'Smartwatch', 'Webcam', 'Fitness tracker', 'Slow cooker', 'Dash cam', 'E-reader', 'Extra controller']);
+  'Hosting.', 'Email.', 'Smartwatch', 'Webcam', 'Fitness tracker', 'Slow cooker', 'Dash cam', 'E-reader', 'Extra controller',
+  // Big Christmas gifts (9 Dec 2026): the same word in several languages (Laptop in German, Tablet in Italian, Smart TV in Portuguese).
+  'Laptop', 'Tablet', 'Smart TV']);
 // A key the current data does not use but a code without a minimum spend would (src/pages/offers.js has it too).
 // Since L208 (owner, 21 Nov 2026) the hero shows the Black Friday countdown as its first button; the Black Friday lines of
 // countdown() stay for the tools (English) and for the day the line comes back.

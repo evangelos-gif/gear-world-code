@@ -181,7 +181,7 @@ test('every idea links to a category page of a Gear World site that exists in th
     const page = (await get(`/guides/${g.slug}/`, OFF)).text;
     assert.equal((page.match(/class="btn btn-gw"/g) || []).length, g.ideas.length, `${g.slug}: one Gear World button per idea, Amazon or not`);
   }
-  assert.equal(n, 120);
+  assert.equal(n, 128, '16 guides of 8 ideas (Big Christmas gifts first since 9 Dec 2026)');
   // L258 (owner, 30 Nov 2026: «gift ideas από όλους τους κόσμους, όχι από τους μισούς»): each of the 13 Gear World sites
   // is the main world of a guide, so the Amazon page has ideas from all of them, with each one's own photo.
   assert.deepEqual([...new Set(site.guides.map(g => guideImage(g)))].sort(), GEAR_WORLDS.map(w => `worlds/${w.code.toLowerCase()}.jpg`).sort(), 'a guide for every Gear World');
@@ -356,7 +356,8 @@ test('stores: config, order, logos as the stores give them, the world photos of 
   const ali = site.stores.find(s => s.slug === 'aliexpress-uk');
   assert.deepEqual([ali.name, ali.deliversTo, ali.logo, ali.sites.length], ['AliExpress UK', ['GB'], '', 13]);
   for (const g of site.guides) assert.ok(statSync(`sites/ogw/public/assets/${guideImage(g)}`).size > 0 && allowed.includes(`assets/${guideImage(g)}`), `${g.slug}: its Gear World photo`);
-  assert.equal(guideImage(site.guides[0]), 'worlds/mgw.jpg');
+  assert.equal(guideImage(site.guides.find(g => g.slug === 'christmas-gift-ideas-for-him')), 'worlds/mgw.jpg');
+  assert.equal(guideImage(site.guides[0]), 'worlds/tgw.jpg', 'Big Christmas gifts, first since 9 Dec 2026: mostly Technology Gear World');
 });
 
 test('store page: product photos with the Gear World product page, never a price, /out/, /go/ or a word of a shop', async () => {

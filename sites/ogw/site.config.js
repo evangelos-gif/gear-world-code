@@ -416,6 +416,28 @@ export default {
   hiddenNetworks: [],
   earlyBlackFriday: EARLY_BLACK_FRIDAY,
   guides: [
+    // Big Christmas gifts (owner, 9 Dec 2026: "first among the guides"). `tech: true` marks the ideas that also get the
+    // tech stores' searches (Joybuy, AliExpress). Drone rules as the CAA states them (caa.co.uk, "getting what you need
+    // to fly legally", 2026): a Flyer ID from 100 g; an Operator ID from 250 g, or from 100 g with a camera.
+    {
+      slug: 'big-christmas-gifts',
+      title: 'Big Christmas gifts',
+      teaser: 'Consoles, laptops, tablets, TVs, headphones and other big presents.',
+      intro: 'A big present is worth a few checks first. These are ideas, not picks: each button opens a page with current models, so you compare models, sellers and prices yourself.',
+      ideas: [
+        { name: 'Games console', why: 'PlayStation, Xbox or Switch: ask which one their friends play on. Check the storage, and whether it has a disc drive or plays digital games only.', q: 'games console', gw: 'PGW', cat: 'consoles', tech: true },
+        { name: 'Laptop', why: 'Check the memory (16 GB of RAM suits most uses), the storage, the screen size and the ports. Check the keyboard has the UK layout.',
+          whyAbroad: 'Check the memory (16 GB of RAM suits most uses), the storage, the screen size and the ports. Check the keyboard layout is the one they use.', q: 'laptop 16gb ram', gw: 'TGW', cat: 'laptops-computing', tech: true },
+        { name: 'Gaming PC', why: 'The graphics card matters most for games. Check the memory, the storage, and whether a monitor, keyboard and mouse come with it.', q: 'gaming pc', gw: 'PGW', cat: 'pcs-laptops', tech: true },
+        { name: 'Tablet', why: 'Check the screen size, the storage (often it cannot be added later) and whether it is an iPad or Android, to match their phone.', q: 'tablet 10 inch', gw: 'TGW', cat: 'laptops-computing', tech: true },
+        { name: 'Noise-cancelling headphones', why: 'Over-ear or in-ear: check the fit, the battery time and whether they fold for travel.', q: 'noise cancelling headphones', gw: 'TGW', cat: 'audio', tech: true },
+        { name: 'Smart TV', why: 'Measure the space first: the size is the screen diagonal. Check the HDMI ports for a console. In the UK, live TV and BBC iPlayer need a TV Licence.',
+          whyAbroad: 'Measure the space first: the size is the screen diagonal. Check the HDMI ports for a console and that it has the apps they watch.', q: 'smart tv 55 inch', gw: 'TGW', cat: 'tv-home-cinema', tech: true },
+        { name: 'Robot vacuum', why: 'Check its height against the gap under the sofa and beds, the battery time, and whether it empties itself or also mops.', q: 'robot vacuum cleaner', gw: 'HGW', cat: 'home-appliances', tech: true },
+        { name: 'Drone or camera', why: 'In the UK, flying a drone of 100 g or more needs a Flyer ID from the CAA, and an Operator ID too if it has a camera or weighs 250 g or more. For a camera, check which memory card it takes.',
+          whyAbroad: 'Many countries ask drone pilots to register before they fly: check the local rules. For a camera, check which memory card it takes.', q: 'drone with camera', gw: 'TGW', cat: 'cameras-drones', tech: true }
+      ]
+    },
     {
       slug: 'christmas-gift-ideas-for-him',
       title: 'Christmas gift ideas for him',
