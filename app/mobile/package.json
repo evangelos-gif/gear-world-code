@@ -60,7 +60,10 @@
         "expo-file-system",
         "expo-notifications",
         "expo-router",
-        "expo-task-manager"
+        "expo-status-bar",
+        "expo-task-manager",
+        "react-native",
+        "react-native-screens"
       ]
     }
   }
