@@ -6,7 +6,9 @@
 # that version is the same as 8ac717b's and refuses itself a version without the live one, L156), plus a store's own perk, L281;
 # now from fa3db42 (claude/ogw-ebay2-1209 on claude/hub-look-1206 e652db4, which contains fc30095 and changes no Mega Stores
 # file): the same plus eBay UK next to Amazon on every gift idea (L289); now from 330c057: plus the eBay store
-# (its card and /stores/ebay/, L289).
+# (its card and /stores/ebay/, L289); now from 9a090a7 (claude/ogw-xmas-merge-1210 on the live 330c057): plus the guide
+# «Big Christmas gifts» first, «See prices on Joybuy» and «See prices on AliExpress» on the tech ideas (UK only, Awin,
+# clickref at most 50) and a 301 for /stores/ and /guides/ addresses typed with capitals (L294).
 @{
     Title  = 'Mega Stores: νέες τιμές και κατάλογος των 5 ελληνικών καταστημάτων'
     Phrase = 'ΕΓΚΡΙΝΩ MEGA STORES ΤΙΜΕΣ'
@@ -14,14 +16,14 @@
         '1) Νέα feeds της Linkwise για Κωτσόβολο, Public, Sephora, e-shop.gr, ΑΒ (μόνο αρχεία στον υπολογιστή, το παλιό στο _old).'
         '2) Ο κατάλογος του Mega Stores παίρνει μόνο ό,τι άλλαξε (σημείο επαναφοράς πρώτα).'
         '3) Mega Stores: δοκιμαστική διεύθυνση, μετά live με τις νέες τιμές (κρατούν 24 ώρες), μετά σβήσιμο της δοκιμαστικής.'
-        'Η έκδοση: ό,τι είναι live τώρα (χωρίς TEMU, L271) και επιπλέον η αναζήτηση σε κάθε σελίδα (L278) και η αρχική που ξεκινά κατευθείαν με την αντίστροφη μέτρηση για τα Χριστούγεννα (L279), τα δωρεάν μεταφορικά του Tsakiris Mallas στην Ελλάδα ως 31/12 (L281), και τώρα το eBay UK: δίπλα στο Amazon σε κάθε ιδέα δώρου και ως κατάστημα με δική του κάρτα και σελίδα, μόνο για επισκέπτες από UK (L289). Τα κουμπιά Amazon μένουν. Το Hub και τα 13 sites ΔΕΝ αλλάζουν εδώ.'
+        'Η έκδοση: ό,τι είναι live τώρα (χωρίς TEMU, L271) και επιπλέον η αναζήτηση σε κάθε σελίδα (L278) και η αρχική που ξεκινά κατευθείαν με την αντίστροφη μέτρηση για τα Χριστούγεννα (L279), τα δωρεάν μεταφορικά του Tsakiris Mallas στην Ελλάδα ως 31/12 (L281), και τώρα το eBay UK: δίπλα στο Amazon σε κάθε ιδέα δώρου και ως κατάστημα με δική του κάρτα και σελίδα, μόνο για επισκέπτες από UK (L289). ΝΕΑ: ο οδηγός «Μεγάλα δώρα Χριστουγέννων» πρώτος, τα κουμπιά «Δείτε τιμές στο Joybuy» και «στο AliExpress» στις ιδέες τεχνολογίας (μόνο UK), και οι διευθύνσεις με κεφαλαία (π.χ. /stores/eBay/) πάνε στη σωστή σελίδα (L294). Τα κουμπιά Amazon μένουν. Το Hub και τα 13 sites ΔΕΝ αλλάζουν εδώ.'
         'Επαναφορά: η αναφορά του live γράφει την προηγούμενη έκδοση (rollback) και η αναφορά του καταλόγου το σημείο επαναφοράς.'
     )
     Steps  = @(
         @{ Name = 'feeds'; Ref = 'ca1319d7022c81a93c77aafd67468bb8bf9bff6e'; Tool = 'linkwise-feed-download'; Args = @('-Program', '138,469,13026,11754,12158', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ LINKWISE FEED DOWNLOAD' }
-        @{ Name = 'κατάλογος'; Ref = '330c0576926cd99bb4b3ceb5fe6301cfe2607e3a'; Tool = 'ogw-site'; Args = @('-Step', 'catalog', '-Program', '138,469,13026,11754,12158', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
-        @{ Name = 'preview'; Ref = '330c0576926cd99bb4b3ceb5fe6301cfe2607e3a'; Tool = 'ogw-site'; Args = @('-Step', 'preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
-        @{ Name = 'live'; Ref = '330c0576926cd99bb4b3ceb5fe6301cfe2607e3a'; Tool = 'ogw-site'; Args = @('-Step', 'live', '-Apply', '-AfterPreview', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
-        @{ Name = 'σβήσιμο preview'; Ref = '330c0576926cd99bb4b3ceb5fe6301cfe2607e3a'; Tool = 'ogw-site'; Args = @('-Step', 'remove-preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW'; Cleanup = 'preview' }
+        @{ Name = 'κατάλογος'; Ref = '9a090a70cf598455ed502cf96dc6cd53e93096e5'; Tool = 'ogw-site'; Args = @('-Step', 'catalog', '-Program', '138,469,13026,11754,12158', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
+        @{ Name = 'preview'; Ref = '9a090a70cf598455ed502cf96dc6cd53e93096e5'; Tool = 'ogw-site'; Args = @('-Step', 'preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
+        @{ Name = 'live'; Ref = '9a090a70cf598455ed502cf96dc6cd53e93096e5'; Tool = 'ogw-site'; Args = @('-Step', 'live', '-Apply', '-AfterPreview', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
+        @{ Name = 'σβήσιμο preview'; Ref = '9a090a70cf598455ed502cf96dc6cd53e93096e5'; Tool = 'ogw-site'; Args = @('-Step', 'remove-preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW'; Cleanup = 'preview' }
     )
 }
