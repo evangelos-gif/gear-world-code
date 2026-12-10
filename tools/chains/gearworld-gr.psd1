@@ -1,5 +1,5 @@
 ﻿# gearworld.gr, the Greek page of Gear World (lessons L293; owner 10 Dec 2026: "thelo to GR live" and «ΕΓΚΡΙΝΩ GEARWORLD.GR
-# LIVE ... tora an ine etoimo»). The Hub Worker gear-world-hub from 0d6e1de (claude/gearworld-gr-1210 on 330c0576,
+# LIVE ... tora an ine etoimo»). The Hub Worker gear-world-hub from 1c02040 (claude/gearworld-gr-1210 on 330c0576,
 # whose Hub files are exactly the live ones of live-baseline.txt, 9 Dec 2026 16:54): test address, live only after a clean
 # preview of this version, then gearworld.gr and www.gearworld.gr on the Worker (Custom Domains, with the Hub's own two),
 # and the test address always goes. The D1, the 13 sites, Mega Stores and gwh-sitemap do not change.
@@ -14,9 +14,9 @@
         'Η D1, τα 13 sites, το Mega Stores και ο gwh-sitemap ΔΕΝ αλλάζουν. Επαναφορά: η αναφορά του live γράφει την προηγούμενη έκδοση (rollback) και η αναφορά του gr-domain πώς βγαίνει το gearworld.gr.'
     )
     Steps  = @(
-        @{ Name = 'preview'; Ref = '0d6e1de4622a5805e7dc492001ccdf45587b2377'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW' }
-        @{ Name = 'live'; Ref = '0d6e1de4622a5805e7dc492001ccdf45587b2377'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'live', '-Apply', '-AfterPreview', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW' }
-        @{ Name = 'gearworld.gr'; Ref = '0d6e1de4622a5805e7dc492001ccdf45587b2377'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'gr-domain', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW' }
-        @{ Name = 'σβήσιμο preview'; Ref = '0d6e1de4622a5805e7dc492001ccdf45587b2377'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'remove-preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'; Cleanup = 'preview' }
+        @{ Name = 'preview'; Ref = '1c020409e9e7b8cbe0d82214c664ceef813549c5'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW' }
+        @{ Name = 'live'; Ref = '1c020409e9e7b8cbe0d82214c664ceef813549c5'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'live', '-Apply', '-AfterPreview', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW' }
+        @{ Name = 'gearworld.gr'; Ref = '1c020409e9e7b8cbe0d82214c664ceef813549c5'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'gr-domain', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW' }
+        @{ Name = 'σβήσιμο preview'; Ref = '1c020409e9e7b8cbe0d82214c664ceef813549c5'; Tool = 'gwh-hub-v2'; Args = @('-Step', 'remove-preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW;ΕΓΚΡΙΝΩ HUB GR LIVE;ΕΓΚΡΙΝΩ HUB GR DOMAIN;ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'; Cleanup = 'preview' }
     )
 }
