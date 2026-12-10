@@ -121,7 +121,7 @@ test('the Hub: product search and price comparison in all 12 languages, no shops
   // The sponsored card left on 7/11/2026 (L101); its styles go too.
   assert.ok(!/gwh-business|gwh-sponsored|sponsored card/i.test(css));
   // New ?v= for the 3 changed files (L31; -wording1 for L102, -cleanup1 for L103).
-  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+|20261207-look\d+)/.test(index), 'translations.js (a later version since L153, L175, L180)');
+  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+|20261207-look\d+|20261210-gr\d+)/.test(index), 'translations.js (a later version since L153, L175, L180)');
   assert.ok(/\/hub-v2\.css\?v=(20261108-cleanup1|20261109-compliance\d+|20261116-stores\d+|20261120-popup\d+|20261123-mega\d+|20261123-app\d+|20261207-look\d+)/.test(index), 'hub-v2.css (a later version since L107; L166 the Stores card; L218 the Google Play row)');
 });
 

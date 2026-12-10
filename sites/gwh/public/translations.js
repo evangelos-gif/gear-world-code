@@ -310,6 +310,18 @@
     currentLocale = LOCALES.includes(byCountry) ? byCountry : "en-GB";
   }
 
+  // L293: on gearworld.gr (<html data-gw-edition="gr">, from the Worker) the Greek texts name only «Gear World» and the
+  // title is the Greek title of that page (the same as worker.js GR_TITLE).
+  const GR_EDITION = (() => { try { return document.documentElement.getAttribute("data-gw-edition") === "gr"; } catch (_) { return false; } })();
+  const GR_TITLE = "Gear World \u2013 \u0391\u03bd\u03b1\u03b6\u03ae\u03c4\u03b7\u03c3\u03b7 \u03c0\u03c1\u03bf\u03ca\u03cc\u03bd\u03c4\u03c9\u03bd \u03ba\u03b1\u03b9 \u03b9\u03b4\u03ad\u03b5\u03c2 \u03b3\u03b9\u03b1 \u03b4\u03ce\u03c1\u03b1";
+  const GR_TEXTS = {
+    heroEyebrow: "ΜΙΑ ΑΝΑΖΗΤΗΣΗ. ΟΛΑ ΤΑ GEAR WORLDS.",
+    centralHub: "Κεντρική αναζήτηση",
+    whyEyebrow: "ΓΙΑΤΙ GEAR WORLD",
+    whyTitle: "Μία αναζήτηση. Πολλοί εξειδικευμένοι κόσμοι.",
+    oneHub: "Ένα σημείο για όλα"
+  };
+
   const localeIndex = () => {
     const i = LOCALES.indexOf(currentLocale);
     return i >= 0 ? i : 0;
@@ -320,6 +332,11 @@
     let value = Array.isArray(list)
       ? (list[localeIndex()] ?? list[0] ?? key)
       : key;
+
+    if (GR_EDITION && currentLocale === "el-GR") {
+      if (Object.prototype.hasOwnProperty.call(GR_TEXTS, key)) value = GR_TEXTS[key];
+      else value = String(value).replace(/Gear World Hub/g, "Gear World");
+    }
 
     for (const [name, replacement] of Object.entries(vars)) {
       value = value.replaceAll(`{${name}}`, String(replacement));
@@ -347,7 +364,7 @@
       select.setAttribute("aria-label", tr("languageLabel"));
     }
 
-    document.title = "Gear World Hub \u2013 Gear and Gift Ideas From Every Gear World";
+    document.title = GR_EDITION && locale === "el-GR" ? GR_TITLE : "Gear World Hub \u2013 Gear and Gift Ideas From Every Gear World";
 
     const meta = document.querySelector('meta[name="description"]');
     if (meta) {
@@ -574,7 +591,8 @@
   }
 
   // L174/L175: hub-v2.js passes the language to the sites only when the visitor chose it.
-  window.GWH_languageChosen = () => chosenLocale;
+  // L293: on gearworld.gr Greek counts as chosen, so the links to the Gear World sites open them in Greek (?lang=el-GR).
+  window.GWH_languageChosen = () => chosenLocale || (GR_EDITION && currentLocale === "el-GR");
   applyLanguage(currentLocale, chosenLocale);
 })();
 

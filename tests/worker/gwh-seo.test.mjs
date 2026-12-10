@@ -36,7 +36,8 @@ test('home page: the new title in index.html and in translations.js (which sets 
   const html = read('index.html');
   assert.ok(html.includes(`<title>${TITLE.replace('&', '&amp;')}</title>`));
   const js = read('translations.js');
-  assert.ok(js.includes('document.title = "Gear World Hub \\u2013 Gear and Gift Ideas From Every Gear World";'));
+  // L293: on gearworld.gr (and in Greek) the Greek title of that page; everywhere else the Hub's.
+  assert.ok(js.includes('document.title = GR_EDITION && locale === "el-GR" ? GR_TITLE : "Gear World Hub \\u2013 Gear and Gift Ideas From Every Gear World";'));
   assert.ok(!js.includes('`${tr("heroDesc")} Gear World Hub.`'), 'the 85-character description is gone');
 });
 

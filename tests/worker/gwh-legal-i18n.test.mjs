@@ -48,7 +48,7 @@ test('L176: every text of the dictionaries is on a legal page (or said by legal.
   for (const p of PAGES) {
     const h = read(`${p}/index.html`);
     assert.match(h, /<html lang="en" data-lg-i18n>/, p);
-    assert.match(h, /<script src="\/legal\/legal\.js\?v=(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1)" defer><\/script>/, p);
+    assert.match(h, /<script src="\/legal\/legal\.js\?v=(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1|20261210-gr1)" defer><\/script>/, p);
   }
   assert.match(legalJs, /var VERSION = "(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1)";/, 'the dictionaries are asked with the same ?v= as the script (L180: the privacy sentence of 20/11/2026; L222: the texts without Sovrn)');
   // The order of the language: the visitor's choice (English only with the mark of the menu), then the country.

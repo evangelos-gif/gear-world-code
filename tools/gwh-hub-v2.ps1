@@ -269,10 +269,23 @@
   products that deliver to the visitor's country come first.
   Phrases of this release, in this order: ΕΓΚΡΙΝΩ HUB LIGHT PREVIEW, ΕΓΚΡΙΝΩ HUB LIGHT LIVE,
   ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW.
+  gearworld.gr (lessons L293; owner 10/12/2026: "thelo to GR live", decision «Β» of 9/12/2026): the same Worker answers
+  gearworld.gr, the Greek page of Gear World: Greek from the server for everyone (crawlers too), the country Greece for
+  the search, «Picked from», the Mega Stores bar and the country bar, canonical gearworld.gr, only the name «Gear World»,
+  no email box there yet (its Turnstile knows only gearworldhub.com), its own robots.txt and sitemap.xml; www.gearworld.gr
+  and gearworldhub.com/gr/... send to gearworld.gr; the Hub home page names both (hreflang el-GR / en-GB, x-default the
+  Hub). The preview checks the Greek page with the header X-GW-Edition: gr; the live check reads gearworldhub.com/gr/.
+  -Step gr-domain CHANGES CLOUDFLARE (the domains of the Hub Worker only), one approval: ΕΓΚΡΙΝΩ HUB GR DOMAIN. Only after
+  the live step (gearworldhub.com/gr/ must already send to gearworld.gr): wrangler triggers deploy from a copy of the Hub's
+  wrangler.toml with the 4 Custom Domains gearworldhub.com, www.gearworldhub.com, gearworld.gr and www.gearworld.gr
+  (wrangler keeps only the domains it is given, so the Hub's own two are always in the list; the code is not uploaded
+  again, the D1 and the sites do not change), then it waits up to 10 minutes for https://gearworld.gr/ to answer in Greek.
+  Phrases of this release, in this order: ΕΓΚΡΙΝΩ HUB GR PREVIEW, ΕΓΚΡΙΝΩ HUB GR LIVE, ΕΓΚΡΙΝΩ HUB GR DOMAIN,
+  ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW (one paste: gw-chain -Job gearworld-gr, one phrase ΕΓΚΡΙΝΩ GEARWORLD.GR LIVE).
   Report: <home>\gear-world-reports\GWH_HUB_V2_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
-    [ValidateSet('check', 'preview', 'live', 'register', 'remove-preview', 'indexnow')]
+    [ValidateSet('check', 'preview', 'live', 'register', 'remove-preview', 'indexnow', 'gr-domain')]
     [string]$Step = 'check',
     [switch]$Apply,
     [string]$Approve = '',
@@ -294,8 +307,13 @@ $repo = Split-Path -Parent $PSScriptRoot
 $HubWorker = 'gear-world-hub'
 $PreviewName = 'gear-world-hub-preview'
 $DbName = 'gear-world-registry'
-$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB LIGHT PREVIEW'
-$PhraseLive = 'ΕΓΚΡΙΝΩ HUB LIGHT LIVE'
+$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW'
+$PhraseLive = 'ΕΓΚΡΙΝΩ HUB GR LIVE'
+# L293: gearworld.gr on the Hub Worker (Custom Domains). The list is ALWAYS all 4: wrangler keeps only the domains it is given.
+$PhraseDomain = 'ΕΓΚΡΙΝΩ HUB GR DOMAIN'
+$GrUrl = 'https://gearworld.gr'
+$HubDomains = @('gearworldhub.com', 'www.gearworldhub.com', 'gearworld.gr', 'www.gearworld.gr')
+$GrTitle = 'Gear World ' + [char]0x2013 + ' Αναζήτηση προϊόντων και ιδέες για δώρα'
 $PhraseRegister = 'ΕΓΚΡΙΝΩ HUB ZGW SEARCH'
 $PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'
 $LiveUrl = 'https://gearworldhub.com'
@@ -318,7 +336,7 @@ $Bad = 'Magenta'
 
 # What each file of the change does, in the words of the report.
 $About = @{
-    'worker.js' = 'L282: /api/picks («Picked from 8 Gear Worlds», μία αναζήτηση ανά Gear World για τη χώρα του επισκέπτη, 3 ώρες στη μνήμη) και κάθε αποτέλεσμα της αναζήτησης έχει τη σελίδα του προϊόντος στο site του και την ημερομηνία ελέγχου τιμής (page_url, checked_at), ποτέ link /out/ · η σειρά των αποτελεσμάτων της αναζήτησης με το rankHubResults: πρώτα τι είναι το προϊόν (κατηγορίες), μετά ολόκληρες λέξεις του ονόματος, αξεσουάρ πιο κάτω (GWH-RANKING-V3, L177)· η αναζήτηση μεταφράζει τις ξένες λέξεις με το μοντέλο της αναζήτησης με φωτογραφία (Gemma 4), γιατί το Cloudflare σταματά το @cf/meta/llama-3.1-8b-instruct-fp8 στις 20/11 (L173)· η αρχική σελίδα παίρνει τη γλώσσα της χώρας του επισκέπτη (<html data-country-lang>, μόνο σε κάθε απάντηση, ποτέ για το Google, L175)· όλα τα άλλα όπως είναι live · L211: η μπάρα Mega Stores και η σελίδα /black-friday/ ανά χώρα (από Ελλάδα τα 7 ελληνικά καταστήματα, όπου δεν υπάρχει κατάστημα καμία μπάρα, στο /black-friday/ μόνο ό,τι παραδίδει στη χώρα) · L214: από Ελλάδα η μπάρα, η κάρτα «Stores» (με τα ονόματα των ελληνικών καταστημάτων) και η γραμμή του /black-friday/ ανοίγουν το megastoresgearworld.com/gr/· από Κύπρο την αρχική του Mega Stores · L215: η Linkwise ενέκρινε το megastoresgearworld.com (23/11): τα 7 ελληνικά καταστήματα ξανά στη μπάρα (από Ελλάδα 7, από Κύπρο 2) · L218: GWH-APP-COUNTRY: η γραμμή «Gear World app» της αρχικής (κουμπί Google Play) μένει μόνο για επισκέπτες από UK, Ελλάδα, Κύπρο, Πολωνία, ΗΠΑ· από άλλες χώρες βγαίνει από τη σελίδα· η σελίδα του UK μένει το ίδιο το αρχείο · L232: από Γερμανία, Αυστρία, Ολλανδία, Βέλγιο, ΗΠΑ, Πολωνία και Ιρλανδία η μπάρα Mega Stores δείχνει τα καταστήματα της χώρας και η μπάρα, η κάρτα «Stores» και η γραμμή του /black-friday/ ανοίγουν το megastoresgearworld.com/<χώρα>/ (μόνο όταν αυτό είναι live) · L254: η σελίδα /christmas-delivery/ ανοίγει στη χώρα του επισκέπτη (για το Google η σελίδα του UK) · L255: τα Πολωνικά είναι η 12η γλώσσα του Hub: επισκέπτες από την Πολωνία βλέπουν την αρχική και το /about/ στα Πολωνικά (data-country-lang="pl-PL"), και μια εγγραφή στα Πολωνικά κρατά pl-PL αντί για en-GB · L258: το «Amazon» πρώτο στη μπάρα Mega Stores και στο /app-config.json και για ΗΠΑ και Ολλανδία (όπως τα /us/ και /nl/ του Mega Stores), μόνο όνομα, ποτέ link Amazon στην εφαρμογή · L271: το TEMU βγαίνει από τη μπάρα Mega Stores των ΗΠΑ και από το /app-config.json (το πρόγραμμα απέρριψε το Gear World στις 2/12, τα προϊόντα του είναι κρυμμένα στα sites) · 6/12: το /api/picks δέχεται ?country= όπως το /api/search (για τη χώρα παράδοσης της εφαρμογής) · 7/12: /api/picks πρώτα τα προϊόντα που στέλνουν στη χώρα του επισκέπτη (έξω από το ΗΒ λίστα 24) · L286 (9/12): η λωρίδα Χριστουγέννων στην κορυφή κάθε σελίδας του Hub (όχι στη /christmas-delivery/), μόνο για χώρα με ημερομηνία Royal Mail που δεν πέρασε, 9–24/12, ποτέ Ελλάδα/Κύπρος'
+    'worker.js' = 'L293: το gearworld.gr, η ελληνική σελίδα του Gear World από τον ίδιο Worker - ελληνικά από τον server για όλους (και για τη Google), χώρα Ελλάδα για αναζήτηση, «Picked from», μπάρα Mega Stores και μπάρα χώρας, canonical gearworld.gr, μόνο «Gear World», δικό του robots.txt και sitemap.xml, το www.gearworld.gr και το gearworldhub.com/gr/ στέλνουν στο gearworld.gr'
     'photo-search.js' = 'κρατά το μοντέλο της μετάφρασης της αναζήτησης (ίδιο με της φωτογραφίας) και διαβάζει την απάντησή του σε κάθε μορφή (L173)· η αναζήτηση με φωτογραφία δεν αλλάζει'
     'security.js'           = 'νέο αρχείο: έλεγχος Turnstile, ημερήσια όρια του δικτύου (εγγραφές, μεταφράσεις), headers (L106)'
     'mailerlite.js'         = 'η φόρμα του Hub θέλει το token του Turnstile· ημερήσιο όριο εγγραφών για όλο το δίκτυο, μικρό δικό της για την εφαρμογή (L106) · L255: οι εγγραφές με γλώσσα pl-PL (από το Hub και από τα sites) κρατούν pl-PL αντί για en-GB'
@@ -326,7 +344,7 @@ $About = @{
     'remind.js'             = 'νέο αρχείο: «Remind me on 27 Nov» των sites (L182): πρώτα στη D1 (πίνακας remind_signups, χωριστό εργαλείο gwh-remind-d1.ps1), μετά στο MailerLite μόνο στην ομάδα «Gear World Remind me 27 Nov»· κλειστό χωρίς τον πίνακα και μετά τις 27/11· το cron σβήνει τις γραμμές από 28/11'
     'public/email-signup.js' = 'το κουτί email λέει τι στέλνει: κωδικούς που δημοσιεύουν τα καταστήματα και νέα των sites, όχι «prices we''ve checked», 11 γλώσσες (L107)· Turnstile όταν αρχίζει η φόρμα (L106) · L182: το μικρό παράθυρο εγγραφής στην αρχική (κάτω στην οθόνη, μετά τα cookies, 30 δευτ. ή στη μέση, μία φορά τον μήνα, ποτέ μετά την εγγραφή), με τον τίτλο και τη συγκατάθεση του κουτιού · L255: τα κείμενα του κουτιού και του μικρού παραθύρου και στα Πολωνικά (12 γλώσσες)'
     'poster-scan.js'        = 'η μέτρηση των αφισών (ίδια με αυτή που μπήκε με το POSTER STATS)'
-    'public/index.html' = 'L282: νέο look - «My list» και «Settings» (Σκούρο/Λευκό) στο header, μπάρα Mega Stores 46 px χωρίς «Big stores in one place», «Picked from 8 Gear Worlds», τίτλος χωρίς «Deals», «Codes & campaigns», νέα ?v= · η κάρτα «Featured pick» παίρνει τα κείμενά της από το hub-v2.js (11 γλώσσες) και νέο ?v= για το hub-v2.js (L174, L31)· όλα τα άλλα όπως είναι live · L182: νέο ?v= για το email-signup.js και το hub-v2.css (το μικρό παράθυρο εγγραφής) · L188: link «Black Friday, 27 Nov: dates and discount codes» στη σελίδα /black-friday/ · L192: η μπάρα «Mega Stores» στην κορυφή, πάνω από την αναζήτηση: ένα απλό link στο https://megastoresgearworld.com/ (όχι affiliate), τα 8 καταστήματα περνούν κυλώντας (Amazon και DHgate μόνο κείμενο, τα άλλα 6 με το δικό τους λογότυπο), νέο ?v= για το hub-v2.css και το hub-v2.js· η κάρτα «Stores» και οι 13 κάρτες κόσμων όπως είναι · L218: κάτω από την αναζήτηση η γραμμή «Gear World app» με το επίσημο κουμπί «Get it on Google Play» (link στη σελίδα της εφαρμογής στο Google Play), κρυφή μέχρι να τη δείξει το hub-v2.js, νέο ?v= για το hub-v2.css και το hub-v2.js · L222: η κάρτα «Featured pick» (STRAUSS, link του Sovrn Commerce) έφυγε από την αρχική, γιατί το Sovrn απέρριψε το Hub (23/11/2026)· νέο ?v= για το hub-v2.js · L254: μετά τη Cyber Monday το link «Black Friday» γίνεται «Christmas delivery: last order dates by country» (σελίδα /christmas-delivery/), νέο ?v= για το hub-v2.js · L255: «Polski» στο μενού γλώσσας, νέο ?v= για τα translations.js, email-signup.js, gear-world-camera.js και hub-v2.js · L282 (6/12): λευκό πρώτα, νέο ?v= για theme.js και hub-look.js · L282 (6/12, ιδέα Α): «Picked from 8 Gear Worlds» δίπλα στην αναζήτηση στη θέση της κάρτας με το βίντεο, μία φορά· η γραμμή της εποχής από κάτω · 7/12: η κάρτα της εποχής μέσα στην αριστερή στήλη, μετά το «Gear World app»· νέο ?v= για hub-look.css και hub-v2.js'
+    'public/index.html' = 'L293: η αρχική λέει και τις δύο διευθύνσεις (hreflang el-GR = gearworld.gr, en-GB και x-default = gearworldhub.com) · νέα ?v= για translations.js και hub-look.js'
     'public/legal/i18n/el-GR.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα el-GR για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/de-DE.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα de-DE για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/fr-FR.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα fr-FR για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
@@ -339,12 +357,12 @@ $About = @{
     'public/legal/i18n/ru-RU.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα ru-RU για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/pl-PL.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα Πολωνικά για το legal.js (L255), τα ίδια αγγλικά κείμενα της 24ης Νοεμβρίου 2026 με τα ίδια links'
     'public/analytics.js' = 'L255: το μήνυμα των cookies (Google) και στα Πολωνικά'
-    'public/legal/legal.js' = 'L282: νέο VERSION για τα λεξικά (οι δύο νέες γραμμές των cookies) · και τα ονόματα των δύο μενού για αναγνώστες οθόνης (aria-label, L176)· οι νομικές σελίδες στη γλώσσα του επισκέπτη (επιλογή του, μετά της χώρας του, μετά Αγγλικά) από τα αρχεία legal/i18n (L176)· το έτος του footer και η επιλογή cookies όπως πριν · L182: νέο VERSION 20261119-remind1 (νέα κείμενα στα λεξικά) · L218: νέο VERSION 20261123-app1 (νέα κείμενα στα λεξικά) · L222: νέο VERSION 20261124-legal1 (τα κείμενα χωρίς Sovrn στα λεξικά) · L255: και τα Πολωνικά (pl-PL) στη λίστα γλωσσών'
-    'public/about/index.html' = 'το «Every product links…» λέει και το Sovrn Commerce της κάρτας «Featured pick» (L176, L121)· νέο ?v= για το legal.js και data-lg-i18n (L176)· νέο ?v= για το about.js (L175, L31)· νέα σελίδα /about/: «Run by Evangelos Kalogerakis, United Kingdom», ότι δεν πουλάμε, δεν παίρνουμε πληρωμές, δεν κάνουμε παραδόσεις, contact@gearworldhub.com (νέο αρχείο, L101) · L218: νέο ?v= για το legal.js · L222: το «Every product links…» χωρίς το Sovrn Commerce (μόνο Awin και CJ)· νέο ?v= για το legal.js και το about.js'
+    'public/legal/legal.js' = 'L293: στο gearworld.gr οι ελληνικές πολιτικές λένε μόνο «Gear World» και αναφέρουν και τη διεύθυνση gearworld.gr'
+    'public/about/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
     'public/about/about.js' = 'το ίδιο κείμενο για το Sovrn Commerce σε 11 γλώσσες (L176)· χωρίς δική του επιλογή γλώσσας ο επισκέπτης βλέπει τη σελίδα στη γλώσσα της χώρας του, όπως την αρχική (L175)· η σελίδα /about/ στη γλώσσα που διάλεξε ο επισκέπτης, 11 γλώσσες (νέο αρχείο, L101) · L222: το ίδιο κείμενο χωρίς το Sovrn Commerce σε 11 γλώσσες · L255: η σελίδα /about/ και στα Πολωνικά (12 γλώσσες)'
-    'public/privacy/index.html' = 'το μόνο affiliate link του ίδιου του Hub, η κάρτα «Featured pick», πάει μέσω Sovrn Commerce, με link στην πολιτική απορρήτου του Sovrn (L176, L121)· στη γλώσσα του επισκέπτη μέσω legal.js (data-lg-i18n, L176), «outside the UK and the European Economic Area», νέα γραμμή «Language», «Last updated: 17 November 2026»· τα links των sites περνούν από το Awin ή το CJ, με την πολιτική απορρήτου και των δύο· «Last updated: 9 November 2026» (L107) · L182: το μικρό παράθυρο εγγραφής και το «Remind me on 27 Nov» των sites (λίστα στο Hub, ένα email στις 27/11 μέσω MailerLite, σβήνεται 28/11), «Last updated: 18 November 2026» · L218: νέο ?v= για το legal.js · L222: ξανά «The Hub itself has no affiliate links», χωρίς την πολιτική απορρήτου του Sovrn, «Last updated: 24 November 2026», νέο ?v= για το legal.js'
-    'public/cookies/index.html' = 'L282: δύο νέες γραμμές, gwh-theme (Σκούρο/Λευκό) και gwh-my-list (η λίστα μου), «Last updated: 7 December 2026» · το affiliate network: «Awin, CJ for a few retailers, or Sovrn Commerce for the "Featured pick" card» (L176)· στη γλώσσα του επισκέπτη μέσω legal.js (L176), νέες γραμμές gwh-language-chosen και gwh2-season-paused, «Last updated: 17 November 2026»· τα cookies του affiliate network: «Awin, or for a few retailers CJ»· «Last updated: 9 November 2026» (L107)· νέα γραμμή στο footer και link «About» (L101) · L182: νέα γραμμή gwh_popup_date, gwh_popup_done (μικρό παράθυρο εγγραφής), «Last updated: 18 November 2026» · L218: νέα γραμμή gwh2-app-closed (το ✕ της γραμμής Google Play), «Last updated: 23 November 2026», νέο ?v= για το legal.js · L222: το affiliate network ξανά «Awin, or for a few retailers CJ» (χωρίς Sovrn), «Last updated: 24 November 2026», νέο ?v= για το legal.js'
-    'public/affiliate-disclosure/index.html' = 'η μόνη εξαίρεση, η κάρτα «Featured pick» (Affiliate link, Sovrn Commerce), αντί για «The Hub itself has no affiliate links», «Last updated: 17 November 2026» (L176, L121)· στη γλώσσα του επισκέπτη μέσω legal.js (data-lg-i18n, L176)· τα κουμπιά των sites περνούν από ένα affiliate network: Awin, ή για λίγα καταστήματα CJ· «Last updated: 9 November 2026» (L107) · L218: νέο ?v= για το legal.js · L222: έφυγε η «μόνη εξαίρεση» (η κάρτα «Featured pick» του Sovrn Commerce), ξανά «The Hub itself has no affiliate links and no paid placements», «Last updated: 24 November 2026», νέο ?v= για το legal.js'
+    'public/privacy/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
+    'public/cookies/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
+    'public/affiliate-disclosure/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
     'public/hub-v2.css'     = 'L282: η μπάρα Mega Stores μικρότερη (46/56/64 px) · στο κινητό το Pets και το Stores μικρά, το ένα δίπλα στο άλλο (όπως οι άλλες κάρτες)· κάτω από 380 px εικόνα 40 px και τίτλος 13 px, ώστε το «Καταστήματα» να χωράει σε μία γραμμή (L166) · L182: η εμφάνιση του μικρού παραθύρου εγγραφής (έως 30% της οθόνης στο κινητό, πάνω από τη μπάρα αναζήτησης) · L192: η εμφάνιση της μπάρας Mega Stores: στο κινητό όσο 2 κάρτες κόσμων δίπλα-δίπλα (72 px ύψος), στον υπολογιστή όσο 7 κάρτες (όλο το πλάτος) και μισό ύψος κάρτας (145 px), οι κάρτες 7 ανά γραμμή (13 κόσμοι + Stores = 2 γραμμές), ύψους 290 px· τα ονόματα κυλούν μόνο με CSS, σταματούν όταν περνά το ποντίκι ή η εστίαση, ακίνητα με «λιγότερη κίνηση»· λογότυπα σε λευκό πλαίσιο, ποτέ τεντωμένα ή κομμένα · L218: η εμφάνιση της γραμμής Google Play (κουμπί 60 px, στο κινητό 54 px, ✕ 44 px)'
     'public/hub-v2.js' = 'L282: η κάρτα του gift finder είναι η νέα κάρτα (hub-look.js), «Codes & campaigns» αντί για «Deals» σε 12 γλώσσες, χωρίς τη γραμμή «Big stores in one place» · το όνομα της καμπάνιας μιας προσφοράς στη γλώσσα του επισκέπτη, όπως στο λεξικό του site της (campaignNames, L176)· η κάρτα «Featured pick» σε 11 γλώσσες (το κατάστημα και το site του αμετάφραστα), και ένα link προς ένα από τα 13 sites παίρνει τη γλώσσα που διάλεξε ο επισκέπτης στο Hub (?lang=) τη στιγμή που πατιέται (L174)· όλα τα άλλα όπως είναι live · L188: τα κείμενα του link Black Friday σε 11 γλώσσες · L192: τα κείμενα της μπάρας Mega Stores σε 11 γλώσσες (megaLine, megaNames· τα ονόματα των καταστημάτων αμετάφραστα) · L218: η γραμμή Google Play: φαίνεται εκτός από iPhone/iPad και αν ο επισκέπτης την έκλεισε, το κουμπί της Google στη γλώσσα του επισκέπτη, κείμενα σε 11 γλώσσες · L222: τα κείμενα της κάρτας «Featured pick» (featured*) έφυγαν · L254: τα κείμενα του link «Christmas delivery» σε 11 γλώσσες (xdLead, xdLink) · L255: όλα τα κείμενα και στα Πολωνικά (12 γλώσσες)· στα Πολωνικά το κουμπί Google Play μένει το αγγλικό, με τις αγγλικές λέξεις του (δεν υπάρχει πολωνικό αρχείο της Google στο play/) · L282 (6/12, ιδέα Α): η εποχή σε μία γραμμή κειμένου κάτω από τα προϊόντα, χωρίς βίντεο· από 25/12 αντίστροφη μέτρηση για την Πρωτοχρονιά (12 γλώσσες) · το κουμπί «See the deals» γίνεται «See codes and campaigns» (12 γλώσσες, όπως στην εφαρμογή, L107) · 7/12: τα 5 κουμπιά των οδηγών δώρων στην κάρτα των Χριστουγέννων (υπολογιστής, 12 γλώσσες)'
     'public/play/google-play-en.png' = 'νέο αρχείο: το επίσημο κουμπί «Get it on Google Play» της Google (Αγγλικά), όπως το δίνει η Google, χωρίς καμία αλλαγή (L218)'
@@ -382,7 +400,7 @@ $About = @{
     'public/gear-world-camera.js' = 'κάθε κάρτα της αναζήτησης με φωτογραφία λέει «<κατάστημα> delivers to: …» (L153) · L255: τα κείμενα της αναζήτησης με φωτογραφία και στα Πολωνικά'
     'public/app.js' = 'L282: τα αποτελέσματα της αναζήτησης με τη νέα κάρτα (σελίδα του προϊόντος στο site, «+ Save») · κάθε κάρτα της αναζήτησης λέει «<κατάστημα> delivers to: …» κάτω από το κατάστημα (L153)'
     'public/styles.css'     = 'φεύγουν οι κανόνες της κάρτας «Sell Your Business» (.gwh-business-*) και τα σχόλια «shop» (το αρχείο δεν το φορτώνει η σελίδα· μένει για τα παλιά εργαλεία) (L103)'
-    'public/contact/index.html' = 'στη γλώσσα του επισκέπτη μέσω legal.js (data-lg-i18n, L176)· «business enquiries from retailers and affiliate networks» αντί για «partnership enquiries» (L103) · L218: νέο ?v= για το legal.js · L222: νέο ?v= για το legal.js'
+    'public/contact/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
     'public/guides/guides.css' = 'η εμφάνιση των οδηγών δώρων: «RRP» αντί για διαγραμμένη τιμή και «n% below» (L107)'
     'public/guides/index.html' = 'οι οδηγοί δώρων: «Prices checked between 15 Nov 2026 and 21 Nov 2026», «for him, from £19», «for her, from £19», «for kids, by age, from £16» (L119, L211)'
     'public/guides/christmas-gifts-for-him/index.html' = 'οδηγός δώρων για εκείνον, τιμές του Men''s Gear World στις 21/11 (L211) · L216: νέο κομμάτι «Quick answers» (μία ερώτηση για κάθε ομάδα τιμών, π.χ. «What are some Christmas gifts for him under £25?», με απάντηση μόνο από τα προϊόντα του οδηγού, τις τιμές και τα καταστήματά τους) και τα ίδια ως FAQPage στα structured data, για τη Google και τους βοηθούς AI'
@@ -390,10 +408,10 @@ $About = @{
     'public/guides/christmas-gifts-for-kids/index.html' = 'οδηγός δώρων για παιδιά, τιμές του Kids'' Gear World στις 21/11 (L211) · L216: νέο κομμάτι «Quick answers» (μία ερώτηση για κάθε ηλικία, με απάντηση μόνο από τα προϊόντα του οδηγού) και τα ίδια ως FAQPage στα structured data, για τη Google και τους βοηθούς AI'
     'public/guides/christmas-gifts-for-diy-lovers/index.html' = 'οδηγός δώρων για μάστορες, τιμές ελεγμένες 21/11 (L211) · L216: νέο κομμάτι «Quick answers» (μία ερώτηση για κάθε ομάδα τιμών, με απάντηση μόνο από τα προϊόντα του οδηγού) και τα ίδια ως FAQPage στα structured data, για τη Google και τους βοηθούς AI'
     'public/guides/christmas-gifts-for-travellers/index.html' = 'οδηγός δώρων για ταξιδιώτες, τιμές ελεγμένες 15/11 (L211) · L216: νέο κομμάτι «Quick answers» (μία ερώτηση για κάθε ομάδα τιμών, με απάντηση μόνο από τα προϊόντα του οδηγού) και τα ίδια ως FAQPage στα structured data, για τη Google και τους βοηθούς AI'
-    'public/translations.js' = 'L282: ο τίτλος της σελίδας χωρίς «Deals» · τα νομικά links του footer της αρχικής σε 11 γλώσσες, με τις λέξεις των νομικών σελίδων (L176)· χωρίς δική του επιλογή γλώσσας ο επισκέπτης βλέπει τη γλώσσα της χώρας του, χωρίς να αποθηκεύεται (L175)· οι λέξεις «<κατάστημα> delivers to» και «Worldwide» σε 11 γλώσσες και η γραμμή παράδοσης κάθε κάρτας (το όνομα του καταστήματος αμετάφραστο, οι χώρες στη γλώσσα του επισκέπτη, έως 3 και «+n») (L153) · L255: όλα τα κείμενα και στα Πολωνικά (12η γλώσσα, pl-PL)'
+    'public/translations.js' = 'L293: στο gearworld.gr τα ελληνικά λένε μόνο «Gear World» (όχι «Hub») και ο τίτλος της σελίδας μένει ο ελληνικός'
     'public/robots.txt'     = 'robots.txt του Hub: πρώτα «User-agent: SERankingBacklinksBot» με «Disallow: /» (L105), από κάτω ίδιο όπως ήταν, με τη γραμμή Sitemap: https://gearworldhub.com/sitemap.xml (το Cloudflare βάζει από πάνω τα Content Signals του)'
     'public/gearworldhub-indexnow-k7q4m9x2w5.txt' = 'το κλειδί του IndexNow (δημόσιο, έτσι δουλεύει το IndexNow)'
-    'public/terms/index.html' = 'στη γλώσσα του επισκέπτη μέσω legal.js (data-lg-i18n, L176)· «operated by Gear World (run by Evangelos Kalogerakis, United Kingdom)», «Last updated: 7 November 2026» (L103) · L218: νέο ?v= για το legal.js · L222: νέο ?v= για το legal.js'
+    'public/terms/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
     'public/hub-bgw.jpg'    = 'η φωτογραφία της κάρτας Biker (Pexels, χωρίς μάρκες)'
     'public/hub-pgw.jpg'    = 'η φωτογραφία της κάρτας Gaming (Pexels, χωρίς μάρκες)'
     'public/hub-zgw.jpg'    = 'η φωτογραφία της κάρτας Pets (Pexels, χωρίς μάρκες)'
@@ -405,11 +423,11 @@ $About = @{
     'public/seasonal/christmas.mp4' = 'Χριστούγεννα (βίντεο) για το μπάνερ των προσφορών'
     'public/seasonal/christmas.jpg' = 'Χριστούγεννα (σταθερή εικόνα) για το μπάνερ των προσφορών'
     'public/theme.js' = 'νέο αρχείο (L282): τα χρώματα σελίδας που διάλεξε ο επισκέπτης (Σκούρο ή Λευκό) πριν φανεί η σελίδα· μόνο στον browser του (localStorage «gwh-theme»), ποτέ cookie · L282 (6/12): λευκό για όλους από την αρχή, σκούρο μόνο αν το διαλέξει ο επισκέπτης'
-    'public/hub-look.js' = 'νέο αρχείο (L282): η νέα κάρτα προϊόντος (η σελίδα του προϊόντος στο δικό του Gear World, ποτέ /out/ ή κατάστημα), «+ Save» στη «Η λίστα μου» (μόνο στον browser), «Ρυθμίσεις» με Σκούρο/Λευκό, «Picked from 8 Gear Worlds» με καρτέλες· κείμενα σε 12 γλώσσες · L282 (6/12): η επιλογή χρωμάτων αποθηκεύεται μόνο όταν ο επισκέπτης πατήσει Σκούρο ή Λευκό · L282 (6/12, ιδέα Α): 4 προϊόντα τη φορά με βελάκια · 7/12: πρώτα όσα στέλνουν στη χώρα του επισκέπτη'
+    'public/hub-look.js' = 'L293: ο τίτλος της «Λίστας μου» στο gearworld.gr λέει μόνο «Gear World»'
     'public/hub-look.css' = 'νέο αρχείο (L282): το νέο look (header με «My list» και «Settings», κάρτες, αποτελέσματα μέσα στη σελίδα, η σελίδα «My list») και τα λευκά χρώματα σελίδας· χωρίς κόκκινο/πράσινο, κουμπιά 44 px · L282 (6/12, ιδέα Α): τα 4 προϊόντα δίπλα στην αναζήτηση και η γραμμή της εποχής, σε Λευκό και Σκούρο · 7/12: στον υπολογιστή ο τίτλος και η αναζήτηση μένουν πάνω, στο ύψος του «Picked from» · 7/12 Επιλογή Β: στο κινητό τα προϊόντα αμέσως κάτω από την αναζήτηση, πριν από «Popular» · 7/12 υπολογιστής: η κάρτα της εποχής στην αριστερή στήλη, στο ύψος του «+ Save» της 2ης σειράς· «1 / 4» δίπλα στον τίτλο· εικόνες 72px, κουμπιά 38px, λιγότερο κενό· το κινητό ίδιο'
     'public/xmas-strip.js' = 'νέο αρχείο (L286): η λωρίδα Χριστουγέννων στη γλώσσα του επισκέπτη (12 γλώσσες, ίδια λόγια με τα sites) και το «×» που τη θυμάται'
     'public/xmas-strip.css' = 'νέο αρχείο (L286): η λωρίδα Χριστουγέννων, λεπτή και σταθερή, χρυσό και σκούρο μπλε (χωρίς κόκκινο/πράσινο)'
-    'public/my-list/index.html' = 'νέα σελίδα (L282): «Η λίστα μου», τα αποθηκευμένα προϊόντα ανά κατάστημα, από τον browser του επισκέπτη μόνο (τίποτα δεν στέλνεται), noindex · L282 (6/12): νέο ?v= για theme.js και hub-look.js'
+    'public/my-list/index.html' = 'L293: νέα ?v= για το hub-look.js (gearworld.gr)'
 }
 
 $L = New-Object System.Collections.Generic.List[string]
@@ -610,11 +628,15 @@ function Prepare-Deploy {
 
 # Downloads a page or file like a browser: @{ status; bytes; headers }. status 0 = could not be read.
 # L211: -country names the visitor's country for the Hub's own check (header X-GW-QA-Country, GearWorldQA-bot only).
-function Get-Web([string]$url, [string]$country = '') {
+# L293: -edition 'gr' asks the test address for the Greek page (header X-GW-Edition, ignored by the live Hub);
+# -noRedirect reads a 301 itself (its Location in the headers) instead of following it.
+function Get-Web([string]$url, [string]$country = '', [string]$edition = '', [bool]$noRedirect = $false) {
     try {
         $req = [System.Net.HttpWebRequest]::Create($url)
         $req.UserAgent = 'GearWorldQA-bot/1.0 (+read-only check)'
         if ($country) { $req.Headers.Add('X-GW-QA-Country', $country) }
+        if ($edition) { $req.Headers.Add('X-GW-Edition', $edition) }
+        if ($noRedirect) { $req.AllowAutoRedirect = $false }
         $req.Accept = '*/*'
         $req.Timeout = 30000
         $resp = $req.GetResponse()
@@ -758,6 +780,47 @@ function Test-PreviewReport {
     return $true
 }
 
+# L293: gearworld.gr. Both addresses: the Hub home page names both (hreflang) and gearworldhub.com/gr/ sends to
+# gearworld.gr. The test address: the Greek page itself (header X-GW-Edition: gr), its sitemap, and the page without
+# the header stays the Hub's. On the live Hub the Greek page is checked by -Step gr-domain, once gearworld.gr exists.
+function Test-GrHome([string]$grHtml) {
+    $miss = @()
+    if (-not $grHtml.Contains('data-gw-edition="gr"')) { $miss += 'data-gw-edition' }
+    if (-not $grHtml.Contains('lang="el-GR"')) { $miss += 'lang el-GR' }
+    if (-not $grHtml.Contains('<link rel="canonical" href="https://gearworld.gr/">')) { $miss += 'canonical' }
+    if (-not $grHtml.Contains('<title>' + $GrTitle + '</title>')) { $miss += 'ελληνικός τίτλος' }
+    if (-not $grHtml.Contains('<h1>Τι <span>ψάχνετε;</span></h1>')) { $miss += 'ελληνική επικεφαλίδα' }
+    if ($grHtml.Contains('<small>Hub</small>') -or $grHtml.Contains('<strong>Gear World Hub</strong>')) { $miss += 'λέει ακόμα Hub' }
+    if ($grHtml.Contains('id="gwhEmailForm"')) { $miss += 'κουτί email' }
+    if (-not $grHtml.Contains('id="hubSearch"')) { $miss += 'αναζήτηση' }
+    return $miss
+}
+function Test-GrEdition([string]$base, [bool]$isLive, [string]$hubHtml) {
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    $langsOk = ($hubHtml.Contains('<link rel="alternate" hreflang="el-GR" href="https://gearworld.gr/">') -and $hubHtml.Contains('<link rel="alternate" hreflang="en-GB" href="https://gearworldhub.com/">') -and $hubHtml.Contains('<link rel="canonical" href="https://gearworldhub.com/">') -and -not $hubHtml.Contains('data-gw-edition'))
+    if ($langsOk) { Say '  Αρχική του Hub: δική της canonical και hreflang προς gearworld.gr (L293): ΕΝΤΑΞΕΙ' $Ok }
+    else { Say '  Αρχική του Hub: ΠΡΟΒΛΗΜΑ - λείπουν τα hreflang ή η canonical, ή έγινε ελληνική (L293).' $Bad }
+    $mv = Get-Web ($base + '/gr/?gwcheck=' + $stamp) '' '' $true
+    $loc = ''
+    if ($mv.headers) { $loc = [string]$mv.headers['Location'] }
+    if ($mv.status -eq 301 -and $loc.StartsWith($GrUrl + '/?')) { Say '  gearworldhub.com/gr/ στέλνει στο gearworld.gr (301): ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('  /gr/: ΠΡΟΒΛΗΜΑ - απάντηση {0}, πάει στο «{1}» αντί για το gearworld.gr (L293).' -f $mv.status, $loc) $Bad }
+    if ($isLive) { return }
+    $gr = Get-Web ($base + '/?gwcheck=' + $stamp) 'GB' 'gr'
+    $grHtml = $enc.GetString($gr.bytes)
+    $miss = @(Test-GrHome $grHtml)
+    if ($gr.status -eq 200 -and $miss.Count -eq 0) { Say '  Ελληνική σελίδα gearworld.gr στη δοκιμαστική διεύθυνση: ελληνικά από τον server, canonical gearworld.gr, μόνο «Gear World» (L293): ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('  Ελληνική σελίδα gearworld.gr: ΠΡΟΒΛΗΜΑ - απάντηση {0}, λείπει/λάθος: {1}' -f $gr.status, ($miss -join ', ')) $Bad }
+    $sm = Get-Web ($base + '/sitemap.xml?gwcheck=' + $stamp) '' 'gr'
+    $smText = $enc.GetString($sm.bytes)
+    if ($sm.status -eq 200 -and $smText.Contains('<loc>https://gearworld.gr/</loc>') -and $smText.Contains('<loc>https://gearworld.gr/privacy/</loc>')) { Say '  sitemap.xml του gearworld.gr: ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('  sitemap.xml του gearworld.gr: ΠΡΟΒΛΗΜΑ - απάντηση {0}' -f $sm.status) $Bad }
+    $ab = Get-Web ($base + '/about/?gwcheck=' + $stamp) 'GB' 'gr'
+    $abHtml = $enc.GetString($ab.bytes)
+    if ($ab.status -eq 200 -and $abHtml.Contains('<link rel="canonical" href="https://gearworld.gr/about/">') -and $abHtml.Contains('lang="el-GR"')) { Say '  /about/ του gearworld.gr: ελληνικά, canonical gearworld.gr: ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('  /about/ του gearworld.gr: ΠΡΟΒΛΗΜΑ - απάντηση {0}' -f $ab.status) $Bad }
+}
+
 # The new page and the new search, on the test address or on gearworldhub.com after the deploy.
 function Test-Site([string]$base, [bool]$isLive) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -774,6 +837,7 @@ function Test-Site([string]$base, [bool]$isLive) {
     }
     $titleOk = $html.Contains('<title>Gear World Hub ' + [char]0x2013 + ' Gear and Gift Ideas From Every Gear World</title>')
     if ($titleOk) { Say '  Νέος τίτλος της αρχικής: ΕΝΤΑΞΕΙ' $Ok } else { Say '  Νέος τίτλος της αρχικής: ΠΡΟΣΟΧΗ - δεν τον βλέπω ακόμα (cache;)' $Warn }
+    Test-GrEdition $base $isLive $html
     # L282: the new look. «Picked from 8 Gear Worlds» comes from /api/picks (the sites answer for the visitor's country; a
     # busy site is left out, so this is a warning, never a stop), the page /my-list/ (noindex) and no /out/ or /go/ link.
     $enc = New-Object System.Text.UTF8Encoding($false)
@@ -1282,6 +1346,94 @@ Say 'Cloudflare login: ΕΝΤΑΞΕΙ' $Ok
 $liveVersion = Get-LiveVersion $gwh $HubWorker
 if ($liveVersion) { Say ('Ζωντανή έκδοση του Worker "{0}": βρέθηκε (για επαναφορά): ΕΝΤΑΞΕΙ' -f $HubWorker) $Ok }
 else { Say ('Ζωντανή έκδοση του Worker "{0}": ΠΡΟΒΛΗΜΑ - δεν τη βρήκα (χρειάζεται για επαναφορά)' -f $HubWorker) $Bad }
+
+# ---------------- gr-domain: gearworld.gr on the Hub Worker (lessons L293) ----------------
+# Custom Domains through wrangler (triggers deploy, as the sites get theirs from their routes): the 4 addresses together,
+# because wrangler keeps only the domains it is given. The code is not uploaded again.
+function Get-GrDomainsConfig([string]$tomlText) {
+    $nameLine = [regex]::Match($tomlText, ('(?m)^\s*name\s*=\s*"{0}"[^\r\n]*' -f $HubWorker))
+    if (-not $nameLine.Success) { return '' }
+    $routes = 'routes = [ ' + ((@($HubDomains | ForEach-Object { '{{ pattern = "{0}", custom_domain = true }}' -f $_ })) -join ', ') + ' ]'
+    $at = $nameLine.Index + $nameLine.Length
+    return ($tomlText.Substring(0, $at) + "`r`n" + $routes + $tomlText.Substring($at))
+}
+if ($Step -eq 'gr-domain') {
+    Say ''
+    Say 'Τι θα γίνει:'
+    Say ('  - Οι διευθύνσεις gearworld.gr και www.gearworld.gr συνδέονται με τον Worker του Hub "{0}". Το Cloudflare φτιάχνει μόνο του τις εγγραφές DNS και το πιστοποιητικό https.' -f $HubWorker)
+    Say '  - Το gearworldhub.com και το www.gearworldhub.com μένουν όπως είναι (γράφονται κι αυτά στη λίστα: το wrangler κρατά μόνο όσες διευθύνσεις του δίνουμε).'
+    Say '  - Ο κώδικας του Hub ΔΕΝ ξανανεβαίνει. Η D1, τα sites και ο gwh-sitemap ΔΕΝ αλλάζουν.'
+    if ($cfgText -match '(?m)^\s*routes\s*=') { Say 'Το wrangler.toml του Hub έχει ήδη routes: δεν το περίμενα. ΔΕΝ άλλαξε τίποτα. Στείλε στο Claude αυτή την αναφορά.' $Bad; Finish 2 }
+    $grCfgText = Get-GrDomainsConfig $cfgText
+    if (-not $grCfgText) { Say 'Το wrangler.toml του Hub δεν έχει τη μορφή που περίμενα. ΔΕΝ άλλαξε τίποτα.' $Bad; Finish 2 }
+    # The code with gearworld.gr must already be live: only then gearworldhub.com/gr/ sends to gearworld.gr. Otherwise
+    # gearworld.gr would show the English Hub.
+    if (-not $NoHttpCheck) {
+        $mv = Get-Web ($LiveUrl + '/gr/?gwcheck=' + $stamp) '' '' $true
+        $loc = ''
+        if ($mv.headers) { $loc = [string]$mv.headers['Location'] }
+        if (-not ($mv.status -eq 301 -and $loc.StartsWith($GrUrl + '/?'))) {
+            Say ('Το live Hub δεν έχει ακόμα τον κώδικα του gearworld.gr (το gearworldhub.com/gr/ απαντά {0}). Πρώτα το live (ΕΓΚΡΙΝΩ HUB GR LIVE). ΔΕΝ άλλαξε τίποτα.' -f $mv.status) $Bad
+            Finish 15
+        }
+        Say 'Το live Hub έχει τον κώδικα του gearworld.gr (το gearworldhub.com/gr/ στέλνει εκεί): ΕΝΤΑΞΕΙ' $Ok
+    }
+    if (-not $Apply) { Say ''; Say 'Δοκιμή μόνο (χωρίς -Apply): δεν άλλαξε τίποτα.' $Ok; Finish 0 }
+    if (-not (Confirm-Approval $PhraseDomain)) { Say 'Δεν δόθηκε έγκριση: σταμάτησα χωρίς αλλαγές.' $Warn; Finish 1 }
+    $grCfg = Join-Path $HubDir 'wrangler.gr-domains.toml'
+    try {
+        [System.IO.File]::WriteAllText($grCfg, $grCfgText, (New-Object System.Text.UTF8Encoding($false)))
+        $t = Invoke-Wrangler $gwh ('triggers deploy --config "{0}"' -f $grCfg) -Retry
+    } finally {
+        Remove-Item -LiteralPath $grCfg -Force -ErrorAction SilentlyContinue
+    }
+    Say 'Επαναφορά (μόνο με έγκριση): Cloudflare > Workers & Pages > gear-world-hub > Settings > Domains & Routes > gearworld.gr και www.gearworld.gr > Remove: https://dash.cloudflare.com/?to=/:account/workers/services/view/gear-world-hub/production/settings'
+    if ($t.code -ne 0) {
+        Say 'Η σύνδεση του gearworld.gr απέτυχε. Έξοδος του wrangler:' $Bad
+        foreach ($line in @($t.text -split "`n" | Select-Object -Last 20)) { Say ('  ' + $line) }
+        if (-not $NoHttpCheck) {
+            $hubNow = Get-Web ($LiveUrl + '/?gwcheck=' + $stamp + '-d') 'GB'
+            if ($hubNow.status -eq 200) { Say 'Το gearworldhub.com απαντά κανονικά: ΕΝΤΑΞΕΙ' $Ok } else { Say ('ΠΡΟΒΛΗΜΑ: το gearworldhub.com απαντά {0}. Στείλε ΑΜΕΣΑ στο Claude αυτή την αναφορά.' -f $hubNow.status) $Bad }
+        }
+        Finish 16
+    }
+    Say ('Οι 4 διευθύνσεις του Worker "{0}": {1}' -f $HubWorker, ($HubDomains -join ', ')) $Ok
+    if ($NoHttpCheck) { Say 'Χωρίς έλεγχο δικτύου (-NoHttpCheck).'; Finish 0 }
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    $hubNow = Get-Web ($LiveUrl + '/?gwcheck=' + $stamp + '-h') 'GB'
+    if ($hubNow.status -eq 200 -and $enc.GetString($hubNow.bytes).Contains('id="hubSearch"')) { Say 'Το gearworldhub.com απαντά κανονικά: ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('ΠΡΟΒΛΗΜΑ: το gearworldhub.com απαντά {0}. Στείλε ΑΜΕΣΑ στο Claude αυτή την αναφορά.' -f $hubNow.status) $Bad }
+    # The DNS records and the https certificate of a new Custom Domain take from seconds to a few minutes.
+    $grLive = $false
+    $miss = @()
+    $last = 0
+    for ($try = 1; $try -le 30; $try++) {
+        Start-Sleep -Seconds 20
+        $g = Get-Web ($GrUrl + '/?gwcheck=' + $stamp + '-' + $try) 'GB'
+        $last = $g.status
+        if ($g.status -eq 200) {
+            $miss = @(Test-GrHome ($enc.GetString($g.bytes)))
+            if ($miss.Count -eq 0) { $grLive = $true; break }
+        }
+    }
+    if (-not $grLive) {
+        if ($last -eq 200) { Say ('gearworld.gr: ΠΡΟΒΛΗΜΑ - ανοίγει, αλλά λείπει/λάθος: {0}. Στείλε στο Claude αυτή την αναφορά.' -f ($miss -join ', ')) $Bad; Finish 17 }
+        Say ('gearworld.gr: ΠΡΟΣΟΧΗ - δεν άνοιξε ακόμα από αυτόν τον υπολογιστή σε 10 λεπτά (απάντηση {0}): το Cloudflare ετοιμάζει ακόμα το DNS ή το https, ή ο υπολογιστής κρατά την παλιά απάντηση του DNS. Δεν χρειάζεται να κάνεις κάτι: το Claude το ελέγχει από έξω.' -f $last) $Warn
+        Finish 0
+    }
+    Say 'gearworld.gr: ανοίγει στα ελληνικά, canonical gearworld.gr, μόνο «Gear World»: ΕΝΤΑΞΕΙ' $Ok
+    $w = Get-Web ('https://www.gearworld.gr/?gwcheck=' + $stamp) '' '' $true
+    $wl = ''
+    if ($w.headers) { $wl = [string]$w.headers['Location'] }
+    if ($w.status -eq 301 -and $wl.StartsWith($GrUrl + '/')) { Say 'www.gearworld.gr στέλνει στο gearworld.gr (301): ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('www.gearworld.gr: ΠΡΟΣΟΧΗ - απάντηση {0} (ίσως ετοιμάζεται ακόμα το https). Το Claude το ελέγχει από έξω.' -f $w.status) $Warn }
+    $rb = Get-Web ($GrUrl + '/robots.txt?gwcheck=' + $stamp)
+    if ($rb.status -eq 200 -and $enc.GetString($rb.bytes).Contains('Sitemap: https://gearworld.gr/sitemap.xml')) { Say 'robots.txt του gearworld.gr με το δικό του sitemap: ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('robots.txt του gearworld.gr: ΠΡΟΣΟΧΗ - απάντηση {0}' -f $rb.status) $Warn }
+    Say ''
+    Say 'ΕΤΟΙΜΟ: το https://gearworld.gr λειτουργεί.' $Ok
+    Finish 0
+}
 
 # ---------------- register: Pets Gear World in the Hub's list of sites (D1 gear-world-registry) ----------------
 if ($Step -eq 'register') {

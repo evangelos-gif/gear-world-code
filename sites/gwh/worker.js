@@ -1700,12 +1700,14 @@ export async function hubPicks(request, ctx, fetcher = fetch) {
 }
 
 export function visitorCountry(request) {
+  if (isGrEdition(request)) return "GR"; // L293: gearworld.gr is the Greek page, for every visitor and crawler
   if (GOOGLE_CRAWLER.test(String(request.headers.get("User-Agent") || ""))) return "GB";
   const cc = String((request.cf && request.cf.country) || "").trim().toUpperCase();
   return /^[A-Z]{2}$/.test(cc) && cc !== "XX" && cc !== "T1" ? cc : "GB";
 }
 export function needsCountryBar(request) {
   if (request.method !== "GET") return false;
+  if (isGrEdition(request)) return true; // L293: the Greek view, as for a visitor from Greece on gearworldhub.com
   if (GOOGLE_CRAWLER.test(String(request.headers.get("User-Agent") || ""))) return false;
   const cc = String((request.cf && request.cf.country) || "").trim().toUpperCase();
   return cc !== "GB";
@@ -1848,9 +1850,11 @@ export async function withCountryLanguage(request, response) {
   if (request.method !== "GET") return response;
   const path = new URL(request.url).pathname;
   if (!COUNTRY_LANGUAGE_PAGES.includes(path)) return response;
+  // L293: on gearworld.gr every visitor, crawlers too, gets Greek (the Greek page of Gear World).
+  const gr = isGrEdition(request);
   const ua = String(request.headers.get("User-Agent") || "");
-  if (GOOGLE_CRAWLER.test(ua) || ANY_CRAWLER.test(ua)) return response;
-  const code = countryLanguage(request.cf && request.cf.country, request.headers.get("Accept-Language"));
+  if (!gr && (GOOGLE_CRAWLER.test(ua) || ANY_CRAWLER.test(ua))) return response;
+  const code = gr ? "el-GR" : countryLanguage(request.cf && request.cf.country, request.headers.get("Accept-Language"));
   if (!code || code === "en-GB") return response;
   if (!response || response.status !== 200 || !response.body || !/^text\/html/i.test(String(response.headers.get("Content-Type") || ""))) return response;
   const headers = new Headers(response.headers);
@@ -1863,6 +1867,109 @@ export async function withCountryLanguage(request, response) {
   }
   const text = await response.text();
   return new Response(text.replace(/<html\b/i, `<html data-country-lang="${code}"`), { status: response.status, headers });
+}
+
+// GWH-GR-EDITION (lessons L293; owner 10 Dec 2026: "thelo to GR live", decision «Β» of 9 Dec 2026: the Greek page of
+// Gear World at its own address). The same Hub Worker answers gearworld.gr (www.gearworld.gr sends there):
+// - the visitor's country is Greece for everyone there, crawlers too: the search, «Picked from», the Mega Stores bar, the
+//   country bar, no Christmas strip (Royal Mail, never Greece) and the Google Play row, as a visitor from Greece sees them;
+// - the home page, /about/, /my-list/ and the legal pages are in Greek for everyone, from the server: <html lang="el-GR">,
+//   canonical https://gearworld.gr/..., and only the name «Gear World» (no «Hub»); the home page gets the Greek title,
+//   description, eyebrow, heading and lead; the home page of both addresses names the other (hreflang, in index.html);
+// - no email sign-up box on gearworld.gr yet: its Turnstile check knows only the Hub's address (next Hub release);
+// - its own robots.txt and sitemap.xml (gearworldhub.com/sitemap.xml stays with the gwh-sitemap Worker);
+// - every other page (guides, Stores, Black Friday, Christmas delivery) is served as it is, in English, with its canonical
+//   on gearworldhub.com.
+// gearworldhub.com/gr and /gr/... send to gearworld.gr. On the test address the Greek page is asked for with the header
+// X-GW-Edition: gr (or ?gw_edition=gr), so the preview step can check it before the domain exists.
+export const GR_HOST = "gearworld.gr";
+export const GR_ORIGIN = "https://gearworld.gr";
+export const HUB_ORIGIN = "https://gearworldhub.com";
+export const GR_TITLE = "Gear World – Αναζήτηση προϊόντων και ιδέες για δώρα";
+export const GR_DESCRIPTION = "Αναζητήστε σε όλα τα Gear Worlds μαζί: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ. Ιδέες για δώρα.";
+export const GR_EYEBROW = "ΜΙΑ ΑΝΑΖΗΤΗΣΗ. ΟΛΑ ΤΑ GEAR WORLDS.";
+export const GR_H1 = "Τι <span>ψάχνετε;</span>";
+export const GR_LEAD = "Γράψτε το, πείτε το ή φωτογραφίστε το. Ψάχνουμε σε όλα τα 13 Gear Worlds μαζί.";
+// The pages of gearworld.gr in its sitemap: the Greek pages (COUNTRY_LANGUAGE_PAGES without /my-list/, a page of one browser).
+export const GR_SITEMAP_PATHS = ["/", "/about/", "/privacy/", "/cookies/", "/terms/", "/affiliate-disclosure/", "/contact/"];
+const GR_PREVIEW = new WeakSet();
+// The test address only (GWH_PREVIEW = "1"): this request asks for the Greek page.
+export function markGrPreview(request, env) {
+  if (String((env && env.GWH_PREVIEW) || "") !== "1") return;
+  let url;
+  try { url = new URL(request.url); } catch (_) { return; }
+  if (String(request.headers.get("X-GW-Edition") || "").trim().toLowerCase() === "gr" || url.searchParams.get("gw_edition") === "gr") GR_PREVIEW.add(request);
+}
+export function isGrEdition(request) {
+  if (!request) return false;
+  try { if (new URL(request.url).hostname === GR_HOST) return true; } catch (_) { return false; }
+  return GR_PREVIEW.has(request);
+}
+// www.gearworld.gr -> gearworld.gr; gearworldhub.com/gr and /gr/... -> gearworld.gr/... (301, the rest of the address kept).
+export function grRedirect(request) {
+  let url;
+  try { url = new URL(request.url); } catch (_) { return null; }
+  if (url.hostname === "www." + GR_HOST) return Response.redirect(GR_ORIGIN + url.pathname + url.search, 301);
+  if (url.hostname !== GR_HOST && !isGrEdition(request) && /^\/gr(?:\/|$)/i.test(url.pathname)) {
+    const rest = url.pathname.replace(/^\/gr/i, "") || "/";
+    return Response.redirect(GR_ORIGIN + rest + url.search, 301);
+  }
+  return null;
+}
+export function grSitemapXml() {
+  const alt = (lang, href) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`;
+  const urls = GR_SITEMAP_PATHS.map(p => p === "/"
+    ? `<url><loc>${GR_ORIGIN}/</loc>${alt("el-GR", GR_ORIGIN + "/")}${alt("en-GB", HUB_ORIGIN + "/")}${alt("x-default", HUB_ORIGIN + "/")}</url>`
+    : `<url><loc>${GR_ORIGIN}${p}</loc></url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`;
+}
+// robots.txt and sitemap.xml of gearworld.gr (null for any other address or path).
+export async function grFiles(request, env) {
+  if (!isGrEdition(request) || (request.method !== "GET" && request.method !== "HEAD")) return null;
+  const path = new URL(request.url).pathname;
+  if (path === "/sitemap.xml") {
+    return new Response(request.method === "HEAD" ? null : grSitemapXml(), { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  }
+  if (path === "/robots.txt") {
+    let text = "User-agent: *\nAllow: /\nDisallow: /api/\n";
+    try {
+      const r = await env.ASSETS.fetch(new Request(new URL("/robots.txt", request.url).toString(), { method: "GET" }));
+      if (r && r.ok) text = await r.text();
+    } catch (_) { /* the plain rules above */ }
+    text = text.replace(/^Sitemap:.*$/gmi, "").replace(/\n{3,}/g, "\n\n").replace(/\s*$/, "\n") + `\nSitemap: ${GR_ORIGIN}/sitemap.xml\n`;
+    return new Response(request.method === "HEAD" ? null : text, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+  }
+  return null;
+}
+// The Greek pages of gearworld.gr: lang, canonical and the name «Gear World» from the server; the home page also its
+// title, description, eyebrow, heading and lead, without the email box. Every other page and answer is not touched.
+export async function withGrEdition(request, response) {
+  if (!isGrEdition(request) || request.method !== "GET") return response;
+  const path = new URL(request.url).pathname;
+  if (!COUNTRY_LANGUAGE_PAGES.includes(path)) return response;
+  if (!response || response.status !== 200 || !response.body || !/^text\/html/i.test(String(response.headers.get("Content-Type") || ""))) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "private, max-age=60");
+  headers.delete("Content-Length");
+  headers.delete("ETag");
+  let text = await response.text();
+  text = text.replace(/<html\b[^>]*>/i, tag => {
+    let t = tag.replace(/\s(?:lang|data-gw-edition|data-country-lang)="[^"]*"/gi, "");
+    return t.replace(/^<html/i, '<html lang="el-GR" data-country-lang="el-GR" data-gw-edition="gr"');
+  });
+  text = text.replace(/(<link rel="canonical" href=")https:\/\/gearworldhub\.com(\/[^"]*)(")/i, `$1${GR_ORIGIN}$2$3`);
+  text = text.replace(/<head>[\s\S]*?<\/head>/i, head => head.replace(/Gear World Hub/g, "Gear World"));
+  text = text.replace(/\s*<small>Hub<\/small>/g, "").replace(/<strong>Gear World Hub<\/strong>/g, "<strong>Gear World</strong>")
+    .replace(/(class="lg-brand"[^>]*>Gear <span>World<\/span>) Hub(<\/a>)/g, "$1$2");
+  if (path === "/" || path === "/index.html") {
+    text = text.replace(/<title>[^<]*<\/title>/i, `<title>${GR_TITLE}</title>`);
+    text = text.replace(/(<meta name="description" content=")[^"]*(")/i, `$1${GR_DESCRIPTION}$2`);
+    text = text.replace(/(<div class="hero-copy">\s*<span class="eyebrow">)[^<]*(<\/span>)/i, `$1${GR_EYEBROW}$2`);
+    text = text.replace(/(<div class="hero-copy">[\s\S]*?<h1>)[\s\S]*?(<\/h1>)/i, `$1${GR_H1}$2`);
+    text = text.replace(/(<div class="gwh2-lead" data-gwh2="lead">)[^<]*(<\/div>)/i, `$1${GR_LEAD}$2`);
+    text = text.replace(/<!-- GWH-EMAIL-SIGNUP-START -->[\s\S]*?<!-- GWH-EMAIL-SIGNUP-END -->/, "<!-- GWH-EMAIL-SIGNUP: not on gearworld.gr yet (L293) -->");
+  }
+  return new Response(text, { status: response.status, statusText: response.statusText, headers });
 }
 
 // GWH-MEGA-COUNTRY (owner, 21 Nov 2026, lessons L211: "on Mega Stores in Greece, why does the bar we have on the Hub still
@@ -1938,6 +2045,7 @@ export const MEGA_BAR_STORES = [
   { slug: "back-to-the-office-ie", name: "Back to the Office IE", deliversTo: ["IE"] }
 ];
 export function megaCountry(request) {
+  if (isGrEdition(request)) return "GR"; // L293
   const ua = String(request.headers.get("User-Agent") || "");
   if (QA_BOT.test(ua)) {
     const qa = String(request.headers.get(QA_COUNTRY_HEADER) || "").trim().toUpperCase();
@@ -2204,7 +2312,9 @@ export default {
     // opens at the visitor's country (L254).
     // GWH-APP-COUNTRY (L218): the Google Play row of the home page only for a visitor from a country of the app.
     // GWH-XMAS-STRIP (L286): the Christmas strip for the visitor's country, 9-24 Dec 2026.
-    return withHubHeaders(await withSiteVerification(request, env, await withCountryLanguage(request, await withXmasStrip(request, await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx))))))));
+    // GWH-GR-EDITION (L293): gearworld.gr, the Greek page of Gear World (the test address: header X-GW-Edition: gr).
+    markGrPreview(request, env);
+    return withHubHeaders(await withSiteVerification(request, env, await withGrEdition(request, await withCountryLanguage(request, await withXmasStrip(request, await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx)))))))));
   },
   // GWH-MAILERLITE: the cron (wrangler.toml [triggers], every 10 minutes) sends sign-ups that are still 'pending'.
   async scheduled(controller, env, ctx) {
@@ -2222,6 +2332,9 @@ async function hubFetch(request, env, ctx) {
     return handleInternal(request, env, ctx);
   }
   const url = new URL(request.url);
+  // GWH-GR-EDITION (L293): www.gearworld.gr and gearworldhub.com/gr/... send to gearworld.gr.
+  const grMove = grRedirect(request);
+  if (grMove) return grMove;
   // GWH-SECURITY: the reports of the Report-Only policy, and the public Turnstile sitekey of the Hub sign-up form.
   if (url.pathname === "/api/csp-report") return cspReport(request);
   if (url.pathname === "/api/turnstile" && (request.method === "GET" || request.method === "HEAD")) {
@@ -2241,6 +2354,9 @@ async function hubFetch(request, env, ctx) {
   }
   const early = previewResponse(request, env);
   if (early) return addPreviewHeaders(early, env);
+  // GWH-GR-EDITION (L293): robots.txt and sitemap.xml of gearworld.gr.
+  const grFile = await grFiles(request, env);
+  if (grFile) return addPreviewHeaders(grFile, env);
   // GWH-POSTER-SCANS: a QR scan of a poster (?utm_source=poster) is counted in the background; never on the test address.
   posterScan(request, env, ctx, { site: "hub", domain: "gearworldhub.com", off: String((env && env.GWH_PREVIEW) || "") === "1" });
   const media = await seasonalMedia(request, env);

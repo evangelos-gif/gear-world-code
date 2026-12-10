@@ -285,7 +285,8 @@
     // The My list page has no translations.js: its language and title come from here.
     if (document.body && document.body.classList.contains("gwh3-list-body")) {
       document.documentElement.setAttribute("lang", locale());
-      document.title = `${tx("myList")} \u2013 Gear World Hub`;
+      // L293: only «Gear World» on gearworld.gr.
+      document.title = `${tx("myList")} \u2013 ${document.documentElement.getAttribute("data-gw-edition") === "gr" ? "Gear World" : "Gear World Hub"}`;
     }
     document.querySelectorAll("[data-gwh3]").forEach(el => { el.textContent = tx(el.getAttribute("data-gwh3")); });
     document.querySelectorAll("[data-gwh3-aria]").forEach(el => el.setAttribute("aria-label", tx(el.getAttribute("data-gwh3-aria"))));

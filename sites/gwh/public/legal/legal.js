@@ -17,6 +17,21 @@
   var OLD_KEY = "gwh_analytics_consent";
   var dict = null;
 
+  // L293: on gearworld.gr (<html data-gw-edition="gr">, from the Worker) the Greek texts name only «Gear World», and the
+  // policies name the address gearworld.gr too.
+  function grText(v) {
+    return String(v)
+      .replace(/το gearworldhub\.com, που το λειτουργεί/g, "το gearworld.gr και το gearworldhub.com, που τα λειτουργεί")
+      .replace(/Gear World Hub \(gearworldhub\.com\)/g, "Gear World (gearworld.gr και gearworldhub.com)")
+      .replace(/Gear World Hub/g, "Gear World")
+      .replace(/\bHub\b/g, "Gear World");
+  }
+  function grEdition(d, lang) {
+    if (lang !== "el-GR" || document.documentElement.getAttribute("data-gw-edition") !== "gr") return d;
+    var out = {};
+    for (var k in d) if (Object.prototype.hasOwnProperty.call(d, k)) out[k] = grText(d[k]);
+    return out;
+  }
   function t(text) { return dict && Object.prototype.hasOwnProperty.call(dict, text) ? dict[text] : text; }
   function norm(html) { return String(html).replace(/\s+/g, " ").trim(); }
 
@@ -96,7 +111,7 @@
   }
   fetch("/legal/i18n/" + lang + ".json?v=" + VERSION)
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (d) { if (d && typeof d === "object") { dict = d; translatePage(lang); } })
+    .then(function (d) { if (d && typeof d === "object") { dict = grEdition(d, lang); translatePage(lang); } })
     .catch(function () { /* the page stays in English */ })
     .then(legalBits);
 })();
