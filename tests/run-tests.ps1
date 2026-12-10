@@ -4707,6 +4707,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         ('echo               (50%%) ' + [guid]::NewGuid().ToString()),
         'exit /b 0',
         ':deploy',
+        'if exist "%GW_FAKE_STATE%\halfmade.flag" goto halfmade',
         'if exist "%GW_FAKE_STATE%\failother.flag" goto deployfail',
         'echo Uploaded the Worker',
         'echo   https://gear-world-hub-preview.example-test.workers.dev',
@@ -4714,6 +4715,10 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'exit /b 0',
         ':deployfail',
         'echo X [ERROR] A request to the Cloudflare API failed. Something else. [code: 10021]',
+        'exit /b 1',
+        ':halfmade',
+        'del "%GW_FAKE_STATE%\halfmade.flag"',
+        'echo X [ERROR] Cannot read properties of null (reading ''tag'')',
         'exit /b 1'
     ) -join "`r`n"
     [System.IO.File]::WriteAllText((Join-Path $vBin 'npx.cmd'), $vNpx + "`r`n", [System.Text.Encoding]::ASCII)
@@ -4950,7 +4955,13 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((Run-V @('-Step', 'gr-domain', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 1 -and (VCount 'triggers deploy') -eq $vT) 'L293: gr-domain with the live phrase: nothing changes'
         Check ((Run-V @('-Step', 'gr-domain', '-Apply', '-Approve', 'egkrino hub gr domain')) -eq 0 -and (VCount 'triggers deploy --config "[^"]*wrangler\.gr-domains\.toml"') -eq ($vT + 1)) 'L293: gr-domain with approval: one triggers deploy from the copy'
         Check ((-not (Test-Path -LiteralPath (Join-Path $vHub 'wrangler.gr-domains.toml'))) -and [System.IO.File]::ReadAllText((Join-Path $vHub 'wrangler.toml')) -eq $vToml) 'L293: gr-domain: the copy is gone, the Hub wrangler.toml is unchanged'
-        Check ((VLast).Contains('gearworldhub.com, www.gearworldhub.com, gearworld.gr, www.gearworld.gr') -and -not ((VCalls) -match '(?m)^ ?deploy --config[^\r\n]*gr-domains')) 'L293: gr-domain: all 4 domains, and the code is not uploaded again'
+        Check ((VLast).Contains('gearworldhub.com, www.gearworldhub.com, gearworld.gr, www.gearworld.gr') -and -not ((VCalls) -match 'wrangler deploy --config[^\r\n]*gr-domains')) 'L293: gr-domain: all 4 domains, and the code is not uploaded again'
+        # L293: a half-made test Worker (Cloudflare, 10/12/2026) is deleted and uploaded once more, on the preview only
+        [System.IO.File]::WriteAllText((Join-Path $vState 'halfmade.flag'), 'x')
+        $vDel = VCount 'delete gear-world-hub-preview'
+        $vDep = VCount 'wrangler deploy --config'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW')) -eq 0 -and (VCount 'delete gear-world-hub-preview') -eq ($vDel + 1) -and (VCount 'wrangler deploy --config') -eq ($vDep + 2) -and -not (Test-Path -LiteralPath (Join-Path $vState 'halfmade.flag'))) 'L293: preview: a half-made test Worker is deleted and uploaded once more'
+        Check (-not ((VCalls) -match 'delete gear-world-hub(\s|$)')) 'L293: the half-made retry never names the live Worker'
         & $exe -NoProfile -ExecutionPolicy Bypass -File $vTool -Step check -HubDir (Join-Path $work 'no-hub-here') -WorkDir $vWork -OutDir $vOut -BaselineFile $vBase -SkipInstall -NoClipboard -NoHttpCheck | Out-Null
         Check ($LASTEXITCODE -eq 2) 'hub v2: no hub folder gives exit code 2'
     } finally {

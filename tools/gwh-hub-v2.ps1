@@ -1610,6 +1610,19 @@ if ($Step -eq 'preview') {
     if (-not (Confirm-Approval $PhrasePreview)) { Say 'Δεν δόθηκε η έγκριση για το preview: σταμάτησα (δεν ανέβηκε τίποτα).' $Warn; Finish 1 }
     $cfg = Write-PreviewConfig $gwh $dbId
     $d = Invoke-Deploy $gwh $cfg
+    # L293 (10/12/2026, 14:39): Cloudflare answered the first upload of the NEW test Worker with 10007 and left it half made
+    # (a service without a script), so the second upload stopped in wrangler with "Cannot read properties of null (reading
+    # 'tag')". Only for the test Worker: delete it (from a new empty folder, as remove-preview) and upload once more.
+    if ($d.code -ne 0 -and $d.text -match "reading 'tag'" -and $PreviewName -ne $HubWorker -and $PreviewName -match '-preview$') {
+        Say 'Το Cloudflare άφησε τον δοκιμαστικό Worker μισοφτιαγμένο. Τον σβήνω και ξαναδοκιμάζω σε 20 δευτερόλεπτα (το live Hub δεν αγγίζεται)...' $Warn
+        $emptyHalf = Join-Path $WorkDir ('empty-for-delete-' + $stamp + '-half')
+        New-Item -ItemType Directory -Path $emptyHalf -Force | Out-Null
+        $dh = Invoke-Wrangler $emptyHalf ('delete {0}' -f $PreviewName)
+        Remove-Item -LiteralPath $emptyHalf -Recurse -Force -ErrorAction SilentlyContinue
+        if ($dh.code -ne 0 -and $dh.text -notmatch '(?i)not found|does not exist|10007') { Say 'Ο μισός δοκιμαστικός Worker δεν σβήστηκε. Το live Hub δεν άλλαξε. Έξοδος:' $Bad; Say $dh.text; Finish 9 }
+        Start-Sleep -Seconds 20
+        $d = Invoke-Deploy $gwh $cfg
+    }
     if ($d.code -ne 0) { Say 'Το ανέβασμα απέτυχε. Το live Hub δεν άλλαξε. Έξοδος:' $Bad; Say $d.text; Finish 9 }
     $um = [regex]::Match($d.text, 'https://[A-Za-z0-9\.\-]+\.workers\.dev')
     $url = $(if ($um.Success) { $um.Value } else { '' })

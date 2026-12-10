@@ -238,4 +238,8 @@ test('L293: gwh-hub-v2.ps1: the phrases of this release, the Greek checks, and g
   assert.ok(tool.includes("$req.Headers.Add('X-GW-Edition', $edition)") && tool.includes('$req.AllowAutoRedirect = $false'));
   assert.ok(tool.includes('Test-GrEdition $base $isLive $html'));
   assert.ok(!/-ForegroundColor (Green|Red)|'(Green|Red)'/.test(tool), 'no red or green (L35)');
+  // 10/12/2026 14:39: Cloudflare left the NEW test Worker half made; only the test Worker is deleted and uploaded again.
+  const prev = tool.slice(tool.indexOf("$cfg = Write-PreviewConfig $gwh $dbId"));
+  assert.ok(prev.indexOf(`$d.text -match "reading 'tag'" -and $PreviewName -ne $HubWorker -and $PreviewName -match '-preview$'`) > 0);
+  assert.ok(prev.indexOf("Invoke-Wrangler $emptyHalf ('delete {0}' -f $PreviewName)") < prev.indexOf("if ($d.code -ne 0) { Say 'Το ανέβασμα απέτυχε."));
 });
