@@ -64,3 +64,9 @@
 - Έκδοση 1.0.4 (runtime 1.0.4). Ο κλάδος `claude/app-look-1209` μένει 1.0.3 για την ενημέρωση από απόσταση του Android (Τετ 9/12).
 - App Store: νέες σημειώσεις για την Apple και keywords χωρίς «deals» (`app/brand/store/appstore-*.md`).
 - Build και υποβολή μόνο με τις φράσεις του εργαλείου, αφού απαντήσει η Apple (ή μετά την ένσταση).
+## Κάρτα Mega Stores: «Amazon» και «eBay» ως ονόματα (κλάδος `claude/app-mega-names-1210`, 10/12/2026)
+Απόφαση του Evangelos «ΕΓΚΡΙΝΩ ΟΝΟΜΑΤΑ AMAZON ΚΑΙ EBAY ΣΤΗΝ ΚΑΡΤΑ MEGA STORES» (block 1, Πέμ 10/12 ~09:40):
+- Στην κάρτα Mega Stores του UK περνούν και τα ονόματα «Amazon» και «eBay», μόνο κείμενο, χωρίς λογότυπο· το πάτημα ανοίγει το megastoresgearworld.com στον browser, όπως πριν (`CARD_NAME_ONLY` στο `src/lib/client.ts`).
+- Ένα όνομα φαίνεται μόνο όταν το έχει η λίστα του Mega Stores της χώρας: στο Android η λίστα του Hub (`app-config.json`, «mega_stores»), στο iPhone η δική του λίστα. Στις 10/12 το Mega Stores έχει Amazon UK αλλά όχι ακόμα eBay, άρα σήμερα φαίνεται μόνο το «Amazon».
+- Αν το eBay αρνηθεί την εφαρμογή: στο Android το Hub το βγάζει από τη λίστα ή το βάζει στα `hidden_retailers` (χωρίς νέα έκδοση)· στο iPhone με νέα έκδοση.
+- Μέσα στην εφαρμογή Amazon και eBay μένουν απαγορευμένα: προϊόντα, τιμές, links, αναζήτηση, επιλογές, αποθηκευμένα (`isShown`: όνομα καταστήματος και links). Τα 5 μεγάλα του Linkwise όπως πριν (L226).

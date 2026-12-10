@@ -831,32 +831,38 @@ test('busy sites: reads are asked again twice, after a growing wait and the Retr
   assert.match(api, /productsByIdUrl\(world, ids\), \{\}, 25000\)/);
 });
 
-test('Mega Stores card: the stores of the country pass by, never Amazon or the 5 big Linkwise retailers', () => {
+test('Mega Stores card: the stores of the country pass by, never the 5 big Linkwise retailers; Amazon only as a UK name', () => {
   setHiddenRetailers([]);
   // Greece and Cyprus: the Greek page without Κωτσόβολος, Public, Sephora, e-shop.gr and ΑΒ Βασιλόπουλος (L226).
   const gr = megaStoreNames('GR');
   assert.deepEqual(gr, ['Kouzinika', 'Katoikein', 'Minipini', 'XXXL Leo', 'CasualShoes', 'Parex', 'Tsakiris Mallas']);
   assert.deepEqual(megaStoreNames('CY'), gr, 'Cyprus has the Greek page');
   assert.deepEqual(megaStoreNames('', 'gr'), gr, 'Automatic: the phone\'s country');
-  // The UK without Amazon (decision «Α»); "Westwing DE" reads "Westwing".
+  // The UK: "Amazon" as a name on the card (owner 10/12/2026), the rest as before; "Westwing DE" reads "Westwing".
   const gb = megaStoreNames('GB');
-  assert.equal(gb.length, 8);
-  assert.ok(gb.includes('AliExpress') && gb.includes('Tooled Up') && !gb.some(n => /amazon/i.test(n)));
+  assert.equal(gb.length, 9);
+  assert.equal(gb[0], 'Amazon');
+  assert.ok(gb.includes('AliExpress') && gb.includes('Tooled Up') && !gb.includes('Amazon UK'));
+  assert.ok(!gb.some(n => /ebay/i.test(n)), 'eBay: not on megastoresgearworld.com yet (10/12/2026), so not in the app\'s own list');
   assert.deepEqual(megaStoreNames('DE').slice(0, 2), ['Westwing', 'La Redoute']);
   assert.ok(megaStoreNames('NL').includes('Autobandenmarkt.nl') && megaStoreNames('PL').includes('AliExpress'));
   assert.equal(megaStoreNames('US')[0], 'TEMU');
   for (const c of ['FR', 'IT', '']) assert.deepEqual(megaStoreNames('', c), [], c || 'none');
-  // Every list, of every country: no Amazon, no big Linkwise retailer, no repeats.
+  // Every list, of every country: no big Linkwise retailer, no repeats; Amazon/eBay only as the UK's names.
   for (const c of ['GB', 'GR', 'CY', 'DE', 'NL', 'PL', 'US']) {
     const names = megaStoreNames(c);
     assert.ok(names.length > 0, c);
-    for (const n of names) assert.ok(isShown({ retailer: n }) && !/amazon|κωτσ|kotsov|^public$|sephora|e-shop|βασιλ|vassil/i.test(n), `${c}: ${n}`);
+    for (const n of names) {
+      const nameOnly = c === 'GB' && (n === 'Amazon' || n === 'eBay');
+      assert.ok((nameOnly || isShown({ retailer: n })) && !/κωτσ|kotsov|^public$|sephora|e-shop|βασιλ|vassil/i.test(n), `${c}: ${n}`);
+      if (!nameOnly) assert.ok(!/amazon|ebay/i.test(n), `${c}: ${n}`);
+    }
     assert.equal(new Set(names.map(n => n.toLowerCase())).size, names.length, `${c}: no repeats`);
   }
   // The Hub's newer lists win (app-config.json "mega_stores"), checked the same way; a broken list is dropped.
   const live = parseAppConfig({ mega_stores: { gb: ['Joybuy', 'Amazon UK', 'joybuy', 'New Store UK', 7, ' '], GR: ['Public', 'Parex GR'], XXX: ['a'], DE: 'x' } }).megaStores;
   assert.deepEqual(Object.keys(live).sort(), ['GB', 'GR']);
-  assert.deepEqual(megaStoreNames('GB', null, live), ['Joybuy', 'New Store']);
+  assert.deepEqual(megaStoreNames('GB', null, live), ['Joybuy', 'Amazon', 'New Store']);
   assert.deepEqual(megaStoreNames('CY', null, live), ['Parex'], 'Cyprus follows the Greek list from the Hub');
   assert.deepEqual(megaStoreNames('DE', null, live).slice(0, 1), ['Westwing'], 'no list from the Hub: the app\'s own');
   assert.deepEqual(megaStoreNames('FR', null, { FR: ['A'] }), [], 'no card where Mega Stores has no page');
@@ -873,6 +879,45 @@ test('Mega Stores card: the stores of the country pass by, never Amazon or the 5
   assert.match(ticker, /onPressIn=\{\(\) => setHeld\(true\)\}/);
   assert.match(ticker, /accessibilityElementsHidden/);
   assert.ok(!/openSheet|amazon/i.test(ticker));
+});
+
+test('Mega Stores card, owner 10/12/2026: "Amazon" and "eBay" as UK names only; no Amazon or eBay product, price, link or search', () => {
+  setHiddenRetailers([]);
+  // The Hub's UK list today (app-config.json, 10/12/2026): "Amazon" first, no eBay yet.
+  const hubGb = { GB: ['Amazon', 'AliExpress UK', 'Joybuy', 'Tooled Up'] };
+  assert.deepEqual(megaStoreNames('GB', null, hubGb), ['Amazon', 'AliExpress', 'Joybuy', 'Tooled Up']);
+  // eBay appears once the Mega Stores list has it, in its own spelling, as text.
+  const withEbay = { GB: ['Amazon UK', 'eBay UK', 'EBAY', 'Joybuy'] };
+  assert.deepEqual(megaStoreNames('GB', null, withEbay), ['Amazon', 'eBay', 'Joybuy'], 'one each, written "Amazon" and "eBay"');
+  // The Hub can take eBay off (if eBay does not approve the app) without a new app version (Android).
+  setHiddenRetailers(['eBay']);
+  assert.deepEqual(megaStoreNames('GB', null, withEbay), ['Amazon', 'Joybuy']);
+  setHiddenRetailers(['eBay UK']);
+  assert.deepEqual(megaStoreNames('GB', null, withEbay), ['Amazon', 'Joybuy']);
+  setHiddenRetailers([]);
+  // Only the UK card: other countries never show them.
+  for (const c of ['DE', 'US', 'PL', 'NL', 'GR', 'CY']) {
+    assert.deepEqual(megaStoreNames(c, null, { [c === 'CY' ? 'GR' : c]: ['Amazon', 'eBay', 'Amazon DE', 'Store X'] }), ['Store X'], c);
+  }
+  // Everywhere else in the app they stay out: products, prices, links, search, picks, saved.
+  for (const retailer of ['Amazon', 'Amazon UK', 'eBay', 'eBay UK', 'EBAY', 'e-bay']) assert.equal(isShown({ retailer }), false, retailer);
+  for (const url of ['https://www.ebay.co.uk/itm/123', 'https://rover.ebay.com/rover/1/710', 'https://ebay.com/', 'https://www.amazon.co.uk/dp/B0']) {
+    assert.equal(isShown({ retailer: 'Store X', outUrl: url }), false, url);
+  }
+  for (const retailer of ['Bombay Duck', 'Debay Tools', 'Tooled Up']) assert.equal(isShown({ retailer }), true, retailer);
+  const row = (site: string, id: number, retailer: string) => ({ id, site, site_name: site, site_url: `https://${site}.example.com`,
+    product_name: `Product ${id}`, retailer, price: 9.99, currency: 'GBP', stock_status: 'in_stock',
+    image_url: `https://img.example.com/${id}.jpg`, page_url: `https://${site}.example.com/?highlight=${id}`, checked_at: '' });
+  const picks = parsePicks({ ok: true, country_code: 'GB', results: [row('tgw', 1, 'eBay UK'), row('cgw', 2, 'Amazon'), row('hgw', 3, 'Tooled Up'), row('kgw', 4, 'Joybuy')] });
+  assert.deepEqual(picks.products.map(p => p.retailer), ['Tooled Up', 'Joybuy'], 'picks: no Amazon or eBay');
+  // The card shows text only: no logo or picture of a store.
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const ticker = read('../src/components/store-ticker.tsx');
+  assert.ok(!/<Image|expo-image|logo/i.test(ticker), 'names only, no logo');
+  assert.match(read('../src/components/mega-stores-card.tsx'), /openInBrowser\(megaStoresUrl\(country, region\)\)/);
+  // No eBay address anywhere in the app's code or settings (as for Amazon).
+  for (const f of files('../src/')) assert.ok(!/https?:\/\/[^\s'"`]*ebay\./i.test(readFileSync(f, 'utf8')), `${f}: no eBay link`);
+  assert.ok(!/ebay\./i.test(read('../app.json')) && !/ebay\./i.test(read('../eas.json')));
 });
 
 test('updates and notifications: remote updates per version, local alerts only, nothing asked at start', () => {

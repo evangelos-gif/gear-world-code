@@ -34,6 +34,8 @@ export function hasMegaStoresPage(country: string, phoneRegion?: string | null):
  * each country's Mega Stores page on 28/11/2026 (the UK: the owner's screenshot of the main page from the UK); Cyprus
  * has the Greek page. The Hub can send newer lists in app-config.json ("mega_stores"), without a new app version.
  * Amazon and the 5 big Linkwise retailers are never shown, here too (decision «Α», lessons L226): see megaStoreNames.
+ * Since 10/12/2026 the UK card also shows the names "Amazon" and "eBay" as text (CARD_NAME_ONLY); eBay only once the
+ * Mega Stores list has it (not on megastoresgearworld.com yet on 10/12/2026, so not in the app's own list).
  */
 const MEGA_STORES_GR = ['Κωτσόβολος', 'Public', 'Sephora', 'e-shop.gr', 'ΑΒ Βασιλόπουλος', 'Kouzinika GR', 'Katoikein GR',
   'Minipini GR', 'XXXL Leo GR', 'CasualShoes GR', 'Parex GR', 'Tsakiris Mallas GR'];
@@ -66,6 +68,22 @@ export function isCountry(v: unknown): v is Country {
  * megastoresgearworld.com is (owner's decision «Α», 25/11/2026). Checked on the retailer and on every link.
  */
 const AMAZON = /amazon|amzn\./i;
+
+/**
+ * eBay is never shown or linked inside the app either: only megastoresgearworld.com is declared at the eBay Partner
+ * Network, and the app needs eBay's own approval (Special Business Models; owner 10/12/2026). Retailer name and links.
+ */
+const EBAY = /(?:^|[^a-z])e-?bay(?:[^a-z]|$)/i;
+const EBAY_URL = /\/\/(?:[a-z0-9-]+\.)*ebay\.[a-z.]+(?:[/:?#]|$)/i;
+
+/**
+ * The only exception, the Mega Stores card (owner 10/12/2026, «ΕΓΚΡΙΝΩ ΟΝΟΜΑΤΑ AMAZON ΚΑΙ EBAY ΣΤΗΝ ΚΑΡΤΑ MEGA STORES»):
+ * on the UK card these names pass by with the other stores, as text only, no logo; a tap opens megastoresgearworld.com
+ * in the browser like every name on the card. Nothing else changes: no product, price, link or search from them in the
+ * app (isShown stays false). A name shows only when the country's Mega Stores list has it, and the Hub can take one
+ * off with its hidden list (for example eBay, if eBay does not approve the app).
+ */
+const CARD_NAME_ONLY: Record<string, readonly string[]> = { GB: ['Amazon', 'eBay'] };
 
 /**
  * The 5 big Linkwise retailers stay out of the app, never shown and never compared (lessons L226, 25/11/2026). The
@@ -113,10 +131,11 @@ export function setHiddenRetailers(names: readonly string[]): void {
   state.hidden = new Set(names.map(norm).filter(Boolean));
 }
 
-/** false for Amazon, the 5 big Linkwise retailers and any retailer the Hub asks the app to hide (app-config.json). */
+/** false for Amazon, eBay, the 5 big Linkwise retailers and any retailer the Hub asks the app to hide (app-config.json). */
 export function isShown(p: { retailer: string; productUrl?: string; outUrl?: string }): boolean {
   const urls = [p.productUrl ?? '', p.outUrl ?? ''];
   if (AMAZON.test(p.retailer) || urls.some(u => AMAZON.test(u))) return false;
+  if (EBAY.test(p.retailer) || urls.some(u => EBAY_URL.test(u))) return false;
   if (NEVER_RETAILERS.has(baseName(p.retailer)) || urls.some(u => NEVER_HOSTS.test(u))) return false;
   return !state.hidden.has(norm(p.retailer));
 }
@@ -131,7 +150,8 @@ const megaName = (s: string) => s.trim().replace(/\s+(?:GR|CY|UK|GB|DE|NL|PL|US)
 
 /**
  * The stores that pass by on the Mega Stores card for the person's country: the Hub's newest list when it sent one,
- * else the app's own. Never Amazon, the 5 big Linkwise retailers or a retailer the Hub hides (same rule as products).
+ * else the app's own. Never the 5 big Linkwise retailers or a retailer the Hub hides (same rule as products); Amazon and
+ * eBay only as names on the UK card (CARD_NAME_ONLY).
  */
 export function megaStoreNames(country: string, phoneRegion?: string | null, live?: MegaStoresMap | null): string[] {
   const code = megaCode(country, phoneRegion);
@@ -143,7 +163,15 @@ export function megaStoreNames(country: string, phoneRegion?: string | null, liv
   for (const raw of list) {
     const name = megaName(raw);
     const key = norm(name);
-    if (!key || seen.has(key) || !isShown({ retailer: raw }) || !isShown({ retailer: name })) continue;
+    if (!key || seen.has(key)) continue;
+    const nameOnly = (CARD_NAME_ONLY[code] ?? []).find(n => norm(n) === key);
+    if (nameOnly) {
+      if ([...state.hidden].some(h => h.replace(/\s+(?:gr|cy|uk|gb|de|nl|pl|us)$/, '') === key)) continue;
+      seen.add(key);
+      names.push(nameOnly);
+      continue;
+    }
+    if (!isShown({ retailer: raw }) || !isShown({ retailer: name })) continue;
     seen.add(key);
     names.push(name);
   }
