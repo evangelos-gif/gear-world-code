@@ -1,11 +1,12 @@
-// An import keeps the page address of a product that is already on the site (chat 4, 10 Dec 2026: Search Console
-// «Page with redirect» on bikergearworld.com, «…48-size-22611» had become «…48-black-size-22611» after an import
+// An import keeps the page address of a product that is already on a new engine site (chat 4, 10 Dec 2026: Search
+// Console «Page with redirect» on bikergearworld.com, «…48-size-22611» had become «…48-black-size-22611» after an import
 // renamed the product, so the address Google knew now answered with a 301). The owner approved: a product already on
 // the site keeps its address; only a new product gets a new one. The new engine sites (AGW, BGW, PGW, SGW, TGW, VGW,
-// ZGW) keep product_slug and still take the feed's new name; the older sites (CGW, GGW, HGW, KGW, MGW, WGW) build the
-// address from the saved name (src/db.js legacySlug), so there the saved name stays (capitals only may change) and the
-// feed's new name goes to feed_product_name. On both, the sitemap lists only the kept address, which answers 200, and the
-// new name's address answers with a 301 to it.
+// ZGW) keep product_slug and still take the feed's new name, so the sitemap lists only the kept address (200) and the
+// new name's address 301s to it. The older sites (CGW, GGW, HGW, KGW, MGW, WGW) keep taking the feed's new name (a
+// frozen old name could show a size or model the retailer no longer sells, L107; Manager, 10 Dec 2026), and their
+// address is built from the saved name, so there a rename gives the new name's address and the old one answers with
+// one 301 to it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
@@ -155,50 +156,42 @@ function legacyDb() {
   return sql;
 }
 
-test('older layout: an existing product keeps its saved name and so its address; the feed name and the price follow the feed', () => {
+test('older layout: an existing product takes the feed\'s new name (and so its address) on all six sites; a new product its own', () => {
   for (const site of ['wgw', 'mgw', 'hgw', 'kgw', 'ggw', 'cgw']) {
     const sql = legacyDb();
     sql.exec(insertSql([row('990001', 'PJ-1', 'Cotton Tee 48 Size', 20)], '2026-10-19 06:00:00', { site }));
     const before = sql.prepare("SELECT id, product_name FROM products WHERE awin_product_id = '990001'").get();
     sql.exec(insertSql([row('990001', 'PJ-1', 'Cotton Tee 48 Black Size', 18), row('990002', 'PJ-2', 'Linen Shirt Blue', 30)], '2026-10-20 06:00:00', { site }));
     const after = sql.prepare("SELECT id, product_name, feed_product_name, price FROM products WHERE awin_product_id = '990001'").get();
-    assert.equal(after.id, before.id, site);
-    assert.equal(after.product_name, 'Cotton Tee 48 Size', `${site}: the saved name, so the address, stays`);
-    assert.equal(legacySlug(after.product_name), legacySlug(before.product_name));
-    assert.equal(after.feed_product_name, 'Cotton Tee 48 Black Size', `${site}: the feed's new name is kept next to it`);
+    assert.equal(after.id, before.id, `${site}: the same row`);
+    assert.equal(after.product_name, 'Cotton Tee 48 Black Size', `${site}: the name follows the feed`);
+    assert.equal(after.feed_product_name, 'Cotton Tee 48 Black Size');
     assert.equal(after.price, 18, `${site}: the price follows the feed`);
+    assert.notEqual(legacySlug(after.product_name), legacySlug(before.product_name), `${site}: so the address follows the name`);
     assert.equal(sql.prepare("SELECT product_name FROM products WHERE awin_product_id = '990002'").get().product_name, 'Linen Shirt Blue', `${site}: a new product comes in with the feed name`);
   }
 });
 
-test('older layout: a change of capitals only (same address) still updates the name; Greek names keep theirs', () => {
-  const sql = legacyDb();
-  sql.exec(insertSql([row('990003', 'PJ-3', 'COTTON TEE 48', 20), row('990004', 'LW-4', 'Φόρεμα Midi Μαύρο 42', 25)], '2026-10-19 06:00:00', { site: 'wgw' }));
-  sql.exec(insertSql([row('990003', 'PJ-3', 'Cotton Tee 48', 20), row('990004', 'LW-4', 'Φόρεμα Midi Μαύρο Βαμβακερό 42 XL', 24)], '2026-10-20 06:00:00', { site: 'wgw' }));
-  const tee = sql.prepare("SELECT product_name FROM products WHERE awin_product_id = '990003'").get();
-  assert.equal(tee.product_name, 'Cotton Tee 48', 'capitals only: the address is the same, so the name follows the feed');
-  const dress = sql.prepare("SELECT product_name, feed_product_name, price FROM products WHERE awin_product_id = '990004'").get();
-  assert.equal(dress.product_name, 'Φόρεμα Midi Μαύρο 42', 'midi-42 stays midi-42 (the new name would give midi-42-xl)');
-  assert.equal(dress.feed_product_name, 'Φόρεμα Midi Μαύρο Βαμβακερό 42 XL');
-  assert.equal(dress.price, 24);
-});
-
-test('older layout (WGW): the sitemap lists only the kept address, which answers 200; the new name\'s address 301s to it', async () => {
+test('older layout (WGW): after a rename the sitemap lists only the new address (200); the old one answers with ONE 301 to it', async () => {
   const sql = legacyDb();
   sql.exec(insertSql([row('990001', 'PJ-1', 'Cotton Tee 48 Size', 20)], '2026-10-19 06:00:00', { site: 'wgw' }));
   sql.exec(insertSql([row('990001', 'PJ-1', 'Cotton Tee 48 Black Size', 18), row('990002', 'PJ-2', 'Linen Shirt Blue', 30)], '2026-10-20 06:00:00', { site: 'wgw' }));
   const p = sql.prepare("SELECT id FROM products WHERE awin_product_id = '990001'").get();
   const n = sql.prepare("SELECT id FROM products WHERE awin_product_id = '990002'").get();
-  const kept = `/product/cotton-tee-48-size-${p.id}/`;
-  const byName = `/product/cotton-tee-48-black-size-${p.id}/`;
+  const now = `/product/cotton-tee-48-black-size-${p.id}/`;
+  const old = `/product/cotton-tee-48-size-${p.id}/`;
   const get = fetchOn(wgwSite, 'womensgearworld.com');
   const env = { DB: d1(sql) };
   const map = await (await get('/sitemap-products-1.xml', env)).text();
-  assert.ok(map.includes(`https://womensgearworld.com${kept}`), 'the kept address is in the sitemap');
-  assert.ok(!map.includes(byName));
+  assert.ok(map.includes(`https://womensgearworld.com${now}`), 'the new name\'s address is in the sitemap');
+  assert.ok(!map.includes(old), 'the old address is not');
   assert.ok(map.includes(`https://womensgearworld.com/product/linen-shirt-blue-${n.id}/`), 'a new product: the address of its name');
-  assert.equal((await get(kept, env)).status, 200);
-  const moved = await get(byName, env);
+  const page = await get(now, env);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /Cotton Tee 48 Black Size/, 'the page shows the feed\'s current name');
+  const moved = await get(old, env);
   assert.equal(moved.status, 301);
-  assert.equal(new URL(moved.headers.get('location')).pathname, kept);
+  const to = new URL(moved.headers.get('location'));
+  assert.equal(to.pathname, now, 'one step to the new address');
+  assert.equal((await get(to.pathname, env)).status, 200, 'and that address answers 200 (no second redirect)');
 });
