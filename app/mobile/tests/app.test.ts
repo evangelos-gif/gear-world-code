@@ -839,10 +839,9 @@ test('Mega Stores card: the stores of the country pass by, never the 5 big Linkw
   assert.deepEqual(megaStoreNames('', 'gr'), gr, 'Automatic: the phone\'s country');
   // The UK: "Amazon" as a name on the card (owner 10/12/2026), the rest as before; "Westwing DE" reads "Westwing".
   const gb = megaStoreNames('GB');
-  assert.equal(gb.length, 9);
-  assert.equal(gb[0], 'Amazon');
+  assert.equal(gb.length, 10);
+  assert.deepEqual(gb.slice(0, 2), ['Amazon', 'eBay'], 'both on megastoresgearworld.com (/stores/ebay/ live 10/12/2026)');
   assert.ok(gb.includes('AliExpress') && gb.includes('Tooled Up') && !gb.includes('Amazon UK'));
-  assert.ok(!gb.some(n => /ebay/i.test(n)), 'eBay: not on megastoresgearworld.com yet (10/12/2026), so not in the app\'s own list');
   assert.deepEqual(megaStoreNames('DE').slice(0, 2), ['Westwing', 'La Redoute']);
   assert.ok(megaStoreNames('NL').includes('Autobandenmarkt.nl') && megaStoreNames('PL').includes('AliExpress'));
   assert.equal(megaStoreNames('US')[0], 'TEMU');

@@ -34,13 +34,13 @@ export function hasMegaStoresPage(country: string, phoneRegion?: string | null):
  * each country's Mega Stores page on 28/11/2026 (the UK: the owner's screenshot of the main page from the UK); Cyprus
  * has the Greek page. The Hub can send newer lists in app-config.json ("mega_stores"), without a new app version.
  * Amazon and the 5 big Linkwise retailers are never shown, here too (decision «Α», lessons L226): see megaStoreNames.
- * Since 10/12/2026 the UK card also shows the names "Amazon" and "eBay" as text (CARD_NAME_ONLY); eBay only once the
- * Mega Stores list has it (not on megastoresgearworld.com yet on 10/12/2026, so not in the app's own list).
+ * Since 10/12/2026 the UK card also shows the names "Amazon" and "eBay" as text (CARD_NAME_ONLY); Mega Stores has both
+ * (megastoresgearworld.com/stores/ebay/ live on 10/12/2026).
  */
 const MEGA_STORES_GR = ['Κωτσόβολος', 'Public', 'Sephora', 'e-shop.gr', 'ΑΒ Βασιλόπουλος', 'Kouzinika GR', 'Katoikein GR',
   'Minipini GR', 'XXXL Leo GR', 'CasualShoes GR', 'Parex GR', 'Tsakiris Mallas GR'];
 const MEGA_STORE_NAMES: Record<string, string[]> = {
-  GB: ['Amazon UK', 'AliExpress UK', 'Joybuy', 'Tooled Up', 'My Tool Shed', 'PCHUB.UK', 'GS Workwear', 'Back to the Office', 'DHgate'],
+  GB: ['Amazon UK', 'eBay', 'AliExpress UK', 'Joybuy', 'Tooled Up', 'My Tool Shed', 'PCHUB.UK', 'GS Workwear', 'Back to the Office', 'DHgate'],
   GR: MEGA_STORES_GR,
   CY: MEGA_STORES_GR,
   DE: ['Westwing DE', 'La Redoute DE', 'Reidl', 'Uhrcenter', 'HOME-TEX', 'Invicta Stores'],
