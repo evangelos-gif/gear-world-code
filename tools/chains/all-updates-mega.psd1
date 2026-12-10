@@ -4,7 +4,8 @@
 # Monday, Awin in the legal pages (updated 11 December 2026). Then the 13 sites and the Group from 55296e0
 # (claude/all-updates-1211 on the live ccc15010, L295): imports keep the product address on the 7 new sites, the 1-hour
 # D1 statistics cache, the L107 words (weekly email, retailer campaigns, terms set by the retailer) and the price history
-# block (it shows only after «ΕΓΚΡΙΝΩ PRICES WORKER», a separate step). Every tool refuses by itself a version without the
+# block (it shows only after «ΕΓΚΡΙΝΩ PRICES WORKER», a separate step); now from 661ba8e (claude/all-updates-1211-words):
+# plus the second pass on the words (RU/NL «campaign», «Find the product», «Compare prices», «Our pick», no «shops»). Every tool refuses by itself a version without the
 # live one (L156).
 @{
     Title  = 'Τιμές Mega Stores και ALL UPDATES (13 sites + Group)'
@@ -22,6 +23,6 @@
         @{ Name = 'Mega preview'; Ref = '4f70a1f46fde01a94acb4252ea278dc5c2490ecb'; Tool = 'ogw-site'; Args = @('-Step', 'preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
         @{ Name = 'Mega live'; Ref = '4f70a1f46fde01a94acb4252ea278dc5c2490ecb'; Tool = 'ogw-site'; Args = @('-Step', 'live', '-Apply', '-AfterPreview', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW' }
         @{ Name = 'Mega σβήσιμο preview'; Ref = '4f70a1f46fde01a94acb4252ea278dc5c2490ecb'; Tool = 'ogw-site'; Args = @('-Step', 'remove-preview', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ;ΕΓΚΡΙΝΩ OGW PREVIEW;ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS;ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW'; Cleanup = 'Mega preview' }
-        @{ Name = 'ALL UPDATES'; Ref = '55296e0b437020956d6428c8ee901a9a0f6ebfc6'; Tool = 'sites-update-all'; Args = @('-Step', 'apply', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ ALL UPDATES' }
+        @{ Name = 'ALL UPDATES'; Ref = '661ba8e8ba4380ea9aa759437dcba1bb20bdd1ca'; Tool = 'sites-update-all'; Args = @('-Step', 'apply', '-Apply', '-NoClipboard'); Approve = 'ΕΓΚΡΙΝΩ ALL UPDATES' }
     )
 }
