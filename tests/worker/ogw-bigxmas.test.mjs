@@ -92,7 +92,7 @@ test('Big Christmas gifts: the UK view has an Amazon and an eBay button per idea
   }
   for (const i of guide.ideas) assert.ok(part.includes(`href="${gearWorldUrl(i.gw, i.cat)}"`), `${i.name}: its Gear World category`);
   assert.ok(!/href="[^"]*\/(out|go)\//.test(text), 'never /out/ or /go/');
-  // awin1.com only in the Joybuy and AliExpress buttons of the 8 tech ideas (merge with the buttons branch, L293).
+  // awin1.com only in the Joybuy and AliExpress buttons of the 8 tech ideas (merge with the buttons branch, L294).
   const awin = [...text.matchAll(/<a class="btn btn-market btn-(joybuy|aliexpress)" href="(https:\/\/www\.awin1\.com\/[^"]*)" rel="sponsored nofollow noopener" target="_blank">/g)];
   assert.equal(awin.length, 16, 'one Joybuy and one AliExpress button per tech idea');
   assert.equal((text.match(/awin1\.com/g) || []).length, 16, 'awin1.com nowhere else');
