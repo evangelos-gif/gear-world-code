@@ -56,7 +56,7 @@ test('L56: the import moves only the products with a wrong subcategory name; the
   assert.deepEqual(rows['5'], ['Cleaning & Laundry', 'Bins & Bin Bags', 10], 'a new product gets the plan\'s place');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM products').get().n, 5, 'no duplicates after two runs');
   // Without replace (other sites, other shops) the SQL is the same as before L56.
-  assert.doesNotMatch(insertSql(plan, 's', { site: 'hgw', keepCategory: true }), /CASE WHEN/);
+  assert.doesNotMatch(insertSql(plan, 's', { site: 'hgw', keepCategory: true }), /CASE WHEN products\.subcategory/);
 });
 
 test('keepNames (L79): a product already on the site keeps its translated name, the feed name still follows the feed', () => {
@@ -71,7 +71,9 @@ test('keepNames (L79): a product already on the site keeps its translated name, 
   assert.equal(row.product_name, 'VEVOR Wall Chaser 4800W', 'the English name stays');
   assert.equal(row.feed_product_name, 'VEVOR Muurfrees 4800W nieuw');
   assert.equal(row.price, 12, 'price still updates');
-  assert.match(insertSql(again, 's2', { site: 'hgw' }), /product_name=excluded\.product_name/, 'without keepNames the name follows the feed');
+  // Without keepNames the name follows the feed only where the address stays the same (capitals only, chat 4, 10 Dec 2026).
+  assert.match(insertSql(again, 's2', { site: 'hgw' }), /product_name=CASE WHEN LOWER\(products\.product_name\) = LOWER\(excluded\.product_name\) THEN excluded\.product_name ELSE products\.product_name END/);
+  assert.doesNotMatch(insertSql(again, 's2', { site: 'hgw', keepNames: true }), /[^_]product_name=/, 'keepNames: the name is never written');
 });
 
 test('L56: the comparison counts the moves, writes their rollback and lists subcategories the site does not have', () => {

@@ -96,7 +96,9 @@ test('plan: reads every file of a retailer, keeps euro prices, writes SQL that i
   assert.ok(!/DO UPDATE SET.*product_name = excluded/.test(vevor) && !/DO UPDATE SET.*product_slug = excluded/.test(vevor));
   assert.ok(!/DO UPDATE SET.*description = excluded/.test(vevor), 'the translated description is kept too');
   assert.match(vevor, /DO UPDATE SET.*price = excluded\.price/);
-  assert.match(tooled, /DO UPDATE SET.*product_name = excluded\.product_name.*product_slug = excluded\.product_slug.*description = excluded\.description/);
+  assert.match(tooled, /DO UPDATE SET.*product_name = excluded\.product_name.*description = excluded\.description/);
+  // A product already on the site keeps its page address, whatever the shop (chat 4, 10 Dec 2026).
+  assert.ok(!/DO UPDATE SET.*product_slug = excluded/.test(tooled), 'the address of a product already on the site is never rewritten');
   assert.match(report, /VEVOR: names and descriptions of products already on the site are kept/);
 });
 

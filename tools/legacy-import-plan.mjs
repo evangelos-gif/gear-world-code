@@ -541,8 +541,13 @@ export function insertSql(items, stamp, opts = {}) {
   const stable = STABLE_KEY_SITES.has(String(opts.site || ''));
   // opts.keepNames (rules keepSiteNames, lessons L79): a product already on the site keeps its shown name (translated);
   // feed_product_name still follows the feed, so the shop's own name is always there to compare with.
-  const skip = ['awin_product_id', 'retailer', 'created_at'].concat(stable ? ['merchant_product_id'] : [], opts.keepCategory ? ['site_category', 'subcategory'] : [], opts.keepNames ? ['product_name'] : []);
+  const skip = ['awin_product_id', 'retailer', 'created_at', 'product_name'].concat(stable ? ['merchant_product_id'] : [], opts.keepCategory ? ['site_category', 'subcategory'] : []);
   const sets = COLS.filter(c => !skip.includes(c)).map(c => `${c}=excluded.${c}`);
+  // The page address (chat 4, 10 Dec 2026: Search Console «Page with redirect» after imports renamed products): on these
+  // sites the address is built from the saved name (src/db.js legacySlug), so a product already on the site keeps its
+  // name, and with it its address, unless the new name differs only in capitals (legacySlug lowercases, so the address
+  // stays the same). feed_product_name always takes the feed's new name. A new product comes in with the feed's name.
+  if (!opts.keepNames) sets.push('product_name=CASE WHEN LOWER(products.product_name) = LOWER(excluded.product_name) THEN excluded.product_name ELSE products.product_name END');
   const replace = (opts.keepCategory && Array.isArray(opts.replace)) ? opts.replace.filter(Boolean) : [];
   if (replace.length) {
     const list = replace.map(q).join(', ');
@@ -650,6 +655,7 @@ function renderPlan({ R, files, rows, products, accepted, rejected, sqlFiles, no
     withEan ? `- ${fmt(withEan)} of ${fmt(all.length)} products have an EAN, so the same product from other retailers can be shown together.`
       : '- The feed has no EAN, so these products are not joined with the same product from other retailers.',
     ...(R.addOnly ? [`- Add-only plan: it covers only part of ${R.retailer}. Its other products on the site stay as they are; nothing is hidden.`] : []),
+    '- Page addresses: a product already on the site keeps its name, and so its address (the feed\'s new name goes to feed_product_name); only a new product gets a name and an address from the feed.',
     '- Nothing was changed. An import needs a backup of the site database first and your approval phrase.');
   return L.join('\n') + '\n';
 }
