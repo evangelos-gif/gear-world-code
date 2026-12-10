@@ -16,6 +16,10 @@
   With -Apply and the approval phrase ΕΓΚΡΙΝΩ LINKWISE FEED DOWNLOAD: downloads every feed (4 at a time), checks the
   file, moves the old copy to <folder>\_old\<time>\ and only then puts the new one in its place. A download with less
   than half the products of the old copy is NOT used. The sites do not change: the import is a separate step.
+  When the connection breaks off in the middle of a feed (10 Dec 2026: Public and e-shop.gr after ~40 minutes), only that
+  programme fails, after 2 more tries (30 s and 90 s later); its unfinished .part is deleted and its old copy stays.
+  Exit: 0 all feeds came; 30 «ΠΡΟΣΟΧΗ» = some came, the others kept their old copy (tools\gw-chain.ps1 goes on to the
+  next step and shows the step as ΠΡΟΣΟΧΗ); 4 none came; 1 no phrase; 2 wrong input; 5 another download is running.
   Report: <home>\gear-world-reports\LINKWISE_FEED_DOWNLOAD_<time>.txt (copied to the clipboard)
 #>
 param(
@@ -171,6 +175,7 @@ foreach ($old in $stale) {
     Say ('Έσβησα ένα μισοτελειωμένο αρχείο από προηγούμενη λήψη: {0}' -f $old.Name)
 }
 Write-Host ('Κατεβάζω {0} feeds από το Linkwise ({1} τη φορά, μερικά λεπτά)...' -f $ids.Count, $Parallel)
+$runStart = (Get-Date).AddSeconds(-5)
 $out = Join-Path $env:TEMP ('gw-linkwise-{0}.tsv' -f $stamp)
 $env:GW_LW_CODE = $script:code
 $oldEnc = $null
@@ -184,12 +189,16 @@ try {
     if ($oldEnc) { try { [Console]::OutputEncoding = $oldEnc } catch { } }
 }
 $ok = 0; $bad = 0; $rows = 0; $empty = 0
+$okIds = @()
 foreach ($line in $o) {
     $t = [string]$line
     if ($t -match '^OK (\d+) (\d+) ?(.*)$') {
-        $ok++; $rows += [int]$Matches[2]; Say ('{0}: OK, {1} προϊόντα' -f $Matches[1], $Matches[2]) 'Green'
+        $okId = $Matches[1]; $okRows = $Matches[2]; $okRest = $Matches[3]
+        $ok++; $okIds += $okId; $rows += [int]$okRows; Say ('{0}: OK, {1} προϊόντα' -f $okId, $okRows) 'Green'
+        # 10 Dec 2026: the connection broke off in the middle, and a new try brought the whole feed.
+        if ($okRest -match 'retried (\d+) time') { Say ('    = η σύνδεση είχε κοπεί στη μέση· με {0} νέα προσπάθεια(ες) κατέβηκε ολόκληρο.' -f $Matches[1]) 'Yellow' }
         # L273: the old copy had products more than once, so the smaller new feed replaced it (the numbers in words).
-        if ($Matches[3] -match 'had (\d+) lines but only (\d+) different products; the new feed has (\d+)') { Say ('    = το παλιό αρχείο είχε {0} γραμμές αλλά μόνο {1} διαφορετικά προϊόντα (διπλά)· το νέο έχει {2}: μπήκε το νέο, το παλιό στο _old.' -f $Matches[1], $Matches[2], $Matches[3]) 'Yellow' }
+        if ($okRest -match 'had (\d+) lines but only (\d+) different products; the new feed has (\d+)') { Say ('    = το παλιό αρχείο είχε {0} γραμμές αλλά μόνο {1} διαφορετικά προϊόντα (διπλά)· το νέο έχει {2}: μπήκε το νέο, το παλιό στο _old.' -f $Matches[1], $Matches[2], $Matches[3]) 'Yellow' }
     }
     elseif ($t -match '^FAIL (\d+) (\d+) ?(.*)$') {
         $bad++
@@ -200,13 +209,38 @@ foreach ($line in $o) {
         elseif ($why -like 'a web page*') { Say '    = ο Linkwise έδωσε σελίδα αντί για feed: συνήθως λάθος κωδικός ή το πρόγραμμα δεν είναι στα προγράμματά μας.' 'Yellow' }
         elseif ($why -like 'no product_name column*') { Say '    = απάντηση χωρίς τις στήλες ενός feed (η πρώτη γραμμή της γράφεται πιο πάνω, χωρίς τον κωδικό).' 'Yellow' }
         elseif ($why -like 'empty feed*') { Say '    = το feed υπάρχει αλλά δεν έχει κανένα προϊόν αυτή τη στιγμή.' 'Yellow' }
+        elseif ($why -like 'network error mid-download*') { Say '    = η σύνδεση με τον Linkwise κόπηκε στη μέση της λήψης και ούτε οι νέες προσπάθειες ολοκληρώθηκαν. Το μισό αρχείο σβήστηκε, το παλιό έμεινε όπως ήταν.' 'Yellow' }
+        elseif ($why -like 'network:*') { Say '    = δεν έγινε σύνδεση με τον Linkwise (δίκτυο). Το παλιό αρχείο έμεινε όπως ήταν.' 'Yellow' }
+        elseif ($why -like 'stopped mid-download*' -or $why -like 'unexpected error*' -or $why -like 'could not put the new file*') { Say '    = η λήψη σταμάτησε στη μέση. Το μισό αρχείο σβήστηκε, το παλιό έμεινε όπως ήταν.' 'Yellow' }
+    }
+    elseif ($t -match '^RETRY (\d+) (\d+) (\d+) ?(.*)$') {
+        # 10 Dec 2026: the answer broke off in the middle; a new try into a fresh .part after a short wait.
+        Say ('{0}: η λήψη κόπηκε στη μέση ({1})· ξαναδοκίμασα σε {2} δευτερόλεπτα (προσπάθεια {3} από 3).' -f $Matches[1], $Matches[4], $Matches[3], ([int]$Matches[2] + 1)) 'Yellow'
     }
     elseif ($t -match '^ERROR') { Say $t 'Red' }
+}
+# An unfinished .part of THIS run's programmes must never stay (10 Dec 2026: two were left after «ERROR terminated»).
+# Only one written since this run started; one from another window would have stopped this run before it began (L230).
+foreach ($id in $ids) {
+    $pf = Join-Path $Archive ('LINKWISE_{0}.csv.gz.part' -f $id)
+    if ((Test-Path -LiteralPath $pf) -and (Get-Item -LiteralPath $pf).LastWriteTime -ge $runStart) {
+        Remove-Item -LiteralPath $pf -Force -ErrorAction SilentlyContinue
+        Say ('Έσβησα το μισοτελειωμένο αρχείο αυτής της λήψης: {0}' -f (Split-Path -Leaf $pf)) 'Yellow'
+    }
 }
 if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Force -ErrorAction SilentlyContinue }
 Say ''
 if ($empty -gt 0) { Say ('{0} πρόγραμμα(τα) χωρίς product feed: αυτά δεν μπαίνουν στα sites μέχρι ο Linkwise να δώσει feed (ελέγχεται στη σελίδα του προγράμματος).' -f $empty) 'Yellow' }
 if ($ok -eq 0) { Say 'Δεν κατέβηκε κανένα feed. Τα sites δεν άλλαξαν. Στείλε την αναφορά στο Claude.' 'Red'; Finish 4 }
+$missing = @($ids | Where-Object { $okIds -notcontains [string]$_ })
+if ($missing.Count -gt 0) {
+    # 10 Dec 2026: only some feeds came. Exit 30 = «ΠΡΟΣΟΧΗ»: the chain (tools\gw-chain.ps1) shows it and goes on, because
+    # every programme without a new feed kept its old copy (its real time stays on the file), and no .part is left.
+    Say ('Κατέβηκαν {0} προϊόντα. Τα παλιά αντίγραφα (αν υπήρχαν): {1}' -f $rows, (Join-Path (Join-Path $Archive '_old') '<ώρα>'))
+    Say 'Για όσα δεν κατέβηκαν έμεινε το παλιό αρχείο όπως ήταν (αν υπήρχε). Τα sites δεν άλλαξαν. Τα επόμενα βήματα μπορούν να συνεχίσουν με όσα κατέβηκαν· για τα υπόλοιπα ξανατρέξε τη λήψη αργότερα.'
+    Say ('ΠΡΟΣΟΧΗ: κατέβηκαν {0} από {1} feeds· χωρίς νέο feed: {2}' -f $ok, $ids.Count, ($missing -join ', ')) 'Yellow'
+    Finish 30
+}
 Say ('ΕΤΟΙΜΟ: κατέβηκαν {0} από {1} feeds, {2} προϊόντα. Τα παλιά αντίγραφα (αν υπήρχαν): {3}' -f $ok, $ids.Count, $rows, (Join-Path (Join-Path $Archive '_old') '<ώρα>')) 'Green'
 Say 'Τα sites δεν άλλαξαν. Επόμενο βήμα: η δοκιμή της εισαγωγής (legacy-import-batch), μετά η έγκρισή της.'
 Finish 0
