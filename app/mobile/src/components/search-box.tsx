@@ -12,7 +12,7 @@ import { Txt } from './ui';
 
 // Only for the store screenshots (app/brand-src/store_shots.py renders the web build): the web has no camera or voice
 // module, so this build flag draws their buttons as they look on a phone. Phone builds never set it.
-const STORE_SHOTS = process.env.EXPO_PUBLIC_STORE_SHOTS === '1';
+const STORE_SHOTS = process.env.EXPO_PUBLIC_STORE_SHOTS === '1' || process.env.EXPO_PUBLIC_STORE_SHOTS === 'ios';
 
 /** Opens the search screen with what the photo showed (the screen then searches all Gear Worlds). */
 const openPhotoResults = (answer: PhotoAnswer) =>

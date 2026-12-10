@@ -6,9 +6,9 @@ import { Screen, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { LOCALES } from '@/i18n/core';
 import { HUB_URL, LEGAL } from '@/lib/api';
-import { COUNTRY_NAMES, DELIVERY_COUNTRIES, megaStoresUrl } from '@/lib/client';
+import { COUNTRY_NAMES, DELIVERY_COUNTRIES, IOS_DELIVERY_COUNTRIES, megaStoresUrl } from '@/lib/client';
 import { openEmail, openInBrowser, openSheet } from '@/lib/open';
-import { phoneRegion, useSettings } from '@/lib/settings-context';
+import { IPHONE_UK_GR_ONLY, phoneRegion, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
 import { useTheme } from '@/lib/theme-context';
 import { MAX_WIDTH, R, S, themed, THEME_CHOICES, useColors, type ThemeChoice } from '@/theme';
 
@@ -56,8 +56,9 @@ export default function Settings() {
           <Txt v="h2">{t('deliverTitle')}</Txt>
           <Txt v="small">{t('deliverHint')}</Txt>
           <View style={s.card} accessibilityRole="radiogroup">
-            <Row label={t('deliverAuto')} selected={country === ''} onPress={() => setCountry('')} />
-            {DELIVERY_COUNTRIES.map(c => <Row key={c} label={COUNTRY_NAMES[c]} selected={country === c} onPress={() => setCountry(c)} />)}
+            {/* iPhone 1.0.4: only the United Kingdom and Greece, no "automatic" (owner 10/12/2026). */}
+            {!IPHONE_UK_GR_ONLY && <Row label={t('deliverAuto')} selected={country === ''} onPress={() => setCountry('')} />}
+            {(IPHONE_UK_GR_ONLY ? IOS_DELIVERY_COUNTRIES : DELIVERY_COUNTRIES).map(c => <Row key={c} label={COUNTRY_NAMES[c]} selected={country === c} onPress={() => setCountry(c)} />)}
           </View>
 
           <Txt v="h2">{t('legal')}</Txt>
@@ -75,7 +76,7 @@ export default function Settings() {
             <Txt v="small">{t('runBy', { name: LEGAL.operator })}</Txt>
             <Row label="gearworldhub.com" icon="open-outline" onPress={() => openInBrowser(`${HUB_URL}/`)} />
             {/* Mega Stores opens in the phone's browser, never inside the app (owner's decision «Α», 25/11/2026). */}
-            <Row label="Mega Stores · megastoresgearworld.com" icon="open-outline" onPress={() => openInBrowser(megaStoresUrl(country, phoneRegion()))} />
+            {SHOWS_MEGA_STORES && <Row label="Mega Stores · megastoresgearworld.com" icon="open-outline" onPress={() => openInBrowser(megaStoresUrl(country, phoneRegion()))} />}
             <Txt v="small">{t('version', { version })}</Txt>
           </View>
         </View>

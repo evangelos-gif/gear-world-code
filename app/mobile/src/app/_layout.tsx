@@ -11,7 +11,7 @@ import { I18nProvider, useI18n } from '@/i18n';
 import '@/lib/price-task';
 import { SavedProvider } from '@/lib/saved-context';
 import { newestCodeOnFirstStart } from '@/lib/first-start-update';
-import { SettingsProvider } from '@/lib/settings-context';
+import { SettingsProvider, useSettings } from '@/lib/settings-context';
 import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { WorldsProvider } from '@/lib/worlds-context';
 import { useColors } from '@/theme';
@@ -22,14 +22,16 @@ function HideSplashWhenReady({ children }: { children: ReactNode }) {
   const { ready } = useI18n();
   // The chosen theme is read first, so a light-theme phone never sees the dark screens flash (1.0.3).
   const theme = useTheme();
+  // The stored delivery country is read before the first screen shows, so the first reads use it (1.0.4).
+  const settings = useSettings();
   // On the first start after installing, the newest code is fetched first (at most 6 s; every other start: at once).
   const [codeReady, setCodeReady] = useState(false);
   useEffect(() => {
     newestCodeOnFirstStart(Updates, __DEV__).catch(() => false).finally(() => setCodeReady(true));
   }, []);
   useEffect(() => {
-    if (ready && theme.ready && codeReady) SplashScreen.hideAsync().catch(() => undefined);
-  }, [ready, theme.ready, codeReady]);
+    if (ready && theme.ready && settings.ready && codeReady) SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, theme.ready, settings.ready, codeReady]);
   return <>{children}</>;
 }
 

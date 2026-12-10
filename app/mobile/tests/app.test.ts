@@ -13,7 +13,7 @@ import {
   type Product
 } from '../src/lib/api.ts';
 import {
-  clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, IOS_HIDDEN_RETAILERS, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
+  clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, IOS_HIDDEN_RETAILERS, IOS_DELIVERY_COUNTRIES, iosDeliveryCountry, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
   COUNTRY_NAMES, MEGA_STORES_URL, megaStoresUrl, hasMegaStoresPage, megaStoreNames
 } from '../src/lib/client.ts';
 import { daysBetween, isFresh, setAlert, checkAlerts, keepSaved, parseAlerts, MAX_ALERTS } from '../src/lib/alerts.ts';
@@ -30,7 +30,7 @@ import {
 } from '../src/lib/photo.ts';
 import {
   ukDay, blackFridayDay, heroSlides, countdownParts, seasonFor, parseDeals, activeDeals, campaignLabel, CAMPAIGNS, FALLBACK_CAMPAIGN, seasonsOf,
-  SEASONS_ON_DEFAULT, parseSeasonsOn, seasonOn
+  SEASONS_ON_DEFAULT, parseSeasonsOn, seasonOn, IOS_SEASONS_ON
 } from '../src/lib/seasons.ts';
 import { apiSlug, categoriesFor } from '../src/lib/site-categories.ts';
 import { dayPart, worldIcon, WORLD_ICONS, DEFAULT_WORLD_ICON } from '../src/lib/warm.ts';
@@ -983,17 +983,81 @@ test('1.0.4 iPhone: no remote updates, no file from our server that changes what
   assert.equal(isShown({ retailer: 'Tooled Up' }), true);
   setHiddenRetailers([]);
   const settings = read('../src/lib/settings-context.tsx');
-  assert.match(settings, /export const READS_APP_CONFIG = Platform\.OS !== 'ios';/);
+  assert.match(settings, /export const READS_APP_CONFIG = !IPHONE_RULES;/);
+  assert.match(read('../src/lib/iphone-rules.ts'), /export const IPHONE_RULES = Platform\.OS === 'ios' \|\| process\.env\.EXPO_PUBLIC_STORE_SHOTS === 'ios';/);
   assert.match(settings, /if \(!READS_APP_CONFIG\) setHiddenRetailers\(IOS_HIDDEN_RETAILERS\);/, 'at start');
   assert.match(settings, /if \(!READS_APP_CONFIG\) \{\s*setHiddenRetailers\(IOS_HIDDEN_RETAILERS\);\s*return \{ country: code, megaStores: \{\} \};/,
     'the background price check too: no stored copy of the Hub file on the iPhone');
   assert.match(settings, /if \(READS_APP_CONFIG\) getAppConfig\(\)/, 'the Hub file is read only off the iPhone');
   assert.equal((read('../src/lib/api.ts').match(/getAppConfig\(/g) ?? []).length, 1, 'one reader of app-config.json');
   const deals = read('../src/lib/use-deals.ts');
-  assert.match(deals, /const READS_SEASON_SWITCHES = Platform\.OS !== 'ios';/);
-  assert.match(deals, /READS_SEASON_SWITCHES \? parseSeasonsOn\(data\) : SEASONS_ON_DEFAULT/, 'iPhone banners: the date and the app\'s own copy');
+  assert.match(deals, /const READS_SEASON_SWITCHES = !IPHONE_RULES;/);
+  assert.match(deals, /const OWN_SEASONS = READS_SEASON_SWITCHES \? SEASONS_ON_DEFAULT : IOS_SEASONS_ON;/);
+  assert.match(deals, /READS_SEASON_SWITCHES \? parseSeasonsOn\(data\) : OWN_SEASONS/, 'iPhone: no season switch, no season on');
+  assert.ok(!/SEASONS_ON_DEFAULT \}/.test(deals) && !/\?\? SEASONS_ON_DEFAULT/.test(deals), 'every fallback is OWN_SEASONS');
   // Nothing in the app looks for App Review or changes by the build's review state.
   for (const f of files('../src/')) assert.ok(!/review(er)?Mode|isReview|appReview|TestFlight|sandbox/i.test(readFileSync(f, 'utf8')), f);
+});
+
+test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): UK or Greece only, one Home picture, no Mega Stores', () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  // Delivery country: the United Kingdom or Greece, never "automatic", so a reviewer anywhere sees what UK users see.
+  assert.deepEqual([...IOS_DELIVERY_COUNTRIES], ['GB', 'GR']);
+  assert.equal(iosDeliveryCountry(null, 'US'), 'GB', 'a phone in the US: the UK');
+  assert.equal(iosDeliveryCountry('', ''), 'GB');
+  assert.equal(iosDeliveryCountry(undefined, 'gr'), 'GR', 'a Greek phone: Greece');
+  assert.equal(iosDeliveryCountry(null, 'CY'), 'GR', 'Cyprus: Greece');
+  assert.equal(iosDeliveryCountry('GR', 'US'), 'GR', 'the person\'s choice stays');
+  assert.equal(iosDeliveryCountry('GB', 'GR'), 'GB');
+  for (const c of ['US', 'DE', 'PL', 'CY', 'XX', 7]) assert.equal(iosDeliveryCountry(c, 'US'), 'GB', String(c));
+  const settings = read('../src/lib/settings-context.tsx');
+  assert.match(settings, /export const IPHONE_UK_GR_ONLY = IPHONE_RULES;/);
+  assert.match(settings, /if \(IPHONE_UK_GR_ONLY\) setDeliveryCountry\(iosDeliveryCountry\(null, phoneRegion\(\)\)\);/, 'from the first request');
+  assert.match(settings, /const code: Country \| '' = IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(country, phoneRegion\(\)\)/, 'stored, and in the background check');
+  assert.match(settings, /useState<Country \| ''>\(\(\) => \(IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(null, phoneRegion\(\)\) : ''\)\)/);
+  assert.match(settings, /const code: Country \| '' = IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(chosen, phoneRegion\(\)\) : chosen;/);
+  const screen = read('../src/app/(tabs)/settings.tsx');
+  assert.match(screen, /\{!IPHONE_UK_GR_ONLY && <Row label=\{t\('deliverAuto'\)\}/, 'no "automatic" on the iPhone');
+  assert.match(screen, /\(IPHONE_UK_GR_ONLY \? IOS_DELIVERY_COUNTRIES : DELIVERY_COUNTRIES\)\.map\(/);
+  // Home: the same picture every day of the year, nothing that changes with the date.
+  assert.deepEqual(Object.keys(IOS_SEASONS_ON).sort(), Object.keys(SEASONS_ON_DEFAULT).sort());
+  assert.ok(Object.values(IOS_SEASONS_ON).every(v => v === false));
+  for (let ms = Date.UTC(2026, 0, 1, 12); ms < Date.UTC(2028, 0, 1); ms += 86400000) {
+    const slides = heroSlides(ms, IOS_SEASONS_ON);
+    assert.deepEqual(slides.map(x => x.id), ['all-worlds'], new Date(ms).toISOString());
+  }
+  // No Mega Stores card or link on the iPhone (back in a later build); Android keeps them.
+  assert.match(settings, /export const SHOWS_MEGA_STORES = !IPHONE_RULES;/);
+  assert.match(read('../src/app/(tabs)/index.tsx'), /\{SHOWS_MEGA_STORES && <MegaStoresCard \/>\}/);
+  assert.match(screen, /\{SHOWS_MEGA_STORES && <Row label="Mega Stores/);
+  assert.match(read('../src/components/footer.tsx'), /\{SHOWS_MEGA_STORES && \(\s*<Pressable[\s\S]{0,160}megaStoresUrl/);
+  // Apple-reviewer pass (10/12/2026): no "Codes and campaigns" and no deals file on the iPhone.
+  const deals = read('../src/lib/use-deals.ts');
+  assert.match(deals, /const READS_DEALS = !IPHONE_RULES;/);
+  assert.match(deals, /function fetchDeals\(force: boolean\): Promise<DealsData> \{\s*if \(!READS_DEALS\) return Promise\.resolve\(NO_DEALS\);/);
+  assert.match(deals, /const NO_DEALS: DealsData = \{ deals: \[\], seasonsOn: IOS_SEASONS_ON \};/);
+  // The delivery country in plain sight under the search, a tap to Settings.
+  const home = read('../src/app/(tabs)/index.tsx');
+  assert.match(home, /\{IPHONE_UK_GR_ONLY && isCountry\(country\) \? \(\s*<Pressable accessibilityRole="button" onPress=\{\(\) => router\.navigate\('\/settings'\)\} style=\{s\.country\}>/);
+  assert.match(home, /country: \{ minHeight: 44/, 'a finger-size line (L35)');
+  // The first screen waits for the stored country, and an answer for an older country never replaces the newer one.
+  const layout = read('../src/app/_layout.tsx');
+  assert.match(layout, /if \(ready && theme\.ready && settings\.ready && codeReady\) SplashScreen\.hideAsync\(\)/);
+  assert.match(read('../src/lib/use-picks.ts'), /fetchPicks\(force, country\)\.then\(p => \{ if \(current\.current === country\) setPicks\(p\); \}\);/);
+  // The world page's title is white on its picture in both themes.
+  assert.match(read('../src/app/world/[key].tsx'), /<DarkScope>\s*<View style=\{s\.heroText\}>/);
+  // Photo search says where the photo goes (guideline 5.1.2: a third-party AI), in all 12 languages and the iPhone texts.
+  const strings = read('../src/i18n/app-strings.ts');
+  const notes = strings.match(/photoNote: "[^"]+"/g) ?? [];
+  assert.equal(notes.length, 12);
+  for (const n of notes) assert.match(n, /Cloudflare Workers AI/, n);
+  const appJson = read('../app.json');
+  assert.match(appJson, /"cameraPermission": "[^"]*Cloudflare Workers AI[^"]*"/);
+  assert.match(appJson, /"photosPermission": "[^"]*Cloudflare Workers AI[^"]*"/);
+  for (const f of files('../src/')) {
+    const src = readFileSync(f, 'utf8');
+    if (/megaStoresUrl\(|<MegaStoresCard/.test(src) && !/mega-stores-card\.tsx$|client\.ts$/.test(f)) assert.match(src, /SHOWS_MEGA_STORES &&/, f);
+  }
 });
 
 function files(rel: string): string[] {

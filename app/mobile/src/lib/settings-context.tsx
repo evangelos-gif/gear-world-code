@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import Constants from 'expo-constants';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
 
 import { getAppConfig } from './api';
+import { IPHONE_RULES } from './iphone-rules';
 import {
-  IOS_HIDDEN_RETAILERS, isCountry, parseAppConfig, setClientVersion, setDeliveryCountry, setHiddenRetailers, type Country, type MegaStoresMap
+  IOS_HIDDEN_RETAILERS, iosDeliveryCountry, isCountry, parseAppConfig, setClientVersion, setDeliveryCountry, setHiddenRetailers,
+  type Country, type MegaStoresMap
 } from './client';
 
 // Version 1.0.2: the delivery country the person chose, and the Hub's file for the app (what to hide).
@@ -20,8 +21,16 @@ setClientVersion(Constants.expoConfig?.version ?? '');
  * Version 1.0.4: the iPhone never reads the Hub's file for the app (Apple's guideline 5.6 review of 7/12/2026); it uses
  * the list fixed in the build (IOS_HIDDEN_RETAILERS) and the app's own Mega Stores lists. Android and the web read it.
  */
-export const READS_APP_CONFIG = Platform.OS !== 'ios';
+export const READS_APP_CONFIG = !IPHONE_RULES;
 if (!READS_APP_CONFIG) setHiddenRetailers(IOS_HIDDEN_RETAILERS);
+
+/**
+ * iPhone 1.0.4 (owner 10/12/2026, "nothing hidden, as simple as possible"): the delivery country is the UK or Greece
+ * only (IOS_DELIVERY_COUNTRIES), never automatic; and no Mega Stores card or link (back in a later build).
+ */
+export const IPHONE_UK_GR_ONLY = IPHONE_RULES;
+export const SHOWS_MEGA_STORES = !IPHONE_RULES;
+if (IPHONE_UK_GR_ONLY) setDeliveryCountry(iosDeliveryCountry(null, phoneRegion()));
 
 /** Puts the stored country and the last Hub file into effect; used at start and by the background task. */
 export async function loadStoredSettings(): Promise<{ country: Country | ''; megaStores: MegaStoresMap }> {
@@ -29,7 +38,7 @@ export async function loadStoredSettings(): Promise<{ country: Country | ''; meg
     AsyncStorage.getItem(COUNTRY_KEY).catch(() => null),
     AsyncStorage.getItem(CONFIG_KEY).catch(() => null)
   ]);
-  const code = isCountry(country) ? country : '';
+  const code: Country | '' = IPHONE_UK_GR_ONLY ? iosDeliveryCountry(country, phoneRegion()) : isCountry(country) ? country : '';
   setDeliveryCountry(code);
   if (!READS_APP_CONFIG) {
     setHiddenRetailers(IOS_HIDDEN_RETAILERS);
@@ -58,7 +67,7 @@ type Settings = {
 const Ctx = createContext<Settings | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [country, setCountryState] = useState<Country | ''>('');
+  const [country, setCountryState] = useState<Country | ''>(() => (IPHONE_UK_GR_ONLY ? iosDeliveryCountry(null, phoneRegion()) : ''));
   const [ready, setReady] = useState(false);
   const [megaStores, setMegaStores] = useState<MegaStoresMap>({});
 
@@ -85,7 +94,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     return () => { alive = false; };
   }, []);
 
-  const setCountry = useCallback((code: Country | '') => {
+  const setCountry = useCallback((chosen: Country | '') => {
+    const code: Country | '' = IPHONE_UK_GR_ONLY ? iosDeliveryCountry(chosen, phoneRegion()) : chosen;
     setDeliveryCountry(code);
     setCountryState(code);
     (code ? AsyncStorage.setItem(COUNTRY_KEY, code) : AsyncStorage.removeItem(COUNTRY_KEY)).catch(() => undefined);

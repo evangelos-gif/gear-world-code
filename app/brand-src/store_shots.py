@@ -8,6 +8,11 @@ Then each screen is put on the navy background with its headline (white and gold
     npx expo export --platform web --output-dir <web>   (in app/mobile, with EXPO_PUBLIC_STORE_SHOTS=1)
     python store_shots.py <web> <app/brand/store> [languages, e.g. pl-PL; default: all]
 
+iPhone screenshots (since 1.0.4, 10/12/2026): build the web app with EXPO_PUBLIC_STORE_SHOTS=ios, so it follows the
+iPhone's rules (src/lib/iphone-rules.ts: UK or Greece only, one Home picture, no Mega Stores card), and add "ios":
+    python store_shots.py <web> <app/brand/store> en-GB,el-GR ios
+Then only the App Store files (ios-screenshots) are written; the Google Play ones stay as they are.
+
 Needs: Playwright for Python with Chromium, Pillow, curl.
 """
 import functools
@@ -171,7 +176,7 @@ def frame(shot, top, bottom, size):
     return canvas
 
 
-def main(web, out, langs=None):
+def main(web, out, langs=None, only=None):
     srv = serve(web)
     base = f'http://127.0.0.1:{srv.server_address[1]}'
     raw = tempfile.mkdtemp(prefix='gw-shots-')
@@ -235,12 +240,15 @@ def main(web, out, langs=None):
             short = SHORT[lang]
             for name, top, bottom in heads:
                 shot = shots[name]
-                frame(shot, top, bottom, (1206, 2622)).save(os.path.join(out, 'ios-screenshots', f'gear-world-ios-{short}-{name}.jpg'), quality=92)
-                frame(shot, top, bottom, (1080, 1920)).save(os.path.join(out, 'screenshots', f'gear-world-{short}-{name}.jpg'), quality=92)
+                if only in (None, 'ios'):
+                    frame(shot, top, bottom, (1206, 2622)).save(os.path.join(out, 'ios-screenshots', f'gear-world-ios-{short}-{name}.jpg'), quality=92)
+                if only != 'ios':
+                    frame(shot, top, bottom, (1080, 1920)).save(os.path.join(out, 'screenshots', f'gear-world-{short}-{name}.jpg'), quality=92)
         browser.close()
     srv.shutdown()
     print('ok', out)
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2], sys.argv[3].split(',') if len(sys.argv) > 3 else None)
+    main(sys.argv[1], sys.argv[2], sys.argv[3].split(',') if len(sys.argv) > 3 and sys.argv[3] else None,
+         sys.argv[4] if len(sys.argv) > 4 else None)

@@ -99,6 +99,14 @@ export const SEASONS_ON_DEFAULT: SeasonsOn = {
   halloween: false, 'black-friday': false, christmas: true, 'winter-sales': false, 'new-year-fitness': false, 'valentines-day': false
 };
 
+/**
+ * iPhone 1.0.4 (owner 10/12/2026, "nothing hidden, as simple as possible"): no season is on, so Home always shows the
+ * same picture (FALLBACK_CAMPAIGN, "all worlds") and nothing changes with the date. Seasons come back in a new build.
+ */
+export const IOS_SEASONS_ON: SeasonsOn = {
+  halloween: false, 'black-friday': false, christmas: false, 'winter-sales': false, 'new-year-fitness': false, 'valentines-day': false
+};
+
 /** "Black Friday is coming" belongs to Black Friday, like on the Hub. */
 const CAMPAIGN_SEASON: Record<string, string> = { 'black-friday-soon': 'black-friday' };
 

@@ -1,5 +1,7 @@
 # Gear World: App Store listing (Polish)
 
+**Not for iPhone 1.0.4 (10/12/2026):** 1.0.4 is offered only in the United Kingdom and Greece, with delivery country UK or Greece only. Remove the Polish localization in App Store Connect before submitting 1.0.4; it comes back with the version that has Poland again. The old Polish iPhone screenshots (Christmas banner, Mega Stores card) were removed.
+
 Polish, the 12th language (29/11/2026; description matched to the 1.0.3 English page on 1/12/2026). Added to the iPhone version that has Polish inside (iOS 1.0.3 or later), never to
 iOS 1.0.1 (no Polish in that app, and its page cannot change while Apple reviews it). Limits: name 30, subtitle 30,
 promotional text 170, description 4000, keywords 100. Links, copyright and review notes: as `appstore-en-GB.md`.

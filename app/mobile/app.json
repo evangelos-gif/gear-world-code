@@ -63,8 +63,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Gear World uses a photo only when you choose one, to find similar products. The photo is made smaller on your phone, sent once to search and not saved.",
-          "cameraPermission": "Gear World uses the camera only when you tap the camera button, to take a photo of a product and search for it. The photo is not saved.",
+          "photosPermission": "Gear World uses a photo only when you choose one, to find similar products. The photo is made smaller on your phone and sent once to our server, where Cloudflare Workers AI recognises the product. It is not saved.",
+          "cameraPermission": "Gear World uses the camera only when you tap the camera button, to take a photo of a product and search for it. The photo is sent once to our server, where Cloudflare Workers AI recognises the product. It is not saved.",
           "microphonePermission": "Gear World uses the microphone only when you tap the microphone button, to turn what you say into a product search. The app does not keep any recordings."
         }
       ],

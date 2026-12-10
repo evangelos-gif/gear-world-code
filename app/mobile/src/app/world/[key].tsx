@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProductCard } from '@/components/product-card';
 import { Deals } from '@/components/deals';
-import { ImageShade } from '@/components/image-shade';
+import { ImageShade, TEXT_ON_PICTURE } from '@/components/image-shade';
 import { SearchBox } from '@/components/search-box';
 import { Button, Chip, Dropdown, ErrorBox, Loading, Screen, TopBar, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
@@ -14,6 +14,7 @@ import { errorKey, worldProducts, type Product, type SortKey } from '@/lib/api';
 import { openInBrowser } from '@/lib/open';
 import { rememberProducts } from '@/lib/product-cache';
 import { useSettings } from '@/lib/settings-context';
+import { DarkScope } from '@/lib/theme-context';
 import { apiSlug, categoriesFor } from '@/lib/site-categories';
 import { activeDeals, ukDay } from '@/lib/seasons';
 import { useDeals } from '@/lib/use-deals';
@@ -95,11 +96,14 @@ export default function WorldScreen() {
       <View style={s.hero}>
         <Image source={{ uri: worldImage(world.key) }} style={StyleSheet.absoluteFill} contentFit="cover" />
         <ImageShade />
-        <View style={s.heroText}>
-          <Txt v="eyebrow">{world.name}</Txt>
-          <Txt v="title">{title}</Txt>
-          {desc ? <Txt>{desc}</Txt> : null}
-        </View>
+        {/* White text on the dark picture in both themes (it was dark on dark in Light, 1.0.4 reviewer pass). */}
+        <DarkScope>
+          <View style={s.heroText}>
+            <Txt v="eyebrow" style={TEXT_ON_PICTURE}>{world.name}</Txt>
+            <Txt v="title" style={TEXT_ON_PICTURE}>{title}</Txt>
+            {desc ? <Txt style={TEXT_ON_PICTURE}>{desc}</Txt> : null}
+          </View>
+        </DarkScope>
       </View>
       <Button kind="secondary" icon="open-outline" label={t('visitSite', { site: world.domain })} hint={t('opensBrowser')}
         onPress={() => openInBrowser(`${world.base}/`)} />

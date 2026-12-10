@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LEGAL } from '@/lib/api';
 import { megaStoresUrl } from '@/lib/client';
-import { phoneRegion, useSettings } from '@/lib/settings-context';
+import { phoneRegion, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
 import { openInBrowser, openSheet } from '@/lib/open';
 import { useI18n } from '@/i18n';
 import { S, themed } from '@/theme';
@@ -36,10 +36,13 @@ export function Footer() {
   return (
     <View style={s.footer}>
       <LegalLinks />
-      {/* Mega Stores opens in the phone's browser, never inside the app (owner's decision «Α», 25/11/2026). */}
-      <Pressable accessibilityRole="link" accessibilityHint={t('opensBrowser')} onPress={() => openInBrowser(megaStoresUrl(country, phoneRegion()))} style={s.link}>
-        <Txt v="small" style={s.linkText}>Mega Stores · megastoresgearworld.com</Txt>
-      </Pressable>
+      {/* Mega Stores opens in the phone's browser, never inside the app (owner's decision «Α», 25/11/2026); not on the
+          iPhone 1.0.4 (owner 10/12/2026, SHOWS_MEGA_STORES). */}
+      {SHOWS_MEGA_STORES && (
+        <Pressable accessibilityRole="link" accessibilityHint={t('opensBrowser')} onPress={() => openInBrowser(megaStoresUrl(country, phoneRegion()))} style={s.link}>
+          <Txt v="small" style={s.linkText}>Mega Stores · megastoresgearworld.com</Txt>
+        </Pressable>
+      )}
       <Pressable accessibilityRole="link" onPress={() => router.navigate('/settings')} style={s.link}>
         <Txt v="small" style={s.linkText}>{`${t('settings')} · ${t('about')}`}</Txt>
       </Pressable>

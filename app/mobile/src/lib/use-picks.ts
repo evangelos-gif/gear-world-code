@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getPicks, type Picks } from './api';
 import { rememberProducts } from './product-cache';
@@ -28,8 +28,11 @@ function fetchPicks(force: boolean, chosen: string): Promise<Picks> {
 export function usePicks() {
   const { country } = useSettings();
   const [picks, setPicks] = useState<Picks>(() => (cache && cache.chosen === country ? cache : EMPTY));
+  // An answer for an older delivery country (changed while a read was on its way) never replaces the newer one.
+  const current = useRef(country);
+  current.current = country;
   const load = useCallback((force = false) => {
-    fetchPicks(force, country).then(setPicks);
+    fetchPicks(force, country).then(p => { if (current.current === country) setPicks(p); });
   }, [country]);
   // Read again when the delivery country changes in Settings (it goes to the Hub as ?country=).
   useEffect(() => { load(false); }, [load]);

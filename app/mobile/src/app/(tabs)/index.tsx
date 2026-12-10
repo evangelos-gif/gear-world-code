@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { AppState, Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { Deals } from '@/components/deals';
 import { Footer } from '@/components/footer';
@@ -12,6 +12,8 @@ import { SearchBox } from '@/components/search-box';
 import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
 import { MegaStoresCard } from '@/components/mega-stores-card';
+import { IPHONE_UK_GR_ONLY, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
+import { COUNTRY_NAMES, isCountry } from '@/lib/client';
 import { BrandBar, Chip, Screen, Txt } from '@/components/ui';
 import { WorldCard } from '@/components/world-card';
 import { useI18n } from '@/i18n';
@@ -34,6 +36,7 @@ export default function Home() {
   const places = useRef<Record<string, number>>({});
   // The Hub's deals: read when the app starts, and again when the person pulls down to refresh.
   const { deals, seasonsOn, loaded: dealsLoaded, reload: loadDeals } = useDeals();
+  const { country } = useSettings();
   // «Picked from N Gear Worlds», the Hub's picks for the country (new look, 7/12/2026); away until the Hub has them.
   const { picks, reload: loadPicks } = usePicks();
   // "Good morning!" by the phone's own clock, checked again when the app comes back to the screen (Idea 17 Α).
@@ -75,6 +78,13 @@ export default function Home() {
             <Txt v="title">{t('heroTitle1')} <Txt v="title" style={s.gold}>{t('heroTitle2')}</Txt></Txt>
             <Txt v="muted">{t('heroDesc')}</Txt>
             <SearchBox onSearch={q => router.push({ pathname: '/search', params: { q } })} tiles />
+            {/* iPhone 1.0.4 (Apple-reviewer pass, 10/12/2026): the delivery country that decides the products, in plain
+                sight under the search; a tap opens Settings, where it is chosen (the UK or Greece). */}
+            {IPHONE_UK_GR_ONLY && isCountry(country) ? (
+              <Pressable accessibilityRole="button" onPress={() => router.navigate('/settings')} style={s.country}>
+                <Txt v="small">{`${t('deliverTitle')}: ${COUNTRY_NAMES[country]} · ${t('settings')}`}</Txt>
+              </Pressable>
+            ) : null}
           </View>
 
           {/* As on the Hub's home page from Mon 7/12/2026 (owner 6/12/2026: «ΕΠΙΛΟΓΕΣ ΟΠΩΣ ΣΤΟ HUB», idea A, L282): the picks
@@ -87,8 +97,9 @@ export default function Home() {
 
           <SeasonBanner hasDeals={shownDeals.length > 0} dealsLoaded={dealsLoaded} seasonsOn={seasonsOn} onTarget={goTo} />
 
-          {/* Mega Stores, high on Home with its own button (owner 27/11/2026); it opens the browser («Α»). */}
-          <MegaStoresCard />
+          {/* Mega Stores, high on Home with its own button (owner 27/11/2026); it opens the browser («Α»). Not on the
+              iPhone 1.0.4 (owner 10/12/2026, "as simple as possible"): back in a later build. */}
+          {SHOWS_MEGA_STORES && <MegaStoresCard />}
 
           {shownDeals.length ? (
             <View style={s.section} onLayout={remember('deals')}>
@@ -156,6 +167,7 @@ const useS = themed(C => StyleSheet.create({
   scroll: { paddingBottom: S.xxl },
   inner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: S.lg, gap: S.xl, paddingTop: S.lg },
   hero: { gap: S.md },
+  country: { minHeight: 44, justifyContent: 'center' },
   greet: { color: C.text, fontSize: 20, lineHeight: 26, fontWeight: '700', marginBottom: -S.sm },
   gold: { color: C.gold },
   section: { gap: S.md },
