@@ -1905,11 +1905,12 @@ export function isGrEdition(request) {
   try { if (new URL(request.url).hostname === GR_HOST) return true; } catch (_) { return false; }
   return GR_PREVIEW.has(request);
 }
-// www.gearworld.gr -> gearworld.gr; gearworldhub.com/gr and /gr/... -> gearworld.gr/... (301, the rest of the address kept).
+// www.gearworld.gr and http://gearworld.gr -> https://gearworld.gr (its zone has no "Always Use HTTPS");
+// gearworldhub.com/gr and /gr/... -> gearworld.gr/... (301, the rest of the address kept).
 export function grRedirect(request) {
   let url;
   try { url = new URL(request.url); } catch (_) { return null; }
-  if (url.hostname === "www." + GR_HOST) return Response.redirect(GR_ORIGIN + url.pathname + url.search, 301);
+  if (url.hostname === "www." + GR_HOST || (url.hostname === GR_HOST && url.protocol === "http:")) return Response.redirect(GR_ORIGIN + url.pathname + url.search, 301);
   if (url.hostname !== GR_HOST && !isGrEdition(request) && /^\/gr(?:\/|$)/i.test(url.pathname)) {
     const rest = url.pathname.replace(/^\/gr/i, "") || "/";
     return Response.redirect(GR_ORIGIN + rest + url.search, 301);

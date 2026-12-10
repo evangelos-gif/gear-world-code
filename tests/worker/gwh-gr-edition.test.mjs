@@ -109,6 +109,8 @@ test('L293: www.gearworld.gr and gearworldhub.com/gr/... send to gearworld.gr (3
   const cases = [
     ['https://www.gearworld.gr/', 'https://gearworld.gr/'],
     ['https://www.gearworld.gr/about/?utm_source=x', 'https://gearworld.gr/about/?utm_source=x'],
+    ['http://gearworld.gr/privacy/', 'https://gearworld.gr/privacy/'],
+    ['http://www.gearworld.gr/', 'https://gearworld.gr/'],
     ['https://gearworldhub.com/gr', 'https://gearworld.gr/'],
     ['https://gearworldhub.com/gr/', 'https://gearworld.gr/'],
     ['https://gearworldhub.com/gr/about/', 'https://gearworld.gr/about/'],
