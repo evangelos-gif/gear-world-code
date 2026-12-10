@@ -3193,7 +3193,8 @@ http.createServer((q, s) => {
         Check ($lwCut -eq 30 -and $lwCutText.Contains('ΠΡΟΣΟΧΗ: κατέβηκαν 2 από 3 feeds· χωρίς νέο feed: 11534')) 'linkwise-feed-download: a feed cut in the middle: «ΠΡΟΣΟΧΗ: κατέβηκαν 2 από 3», exit 30'
         Check ($lwCutText.Contains('11532: OK, 3 προϊόντα') -and $lwCutText.Contains('11535: OK, 3 προϊόντα') -and $lwCutText.Contains('νέα προσπάθεια')) 'linkwise-feed-download: the other feeds finish, and one cut once comes whole on a new try'
         Check ($lwCutText.Contains('11534: η λήψη κόπηκε στη μέση') -and $lwCutText.Contains('προσπάθεια 3 από 3') -and $lwCutText.Contains('11534: δεν κατέβηκε (network error mid-download') -and -not $lwCutText.Contains('ERROR')) 'linkwise-feed-download: the cut feed is tried 3 times, then fails alone (no ERROR for the whole run)'
-        Check (@(Get-ChildItem -LiteralPath $lwArch -File -Filter '*.part').Count -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $lwArch 'LINKWISE_11534.csv.gz'))) 'linkwise-feed-download: no .part is left after a cut'
+        # Only the .part files of THIS run's programmes; the one of programme 99999 above stays untouched (L230).
+        Check (@(Get-ChildItem -LiteralPath $lwArch -File -Filter 'LINKWISE_1153*.csv.gz.part').Count -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $lwArch 'LINKWISE_11534.csv.gz')) -and (Test-Path -LiteralPath $lwOther)) 'linkwise-feed-download: no .part of its programmes is left after a cut (another programme''s .part untouched)'
         Check (-not $lwCutText.Contains($lwCode) -and -not $lwCutText.Contains('0004321')) 'linkwise-feed-download: the code is in no report after a cut'
     } finally {
         if ($lwProc -and -not $lwProc.HasExited) { Stop-Process -Id $lwProc.Id -Force -ErrorAction SilentlyContinue }
