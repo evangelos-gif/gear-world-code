@@ -36,7 +36,7 @@ export const AMAZON_FOOT = 'Gift ideas on Amazon UK (delivery to the United King
 // The legal texts last changed on this day (UK and EU GDPR wording as approved for the Gear World sites on 17 Nov 2026;
 // 19 Nov 2026: how the page language is chosen, L195; 24 Nov 2026: the Linkwise links of the direct stores, L226;
 // 10 Dec 2026: the Awin links of the Joybuy and AliExpress buttons on the tech ideas, L103).
-const LEGAL_UPDATED = '2026-12-10';
+const LEGAL_UPDATED = '2026-12-11';
 
 const asset = (site, p) => `/assets/${p}?v=${encodeURIComponent(site.assetVersion)}`;
 

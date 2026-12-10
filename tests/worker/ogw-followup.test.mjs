@@ -5,7 +5,7 @@
 //    Cyber Monday (site.cyberMonday, the day the hero's Black Friday button already uses, L208) the lists, the guide pages
 //    and the page itself say "7 checks before you choose"; the address and the steps stay the same.
 // 3. The legal pages name Awin (the Joybuy and AliExpress buttons of the tech ideas go through awin1.com), like the
-//    Linkwise part of L226, with the 13 sites' Awin privacy link, and "Last updated: 10 December 2026" (L103).
+//    Linkwise part of L226, with the 13 sites' Awin privacy link, and "Last updated: 11 December 2026" (L103).
 // Fake fetch, fixed days, never the network; no link is opened.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -228,7 +228,7 @@ test('follow-up 3: with Amazon links on, the UK legal pages say the Joybuy and A
   // The same address as the 13 sites' approved privacy page (src/pages/info.js).
   assert.ok(readFileSync('src/pages/info.js', 'utf8').includes('<p><a href="https://www.awin.com/gb/privacy">Awin privacy policy</a></p>'));
   for (const p of ['/privacy/', '/cookies/', '/terms/']) {
-    assert.ok(visible((await get(p)).text).includes('Last updated: 10 December 2026'), `${p}: the date moved on with the text (L103)`);
+    assert.ok(visible((await get(p)).text).includes('Last updated: 11 December 2026'), `${p}: the date moved on with the text (L103)`);
   }
   // The pages' own words stay true: the guide page does have Awin links for this visitor.
   const guide = (await get('/guides/tech-gift-ideas/')).text;
