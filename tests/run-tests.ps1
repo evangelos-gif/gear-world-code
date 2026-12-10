@@ -8099,6 +8099,8 @@ function Job-Step([string]$Name, [int]$Code, [string]$Extra) {
 Write-Job 'stops' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα', 'δύο'); Steps = @(`r`n" + (Job-Step 'a' 0 '') + "`r`n" + (Job-Step 'b' 5 '') + "`r`n" + (Job-Step 'c' 0 '') + "`r`n" + (Job-Step 'd' 0 "; Cleanup = 'a'") + "`r`n) }")
 Write-Job 'ok' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(`r`n" + (Job-Step 'a' 0 '') + "`r`n" + (Job-Step 'b' 0 '') + "`r`n) }")
 Write-Job 'badref' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(@{ Name = 'a'; Ref = 'main'; Tool = 'fake-step'; Args = @('-Name', 'a') }) }")
+Write-Job 'warns' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(`r`n" + (Job-Step 'a' 0 '') + "`r`n" + (Job-Step 'b' 30 '') + "`r`n" + (Job-Step 'c' 0 '') + "`r`n) }")
+Write-Job 'warnstops' ("@{ Title = 'Δοκιμή'; Phrase = 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ'; Plan = @('ένα'); Steps = @(`r`n" + (Job-Step 'a' 30 '') + "`r`n" + (Job-Step 'b' 5 '') + "`r`n" + (Job-Step 'c' 0 '') + "`r`n) }")
 $chLog = Join-Path $work 'chain-log.txt'
 $chOld = @{ L = $env:GW_CHAIN_TEST_LOG; R = $env:GW_CHAIN_TEST_LOCALREPO }
 $env:GW_CHAIN_TEST_LOG = $chLog
@@ -8123,6 +8125,36 @@ try {
     Check ((Run-Chain @('-Job', 'stops', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')) -eq 5) 'gw-chain: a failing step stops the chain with its exit code'
     $chL = Chain-Log
     Check ($chL.Contains('a|') -and $chL.Contains('b|') -and -not $chL.Contains('c|') -and $chL.Contains('d|')) 'gw-chain: nothing after the failure runs, except the Cleanup step of a step that ran (no test address left behind)'
+    # 10 Dec 2026: exit 30 = «ΠΡΟΣΟΧΗ» (e.g. 3 of 5 Linkwise feeds came, the other 2 kept their old file): the chain shows
+    # the step as ΠΡΟΣΟΧΗ, never ΕΝΤΑΞΕΙ, and goes on; a real failure after it still stops the chain.
+    $chNotice = Join-Path $work 'chain-notice.txt'
+    $env:GW_NOTIFY_TEST_FILE = $chNotice
+    try {
+        $chWarn = Run-Chain @('-Job', 'warns', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')
+    } finally {
+        Remove-Item Env:\GW_NOTIFY_TEST_FILE -ErrorAction SilentlyContinue
+    }
+    $chL = Chain-Log
+    Check ($chWarn -eq 30 -and $chL.Contains('a|') -and $chL.Contains('b|') -and $chL.Contains('c|')) 'gw-chain: a step with exit 30 (ΠΡΟΣΟΧΗ) does not stop the chain, which ends with exit 30'
+    $chRep = @(Get-ChildItem -LiteralPath $chOut -File -Filter 'GW_CHAIN_WARNS_*' | Sort-Object LastWriteTime)
+    $chRepText = ''
+    if ($chRep.Count -gt 0) { $chRepText = [System.IO.File]::ReadAllText($chRep[-1].FullName, [System.Text.Encoding]::UTF8) }
+    Check ($chRepText.Contains('b: ΠΡΟΣΟΧΗ (κωδικός 30)') -and -not $chRepText.Contains('b: ΕΝΤΑΞΕΙ') -and $chRepText.Contains('c: ΕΝΤΑΞΕΙ (0)') -and $chRepText.Contains('ΠΡΟΣΟΧΗ: έγιναν όλα τα βήματα, αλλά με προειδοποίηση στο: b') -and -not $chRepText.Contains('ΕΤΟΙΜΟ: έγιναν όλα')) 'gw-chain: the report shows the step as ΠΡΟΣΟΧΗ (never ΕΝΤΑΞΕΙ) and ends with ΠΡΟΣΟΧΗ'
+    Check (-not (Test-Path -LiteralPath $chNotice)) 'gw-chain: a step with exit 30 and -NoNotify gives no notice in the middle of the chain'
+    $chWs = Run-Chain @('-Job', 'warnstops', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')
+    $chL = Chain-Log
+    Check ($chWs -eq 5 -and $chL.Contains('b|') -and -not $chL.Contains('c|')) 'gw-chain: after a ΠΡΟΣΟΧΗ step a real failure still stops the chain with its own code'
+    $env:GW_NOTIFY_TEST_FILE = $chNotice
+    try {
+        $chRunText = (& $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $chTools 'gw-run.ps1') -LocalRepo $chRepo -Tool fake-step -Name w -Code 30 -OutDir $chOut -Chat '1 · Gear World Manager' | Out-String)
+        $chRunCode = $LASTEXITCODE
+    } finally {
+        Remove-Item Env:\GW_NOTIFY_TEST_FILE -ErrorAction SilentlyContinue
+    }
+    $chN = ''
+    if (Test-Path -LiteralPath $chNotice) { $chN = [System.IO.File]::ReadAllText($chNotice, [System.Text.Encoding]::UTF8) }
+    Check ($chRunCode -eq 30 -and $chRunText.Contains('ΠΡΟΣΟΧΗ (κωδικός 30)') -and $chRunText.Contains('1 · Gear World Manager')) 'gw-run: exit 30 is said in words (ΠΡΟΣΟΧΗ) with the chat, and passed on'
+    Check ($chN.Contains('Gear World – fake-step: ΠΡΟΣΟΧΗ') -and $chN.Contains('finished with a warning') -and -not $chN.Contains('ΣΦΑΛΜΑ')) 'gw-run: a last step with exit 30 gives the notice «… ΠΡΟΣΟΧΗ», not ΣΦΑΛΜΑ'
     Check ((Run-Chain @('-Job', 'badref', '-Approve', 'ΕΓΚΡΙΝΩ ΔΟΚΙΜΗ ΑΛΥΣΙΔΑΣ')) -eq 2 -and (Chain-Log) -eq '') 'gw-chain: a step without a full commit is refused before anything runs (exit 2)'
     Check ((Run-Chain @('-Job', 'nosuchjob', '-Approve', 'x')) -eq 2) 'gw-chain: an unknown job is refused (exit 2)'
     Check ((Run-Chain @('-Job', 'Bad Name!', '-Approve', 'x')) -eq 2) 'gw-chain: a bad job name is refused (exit 2)'

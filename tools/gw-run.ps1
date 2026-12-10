@@ -14,6 +14,10 @@
   Command finished.» (or «… stopped.») and a Windows notification «Gear World – <tool>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ», with the chat. -NoNotify (not passed to the tool) is for every gw-run of a paste except the
   LAST one, so the owner is told once, when everything is done; a step that STOPS always tells, even with -NoNotify.
   Tests only: GW_NO_NOTIFY (no sound, no notification), GW_NOTIFY_TEST_FILE (the notice is written to that file).
+  Exit 30 = «ΠΡΟΣΟΧΗ» (10 Dec 2026): the tool did part of its work and kept the old data for the rest, so the next steps
+  are safe (e.g. 3 of 5 Linkwise feeds came). Said in words (yellow line, notice «… ΠΡΟΣΟΧΗ», voice «… finished with a
+  warning.», middle beeps); with -NoNotify it tells nothing, like a success, because tools\gw-chain.ps1 goes on and tells
+  once at the end.
   When codeload.github.com cannot be reached (the owner's PC, 21 Nov 2026: its IPv4-only address does not answer there,
   lessons L212), the version is built from the newest complete older copy in %TEMP% plus the files that changed: GitHub's
   compare API lists them, each one is read from raw.githubusercontent.com and checked against its git blob SHA-1. So the
@@ -197,10 +201,15 @@ for ($i = 0; $i -lt $all.Count; $i++) {
 # Lessons L250: the sound, the voice and the Windows notification at the end of a command (the owner has dyschromatopsia,
 # so the two outcomes differ by WORDS, voice and the beeps' pitch, never by colour). Never stops the command if Windows refuses.
 # The Windows types are named as strings ([type]'...'), so a PowerShell without them (tests on Linux) never fails here.
-function Show-GwNotice([bool]$Ok, [string]$ToolName, [int]$Code, [string]$ChatName) {
+function Show-GwNotice([bool]$Ok, [string]$ToolName, [int]$Code, [string]$ChatName, [bool]$Warn = $false) {
     # The owner's rule of 27 Nov 2026 (all chats): 3 beeps, a voice «Gear World. Command finished.» and a notification
-    # «Gear World – <command>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ».
-    if ($Ok) {
+    # «Gear World – <command>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ» (and «… ΠΡΟΣΟΧΗ» for exit 30, 10 Dec 2026).
+    if ($Warn) {
+        $title = ('Gear World – {0}: ΠΡΟΣΟΧΗ' -f $ToolName)
+        $text = ('Τελείωσε με ΠΡΟΣΟΧΗ (κωδικός {0}): δεν έγιναν όλα.' -f $Code)
+        $say = 'Gear World. Command finished with a warning.'
+        $hz = 659
+    } elseif ($Ok) {
         $title = ('Gear World – {0}: ΕΤΟΙΜΟ' -f $ToolName)
         $text = 'Τελείωσε.'
         $say = 'Gear World. Command finished.'
@@ -235,7 +244,7 @@ function Show-GwNotice([bool]$Ok, [string]$ToolName, [int]$Code, [string]$ChatNa
         Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
         Add-Type -AssemblyName System.Drawing -ErrorAction Stop
         $icon = New-Object -TypeName 'System.Windows.Forms.NotifyIcon'
-        if ($Ok) {
+        if ($Ok -and -not $Warn) {
             $icon.Icon = ([type]'System.Drawing.SystemIcons')::Information
             $icon.BalloonTipIcon = 'Info'
         } else {
@@ -255,15 +264,20 @@ $exe = (Get-Process -Id $PID).Path
 $toolArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $toolPath) + @($rest.ToArray())
 & $exe @toolArgs
 $code = $LASTEXITCODE
+# Exit 30 = «ΠΡΟΣΟΧΗ»: done in part, the rest kept as it was (see the help above).
+$isWarn = ($code -eq 30)
 $chatName = ''
 if ($Chat) {
     $chatName = ($Chat -replace '[\r\n]', ' ').Trim()
     if ($code -eq 0) {
         Write-Host ('Αντιγράφηκε στο πρόχειρο. Πήγαινε στη συζήτηση με το Claude «{0}» και πάτα Ctrl+V.' -f $chatName) -ForegroundColor Green
+    } elseif ($isWarn) {
+        Write-Host ('ΠΡΟΣΟΧΗ (κωδικός {0}): τελείωσε, αλλά δεν έγιναν όλα. Αντιγράφηκε στο πρόχειρο. Πήγαινε στη συζήτηση με το Claude «{1}» και πάτα Ctrl+V.' -f $code, $chatName) -ForegroundColor Yellow
     } else {
         Write-Host ('Το εργαλείο σταμάτησε (κωδικός {0}). Πήγαινε στη συζήτηση με το Claude «{1}» και στείλε ό,τι γράφει η οθόνη (ή Ctrl+V).' -f $code, $chatName) -ForegroundColor Yellow
     }
 }
-# L250: once per paste when all went well (-NoNotify on the earlier steps), always when a step stopped.
-if ($code -ne 0 -or -not $NoNotify) { Show-GwNotice -Ok ($code -eq 0) -ToolName $Tool -Code $code -ChatName $chatName }
+# L250: once per paste when all went well (-NoNotify on the earlier steps), always when a step stopped. Exit 30 does
+# not stop anything, so with -NoNotify it is quiet like a success (the chain tells at the end).
+if (($code -ne 0 -and -not $isWarn) -or -not $NoNotify) { Show-GwNotice -Ok ($code -eq 0) -ToolName $Tool -Code $code -ChatName $chatName -Warn $isWarn }
 exit $code

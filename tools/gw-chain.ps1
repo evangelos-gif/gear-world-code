@@ -19,6 +19,10 @@
   Without the phrase nothing runs. At the end: one report with every step's report, copied to the clipboard.
   Exit: 0 all done, 1 no phrase, 2 unknown or broken job (nothing ran), otherwise the exit code of the first step that
   failed (nothing after it ran, except Cleanup steps).
+  A step that exits 30 («ΠΡΟΣΟΧΗ», 10 Dec 2026) did part of its work and kept the old data for the rest, so going on is
+  safe (e.g. 3 of 5 Linkwise feeds came and the other 2 kept their old file and its real time): it is shown as
+  «ΠΡΟΣΟΧΗ (κωδικός 30)», never «ΕΝΤΑΞΕΙ», and the next steps run. When nothing failed but a step warned, the chain ends
+  with «ΠΡΟΣΟΧΗ» and exit 30 (gw-run then says ΠΡΟΣΟΧΗ in words); a real failure still stops it with its own code.
   Tests only: GW_CHAIN_TEST_LOCALREPO (the steps run from that folder with gw-run -LocalRepo).
 
 .EXAMPLE
@@ -37,6 +41,8 @@ if (-not $OutDir) { $OutDir = Join-Path $HOME 'gear-world-reports' }
 $ChainDir = Join-Path $PSScriptRoot 'chains'
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss_fff'
 $t0 = Get-Date
+# Exit 30 of a step = «ΠΡΟΣΟΧΗ»: done in part, the rest kept as it was; the chain shows it and goes on (see the help).
+$WarnCode = 30
 
 $L = New-Object System.Collections.Generic.List[string]
 function Say([string]$text, [string]$color = '') {
@@ -131,7 +137,7 @@ Say ''
 Say 'ΣΧΕΔΙΟ:' 'Cyan'
 foreach ($p in @($data.Plan)) { Say ('  ' + [string]$p) }
 Say ''
-Say ('Βήματα με τη σειρά (το καθένα με το δικό του εργαλείο, backup και αναφορά· σταματά στο πρώτο λάθος):')
+Say ('Βήματα με τη σειρά (το καθένα με το δικό του εργαλείο, backup και αναφορά· σταματά στο πρώτο λάθος· ένα βήμα με «ΠΡΟΣΟΧΗ» δεν σταματά τα επόμενα):')
 $k = 0
 foreach ($s in $steps) {
     $k++
@@ -162,6 +168,7 @@ $testRepo = [string]$env:GW_CHAIN_TEST_LOCALREPO
 $ran = @{}
 $first = 0
 $results = New-Object System.Collections.Generic.List[string]
+$warned = New-Object System.Collections.Generic.List[string]
 foreach ($s in $steps) {
     $name = [string]$s.Name
     $isCleanup = $s.ContainsKey('Cleanup')
@@ -179,16 +186,28 @@ foreach ($s in $steps) {
     $c = $LASTEXITCODE
     if ($null -eq $c) { $c = 0 }
     $ran[$name] = $true
-    $results.Add(('{0}: {1}' -f $name, $(if ($c -eq 0) { 'ΕΝΤΑΞΕΙ (0)' } else { 'ΣΤΑΜΑΤΗΣΕ (κωδικός ' + $c + ')' })))
-    if ($c -ne 0 -and $first -eq 0) { $first = $c }
+    if ($c -eq 0) {
+        $results.Add(('{0}: ΕΝΤΑΞΕΙ (0)' -f $name))
+    } elseif ($c -eq $WarnCode) {
+        $results.Add(('{0}: ΠΡΟΣΟΧΗ (κωδικός {1}): έγινε ένα μέρος, το υπόλοιπο έμεινε όπως ήταν' -f $name, $c))
+        $warned.Add($name)
+        Say ('ΠΡΟΣΟΧΗ στο βήμα «{0}» (κωδικός {1}): έγινε ένα μέρος, το υπόλοιπο έμεινε όπως ήταν. Συνεχίζω με τα επόμενα βήματα.' -f $name, $c) 'Yellow'
+    } else {
+        $results.Add(('{0}: ΣΤΑΜΑΤΗΣΕ (κωδικός {1})' -f $name, $c))
+        if ($first -eq 0) { $first = $c }
+    }
 }
 
 Say ''
 Say 'ΑΠΟΤΕΛΕΣΜΑ:' 'Cyan'
 foreach ($r in $results) { Say ('  ' + $r) }
-if ($first -eq 0) {
-    Say 'ΕΤΟΙΜΟ: έγιναν όλα τα βήματα.' 'Green'
-} else {
+if ($first -ne 0) {
     Say ('ΣΤΑΜΑΤΗΣΑ στο πρώτο λάθος (κωδικός {0}). Ό,τι δεν έγινε δεν άλλαξε. Στείλε στο Claude την αναφορά.' -f $first) 'Magenta'
+    Finish $first
 }
-Finish $first
+if ($warned.Count -gt 0) {
+    Say ('ΠΡΟΣΟΧΗ: έγιναν όλα τα βήματα, αλλά με προειδοποίηση στο: {0}. Διάβασε τις γραμμές «ΠΡΟΣΟΧΗ» της αναφοράς και στείλε την στο Claude.' -f ($warned -join ', ')) 'Yellow'
+    Finish $WarnCode
+}
+Say 'ΕΤΟΙΜΟ: έγιναν όλα τα βήματα.' 'Green'
+Finish 0
