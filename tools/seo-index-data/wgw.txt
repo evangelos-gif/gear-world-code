@@ -1,0 +1,40 @@
+# Search Console, property sc-domain:womensgearworld.com: Performance > Search results (web), grouped by page, 2026-09-08 to 2026-12-08
+# (the last 3 months), product pages (/product/) with at least 10 impressions or at least 1 click, read on 11 Dec 2026
+# through OpenSEO (chat 1). Pages with 1-9 impressions and no click are not listed (the tool takes a full export with -SearchConsole).
+# One line per product page https://womensgearworld.com/product/<slug>-<product_id>/: its product id and its impressions
+# (the highest when Google listed the same id under two addresses). Read by tools/seo-index.mjs (src/lib/seo-index.js).
+product_id,impressions
+255,1
+1445,1
+19493,1
+20050,1
+20873,3
+23508,4
+23512,2
+23564,14
+23583,8
+23795,3
+23961,1
+24212,2
+24228,10
+24557,10
+24584,12
+24639,3
+24745,13
+25204,10
+30040,1
+30044,1
+30422,4
+31447,1
+31949,1
+31983,16
+32122,3
+32295,3
+32386,16
+32961,1
+34520,2
+34617,53
+35135,1
+35424,1
+35431,1
+43408,1

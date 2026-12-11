@@ -11,7 +11,8 @@
   or with it empty, every page is as before, so the order with ALL UPDATES does not matter.
   The list of each site (tools/seo-index.mjs):
     old  there before 15 Nov 2026 (-Before), a price check in the last 30 days, active, a retailer that delivers to the UK;
-    gsc  at least 1 Search Console impression in the last 90 days (tools/seo-index-data/<site>.csv, or -SearchConsole);
+    gsc  Search Console impressions in the last 90 days (tools/seo-index-data/<site>.txt: at least 10 impressions or a
+         click; a full export on top with -SearchConsole);
     one home per product across the 13 sites: the same product (retailer + its own product id) is indexed on one site
     only: the one with the most impressions, else the one that has had it longest, else the first in the network order.
   A site where no product qualifies gets one row with id 0: no product page of that site is indexed.

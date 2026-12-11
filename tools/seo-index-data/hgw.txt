@@ -1,0 +1,62 @@
+# Search Console, property sc-domain:homegearworld.com: Performance > Search results (web), grouped by page, 2026-09-08 to 2026-12-08
+# (the last 3 months), product pages (/product/) with at least 10 impressions or at least 1 click, read on 11 Dec 2026
+# through OpenSEO (chat 1). Pages with 1-9 impressions and no click are not listed (the tool takes a full export with -SearchConsole).
+# One line per product page https://homegearworld.com/product/<slug>-<product_id>/: its product id and its impressions
+# (the highest when Google listed the same id under two addresses). Read by tools/seo-index.mjs (src/lib/seo-index.js).
+product_id,impressions
+5760,1
+9045,16
+14181,2
+14752,6
+14964,11
+16107,3
+16111,1
+16130,6
+16193,1
+16295,11
+16429,3
+16446,10
+16571,1
+16674,3
+16733,10
+16738,1
+16865,21
+16880,20
+16974,10
+16994,2
+17007,5
+17071,1
+17088,4
+17236,1
+17388,3
+17408,1
+17491,3
+17521,2
+17624,1
+17634,4
+17650,11
+17735,17
+17886,13
+17888,13
+18071,14
+18411,1
+18426,19
+18429,2
+18963,36
+19960,2
+20001,4
+20005,6
+20153,60
+20344,5
+20595,2
+20667,13
+20676,1
+20691,3
+20701,11
+20736,4
+20796,1
+20887,1
+20931,13
+21075,4
+21141,1
+21245,29

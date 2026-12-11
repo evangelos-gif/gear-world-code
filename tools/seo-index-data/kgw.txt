@@ -1,0 +1,25 @@
+# Search Console, property sc-domain:kidsgearworld.com: Performance > Search results (web), grouped by page, 2026-09-08 to 2026-12-08
+# (the last 3 months), product pages (/product/) with at least 10 impressions or at least 1 click, read on 11 Dec 2026
+# through OpenSEO (chat 1). Pages with 1-9 impressions and no click are not listed (the tool takes a full export with -SearchConsole).
+# One line per product page https://kidsgearworld.com/product/<slug>-<product_id>/: its product id and its impressions
+# (the highest when Google listed the same id under two addresses). Read by tools/seo-index.mjs (src/lib/seo-index.js).
+product_id,impressions
+1623,17
+4144,11
+4225,2
+4413,1
+4454,2
+4552,77
+4963,3
+4983,2
+5079,2
+5168,1
+5216,1
+5397,1
+5490,2
+8182,1
+10065,28
+10067,28
+10073,26
+10074,25
+10088,8

@@ -6,7 +6,7 @@
 // The rule, per product row of a site (UK view, the view Google gets and the sitemaps list, lessons L107):
 //   "old"  the product was there before 15 Nov 2026 (created_at / first_seen_at) and its price was checked in the last
 //          30 days (updated_at / last_seen_at), active, and its retailer delivers to the UK;
-//   "gsc"  the product page had at least 1 Search Console impression in the last 90 days (tools/seo-index-data/<site>.csv,
+//   "gsc"  the product page had Search Console impressions in the last 90 days (tools/seo-index-data/<site>.txt,
 //          read with OpenSEO; or an export given with -SearchConsole), active, and its retailer delivers to the UK (its
 //          price check is not asked: the page itself is noindex while it is older than 30 days, L107).
 // One home per product across the network: the same product (same retailer and the retailer's own product id, else the
@@ -116,7 +116,7 @@ export function parseGscText(text, { domains = {}, fileSite = '' } = {}) {
   return out;
 }
 
-// Every Search Console list: the data files of the repo (tools/seo-index-data/<site>.csv) and any extra files. The same
+// Every Search Console list: the data files of the repo (tools/seo-index-data/<site>.txt) and any extra files. The same
 // product twice (two files, or a file given twice): its highest number, never the sum. Returns Map site -> Map id -> n.
 export async function readGsc({ extra = [], dataDir = DATA_DIR } = {}) {
   const domains = {};
@@ -124,7 +124,8 @@ export async function readGsc({ extra = [], dataDir = DATA_DIR } = {}) {
   const all = new Map(NETWORK_ORDER.map(c => [c, new Map()]));
   const add = rows => { for (const r of rows) { const m = all.get(r.site); m.set(r.id, Math.max(m.get(r.id) || 0, r.impressions)); } };
   if (existsSync(dataDir)) {
-    for (const f of readdirSync(dataDir).filter(n => /^[a-z]{3}\.csv$/.test(n)).sort()) {
+    // <site>.txt (the repo keeps no .csv: .gitignore, feed data stays on the PC); a <site>.csv of a local copy is read too.
+    for (const f of readdirSync(dataDir).filter(n => /^[a-z]{3}\.(txt|csv)$/.test(n)).sort()) {
       const code = f.slice(0, 3);
       if (!NETWORK_ORDER.includes(code)) continue;
       add(parseGscText(readFileSync(join(dataDir, f), 'utf8'), { domains, fileSite: code }));

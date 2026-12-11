@@ -240,8 +240,7 @@ test('the committed Search Console files: one per site at most, product ids only
   const dir = 'tools/seo-index-data';
   if (!existsSync(dir)) return;
   for (const f of readdirSync(dir)) {
-    assert.match(f, /^([a-z]{3}\.csv|README\.md)$/, f);
-    if (!f.endsWith('.csv')) continue;
+    assert.match(f, /^[a-z]{3}\.txt$/, f);
     assert.ok(CODES.includes(f.slice(0, 3)), f);
     const text = read(`${dir}/${f}`);
     assert.ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(text), `${f}: ASCII`);
