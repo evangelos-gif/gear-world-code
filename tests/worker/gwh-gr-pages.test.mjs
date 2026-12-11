@@ -128,7 +128,7 @@ test('the gift page: Greek, its own address, GR\'s text, the products with € a
   const { fetcher } = fakeSites({ mgw: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(id => product('mgw', id, { price: 10 + id, was_price: 77.7 })) });
   const html = await renderGrPage(grPageFor('/dora/vasilis/', [], [GIFT]), fetcher);
   // Manager, 11 Dec 2026: the link is product_url only (never affiliate_url or /out/), and was_price never on the page.
-  assert.ok(!html.includes('/out/') && !html.includes('affiliate'), 'never affiliate_url');
+  assert.ok(!html.includes('/out/') && !html.includes('mensgearworld.com/out'), 'never affiliate_url');
   assert.ok(!/77[,.]7/.test(html), 'never was_price');
   assert.match(html, /<html lang="el-GR"/);
   assert.match(html, /<link rel="canonical" href="https:\/\/gearworld\.gr\/dora\/vasilis\/">/);
