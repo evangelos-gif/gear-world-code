@@ -95,9 +95,7 @@ test('L247: every new wave C source on the new-engine sites has a line, and the 
   const plaud = sources('tgw').find(s => s.advertiserId === 21213);
   assert.equal(plaud.approved, false, 'Plaud: AI note takers and plans the TGW rules do not place, not imported');
   // L238: the Awin programmes with a feed last refreshed in May 2026 stay out even where a CJ copy comes in.
-  // EcoFlow (tgw 59181) came back in wave J3 (L288, 11 Dec 2026) with its English feeds refreshed 10 Dec 2026, never the May one.
-  assert.ok(!sources('tgw').find(x => x.advertiserId === 59181).feedIds.includes(108774), 'EcoFlow: not the feed of May (L238)');
-  for (const [site, id] of [['tgw', 105387], ['agw', 43671], ['agw', 70817], ['sgw', 88507]]) {
+  for (const [site, id] of [['tgw', 105387], ['tgw', 59181], ['agw', 43671], ['agw', 70817], ['sgw', 88507]]) {
     const s = sources(site).find(x => x.advertiserId === id && !x.network);
     assert.ok(s && s.approved === false, `${site} ${id}: waits (L238)`);
   }

@@ -28,8 +28,8 @@ export const WAVE_J = Object.freeze([
   { site: 'agw', retailer: 'ATP Autoteile DE', countries: ['DE'], language: 'de', source: SRC_J3 },
   // SGW: shop4runners (Awin 20372, «shop4runners DE/AT»), German names, Germany and Austria.
   { site: 'sgw', retailer: 'shop4runners DE', countries: ['DE', 'AT'], language: 'de', source: SRC_J3 },
-  // TGW: EcoFlow (Awin 59181, its English feeds refreshed 10 Dec 2026) and INIU (Awin 62773), US dollars.
-  { site: 'tgw', retailer: 'EcoFlow US', countries: ['US'], source: SRC_J3 },
+  // TGW: INIU (Awin 62773), power banks and chargers, US dollars. EcoFlow (Awin 59181) waits: its power stations and solar
+  // panels are "not tech" for TGW and "not travel" for VGW (dry run of 11 Dec 2026), so no site places them yet.
   { site: 'tgw', retailer: 'INIU US', countries: ['US'], source: SRC_J3 },
   // ZGW: Veehoo (Awin 97001), dog beds and cots, US dollars.
   { site: 'zgw', retailer: 'Veehoo US', countries: ['US'], source: SRC_J3 },
