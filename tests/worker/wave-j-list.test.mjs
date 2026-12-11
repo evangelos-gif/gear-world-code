@@ -19,11 +19,15 @@ const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8'))
 const src = (s, name) => sources(s).find(x => x.retailer === name && x.approved);
 
 test('L288: every wave J line has one approved source in euros, a new name, and the same countries and language in deliversTo', () => {
-  assert.deepEqual(WAVE_J.map(l => `${l.site} ${l.retailer}`), ['agw Banden NL', 'sgw Gigasport AT', 'sgw FitBalance FI', 'sgw Trainershop FI', 'sgw Padeldiscount NL']);
+  assert.deepEqual(WAVE_J.map(l => `${l.site} ${l.retailer}`), ['agw Banden NL', 'sgw Gigasport AT', 'sgw FitBalance FI', 'sgw Trainershop FI', 'sgw Padeldiscount NL',
+    // J3 (11 Dec 2026): the Awin approvals of 9-10 Dec 2026 outside the UK.
+    'agw ATP Autoteile DE', 'sgw shop4runners DE', 'tgw EcoFlow US', 'tgw INIU US', 'zgw Veehoo US']);
   for (const l of WAVE_J) {
     assert.equal(sources(l.site).filter(x => x.retailer === l.retailer && x.approved).length, 1, `${l.site} ${l.retailer}: one source`);
     const s = src(l.site, l.retailer);
-    assert.equal(s.currency, 'EUR', `${l.retailer}: euros (no site shows kroner yet: wave J2)`);
+    // Euros (no site shows kroner yet: wave J2), or US dollars for a shop of the US only (J3, L169: its dollar rows only).
+    if (s.currency === 'USD') assert.deepEqual([...l.countries], ['US'], `${l.retailer}: dollars only in the US`);
+    else assert.equal(s.currency, 'EUR', `${l.retailer}: euros (no site shows kroner yet: wave J2)`);
     assert.ok(!s.paused && !s.closed, `${l.retailer}: to be imported`);
     assert.ok(!['GB', 'WORLD'].some(c => l.countries.includes(c)), `${l.retailer}: never GB or WORLD`);
     if (l.language) {
@@ -46,11 +50,34 @@ test('L288: every wave J line has one approved source in euros, a new name, and 
 
 test('L280, L288: with the wave J lines no site passes its view-group limit; TGW and HGW get no new country', () => {
   for (const s of SITES) assert.ok(countryGroups(config[s]).list.length <= viewGroupLimit(s), `${s}: view groups`);
-  assert.ok(!WAVE_J.some(l => l.site === 'tgw' || l.site === 'hgw'), 'TGW and HGW stay at 10 until their 503 fix');
+  assert.ok(!WAVE_J.some(l => l.site === 'hgw'), 'HGW stays at 10 until its 503 fix');
+  // TGW takes only shops of a country it already has a view for (J3: the US), so it stays at its 10 view groups.
+  const tgwBefore = countryGroups(withoutWaveA('tgw', config.tgw)).list.length;
+  for (const l of WAVE_J.filter(x => x.site === 'tgw')) assert.deepEqual([...l.countries], ['US'], `${l.retailer}: the US view TGW has`);
+  assert.ok(countryGroups(config.tgw).list.length <= 10, 'TGW: at most 10 view groups');
+  assert.ok(tgwBefore >= 1);
   // Sporty gets its first Finnish and Austrian views; Finland sees the two Finnish shops, Austria Gigasport.
   const groups = countryGroups(config.sgw).list.map(g => g.countries.join(','));
   assert.ok(groups.some(g => g.split(',').includes('FI')), 'SGW: a view for Finland');
   assert.ok(groups.some(g => g.split(',').includes('AT')), 'SGW: a view for Austria');
+});
+
+test('L288, J3: the shops of 9-10 Dec 2026: ATP is all car parts, shop4runners all running, the US shops in dollars, the UK ones without a line, stale feeds out', () => {
+  const atp = src('agw', 'ATP Autoteile DE');
+  assert.equal(atp.categoryDefault, 'parts-maintenance');
+  assert.equal(atp.maxProducts, 15000, 'ATP: 874,095 rows on Awin, at most 15,000 kept');
+  const s4r = src('sgw', 'shop4runners DE');
+  assert.equal(sgwClassify('Brooks Ghost 16 Laufschuhe Herren', 'Laufschuhe > Herren', '', s4r).slug, 'running');
+  assert.equal(sgwClassify('Maurten Gel 100', 'Ernährung', '', s4r).slug, 'running', 'no word places it: the shop\'s sport');
+  assert.equal(sgwClassify('Garmin Forerunner 265', 'Uhren', '', s4r).ok, false, 'its sport watches stay on TGW\'s side (DENY first)');
+  for (const [site, n] of [['tgw', 'EcoFlow US'], ['tgw', 'INIU US'], ['zgw', 'Veehoo US']]) assert.equal(src(site, n).currency, 'USD', n);
+  assert.deepEqual(src('tgw', 'EcoFlow US').feedIds, [119768, 119865, 119867, 119872], 'EcoFlow: the English feeds of 10 Dec 2026, not the May one');
+  for (const [site, n] of [['sgw', 'Salomon UK'], ['sgw', 'Gray-Nicolls'], ['sgw', 'Gilbert Rugby'], ['sgw', 'ChildrensFootball.com UK'], ['agw', 'XTRONS'], ['pgw', 'Yuplay UK']]) {
+    assert.equal(src(site, n).currency, 'GBP', n);
+    assert.ok(!WAVE_J.some(l => l.retailer === n), `${n}: the UK is the default, no line`);
+  }
+  // L238: feeds last refreshed in May to August wait (no true price): no source, no line.
+  for (const id of [125680, 16673, 113980]) for (const s of SITES) assert.ok(!sources(s).some(x => Number(x.advertiserId) === id && x.approved), `${s} ${id}: stale feed`);
 });
 
 test('L288: Banden NL is the tyres.net layout: brand + model + size for tyres, its wheels stay out', () => {
