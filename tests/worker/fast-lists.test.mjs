@@ -288,6 +288,8 @@ test('L159: memo() keeps counts, filters and the census (the Worker\'s cache); a
 
 test('L159: a busy database (import or overload) gives the page\'s day-long copy, else 503 with Retry-After; any other error stays 500', async () => {
   assert.equal(isDbBusy(new Error('D1_ERROR: Currently processing a long-running import.')), true);
+  assert.equal(isDbBusy(new Error('D1_ERROR: Currently processing an import job.')), true);
+  assert.equal(isDbBusy(new Error('Error: D1_ERROR: Currently processing an import job. at getProduct')), true);
   assert.equal(isDbBusy(new Error('D1 DB is overloaded. Too many resources consumed within a 10 second window.')), true);
   assert.equal(isDbBusy(new Error('D1_ERROR: no such column: foo')), false);
   assert.equal(isDbBusy(new Error('TypeError: x is undefined')), false);

@@ -92,7 +92,9 @@ function cacheControl(kind) {
 export function isDbBusy(err) {
   const text = String((err && (err.message || err)) || '');
   if (/too many SQL variables/i.test(text)) return false;
-  return /\bD1\b|D1_ERROR/.test(text) && /overloaded|long-running import|too many|queued|timed? ?out|connection lost|reset|unavailable|try again/i.test(text);
+  // "Currently processing an import job." is D1's newer wording of the import lock (seen 10-11 Dec 2026 on WGW, HGW, MGW,
+  // KGW during the imports: 103 answers of 500 instead of the stale copy or 503, lessons L298).
+  return /\bD1\b|D1_ERROR/.test(text) && /overloaded|long-running import|import job|too many|queued|timed? ?out|connection lost|reset|unavailable|try again/i.test(text);
 }
 export const STALE_SECONDS = 86400;
 // The Cache-Control of a fresh answer, kept beside its copy in the cache and put back when the copy goes out (L106, L264).
