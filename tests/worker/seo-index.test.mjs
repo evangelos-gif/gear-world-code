@@ -326,6 +326,45 @@ test('the plan: the UK view, the price check for "old" only, and ONE home per pr
   assert.equal(tool.retailerKey('Ζαπ Μπαταρίες GR'), 'ζαπμπαταρίεςgr', 'Greek names keep their letters');
 });
 
+test('the home rule never drops a product everywhere: each listed product stays on exactly ONE site (random networks)', () => {
+  const now = Date.parse('2026-12-11T12:00:00Z');
+  const sites = { cgw: config.cgw, mgw: config.mgw, wgw: config.wgw, tgw: config.tgw, hgw: config.hgw };
+  const codes = Object.keys(sites);
+  let seed = 7;
+  const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let round = 0; round < 30; round++) {
+    const rows = new Map(codes.map(c => [c, []]));
+    const gsc = new Map(codes.map(c => [c, new Map()]));
+    let id = 1;
+    for (let k = 0; k < 40; k++) {
+      // One product (one shop id) on 1-5 random sites, sometimes with impressions, sometimes the same first day.
+      const on = codes.filter(() => rnd(2) === 0);
+      for (const c of on.length ? on : [codes[rnd(codes.length)]]) {
+        const r = { id: id++, retailer: ['Finediam', 'Joybuy UK', 'Joybuy'][rnd(3)].replace('Joybuy UK', 'Joybuy'), mpid: `K${k}`, apid: '', first_seen: `2026-10-0${1 + rnd(3)} 10:00:00`, last_seen: '2026-12-10 06:00:00', q: 'old' };
+        rows.get(c).push(r);
+        if (rnd(3) === 0) { rows.get(c).push({ ...r, q: 'gsc' }); gsc.get(c).set(r.id, 1 + rnd(4)); }
+      }
+    }
+    const plan = tool.planAll(rows, gsc, sites, { now });
+    const listedBy = new Map();
+    const keptBy = new Map();
+    for (const c of codes) {
+      const ids = new Set(plan.sites[c].rows.map(r => r.id));
+      for (const r of rows.get(c)) {
+        const key = tool.productKey(sites[c], r);
+        if (!listedBy.has(key)) listedBy.set(key, new Set());
+        listedBy.get(key).add(c);
+        if (ids.has(r.id)) { if (!keptBy.has(key)) keptBy.set(key, new Set()); keptBy.get(key).add(c); }
+      }
+    }
+    for (const [key, on] of listedBy) {
+      const kept = keptBy.get(key) || new Set();
+      assert.equal(kept.size, 1, `round ${round}, ${key}: indexed on exactly one site (on ${[...on].join(',')}, kept ${[...kept].join(',')})`);
+      assert.ok(on.has([...kept][0]), `${key}: its home is one of the sites that list it`);
+    }
+  }
+});
+
 test('the SQL files on a real SQLite: fill a copy, swap it in (the previous list kept), roll back, switch off', () => {
   const rows = Array.from({ length: 1203 }, (_, i) => ({ id: i + 1, reason: i % 2 ? 'old' : "gsc:4" }));
   const sql = tool.fillSql(rows, '2026-12-11 12:00:00');

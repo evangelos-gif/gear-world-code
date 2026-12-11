@@ -7918,6 +7918,8 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $siOldPath = $env:PATH
     $env:PATH = $siBin + ';' + $siOldPath
     $env:GW_FAKE_STATE = $siState
+    # The sites' /api/stats (how many products the UK view shows) without the network.
+    $env:GW_TEST_SEO_STATS = '1000'
     $siCalls = Join-Path $siState 'calls.log'
     function Run-SI([string[]]$a) {
         $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $siTool, '-WorkDir', $siWork, '-OutDir', $siOut, '-SkipInstall', '-NoClipboard') + $a
@@ -7946,7 +7948,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((@([regex]::Matches($c, 'MAX\(id\)')).Count -eq 13) -and -not ($c -match '--file|time-travel') -and ($c -match "mens-gear-world --remote --json --command `"SELECT id, retailer, merchant_product_id AS mpid") -and ($c -match 'construction-gear-customers') -and ($c -match 'pets-gear-world')) 'seo index plan: only SELECTs, all 13 databases (the home rule needs them)'
         Check (-not ($c -match "--command `"[^`"]*[<>]")) 'seo index plan: no < or > on a cmd line (BETWEEN only)'
         $r = SILast 'SEO_INDEX_PLAN_*.txt'
-        Check ($r.Contains('ΕΓΚΡΙΝΩ SEO INDEX ALL') -and $r.Contains('MGW: 3 προϊόντα στη λίστα') -and $r.Contains('1 όχι για το ΗΒ') -and $r.Contains('CGW: 0 προϊόντα') -and $r.Contains('ΚΑΝΕΝΑ προϊόν') -and $r.Contains('δεν άλλαξε τίποτα')) 'seo index plan: per site the list and why, the phrase, nothing changed'
+        Check ($r.Contains('ΕΓΚΡΙΝΩ SEO INDEX ALL') -and $r.Contains('MGW: 3 προϊόντα στη λίστα από 1000 ορατά στο ΗΒ σήμερα') -and $r.Contains('1 όχι για το ΗΒ') -and $r.Contains('CGW: 0 προϊόντα') -and $r.Contains('ΚΑΝΕΝΑ προϊόν') -and $r.Contains('δεν άλλαξε τίποτα')) 'seo index plan: per site the list and why, the phrase, nothing changed'
         $fillM = SIPlanSql 'mgw-fill.sql'
         Check ($fillM.Contains('CREATE TABLE seo_index_next (product_id INTEGER PRIMARY KEY') -and $fillM.Contains("(1, 'old', '") -and $fillM.Contains("(3, 'old', '") -and -not $fillM.Contains("(4, 'old'")) 'seo index plan: the MGW fill file has its 3 products, not the one hidden from the UK'
         Check ((SIPlanSql 'cgw-fill.sql').Contains("(0, 'none', '")) 'seo index plan: a site with no product gets the mark 0'
@@ -8003,6 +8005,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     } finally {
         $env:PATH = $siOldPath
         Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+        Remove-Item Env:\GW_TEST_SEO_STATS -ErrorAction SilentlyContinue
     }
 }
 

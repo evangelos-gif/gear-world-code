@@ -62,19 +62,19 @@ $Bad = 'Magenta'
 
 # The 13 sites by their database names, as the other D1 tools find them (d1-photo-column.ps1). Migration file per layout.
 $Sites = @(
-    @{ code = 'cgw'; db = 'construction-gear-customers'; mig = '0003_seo_index.sql' },
-    @{ code = 'mgw'; db = 'mens-gear-world'; mig = '0003_seo_index.sql' },
-    @{ code = 'wgw'; db = 'womens-gear-world'; mig = '0003_seo_index.sql' },
-    @{ code = 'kgw'; db = 'kids-gear-world'; mig = '0003_seo_index.sql' },
-    @{ code = 'hgw'; db = 'home-gear-world'; mig = '0003_seo_index.sql' },
-    @{ code = 'ggw'; db = 'garden-gear-world'; mig = '0003_seo_index.sql' },
-    @{ code = 'tgw'; db = 'technology-gear-world'; mig = '0005_seo_index.sql' },
-    @{ code = 'agw'; db = 'car-gear-world'; mig = '0005_seo_index.sql' },
-    @{ code = 'vgw'; db = 'travel-gear-world'; mig = '0005_seo_index.sql' },
-    @{ code = 'sgw'; db = 'sporty-gear-world'; mig = '0005_seo_index.sql' },
-    @{ code = 'bgw'; db = 'biker-gear-world'; mig = '0005_seo_index.sql' },
-    @{ code = 'pgw'; db = 'gaming-gear-world'; mig = '0005_seo_index.sql' },
-    @{ code = 'zgw'; db = 'pets-gear-world'; mig = '0005_seo_index.sql' }
+    @{ code = 'cgw'; db = 'construction-gear-customers'; mig = '0003_seo_index.sql'; domain = 'constructiongearworld.com' },
+    @{ code = 'mgw'; db = 'mens-gear-world'; mig = '0003_seo_index.sql'; domain = 'mensgearworld.com' },
+    @{ code = 'wgw'; db = 'womens-gear-world'; mig = '0003_seo_index.sql'; domain = 'womensgearworld.com' },
+    @{ code = 'kgw'; db = 'kids-gear-world'; mig = '0003_seo_index.sql'; domain = 'kidsgearworld.com' },
+    @{ code = 'hgw'; db = 'home-gear-world'; mig = '0003_seo_index.sql'; domain = 'homegearworld.com' },
+    @{ code = 'ggw'; db = 'garden-gear-world'; mig = '0003_seo_index.sql'; domain = 'gardengearworld.com' },
+    @{ code = 'tgw'; db = 'technology-gear-world'; mig = '0005_seo_index.sql'; domain = 'technologygearworld.com' },
+    @{ code = 'agw'; db = 'car-gear-world'; mig = '0005_seo_index.sql'; domain = 'cargearworld.com' },
+    @{ code = 'vgw'; db = 'travel-gear-world'; mig = '0005_seo_index.sql'; domain = 'travelgearworld.com' },
+    @{ code = 'sgw'; db = 'sporty-gear-world'; mig = '0005_seo_index.sql'; domain = 'sportygearworld.com' },
+    @{ code = 'bgw'; db = 'biker-gear-world'; mig = '0005_seo_index.sql'; domain = 'bikergearworld.com' },
+    @{ code = 'pgw'; db = 'gaming-gear-world'; mig = '0005_seo_index.sql'; domain = 'gaminggearworld.com' },
+    @{ code = 'zgw'; db = 'pets-gear-world'; mig = '0005_seo_index.sql'; domain = 'petsgearworld.com' }
 )
 
 $L = New-Object System.Collections.Generic.List[string]
@@ -187,6 +187,18 @@ function Select-Rows([string]$db, [string]$sql) {
     $j = Get-JsonArray $r.text
     if ($null -eq $j -or $j.Count -lt 1) { return @{ ok = $false; rows = @(); text = $r.text } }
     return @{ ok = $true; rows = @($j[0].results); text = $r.text }
+}
+
+# How many products a UK visitor (and Google) can see on the site now: the site's own /api/stats (public, read-only, kept an
+# hour by the site, the number the Hub shows). -1 when it does not answer (the plan still goes on).
+function Get-Visible($site) {
+    if ($env:GW_TEST_SEO_STATS) { return [long]$env:GW_TEST_SEO_STATS }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $resp = Invoke-WebRequest -UseBasicParsing -TimeoutSec 30 -Uri ('https://{0}/api/stats' -f $site.domain) -Headers @{ 'User-Agent' = 'GearWorldQA-bot/1.0 (seo-index plan)' }
+        $j = ConvertFrom-Json -InputObject $resp.Content
+        return [long]$j.products
+    } catch { return -1 }
 }
 
 function Show-Tail([string]$text, [int]$n = 6) {
@@ -342,7 +354,9 @@ if ($Before) { $beforeArgs = @('--before', $Before) }
 Say ''
 Say '1. Διαβάζω τις 13 βάσεις (μόνο SELECT, για τον κανόνα «ένα σπίτι ανά προϊόν»):'
 $problems = 0
+$visible = @{}
 foreach ($s in $Sites) {
+    $visible[$s.code] = Get-Visible $s
     $mx = Select-Rows $s.db 'SELECT MAX(id) AS m FROM products'
     if (-not $mx.ok -or $mx.rows.Count -lt 1) {
         Stop-Login $mx.text
@@ -391,7 +405,13 @@ foreach ($s in $Sites) {
     if ($p.notHomeTo) { foreach ($prop in $p.notHomeTo.PSObject.Properties) { $to += ('{0} {1}' -f $prop.Value, $prop.Name.ToUpper()) } }
     $toText = ''
     if ($to.Count -gt 0) { $toText = ' (σπίτι τους: ' + ($to -join ', ') + ')' }
-    $line = '   {0}: {1} προϊόντα στη λίστα (old {2}, gsc {3}); έξω: {4} όχι για το ΗΒ ή παλιά τιμή, {5} με σπίτι άλλο site{6}; Search Console: {7} ids, {8} δεν είναι ενεργά' -f $s.code.ToUpper(), $p.listed, $p.old, $p.gsc, $p.hidden, $p.notHome, $toText, $p.gscAsked, $p.gscMissing
+    $vis = '?'
+    $share = ''
+    if ([long]$visible[$s.code] -ge 0) {
+        $vis = [string]$visible[$s.code]
+        if ([long]$visible[$s.code] -gt 0) { $share = ' ({0}%)' -f [math]::Round(100.0 * [long]$p.listed / [long]$visible[$s.code], 1) }
+    }
+    $line = '   {0}: {1} προϊόντα στη λίστα από {9} ορατά στο ΗΒ σήμερα{10} (old {2}, gsc {3}); έξω: {4} όχι για το ΗΒ ή παλιά τιμή, {5} με σπίτι άλλο site{6}; Search Console: {7} ids, {8} δεν είναι ενεργά' -f $s.code.ToUpper(), $p.listed, $p.old, $p.gsc, $p.hidden, $p.notHome, $toText, $p.gscAsked, $p.gscMissing, $vis, $share
     if ($p.write) {
         $color = ''
         if ([int]$p.listed -eq 0) { $color = $Warn; $line += ' - ΚΑΝΕΝΑ προϊόν: καμία σελίδα προϊόντος αυτού του site στο Google (μόνο αρχική και κατηγορίες)' }
@@ -399,6 +419,7 @@ foreach ($s in $Sites) {
     } else { Say ($line + ' (δεν γράφεται σε αυτή την εκτέλεση)') }
 }
 Say ('   Αρχεία του πλάνου (SQL ανά site): {0}' -f $sqlDir)
+Say '   «Ορατά στο ΗΒ σήμερα» = το /api/stats κάθε site: όσα βλέπουν η Google και ένας επισκέπτης από το ΗΒ· τα υπόλοιπα μένουν ανοιχτά με noindex.'
 Say '   Γράφονται ΜΟΝΟ οι πίνακες seo_index* (ποτέ τα products). Πριν από κάθε αλλαγή: σημείο επαναφοράς (Time Travel) κάθε βάσης.'
 Say '   Τα sites (με τον κώδικα του ALL UPDATES) διαβάζουν τη λίστα αμέσως· οι σελίδες στην cache αλλάζουν μέσα σε λίγα λεπτά.'
 
