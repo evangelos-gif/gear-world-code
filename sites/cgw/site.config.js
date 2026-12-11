@@ -20,7 +20,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-cgw-allupd-2',
+  assetVersion: '2026-12-12-cgw-disc-1',
   promos: promosFor('CGW'),
   // Buying guides (/guides/, lessons L82): words in guides.js, prices and stock live from the database.
   guides,

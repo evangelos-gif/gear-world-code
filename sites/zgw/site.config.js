@@ -24,7 +24,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-zgw-allupd-2',
+  assetVersion: '2026-12-12-zgw-disc-1',
   promos: promosFor('ZGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'zgw',

@@ -21,7 +21,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-11-wgw-allupd-2',
+  assetVersion: '2026-12-12-wgw-disc-1',
   promos: promosFor('WGW'),
   // Buying guides (/guides/, lessons L82): words in guides.js, prices and stock live from the database.
   guides,

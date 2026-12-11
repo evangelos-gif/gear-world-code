@@ -12,7 +12,7 @@ const CODES = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 't
 const NEW_KEYS = ['Saved list', '+ Save', '✓ Saved', 'Saved to your list.', 'Your saved list is full ({0} products).', 'Your saved list is empty',
   'Clear the saved list', 'Use the + Save button on any product to keep it here while you compare retailers.', 'Sold by', '(not by Gear World)',
   '{0} delivers to', 'Stock at {0}', 'Contact:', 'Run by Evangelos Kalogerakis, United Kingdom',
-  "We don't sell products: we link to retailers and may earn a commission.",
+  "We don't sell products: we link to retailers.",
   'Gear World is a network of independent product search and price-comparison sites from the same publisher. We do not sell products, take payments or handle deliveries. Every product links to the retailer that sells it, and we may earn a commission through the Awin and CJ affiliate networks.'];
 // The words of a shop's basket, in the 11 languages of the sites (Polish since L162): none may be in the texts of the saved list.
 const CART_WORDS = /Warenkorb|καλάθι|Καλάθι|carrito|panier|carrello|winkelwagen|carrinho|coș|Coș|корзин|shport|koszyk/i;
@@ -46,7 +46,7 @@ test('the 13 sites: "Saved list" in the config, a new asset version, the bookmar
     assert.deepEqual(s.cart, { name: 'Saved list', maxItems: 30 }, c);
     // 2026-11-08-<code>-saved-N for L101, -wording-N for the follow-up of L102, -cleanup-N for L103 (a new version
     // each time, L31).
-    assert.match(s.assetVersion, /^(2026-11-08-[a-z]{3}-(saved|wording|cleanup|security)|2026-11-09-[a-z]{3}-compliance|2026-11-1[02]-[a-z]{3}-codes|2026-11-14-[a-z]{3}-boots|2026-11-15-[a-z]{3}-pl|2026-11-16-[a-z]{3}-lang|2026-11-17-[a-z]{3}-legal|2026-11-19-[a-z]{3}-popup|2026-11-20-[a-z]{3}-photos|2026-11-21-[a-z]{3}-au|2026-11-23-[a-z]{3}-app|2026-12-02-[a-z]{3}-yadore|2026-12-05-[a-z]{3}-kelkoo|2026-12-11-[a-z]{3}-allupd)-\d+$/, c);
+    assert.match(s.assetVersion, /^(2026-11-08-[a-z]{3}-(saved|wording|cleanup|security)|2026-11-09-[a-z]{3}-compliance|2026-11-1[02]-[a-z]{3}-codes|2026-11-14-[a-z]{3}-boots|2026-11-15-[a-z]{3}-pl|2026-11-16-[a-z]{3}-lang|2026-11-17-[a-z]{3}-legal|2026-11-19-[a-z]{3}-popup|2026-11-20-[a-z]{3}-photos|2026-11-21-[a-z]{3}-au|2026-11-23-[a-z]{3}-app|2026-12-02-[a-z]{3}-yadore|2026-12-05-[a-z]{3}-kelkoo|2026-12-11-[a-z]{3}-allupd|2026-12-12-[a-z]{3}-disc)-\d+$/, c);
     const icons = readFileSync(`sites/${c}/public/assets/icons.svg`, 'utf8');
     assert.match(icons, /<symbol id="saved" /, c);
     const js = readFileSync(`sites/${c}/public/assets/site.js`, 'utf8');
@@ -88,7 +88,7 @@ test('TGW pages: saved list, product labels, About and footer; the old /cart/ ad
   const home = out['/'].html;
   assert.match(home, /<a class="cart-link" href="\/saved\/" data-cart-link><svg class="icon"[^>]*><use href="[^"]*#saved"><\/use><\/svg><span class="cart-word">Saved list<\/span>/);
   assert.match(home, />\+ Save<\/button>/);
-  assert.match(home, /<p class="footer-legal"><span translate="no">&copy; \d{4} Gear World<\/span> · <span>Run by Evangelos Kalogerakis, United Kingdom<\/span> · <span>We don't sell products: we link to retailers and may earn a commission\.<\/span><\/p>/);
+  assert.match(home, /<p class="footer-legal"><span translate="no">&copy; \d{4} Gear World<\/span> · <span>Run by Evangelos Kalogerakis, United Kingdom<\/span> · <span>We don't sell products: we link to retailers\.<\/span><\/p>/);
   assert.ok(!/Gear Cart|\+ Cart|>Cart</.test(home));
   const about = out['/about/'].html;
   assert.match(about, /<p class="about-lead">Gear World is a network of independent product search and price-comparison sites from the same publisher\./);
@@ -189,6 +189,6 @@ test('gearworldgroup.com: "Operator" is the person and the country, the footer s
   const { groupPage } = await import('../../src/group.js');
   const html = groupPage(site, { products: 0, retailers: 0 });
   assert.ok(html.includes('<div><dt>Operator</dt><dd>Evangelos Kalogerakis, United Kingdom</dd></div>'));
-  assert.match(html, /<p>&copy; \d{4} Gear World Group · Run by Evangelos Kalogerakis, United Kingdom · We don't sell products: we link to retailers and may earn a commission\.<\/p>/);
+  assert.match(html, /<p>&copy; \d{4} Gear World Group · Run by Evangelos Kalogerakis, United Kingdom · We don't sell products: we link to retailers\.<\/p>/);
   assert.ok(!/England|Sponsored|\bCart\b/.test(html));
 });

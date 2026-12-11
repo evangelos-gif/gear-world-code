@@ -228,7 +228,7 @@ for (const p of ['/deals/', '/about/', '/how-we-make-money/', '/contact/', '/pri
   const r = await get(p);
   htmlChecks(p, r);
   // Google Ads review (lessons L101): who runs the network, in the footer of every page and at the top of /about/.
-  if (site) check('L101', /<p class="footer-legal"><span translate="no">&copy; \d{4} Gear World<\/span> · <span>Run by Evangelos Kalogerakis, United Kingdom<\/span> · <span>We don't sell products: we link to retailers and may earn a commission\.<\/span><\/p>/.test(r.body), `${p}: footer says who runs Gear World and that it sells nothing`);
+  if (site) check('L101', /<p class="footer-legal"><span translate="no">&copy; \d{4} Gear World<\/span> · <span>Run by Evangelos Kalogerakis, United Kingdom<\/span> · <span>We don't sell products: we link to retailers\.<\/span><\/p>/.test(r.body), `${p}: footer says who runs Gear World and that it sells nothing`);
   if (site && p === '/about/') {
     check('L101', /<p class="about-lead">Gear World is a network of independent product search and price-comparison sites from the same publisher\. We do not sell products, take payments or handle deliveries\./.test(r.body), '/about/: says what Gear World is and what it does not do');
     check('L101', /<p class="about-run"><span>Run by Evangelos Kalogerakis, United Kingdom<\/span><\/p>/.test(r.body), '/about/: "Run by Evangelos Kalogerakis, United Kingdom"');

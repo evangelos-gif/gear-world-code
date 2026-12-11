@@ -217,7 +217,7 @@ export function productPage(site, product, category, similar, offers = [], yd = 
         </div>
         ${site.remindOpen && site.dealTurnstileKey && !noAlerts(product) ? remindBox(site, product) : ''}
         ${offers.length > 1 ? html`<p class="shelf-offers"><a href="#prices">${tr('Compare {0} retailers', offers.length)}</a></p>` : ''}
-        <p class="shelf-note">${tr('You buy on the {0} website, at their price.', keepName(product.retailer))} We may earn a commission. <a href="/how-we-make-money/">How this works</a></p>
+        <p class="shelf-note">${tr('You buy on the {0} website, at their price.', keepName(product.retailer))} <a href="/how-we-make-money/">How this works</a></p>
       </div>
     </div>
   </article>

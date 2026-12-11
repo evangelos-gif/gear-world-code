@@ -28,7 +28,7 @@ export function continuePage(site, what) {
     ${what.name ? html`<p class="continue-name">${what.name}</p>` : ''}
     ${checked ? html`<p class="continue-checked">${tr('Price checked')}: <time datetime="${checked}">${checked}</time></p>` : ''}
     <p><a class="btn btn-deal" href="${what.go}" rel="sponsored nofollow noopener">${viewAt(retailer)}</a></p>
-    <p class="shelf-note">${tr('You buy on the {0} website, at their price.', keepName(retailer))} ${tr('We may earn a commission.')} <a href="/how-we-make-money/">${tr('How we make money')}</a></p>
+    <p class="shelf-note">${tr('You buy on the {0} website, at their price.', keepName(retailer))} <a href="/how-we-make-money/">${tr('How we make money')}</a></p>
     <p><a href="${what.back.href}">${tr(what.back.key)}</a></p>
   </article>
 </div>`;
