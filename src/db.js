@@ -10,6 +10,7 @@
 // last_seen_at: the day the price was last checked (lessons L107: hidden after 30 days, "check at the retailer" after 14).
 const NATIVE_CARD_COLUMNS = `id, product_name, product_slug, brand, retailer, category_slug, price, was_price,
   currency, in_stock, item_condition, image_url, subcategory, merchant_category, last_seen_at`;
+import { photosLast } from './lib/photos-blocked.js';
 import { visibleSql, hiddenReason } from './lib/visibility.js';
 import { shownCountries } from './lib/delivery.js';
 import { searchMatch, searchPlan, SEARCH_WINDOW } from './lib/search-rank.js';
@@ -654,7 +655,14 @@ function countIndex(filters) {
   return '';
 }
 
-export async function listProducts(db, filters, { sort = 'featured', page = 1, perPage = 24 } = {}) {
+// L303: on each page of every listing (categories, search, deals, /api/products), the products of retailers whose photos
+// do not load go after the others; nothing is hidden and the count stays the same.
+export async function listProducts(db, filters, opts = {}) {
+  const result = await listProductsInOrder(db, filters, opts);
+  return result && Array.isArray(result.products) ? { ...result, products: photosLast(result.products) } : result;
+}
+
+async function listProductsInOrder(db, filters, { sort = 'featured', page = 1, perPage = 24 } = {}) {
   const f = buildFilter(filters);
   if (!f || (filters && filters.onSale && !hasRrp())) return { products: [], total: 0, page: 1, pages: 0 };
   const order = SORTS[normalizeSort(sort)];
