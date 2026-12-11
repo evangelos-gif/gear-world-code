@@ -67,12 +67,21 @@ function sgw(t, all = t) {
 }
 
 // ---- Technology Gear World ----
+// A whole folder of the shop's path: after the start or a «>» and before a «>», the « | » before the name, or the end.
+const F = words => `(?:^|> )(?:${words})(?= >| \\||$)`;
 const TGW = [
-  // A shop whose leaf folders are in English (VNP GR, dry run of 10 Dec 2026, wave J2): «Tablets», «Memory devices», «HDDs»,
-  // «Games» matched nothing. Only as the leaf folder itself (t starts with it), so a board game elsewhere stays out.
-  [R('^(tablets?|android tablets?)( |$)'), 'laptops-computing', 'Tablets'],
-  [R('^(memory devices|hdds?|hard (disk|drive)s?|external (hard )?drives?|ssds?|flash drives?)( |$)'), 'accessories-storage', 'Storage & memory'],
-  [R('^(games|video games|console games)( |$)'), 'gaming', 'Games'],
+  // A shop whose folders are in English or German (VNP GR, a marketplace; dry run of 11 Dec 2026, wave J2): «Tablets», «Memory
+  // devices > DIMM», «Drives and accessories > HDDs», «Kühlung > Luftkühlung», «Network Equipment», «Games» matched nothing.
+  // Only a whole folder of the path counts (between «>» marks), so a word inside a name or a Greek folder changes nothing.
+  [R(F('tablets?|android tablets?|it products > tablet')), 'laptops-computing', 'Tablets'],
+  [R(F('memory modules|dimm[^>|]*|so-dimm|cpu|pc housing|pc-gehause|kuhlung|luftkuhlung|wasserkuhlung|stromversorgung > pc-netzteil|pc-netzteil|input devices')), 'laptops-computing', 'PC components'],
+  [R(F('memory devices|hdds?|ssds?|enterprise drives|enterprise hdds|drives and accessories|securedigital flash memories|flash drives?|external (hard )?drives?')), 'accessories-storage', 'Storage & memory'],
+  [R(F('network equipment|communication > switches')), 'smart-home-wifi', 'Networking'],
+  [R(F('unterbrechungsfreie stromversorgung')), 'accessories-storage', 'Power & UPS'],
+  [R(F('audio equipment')), 'audio', 'Headphones & speakers'],
+  [R(F('lens filters')), 'cameras-drones', 'Cameras & accessories'],
+  [R(F('handheld device accessories')), 'phones-smartwatches', 'Phone cases & screen protectors'],
+  [R(F('games|video games|console games')), 'gaming', 'Games'],
   // PC parts first: a PC case "with tempered glass" or a "Mesh" case is not a phone screen protector or a WiFi mesh (L211).
   [R('gehause|computer cases?|pc cases?|midi tower|κουτι(α)? (υπολογιστ|pc)|motherboards?|μητρικ(η|εσ) καρτ|graphics cards?|καρτ(α|εσ) γραφικων'), 'laptops-computing', 'PC components'],
   [R('ακουστικ|headphones?|earbuds?|earphones?|soundcore|ηχει(ο|α)|speakers?|soundbar|μικροφων'), 'audio', 'Headphones & speakers'],

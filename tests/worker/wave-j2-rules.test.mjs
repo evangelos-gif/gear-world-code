@@ -72,4 +72,9 @@ test('L288 J2: VNP GR English leaf folders are placed; a board game elsewhere is
   assert.equal(linkwiseSection('TGW', 'WD Elements 2TB USB 3.0', 'HDDs', vnp).slug, 'accessories-storage');
   assert.equal(linkwiseSection('TGW', 'EA Sports FC 26 PS5', 'Games', vnp).slug, 'gaming');
   assert.equal(linkwiseSection('TGW', 'Monopoly Classic', 'Επιτραπέζια > Board games', vnp).ok, false);
+  // A whole folder anywhere in the path (VNP's «Memory devices > DIMM (DDR V)», «Kühlung > Luftkühlung»), never a word in a name.
+  assert.equal(linkwiseSection('TGW', 'Kingston FURY Beast 16GB DDR5', 'Αρχική > Memory devices > DIMM (DDR V)', vnp).sub, 'PC components');
+  assert.equal(linkwiseSection('TGW', 'Noctua NH-D15 chromax.black', 'Αρχική > Kühlung > Luftkühlung', vnp).sub, 'PC components');
+  assert.equal(linkwiseSection('TGW', 'Ruijie Reyee Switch RG-ES205GC', 'Αρχική > Network Equipment', vnp).slug, 'smart-home-wifi');
+  assert.equal(linkwiseSection('TGW', 'Seagate Exos X20 20TB', 'Αρχική > Enterprise drives > Enterprise HDDs', vnp).slug, 'accessories-storage');
 });
