@@ -362,13 +362,28 @@ export const NOISE_PARAMS = /^(utm_[a-z0-9_]*|gclid|gbraid|wbraid|dclid|fbclid|m
 // apiProducts and readListingParams), so an address with other parameters (a cache-buster such as z= or r=, the app's
 // own) gets the same copy instead of a new read of D1 each time; plus the visitor's view group (the Hub's Greek view is not
 // the UK one) and whether the asker is a bot (a bot never gets a search translated, so its answer can differ).
-export const API_PRODUCTS_PARAMS = ['badges', 'brand', 'category', 'condition', 'deliver_to', 'images', 'limit', 'max', 'min', 'page', 'q', 'retailer', 'search', 'sort', 'stock', 'sub', 'translate'];
+export const API_PRODUCTS_PARAMS = ['badges', 'brand', 'category', 'condition', 'deliver_to', 'ids', 'images', 'limit', 'max', 'min', 'page', 'q', 'retailer', 'search', 'sort', 'stock', 'sub', 'translate'];
+// GET /api/products?ids=12,34,... (lessons L302, 11 Dec 2026: the pages of gearworld.gr show products the Greek posts
+// chose, each by its site and id): up to 60 product ids, positive whole numbers, the first time each, in the order asked.
+export const API_IDS_MAX = 60;
+export function apiIds(value) {
+  const out = [];
+  for (const part of String(value || '').split(',')) {
+    const t = part.trim();
+    if (!/^\d{1,12}$/.test(t)) continue;
+    const n = Number(t);
+    if (Number.isSafeInteger(n) && n > 0 && !out.includes(n)) out.push(n);
+    if (out.length >= API_IDS_MAX) break;
+  }
+  return out;
+}
 export function apiProductsKey(url, view, bot = false) {
   const u = new URL(String(url));
   const key = new URL('/api/products', u.origin);
   for (const k of API_PRODUCTS_PARAMS) {
     const v = u.searchParams.get(k);
-    if (v !== null && v !== '') key.searchParams.set(k, v.slice(0, 120));
+    // ids (L302): the whole list, cleaned by apiIds(), never cut at 120 characters, so two lists never share a copy.
+    if (v !== null && v !== '') key.searchParams.set(k, k === 'ids' ? apiIds(v).join(',') : v.slice(0, 120));
   }
   if (view && view.group) key.searchParams.set('gw-view', view.group);
   if (bot) key.searchParams.set('gw-bot', '1');

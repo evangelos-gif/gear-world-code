@@ -26,7 +26,7 @@ import { appBarWanted } from './lib/app.js';
 import { sitemapIndex, sitemapStatic, sitemapProducts, robotsTxt, SITEMAP_CHUNK } from './seo.js';
 import { posterScan } from './lib/poster-scan.js';
 import { guidePage, guidesIndexPage, findGuide, guideProductIds, listedGuides, allGuideProductIds, GUIDES_PATH } from './pages/guides.js';
-import { viewFor, hubViewFor, browseView, homeView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
+import { viewFor, hubViewFor, browseView, homeView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, apiIds, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
 import { deliveryCountries } from './lib/delivery.js';
 import { remindProbe, REMIND_UNTIL, REMIND_URL, REMIND_PATH } from './lib/remind.js';
 import { noAlerts } from './lib/retailer-terms.js';
@@ -665,7 +665,50 @@ export function createWorker(site) {
 
   // view: the visitor's (the Hub passes its visitor's country as ?deliver_to=XX): only products they may see, and a
   // price checked 14-30 days ago says stock_status "check_retailer" (no stock claim, lessons L107).
+  // One product of /api/products as the Hub, the app and the gearworld.gr pages read it.
+  function apiProductRow(x, photos) {
+    const origin = `https://${site.domain}`;
+    return {
+      id: x.id,
+      product_name: x.product_name,
+      brand: x.brand,
+      retailer: x.retailer,
+      site_category: x.site_category || (categories.get(x.category_slug) || {}).name || x.category_slug,
+      category_slug: x.category_slug,
+      subcategory: x.subcategory || '',
+      merchant_category: x.merchant_category || '',
+      price: x.price,
+      was_price: x.was_price,
+      currency: x.currency,
+      stock_status: x.checkRetailer ? 'check_retailer' : Number(x.in_stock) === 1 ? 'in_stock' : 'out_of_stock',
+      offers: Number(x.offer_count) || 1,
+      image_url: x.image_url,
+      // Where the retailer delivers (lessons L151): country codes, 'EU' or 'WORLD', as the site's own cards say it.
+      delivers_to: deliveryCountries(site, x.retailer),
+      product_url: origin + productPath(x),
+      affiliate_url: `${origin}/out/${x.id}`,
+      // The day the price was last checked (YYYY-MM-DD), as the product page says it: the Hub's cards show it as
+      // "Price checked <day>" (lessons L282, L107). Null when the row has none.
+      checked_at: /^\d{4}-\d{2}-\d{2}/.test(String(x.last_seen_at || '')) ? String(x.last_seen_at).slice(0, 10) : null,
+      ...(photos && photos.has(Number(x.id)) ? { images: photos.get(Number(x.id)) } : {})
+    };
+  }
+
   async function apiProducts(env, url, request, view) {
+    // ?ids= (lessons L302): only those products, in the order asked, by primary key; one that is hidden, gone or not in
+    // the view of ?deliver_to= is left out (the caller sees which ids came back). No search, no category, no paging.
+    if (url.searchParams.has('ids')) {
+      const ids = apiIds(url.searchParams.get('ids'));
+      const rows = ids.length ? marked(view, (await db.getGuideProducts(env.DB, ids)).filter(x => !hiddenReason(view, x))) : [];
+      const byId = new Map(rows.map(x => [Number(x.id), x]));
+      const listed = ids.map(id => byId.get(id)).filter(Boolean);
+      const photos = url.searchParams.get('images') === '1' ? await db.imagesFor(env.DB, listed) : null;
+      return jsonResponse({
+        ok: true,
+        products: listed.map(x => apiProductRow(x, photos)),
+        pagination: { page: 1, limit: ids.length, total: listed.length, has_more: false }
+      }, { cache: 'page' });
+    }
     const p = readListingParams(url);
     const limit = Math.min(60, Math.max(1, Number.parseInt(url.searchParams.get('limit') || '24', 10) || 24));
     const catParam = url.searchParams.get('category') || '';
@@ -673,7 +716,6 @@ export function createWorker(site) {
     const search = (url.searchParams.get('search') || url.searchParams.get('q') || '').slice(0, 80);
     const { result, used, tried } = await searchWithTranslation(env, { ...p, category: cat ? cat.slug : '', search, view }, { sort: p.sort, page: p.page, perPage: limit }, translateOptions(request, url));
     marked(view, result.products);
-    const origin = `https://${site.domain}`;
     // ?images=1 (the mobile app, lessons L206): each product that has extra photos also gets "images", an array of 0-4
     // https addresses (never the main image_url). One more read, by primary key, of only the listed rows; without the
     // parameter (the Hub search, whose cards keep one photo) the answer and the reads are exactly as before.
@@ -682,30 +724,7 @@ export function createWorker(site) {
       ok: true,
       // Search in other languages: the English words used, and every translation tried (helps to see why a word finds nothing).
       ...(tried.length ? { search_used: used, search_tried: tried } : {}),
-      products: result.products.map(x => ({
-        id: x.id,
-        product_name: x.product_name,
-        brand: x.brand,
-        retailer: x.retailer,
-        site_category: x.site_category || (categories.get(x.category_slug) || {}).name || x.category_slug,
-        category_slug: x.category_slug,
-        subcategory: x.subcategory || '',
-        merchant_category: x.merchant_category || '',
-        price: x.price,
-        was_price: x.was_price,
-        currency: x.currency,
-        stock_status: x.checkRetailer ? 'check_retailer' : Number(x.in_stock) === 1 ? 'in_stock' : 'out_of_stock',
-        offers: Number(x.offer_count) || 1,
-        image_url: x.image_url,
-        // Where the retailer delivers (lessons L151): country codes, 'EU' or 'WORLD', as the site's own cards say it.
-        delivers_to: deliveryCountries(site, x.retailer),
-        product_url: origin + productPath(x),
-        affiliate_url: `${origin}/out/${x.id}`,
-        // The day the price was last checked (YYYY-MM-DD), as the product page says it: the Hub's cards show it as
-        // "Price checked <day>" (lessons L282, L107). Null when the row has none.
-        checked_at: /^\d{4}-\d{2}-\d{2}/.test(String(x.last_seen_at || '')) ? String(x.last_seen_at).slice(0, 10) : null,
-        ...(photos && photos.has(Number(x.id)) ? { images: photos.get(Number(x.id)) } : {})
-      })),
+      products: result.products.map(x => apiProductRow(x, photos)),
       pagination: { page: result.page, limit, total: result.total, has_more: result.page < result.pages }
     }, { cache: 'page' });
   }
