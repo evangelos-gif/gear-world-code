@@ -10,6 +10,7 @@
 // product's page on its site in Greek (?lang=el), never /out/ or /go/ (the Hub has no affiliate links, L22). The
 // commission is said once, in the footer (L300). The texts and the products are GR's; nothing here is made up.
 import { HUB_USER_AGENT } from "./security.js";
+import { photosBlocked } from "./photos-blocked.js";
 
 export const GR_PAGES_ORIGIN = "https://gearworld.gr";
 // The 13 Gear World sites a list may name (code: domain).
@@ -107,8 +108,9 @@ export function grPageFor(pathname, weeks = GR_VIDEO_WEEKS, gifts = GR_GIFT_PAGE
 }
 
 // ---- Products, live from the sites ----
+// L303: never a product of a shop whose photos do not load (the list of sites/gwh/photos-blocked.js).
 function goodProduct(p) {
-  return p && deliversToGreece(p.delivers_to) && String(p.currency || "").toUpperCase() === "EUR" && Number(p.price) > 0 &&
+  return p && !photosBlocked(p.retailer) && deliversToGreece(p.delivers_to) && String(p.currency || "").toUpperCase() === "EUR" && Number(p.price) > 0 &&
     String(p.stock_status || "") !== "out_of_stock" && greekDay(p.checked_at) && /^https:\/\//.test(String(p.product_url || "")) &&
     !/\/(out|go)\//i.test(String(p.product_url || ""));
 }

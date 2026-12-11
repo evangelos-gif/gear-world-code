@@ -114,8 +114,8 @@ test('hub v2: the gift finder asks only Gear Worlds that exist, with a price, an
     }
   }
   assert.deepEqual([...h.budgets], [25, 50, 100, 0]);
-  assert.equal(h.giftSearchUrl(['ideaPlanter', 'planter', ['ggw', 'hgw']], 50), '/api/search?q=planter&worlds=ggw%2Chgw&max_price=50');
-  assert.equal(h.giftSearchUrl(['ideaDrill', 'drill', ['cgw']], 0), '/api/search?q=drill&worlds=cgw', 'any price: no price sent');
+  assert.equal(h.giftSearchUrl(['ideaPlanter', 'planter', ['ggw', 'hgw']], 50), '/api/search?q=planter&worlds=ggw%2Chgw&photos=1&max_price=50'); // photos=1: L303
+  assert.equal(h.giftSearchUrl(['ideaDrill', 'drill', ['cgw']], 0), '/api/search?q=drill&worlds=cgw&photos=1', 'any price: no price sent');
   const worker = read('worker.js');
   assert.match(worker, /searchParams\.get\("worlds"\)/);
   assert.match(worker, /readPrice\("max_price"\)/);
@@ -164,7 +164,7 @@ test('hub v2: the page keeps every id and class the other scripts need, and load
   // language of the links to the sites (L174), 18/11/2026 the Black Friday link (L188), the Mega Stores bar (L192), the
   // Google Play row (L218), 24/11/2026 the texts of the Featured pick gone (L222), 30/11/2026 the Christmas delivery link (L254),
   // 1/12/2026 Polish, the 12th language (L255).
-  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look|20261206-light|20261209-pc)\d+" defer><\/script>/); // 6/12/2026: the season strip under the products (idea A) // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
+  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look|20261206-light|20261209-pc|20261211-ph)\d+" defer><\/script>/); // 6/12/2026: the season strip under the products (idea A) // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
   assert.ok(html.indexOf('/gear-world-camera.js?v=') < html.indexOf('/hub-v2.js?v='), 'hub-v2.js after the camera script');
   assert.ok(!html.includes('/styles.css'), 'the old styles.css is not loaded');
   assert.ok(!html.includes('gwh-hero.png'), 'the 2.8 MB picture is gone from the page');

@@ -90,7 +90,7 @@ test('L255: one list of 12 languages, Polish last, in every script, the Worker, 
   // A new ?v= for every script that changed (L31).
   // translations.js and gear-world-camera.js changed again on 7/12/2026 (L282: the title, the new card): a later ?v=.
   for (const f of ['translations.js', 'email-signup.js', 'gear-world-camera.js']) assert.ok(html.includes(`/${f}?v=20261201-pl1"`) || (f !== 'email-signup.js' && (html.includes(`/${f}?v=20261207-look1"`) || html.includes(`/${f}?v=20261210-gr1"`))), f);
-  assert.ok(/\/hub-v2\.js\?v=(20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1)"/.test(html), 'hub-v2.js: Polish, or a later version (L275)');
+  assert.ok(/\/hub-v2\.js\?v=(20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1|20261211-ph1)"/.test(html), 'hub-v2.js: Polish, or a later version (L275)');
   assert.ok(pub('about/index.html').includes('/about/about.js?v=20261201-pl1"') || pub('about/index.html').includes('/about/about.js?v=20261210-gr1"'), 'Polish, or a later version (L293)');
 });
 

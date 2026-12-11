@@ -263,7 +263,8 @@
   }
 
   function giftSearchUrl(idea, budget) {
-    const params = new URLSearchParams({ q: idea[1], worlds: idea[2].join(",") });
+    // photos=1 (L303): only products whose photos load.
+    const params = new URLSearchParams({ q: idea[1], worlds: idea[2].join(","), photos: "1" });
     if (budget > 0) params.set("max_price", String(budget));
     return `/api/search?${params.toString()}`;
   }

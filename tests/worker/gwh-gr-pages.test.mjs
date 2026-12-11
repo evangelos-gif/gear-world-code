@@ -216,7 +216,7 @@ test('the Hub Worker: no page yet → gearworld.gr/video/ is not one of these pa
 
 test('the Hub release tool takes gr-pages.js with the other server files (worker.js imports it)', () => {
   const ps = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
-  assert.match(ps, /\$newFiles = @\([^)]*'gr-pages\.js'\)/);
+  assert.match(ps, /\$newFiles = @\([^)]*'gr-pages\.js'[^)]*\)/);
   assert.match(ps, /'gr-pages\.js'\s+= 'νέο αρχείο \(L302\)/);
   assert.match(readFileSync('sites/gwh/worker.js', 'utf8'), /from "\.\/gr-pages\.js"/);
 });

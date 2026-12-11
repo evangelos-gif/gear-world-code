@@ -1,6 +1,7 @@
 // GWH-PHOTO-SEARCH: the photo search and the test address (preview) are in photo-search.js.
 import { handlePhotoSearch, previewResponse, addPreviewHeaders, TEXT_MODEL, translationInput, answerText } from "./photo-search.js";
 import { grPageResponse, grPagePaths } from "./gr-pages.js";
+import { photosBlocked, photosLast } from "./photos-blocked.js";
 // GWH-POSTER-SCANS: poster QR scans of the home page are counted in poster-scan.js (lessons L76).
 import { posterScan } from "./poster-scan.js";
 // GWH-MAILERLITE: email sign-ups to the Hub D1 and MailerLite (Gear World email, step 5).
@@ -500,9 +501,12 @@ const hubCore = {
         // GWH-RANKING-V3 (lessons L177): the order of the results, see rankHubResults below. A fault in the ordering
         // never breaks the search: the answer keeps the order of the sites.
         try { rankHubResults(results, searchQuery, understood && understood.site); } catch (error) { console.error("Gear World Hub ranking failed:", error); }
+        // GWH-PHOTOS-BLOCKED (L303): the products of shops whose photos never load go after the others; the gift finder
+        // (photos=1) leaves them out.
+        const shown = url.searchParams.get("photos") === "1" ? results.filter(r => !photosBlocked(r.retailer)) : photosLast(results);
         return Response.json({
-          ok: true, query: safeQuery, count: results.length,
-          sites: siteCounts, results,
+          ok: true, query: safeQuery, count: shown.length,
+          sites: siteCounts, results: shown,
           country_code: country,
           partial: failures.length > 0,
           failed_sites: failures,
@@ -1602,7 +1606,8 @@ export const HUB_PICKS = [
   { site: "agw", name: "Car Gear World", domain: "cargearworld.com", q: "dash cam", max: 80 },
   { site: "zgw", name: "Pets Gear World", domain: "petsgearworld.com", q: "dog bed", max: 40 }
 ];
-const PICKS_VERSION = "2";
+// 3 (L303, 11 Dec 2026): picks leave out the shops whose photos do not load; the old copies go with the new version.
+const PICKS_VERSION = "3";
 
 // Country first (owner, 7 Dec 2026): outside the UK most products the sites show deliver to the UK only (the "all" view
 // with its bar, L151). For such a visitor the products whose retailer delivers to his country (his code, "WORLD", or
@@ -1625,6 +1630,8 @@ export function pickProducts(pick, products, count = 2, country = "") {
     const name = String(p.product_name || "").trim();
     if (!Number.isFinite(price) || price <= 0 || name.length < 6) continue;
     if (!/^https:\/\//.test(String(p.image_url || ""))) continue;
+    // L303: never a product of a shop whose photos do not load.
+    if (photosBlocked(p.retailer)) continue;
     if (String(p.stock_status || "") !== "in_stock") continue;
     const key = name.toLowerCase().slice(0, 40);
     if (names.has(key)) continue;

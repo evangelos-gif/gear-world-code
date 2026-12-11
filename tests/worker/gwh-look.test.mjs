@@ -158,7 +158,7 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   const lookJs = read('hub-look.js');
   assert.match(lookJs, /const PICKS_PER_PAGE = 4;/);
   assert.ok(!/setInterval|setTimeout\([^)]*picks\.page/.test(lookJs), 'the products turn only with the arrows (L35)');
-  assert.ok(HOME.indexOf('/hub-look.js?v=20261210-gr1') < HOME.indexOf('/hub-v2.js?v=20261209-pc1'), 'the card is ready before the gift finder and ?q= run');
+  assert.ok(HOME.indexOf('/hub-look.js?v=20261210-gr1') < HOME.indexOf('/hub-v2.js?v=20261211-ph1'), 'the card is ready before the gift finder and ?q= run');
   assert.ok(!/href="[^"]*\/(go|out)\//.test(HOME), 'no /go/ or /out/ link');
   const js = read('hub-v2.js');
   const nav = JSON.parse(js.match(/\n\s+navDeals: (\[[^\n]+\]),/)[1]);

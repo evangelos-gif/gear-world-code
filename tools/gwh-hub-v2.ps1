@@ -343,6 +343,7 @@ $About = @{
     'members.js'            = 'η φόρμα «Get deal updates» των sites: το Hub ελέγχει το token του Turnstile κάθε site, ίδιο ημερήσιο όριο, ημερήσιο όριο μεταφράσεων για τα sites (/internal/ai-slot) (L106)'
     'remind.js'             = 'νέο αρχείο: «Remind me on 27 Nov» των sites (L182): πρώτα στη D1 (πίνακας remind_signups, χωριστό εργαλείο gwh-remind-d1.ps1), μετά στο MailerLite μόνο στην ομάδα «Gear World Remind me 27 Nov»· κλειστό χωρίς τον πίνακα και μετά τις 27/11· το cron σβήνει τις γραμμές από 28/11'
     'public/email-signup.js' = 'το κουτί email λέει τι στέλνει: κωδικούς που δημοσιεύουν τα καταστήματα και νέα των sites, όχι «prices we''ve checked», 11 γλώσσες (L107)· Turnstile όταν αρχίζει η φόρμα (L106) · L182: το μικρό παράθυρο εγγραφής στην αρχική (κάτω στην οθόνη, μετά τα cookies, 30 δευτ. ή στη μέση, μία φορά τον μήνα, ποτέ μετά την εγγραφή), με τον τίτλο και τη συγκατάθεση του κουτιού · L255: τα κείμενα του κουτιού και του μικρού παραθύρου και στα Πολωνικά (12 γλώσσες)'
+    'photos-blocked.js'     = 'νέο αρχείο (L303): τα 15 ελληνικά καταστήματα που οι φωτογραφίες τους δεν φορτώνουν (έλεγχος Cloudflare)· στην αναζήτηση πάνε μετά από όσα έχουν φωτογραφία, ποτέ στις επιλογές, στον βοηθό δώρων και στο «Είδες στο βίντεο»· τίποτα δεν κρύβεται'
     'gr-pages.js'           = 'νέο αρχείο (L302): οι ελληνικές σελίδες του gearworld.gr για τη Google, «Είδες στο βίντεο;» (/video/) και «Δώρο για τη γιορτή του …» (/dora/<όνομα>/), με τα προϊόντα που διάλεξε η GR, ζωντανά από τα sites (?ids=), μόνο όσα στέλνουν στην Ελλάδα, σε €, με «τιμή ελέγχου»· κάθε κάρτα ανοίγει τη σελίδα του προϊόντος στα ελληνικά, ποτέ /out/ ή /go/· στον χάρτη του gearworld.gr'
     'poster-scan.js'        = 'η μέτρηση των αφισών (ίδια με αυτή που μπήκε με το POSTER STATS)'
     'public/index.html' = 'L293: η αρχική λέει και τις δύο διευθύνσεις (hreflang el-GR = gearworld.gr, en-GB και x-default = gearworldhub.com) · νέα ?v= για translations.js και hub-look.js'
@@ -1259,7 +1260,7 @@ $baseSha = @{}
 foreach ($b in $baseline) { $baseSha[$b.path] = $b.sha }
 
 $gwhRepo = Join-Path (Join-Path $repo 'sites') 'gwh'
-$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js')
+$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'photos-blocked.js')
 $pubRepo = Join-Path $gwhRepo 'public'
 foreach ($f in @(Get-ChildItem -LiteralPath $pubRepo -Recurse -File | Sort-Object FullName)) {
     $newFiles += ('public/' + $f.FullName.Substring($pubRepo.Length).TrimStart('\', '/').Replace('\', '/'))
@@ -1734,7 +1735,7 @@ $bdir = Join-Path $WorkDir 'backups'
 if (-not (Test-Path -LiteralPath $bdir)) { New-Item -ItemType Directory -Path $bdir -Force | Out-Null }
 $tmpCopy = Join-Path ([System.IO.Path]::GetTempPath()) ('gwh-before-v2-' + $stamp)
 New-Item -ItemType Directory -Path $tmpCopy -Force | Out-Null
-foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js')) {
+foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'photos-blocked.js')) {
     $src = Join-Path $HubDir $n
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $tmpCopy -Force }
 }
