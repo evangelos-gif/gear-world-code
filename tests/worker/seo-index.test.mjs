@@ -313,6 +313,14 @@ test('the plan: the UK view, the price check for "old" only, and ONE home per pr
   // An "old" row with an old price check is left out (the SELECT asks for the check too; the plan checks again).
   const stale = tool.planAll(new Map([['mgw', [row(7, 'Finediam', 'F-7', 'old', '2026-10-01 10:00:00', '2026-10-01 06:00:00')]]]), new Map(), sites, { now });
   assert.deepEqual(stale.sites.mgw.rows, []);
+  // A stale gsc row (25 impressions, price check too old) never takes the home from a fresh row on another site: the
+  // product stays indexable on WGW (review of 11 Dec 2026). Alone, the stale row stays on its own site's list.
+  const staleGsc = tool.planAll(new Map([['mgw', [row(40, 'Finediam', 'S-40', 'gsc', '2026-10-01 10:00:00', '2026-10-01 06:00:00')]], ['wgw', [row(41, 'Finediam', 'S-40', 'old')]]]),
+    new Map([['mgw', new Map([[40, 25]])], ['wgw', new Map()]]), sites, { now });
+  assert.deepEqual([staleGsc.sites.mgw.rows.length, staleGsc.sites.wgw.rows.map(r => r.id)], [0, [41]]);
+  assert.deepEqual(staleGsc.sites.mgw.stats.notHomeTo, { wgw: 1 });
+  const staleAlone = tool.planAll(new Map([['mgw', [row(42, 'Finediam', 'S-42', 'gsc', '2026-10-01 10:00:00', '2026-10-01 06:00:00')]]]), new Map([['mgw', new Map([[42, 5]])]]), sites, { now });
+  assert.deepEqual(staleAlone.sites.mgw.rows.map(r => r.id), [42]);
   // Same first day on two sites, no impressions: the network order (MGW before TGW).
   const tie = tool.planAll(new Map([['tgw', [row(30, 'Finediam', 'Z', 'old')]], ['mgw', [row(31, 'Finediam', 'Z', 'old')]]]), new Map(), sites, { now });
   assert.deepEqual([tie.sites.mgw.rows.length, tie.sites.tgw.rows.length], [1, 0]);

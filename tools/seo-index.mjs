@@ -224,7 +224,10 @@ export function planAll(rowsBySite, gsc, sites, { now = Date.now() } = {}) {
       const why = hiddenReason(view, shown);
       // "old" needs the UK view and the price check; "gsc" only the UK view (its page is noindex while it is stale).
       if (why && !(row.q === 'gsc' && why === 'stale')) { if (!byId.has(id)) st.hidden++; continue; }
-      const c = byId.get(id) || { code, id, key: productKey(site, row), first: stamp(row.first_seen), old: false, impressions: 0 };
+      const c = byId.get(id) || { code, id, key: productKey(site, row), first: stamp(row.first_seen), old: false, impressions: 0, stale: false };
+      // A stale gsc row stays on its own site's list, but it never takes the home from a site where the product is fresh:
+      // its page is the noindex "check the price" page, so the product would be indexable nowhere (review of 11 Dec 2026).
+      if (why === 'stale') c.stale = true;
       if (row.q === 'old') c.old = true;
       if (row.q === 'gsc') c.impressions = imp.get(id) || 0;
       byId.set(id, c);
@@ -247,9 +250,10 @@ export function planAll(rowsBySite, gsc, sites, { now = Date.now() } = {}) {
     // A site's best row for the key: its impressions, its earliest first day.
     const per = [...codes].map(code => {
       const mine = list.filter(c => c.code === code);
-      return { code, impressions: Math.max(...mine.map(c => c.impressions)), first: mine.map(c => c.first || '9').sort()[0] };
+      return { code, fresh: mine.some(c => !c.stale) ? 1 : 0, impressions: Math.max(...mine.map(c => c.impressions)), first: mine.map(c => c.first || '9').sort()[0] };
     });
-    per.sort((a, b) => (b.impressions - a.impressions) || (a.first < b.first ? -1 : a.first > b.first ? 1 : 0) || (NETWORK_ORDER.indexOf(a.code) - NETWORK_ORDER.indexOf(b.code)));
+    // Fresh before stale, then the impressions, the earliest first day, the network order.
+    per.sort((a, b) => (b.fresh - a.fresh) || (b.impressions - a.impressions) || (a.first < b.first ? -1 : a.first > b.first ? 1 : 0) || (NETWORK_ORDER.indexOf(a.code) - NETWORK_ORDER.indexOf(b.code)));
     home.set(key, per[0].code);
   }
   const out = {};
