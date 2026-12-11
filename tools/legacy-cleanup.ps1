@@ -126,10 +126,16 @@ function Invoke-Wrangler([string]$Folder, [string]$Arguments, [switch]$Retry) {
         }
         $text = (($out | ForEach-Object { "$_" }) -join "`n") -replace '\x1b\[[0-9;]*m', ''
         $result = @{ code = $code; text = $text }
-        $network = $text -match '(?i)fetch failed|connectivity issue|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|code: 7403|code: 10000|Not currently importing anything'
+        # L295 (11 Dec 2026, VidaXL.gr HGW, 256,058 products): D1 that is busy or was reset ("exceeded its CPU time limit and was
+        # reset", "overloaded", code 7429) or an upload that Cloudflare refused ("File could not be uploaded", ServiceUnavailable)
+        # passes after a pause; wrangler itself says the database returns to its state before the file, so the same call is
+        # tried again after 45 and 90 seconds.
+        $network = $text -match '(?i)fetch failed|connectivity issue|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|code: 7403|code: 10000|code: 7429|exceeded its CPU time limit|DB is overloaded|File could not be uploaded|ServiceUnavailable|Not currently importing anything'
+        $busy = $text -match '(?i)code: 7429|exceeded its CPU time limit|DB is overloaded|File could not be uploaded|ServiceUnavailable'
         if ($code -eq 0 -or -not $network -or $try -eq $tries) { break }
-        Say ('Προσωρινό πρόβλημα με το Cloudflare. Ξαναδοκιμάζω σε {0} δευτερόλεπτα ({1}/{2})...' -f (5 * $try), ($try + 1), $tries) 'Yellow'
-        Start-Sleep -Seconds (5 * $try)
+        $wait = 5 * $try; if ($busy) { $wait = 45 * $try }
+        Say ('Προσωρινό πρόβλημα με το Cloudflare. Ξαναδοκιμάζω σε {0} δευτερόλεπτα ({1}/{2})...' -f $wait, ($try + 1), $tries) 'Yellow'
+        Start-Sleep -Seconds $wait
     }
     return $result
 }

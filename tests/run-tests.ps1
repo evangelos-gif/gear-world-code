@@ -2577,6 +2577,15 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 8b2. L295 (11 Dec 2026, VidaXL.gr HGW): a D1 that is busy or was reset, or an upload Cloudflare refused, is tried again
+# after a pause in the three tools that write the six older sites (wrangler: the database returns to its state before the file).
+foreach ($bt in @('legacy-import', 'legacy-cleanup', 'legacy-refresh')) {
+    $btText = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($bt + '.ps1')), [System.Text.Encoding]::UTF8)
+    $btOk = $true
+    foreach ($needle in @('exceeded its CPU time limit', 'DB is overloaded', 'File could not be uploaded', 'ServiceUnavailable', 'code: 7429', '$wait = 45 * $try', 'Start-Sleep -Seconds $wait')) { if ($btText.IndexOf($needle) -lt 0) { $btOk = $false } }
+    Check $btOk ($bt + '.ps1 tries again when D1 is busy or was reset, or an upload was refused (L295)')
+}
+
 # 8c. legacy-import.ps1 (new retailer into MGW/WGW) with a fake wrangler (Windows only: runs .cmd files)
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'legacy-import.ps1 (fake wrangler)'
