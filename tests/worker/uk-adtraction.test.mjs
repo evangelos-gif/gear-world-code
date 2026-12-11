@@ -123,6 +123,16 @@ test('L225 the closed programmes: the clean-up hides The Body Shop GR and Campin
   assert.equal(closed.updateSql([3, 4], false).trim(), "UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE id IN (3, 4);");
   const body = await import('../../tools/import-rules/lw-11742.mjs');
   assert.match(body.classify({ name: 'Shea Body Butter 200ml' }).reject, /programme closed/);
+  // 9-10 Dec 2026 (L297): four Linkwise shops stopped (three programmes paused, Aithrio's feed withdrawn): hidden by the
+  // clean-up on their sites, and their rules reject everything, so tonight's refresh cannot bring them back.
+  for (const [id, shop, site] of [[13990, 'EMC Skin Care GR', 'wgw'], [12420, 'Laura Ashley GR', 'hgw'], [14027, 'DesignPlus GR', 'hgw'], [12125, 'Aithrio GR', 'hgw']]) {
+    assert.ok(sql.includes(`'${shop}'`), shop);
+    assert.deepEqual(closed.CLOSED.find(c => c.retailer === shop).sites, [site], shop);
+    const m = await import(`../../tools/import-rules/lw-${id}.mjs`);
+    assert.match(m.classify({ name: 'Βάζο κεραμικό', feedCategory: 'Διακόσμηση > Βάζα' }).reject, /programme closed/, shop);
+    assert.equal(m.RULES.retailer, shop);
+  }
+  assert.match(sql, /Aithrio GR: product feed withdrawn, Linkwise asks to stop promoting \(Linkwise 12125, 2026-12-10\)/);
   assert.equal(body.RULES.network, 'linkwise');
   const camp = await import('../../tools/import-rules/campingworld-kids.mjs');
   assert.match(camp.classify({ name: 'Olang Zaza Kids Snow Boots' }).reject, /programme closed/);

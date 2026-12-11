@@ -19,7 +19,14 @@ export const CLOSED = [
   { retailer: 'The Body Shop GR', network: 'Linkwise 11742', since: '2026-11-23', sites: ['wgw'] },
   { retailer: 'Camping World UK', network: 'Awin 124426', since: '2026-11-24', sites: ['kgw'] },
   { retailer: 'TEMU', network: 'Daisycon 18371', since: '2026-12-02', sites: ['wgw', 'mgw', 'kgw', 'hgw', 'ggw'], why: 'Gear World disapproved by the programme' },
-  { retailer: 'Rasendoktor DE', network: 'Awin 26999', since: '2026-12-03', sites: ['ggw'], why: 'programme suspended' }
+  { retailer: 'Rasendoktor DE', network: 'Awin 26999', since: '2026-12-03', sites: ['ggw'], why: 'programme suspended' },
+  // 9-10 Dec 2026 (Linkwise messages seen by chat 4 in the owner's Linkwise, lessons L297): EMC Skin Care, Laura Ashley and
+  // DesignPlus paused their programmes on 9 Dec; Aithrio's product feed is unavailable since 10 Dec and Linkwise asks every
+  // affiliate who uses it to stop promoting it at once (a new message will say when it is back).
+  { retailer: 'EMC Skin Care GR', network: 'Linkwise 13990', since: '2026-12-09', sites: ['wgw'], why: 'programme paused' },
+  { retailer: 'Laura Ashley GR', network: 'Linkwise 12420', since: '2026-12-09', sites: ['hgw'], why: 'programme paused' },
+  { retailer: 'DesignPlus GR', network: 'Linkwise 14027', since: '2026-12-09', sites: ['hgw'], why: 'programme paused' },
+  { retailer: 'Aithrio GR', network: 'Linkwise 12125', since: '2026-12-10', sites: ['hgw'], why: 'product feed withdrawn, Linkwise asks to stop promoting' }
 ];
 
 const quote = s => `'${String(s).replace(/'/g, "''")}'`;
