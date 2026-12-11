@@ -1,5 +1,6 @@
 // GWH-PHOTO-SEARCH: the photo search and the test address (preview) are in photo-search.js.
 import { handlePhotoSearch, previewResponse, addPreviewHeaders, TEXT_MODEL, translationInput, answerText } from "./photo-search.js";
+import { grPageResponse, grPagePaths } from "./gr-pages.js";
 // GWH-POSTER-SCANS: poster QR scans of the home page are counted in poster-scan.js (lessons L76).
 import { posterScan } from "./poster-scan.js";
 // GWH-MAILERLITE: email sign-ups to the Hub D1 and MailerLite (Gear World email, step 5).
@@ -1919,7 +1920,8 @@ export function grRedirect(request) {
 }
 export function grSitemapXml() {
   const alt = (lang, href) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`;
-  const urls = GR_SITEMAP_PATHS.map(p => p === "/"
+  // GWH-GR-PAGES (L302): the published «Είδες στο βίντεο» weeks and name-day gift pages too.
+  const urls = [...GR_SITEMAP_PATHS, ...grPagePaths()].map(p => p === "/"
     ? `<url><loc>${GR_ORIGIN}/</loc>${alt("el-GR", GR_ORIGIN + "/")}${alt("en-GB", HUB_ORIGIN + "/")}${alt("x-default", HUB_ORIGIN + "/")}</url>`
     : `<url><loc>${GR_ORIGIN}${p}</loc></url>`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n`;
@@ -2361,6 +2363,9 @@ async function hubFetch(request, env, ctx) {
   // GWH-GR-EDITION (L293): robots.txt and sitemap.xml of gearworld.gr.
   const grFile = await grFiles(request, env);
   if (grFile) return addPreviewHeaders(grFile, env);
+  // GWH-GR-PAGES (L302): «Είδες στο βίντεο» and the name-day gift pages of gearworld.gr, built from the sites' products.
+  const grPage = await grPageResponse(request, env, ctx, isGrEdition(request));
+  if (grPage) return addPreviewHeaders(grPage, env);
   // GWH-POSTER-SCANS: a QR scan of a poster (?utm_source=poster) is counted in the background; never on the test address.
   posterScan(request, env, ctx, { site: "hub", domain: "gearworldhub.com", off: String((env && env.GWH_PREVIEW) || "") === "1" });
   const media = await seasonalMedia(request, env);

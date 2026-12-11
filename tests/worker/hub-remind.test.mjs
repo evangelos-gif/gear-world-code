@@ -249,7 +249,7 @@ test('the D1 tool: read-only without -Apply, its own phrase, a restore point bef
 
 test('the Hub release tool takes remind.js with the other server files (worker.js imports it)', () => {
   const ps = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
-  assert.match(ps, /\$newFiles = @\([^)]*'remind\.js'\)/);
+  assert.match(ps, /\$newFiles = @\([^)]*'remind\.js'[^)]*\)/);
   assert.match(readFileSync('sites/gwh/worker.js', 'utf8'), /from "\.\/remind\.js"/);
 });
 
