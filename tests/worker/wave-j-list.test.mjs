@@ -11,6 +11,7 @@ import { WAVE_J } from '../../sites/_shared/wave-j.js';
 import { withoutWaveA } from './without-wave-a.mjs';
 import { tyreProduct } from '../../tools/tgw-import-plan.mjs';
 import { classify as sgwClassify } from '../../sites/sgw/category-rules.js';
+import { classify as agwClassify } from '../../sites/agw/category-rules.js';
 
 const SITES = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
 const config = {};
@@ -18,12 +19,24 @@ for (const s of SITES) config[s] = (await import(`../../sites/${s}/site.config.j
 const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
 const src = (s, name) => sources(s).find(x => x.retailer === name && x.approved);
 
-test('L288: every wave J line has one approved source in euros, a new name, and the same countries and language in deliversTo', () => {
-  assert.deepEqual(WAVE_J.map(l => `${l.site} ${l.retailer}`), ['agw Banden NL', 'sgw Gigasport AT', 'sgw FitBalance FI', 'sgw Trainershop FI', 'sgw Padeldiscount NL']);
+test('L288: every wave J line has one approved source in euros, a new name, and the same countries and language in deliversTo', async () => {
+  assert.deepEqual(WAVE_J.map(l => `${l.site} ${l.retailer}`), ['agw Banden NL', 'sgw Gigasport AT', 'sgw FitBalance FI', 'sgw Trainershop FI', 'sgw Padeldiscount NL',
+    // J3 (11 Dec 2026): the Awin approvals of 9-10 Dec 2026 outside the UK.
+    'agw ATP Autoteile DE', 'sgw shop4runners DE', 'tgw INIU US', 'zgw Veehoo US',
+    // J2 (11 Dec 2026): the one shop of the older sites outside the UK, its rules in tools/import-rules/wj-ouros-us.mjs.
+    'wgw Ouros Jewels US']);
   for (const l of WAVE_J) {
+    if (l.site === 'wgw') {
+      const { RULES } = await import('../../tools/import-rules/wj-ouros-us.mjs');
+      assert.equal(RULES.retailer, l.retailer); assert.equal(RULES.currency, 'USD'); assert.deepEqual([...l.countries], ['US']);
+      assert.deepEqual(config.wgw.deliversTo.retailers[l.retailer], ['US']);
+      continue;
+    }
     assert.equal(sources(l.site).filter(x => x.retailer === l.retailer && x.approved).length, 1, `${l.site} ${l.retailer}: one source`);
     const s = src(l.site, l.retailer);
-    assert.equal(s.currency, 'EUR', `${l.retailer}: euros (no site shows kroner yet: wave J2)`);
+    // Euros (no site shows kroner yet: wave J2), or US dollars for a shop of the US only (J3, L169: its dollar rows only).
+    if (s.currency === 'USD') assert.deepEqual([...l.countries], ['US'], `${l.retailer}: dollars only in the US`);
+    else assert.equal(s.currency, 'EUR', `${l.retailer}: euros (no site shows kroner yet: wave J2)`);
     assert.ok(!s.paused && !s.closed, `${l.retailer}: to be imported`);
     assert.ok(!['GB', 'WORLD'].some(c => l.countries.includes(c)), `${l.retailer}: never GB or WORLD`);
     if (l.language) {
@@ -46,11 +59,45 @@ test('L288: every wave J line has one approved source in euros, a new name, and 
 
 test('L280, L288: with the wave J lines no site passes its view-group limit; TGW and HGW get no new country', () => {
   for (const s of SITES) assert.ok(countryGroups(config[s]).list.length <= viewGroupLimit(s), `${s}: view groups`);
-  assert.ok(!WAVE_J.some(l => l.site === 'tgw' || l.site === 'hgw'), 'TGW and HGW stay at 10 until their 503 fix');
+  assert.ok(!WAVE_J.some(l => l.site === 'hgw'), 'HGW stays at 10 until its 503 fix');
+  // TGW takes only shops of a country it already has a view for (J3: INIU, the US), so it stays at its 10 view groups.
+  const tgwBefore = countryGroups(withoutWaveA('tgw', config.tgw)).list.length;
+  for (const l of WAVE_J.filter(x => x.site === 'tgw')) assert.deepEqual([...l.countries], ['US'], `${l.retailer}: the US view TGW has`);
+  assert.ok(countryGroups(config.tgw).list.length <= 10, 'TGW: at most 10 view groups');
+  assert.ok(tgwBefore >= 1);
   // Sporty gets its first Finnish and Austrian views; Finland sees the two Finnish shops, Austria Gigasport.
   const groups = countryGroups(config.sgw).list.map(g => g.countries.join(','));
   assert.ok(groups.some(g => g.split(',').includes('FI')), 'SGW: a view for Finland');
   assert.ok(groups.some(g => g.split(',').includes('AT')), 'SGW: a view for Austria');
+});
+
+test('L288, J3: the shops of 9-10 Dec 2026: ATP is all car parts, shop4runners all running, the US shops in dollars, the UK ones without a line, stale feeds out', () => {
+  const atp = src('agw', 'ATP Autoteile DE');
+  // Its five feed folders (feed of 11 Dec 2026), each placed whole.
+  assert.deepEqual(Object.keys(atp.categoryMap).sort(), ['Ersatz- und Verschleißteile', 'Tuning & Styling', 'Werkzeug & Werkstattausrüstung', 'Zubehör & Trägersysteme', 'Öle & Chemie'].sort());
+  assert.equal(agwClassify('Hazet Doppel-Maulschlüssel - 30 x 32 mm', 'Werkzeug & Werkstattausrüstung', '', atp).slug, 'garage-tools-equipment');
+  assert.equal(agwClassify('Petex Autoteppich Comet graphit 4-tlg. für Toyota', 'Zubehör & Trägersysteme', '', atp).slug, 'interior-comfort');
+  assert.equal(agwClassify('Herth+buss Jakoparts Wasserpumpe für Toyota', 'Ersatz- und Verschleißteile', '', atp).slug, 'parts-maintenance');
+  assert.equal(atp.categoryDefault, 'parts-maintenance');
+  // XTRONS: its one folder (505766) is car electronics; its headphones stay out (denyNames).
+  const xt = src('agw', 'XTRONS');
+  assert.equal(agwClassify('14″ QHD Touchscreen Headrest Screen | Android | HD Input & Output | HM141ABS', '505766', '', xt).slug, 'car-electronics');
+  assert.ok(new RegExp(xt.denyNames.join('|'), 'i').test('Universal | Portable Wireless Bluetooth Headphones'));
+  assert.equal(atp.maxProducts, 15000, 'ATP: 874,095 rows on Awin, at most 15,000 kept');
+  const s4r = src('sgw', 'shop4runners DE');
+  assert.equal(sgwClassify('Brooks Ghost 16 Laufschuhe Herren', 'Laufschuhe > Herren', '', s4r).slug, 'running');
+  assert.equal(sgwClassify('Maurten Gel 100', 'Ernährung', '', s4r).slug, 'running', 'no word places it: the shop\'s sport');
+  assert.equal(sgwClassify('Garmin Forerunner 265', 'Uhren', '', s4r).ok, false, 'its sport watches stay on TGW\'s side (DENY first)');
+  for (const [site, n] of [['tgw', 'INIU US'], ['zgw', 'Veehoo US']]) assert.equal(src(site, n).currency, 'USD', n);
+  // EcoFlow waits (no site's rules place power stations yet): its TGW source stays as it was, not approved.
+  assert.equal(sources('tgw').find(x => x.advertiserId === 59181).approved, false, 'EcoFlow waits');
+  assert.ok(!WAVE_J.some(l => /EcoFlow/.test(l.retailer)));
+  for (const [site, n] of [['sgw', 'Salomon UK'], ['sgw', 'Gray-Nicolls'], ['sgw', 'Gilbert Rugby'], ['sgw', 'ChildrensFootball.com UK'], ['agw', 'XTRONS'], ['pgw', 'Yuplay UK']]) {
+    assert.equal(src(site, n).currency, 'GBP', n);
+    assert.ok(!WAVE_J.some(l => l.retailer === n), `${n}: the UK is the default, no line`);
+  }
+  // L238: feeds last refreshed in May to August wait (no true price): no source, no line.
+  for (const id of [125680, 16673, 113980]) for (const s of SITES) assert.ok(!sources(s).some(x => Number(x.advertiserId) === id && x.approved), `${s} ${id}: stale feed`);
 });
 
 test('L288: Banden NL is the tyres.net layout: brand + model + size for tyres, its wheels stay out', () => {

@@ -70,7 +70,8 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // the other lines of the wave join groups that were there.
 // Wave E (1 Dec 2026, L259): AGW 10 with pneucity.com PT in Portuguese, GGW 9 with Rasendoktor DE (Germany apart from Austria).
 // CGW 9 and GGW 10 since wave G (3 Dec 2026, L267): Vevor FR, in French, for France only, gives each a French view.
-const GROUPS = { CGW: 9, AGW: 10, BGW: 10, GGW: 10, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10, MGW: 10, SGW: 12, ZGW: 10 };
+// AGW 11 since wave J3 (L288, 11 Dec 2026): ATP Autoteile DE gives Germany a German view of its own.
+const GROUPS = { CGW: 9, AGW: 11, BGW: 10, GGW: 10, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10, MGW: 10, SGW: 12, ZGW: 10 };
 // SGW 12 since wave J (9 Dec 2026, L288): Austria (Gigasport, German) and Finland (FitBalance, Trainershop, Finnish).
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).

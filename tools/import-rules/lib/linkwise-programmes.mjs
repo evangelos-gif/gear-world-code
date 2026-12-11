@@ -240,6 +240,8 @@ export const PROGRAMMES = [
   { id: 14156, name: 'VNP', site: 'tgw', cc: ['GR', 'CY'] },
   { id: 14161, name: 'Off The Peg by Global Influence', site: 'wgw', cc: ['GR'] },
   { id: 14174, name: 'Dazzle', site: 'wgw', cc: ['GR', 'CY'] },
+  // Joined 10 Dec 2026 (chat 3, wave J2; chat 4 asked for it on Women's): La Beauté, cosmetics and perfumes, Greece only.
+  { id: 14178, name: 'La Beaute', site: 'wgw', cc: ['GR'] },
   { id: 14184, name: 'Anker', site: 'tgw', cc: ['GR', 'CY'] },
   // Accepted on 21 Nov 2026 (chat 7, «ΕΓΚΡΙΝΩ ΑΙΤΗΣΕΙΣ ΕΛΛΑΔΑ 8»), only Greece: Monsterville sells T-shirts and gifts of games,
   // music and films (Men's), Autodoc car parts (Car Gear World, new engine: sites/agw/sources.json).
