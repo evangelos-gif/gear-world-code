@@ -117,6 +117,13 @@ const JOWISSA = { retailer: 'Jowissa UK', slug: 'jowissa', awinMid: 59933, curre
 // Omlet (Pets Gear World), Awin email of 7 Dec 2026: "enjoy 10% off with the exclusive affiliate code JOLLY10 until 17th
 // December. Please note that chicken feeders and drinkers are excluded from this offer." The card says so; its Christmas
 // delivery date is the retailer's and is never shown as ours (lessons L107, L284).
+const OFFERS_1112 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 11/12: 63,64», 11 Dec 2026';
+// Petlibro UK (Pets Gear World), Awin email of 11 Dec 2026: "PETLIBRO Christmas Sale runs from 4–25 December ... Exclusive
+// Affiliate Codes: PLAFF18 — 18% OFF eligible products, excluding accessories and the Granary Series; PLAFF20 — 20% OFF
+// all bundles". The email gives the codes no other end date, so they end with the Christmas Sale on 25 Dec (Manager).
+const PETLIBRO = { retailer: 'Petlibro UK', slug: 'petlibro', awinMid: 77952, currency: 'GBP', sites: ['ZGW'],
+  url: 'https://uk.petlibro.com/pages/gift',
+  source: `Awin email "Petlibro UK Affiliate Program (77952): Better Savings with Petlibro Affiliate Codes", received 11 Dec 2026 (offers tracker #63, #64; ${OFFERS_1112})` };
 const OMLET = { retailer: 'Omlet', slug: 'omlet', awinMid: 76702, currency: 'GBP', sites: ['ZGW'],
   url: 'https://www.omlet.co.uk/',
   source: `Awin email "Omlet UK (76702): Final Christmas shipping dates and 10% off", received 7 Dec 2026 (offers tracker #58; ${OFFERS_0812})` };
@@ -202,6 +209,11 @@ export const PROMOS = [
     start: '2026-12-09', end: '2026-12-21' },
   { ...OMLET, id: 'omlet-jolly10', kind: 'code', campaign: 'Christmas', code: 'JOLLY10', pct: 10, minSpend: 0,
     on: 'all but chicken feeders and drinkers', start: '2026-12-07', end: '2026-12-17' },
+  // The codes of 11 Dec 2026 (OFFERS_1112), no bar.
+  { ...PETLIBRO, id: 'petlibro-plaff18', kind: 'code', campaign: 'Christmas', code: 'PLAFF18', pct: 18, minSpend: 0,
+    on: 'eligible products, not accessories or the Granary Series', start: '2026-12-11', end: '2026-12-25' },
+  { ...PETLIBRO, id: 'petlibro-plaff20', kind: 'code', campaign: 'Christmas', code: 'PLAFF20', pct: 20, minSpend: 0, on: 'bundles',
+    start: '2026-12-11', end: '2026-12-25' },
   // iQueens GR (L290): Linkwise, Greek view of WGW only, until 16 Dec 2026 20:00 UK (22:00 in Greece), no bar.
   { ...IQUEENS_GR, id: 'iqueens-qnsflash10', kind: 'code', campaign: '', code: 'QNSFLASH10', pct: 10, minSpend: 0, on: 'selected products',
     start: '2026-12-09', end: '2026-12-16', until: '2026-12-16T20:00:00Z' }

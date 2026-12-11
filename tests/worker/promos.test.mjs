@@ -46,7 +46,7 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     'PlayPress Toys UK': /^https:\/\/www\.playpresstoys\.com\//, 'Weird Fish UK': /^https:\/\/www\.weirdfish\.co\.uk\//,
     // 8 Dec 2026: the landing pages of their Awin emails (Olight's email had none: its UK store).
     'Ecovacs UK': /^https:\/\/www\.ecovacs\.com\/uk\//, 'Olight UK': /^https:\/\/uk\.olight\.com\//, 'Jowissa UK': /^https:\/\/www\.jowissa\.com\//,
-    Omlet: /^https:\/\/www\.omlet\.co\.uk\//,
+    Omlet: /^https:\/\/www\.omlet\.co\.uk\//, 'Petlibro UK': /^https:\/\/uk\.petlibro\.com\//,
     // 9 Dec 2026 (L290): a Linkwise programme, its Greek home page.
     'iQueens GR': /^https:\/\/www\.iqueens\.gr\// };
   for (const p of PROMOS) {

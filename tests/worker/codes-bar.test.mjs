@@ -79,8 +79,9 @@ const WORDS = {
   CGW: ['{0} active codes', '6'], GGW: ['{0} active codes', '5'], AGW: ['{0} active codes', '3'], BGW: ['{0} active codes', '6'],
   HGW: ['{0} active codes and offers', '6'], KGW: ['{0} active codes and offers', '4'], WGW: ['{0} active codes and offers', '3'],
   TGW: ['{0} active offers', '3'], PGW: ['{0} active offers', '2'], MGW: ['{0} active codes', '2'], SGW: ['1 active code', ''],
-  ZGW: ['1 active code', '']
+  ZGW: ['{0} active codes', '3']
 };
+// 11 Dec 2026 (owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 11/12: 63,64»): ZGW 3 with Petlibro UK PLAFF18 and PLAFF20 (until 25 Dec).
 // 8 Dec 2026 (owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 8/12»): HGW 6 with Ecovacs ROBOT5, MGW 2 with Jowissa 1212, SGW 1 (Olight 10TORCH),
 // ZGW 1 (Omlet JOLLY10).
 // 1 Dec 2026: KGW 4 with PlayPress PLAY10 (its Joybuy offers and one code), MGW 1 with Weird Fish XMAS20.
