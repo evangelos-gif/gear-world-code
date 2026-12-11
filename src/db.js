@@ -16,6 +16,7 @@ import { searchMatch, searchPlan, SEARCH_WINDOW } from './lib/search-rank.js';
 import { isDbBusy } from './lib/http.js';
 import { parseImages } from './lib/photos.js';
 import { legacyPriceKeySql } from './lib/price-history.js';
+import { noSeoTable } from './lib/seo-index.js';
 
 // The legacy layout also returns the old category name: Gear World Hub search shows it (lessons L22).
 let CARD_COLUMNS = NATIVE_CARD_COLUMNS;
@@ -1362,13 +1363,65 @@ export async function sitemapMaxId(db) {
   return Number(r?.m || 0);
 }
 
-export async function sitemapChunk(db, n, size, view = null) {
+// opts.allowlist (the index allowlist is in force, src/lib/seo-index.js): only the products of the id range that are on it.
+// The rows are found through seo_index (its primary key, the ids of the range) and then each product by its own key, so
+// the sitemap reads the listed rows of the range, never more than without the allowlist.
+export async function sitemapChunk(db, n, size, view = null, opts = {}) {
   const v = vis(view);
+  const lo = (n - 1) * size + 1;
+  const hi = n * size;
+  const only = opts && opts.allowlist ? ' AND p.id IN (SELECT s.product_id FROM seo_index s WHERE s.product_id BETWEEN ? AND ?)' : '';
   const r = await db
-    .prepare(`SELECT id, product_name, product_slug, updated_at FROM ${LAYOUT.from} p WHERE p.id BETWEEN ? AND ? AND p.is_active = 1${andVis(v)} ORDER BY p.id LIMIT ?`)
-    .bind((n - 1) * size + 1, n * size, ...v.binds, size)
+    .prepare(`SELECT id, product_name, product_slug, updated_at FROM ${LAYOUT.from} p WHERE p.id BETWEEN ? AND ?${only} AND p.is_active = 1${andVis(v)} ORDER BY p.id LIMIT ?`)
+    .bind(lo, hi, ...(only ? [lo, hi] : []), ...v.binds, size)
     .all();
   return fixAll(r.results);
+}
+
+// ---- The index allowlist (src/lib/seo-index.js) ----
+// Is the allowlist in force on this database (the table seo_index is there and has a row), and is this product on it?
+// One small statement: two looks at the primary key of seo_index. A database without the table: not in force (as before).
+export async function seoIndexOf(db, id) {
+  try {
+    const r = await db
+      .prepare('SELECT EXISTS(SELECT 1 FROM seo_index) AS ready, EXISTS(SELECT 1 FROM seo_index WHERE product_id = ?) AS listed')
+      .bind(id)
+      .first();
+    return { ready: Number(r && r.ready) === 1, listed: Number(r && r.listed) === 1 };
+  } catch (err) {
+    if (noSeoTable(err)) return { ready: false, listed: false };
+    throw err;
+  }
+}
+// Only whether it is in force (deep category pages): one row of seo_index at most.
+export async function seoIndexReady(db) {
+  try {
+    const r = await db.prepare('SELECT EXISTS(SELECT 1 FROM seo_index) AS ready').first();
+    return Number(r && r.ready) === 1;
+  } catch (err) {
+    if (noSeoTable(err)) return false;
+    throw err;
+  }
+}
+// The allowlist for the sitemaps: null when it is not in force (no table, or an empty one), otherwise the highest id on it
+// (the sitemap index lists the id ranges up to it; 0 when the list holds only the tool's mark of "no product here", id 0).
+// Two looks at the primary key of seo_index.
+export async function seoIndexMax(db) {
+  try {
+    const r = await db.prepare('SELECT EXISTS(SELECT 1 FROM seo_index) AS ready, (SELECT MAX(product_id) FROM seo_index) AS m').first();
+    return Number(r && r.ready) === 1 ? Math.max(0, Number((r && r.m) || 0)) : null;
+  } catch (err) {
+    if (noSeoTable(err)) return null;
+    throw err;
+  }
+}
+
+// A product row that is still in the database but no longer active (it left the feed, or a clean-up hid it): its id and
+// category, so its old address answers 301 to the category page instead of 404 (an address Google knew keeps leading
+// somewhere useful). One row by its key. An id that is not in the table at all: null (404 as before).
+export async function goneProduct(db, id) {
+  const r = await db.prepare(`SELECT p.id, p.category_slug FROM ${LAYOUT.from} p WHERE p.id = ? AND p.is_active = 0 LIMIT 1`).bind(id).first();
+  return r || null;
 }
 
 // A Linkwise promo (lessons L290): one tracking link of the retailer's own active products for its programme, so /go/ can

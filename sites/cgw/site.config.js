@@ -26,6 +26,10 @@ export default {
   guides,
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'cgw',
+  // The index allowlist (chat 1, 11 Dec 2026, src/lib/seo-index.js): with a filled seo_index table in the D1 only the
+  // products on it are indexed and in the sitemaps, and category pages after page 5 are noindex. Without the table, or
+  // with it empty, every page is as before. false = off on this site (a deploy); emptying the table = off without one.
+  seoIndex: true,
 
   // The site keeps the database it already has (lessons L28); the Hub import router keeps writing to it.
   // Category addresses (/category/<slug>/) and product addresses (/product/<name>-<id>/) stay the same as on the old site.

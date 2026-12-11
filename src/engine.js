@@ -3,7 +3,8 @@ import { htmlResponse, jsonResponse, textResponse, redirect, withEdgeCache, with
 import { edgeMemo, memoAllowed } from './lib/memo.js';
 import { versionResponse } from './lib/version.js';
 import { verifyTurnstile, rateLimit, isBot, safeEqual, shutOut } from './lib/security.js';
-import { productPath } from './lib/text.js';
+import { productPath, categoryPath } from './lib/text.js';
+import { seoIndexOn, deepListPage } from './lib/seo-index.js';
 import * as db from './db.js';
 import { homePage } from './pages/home.js';
 import { categoryPage, searchPage, dealsPage, readListingParams, hasFilters } from './pages/listing.js';
@@ -259,10 +260,14 @@ export function createWorker(site) {
         if (!sub) p.sub = '';
         // A subcategory with `match` is found by words in the product name (TGW Mini PCs, lessons L97).
         const subMatch = sub && sub.match ? { words: sub.match, not: sub.exclude || [] } : null;
-        const [result, facets, subCounts] = await Promise.all([
+        // The index allowlist (src/lib/seo-index.js): after page 5 a category is noindex,follow, but only while the allowlist
+        // is in force (the switch and a filled seo_index): one small read, and only on those pages.
+        const askDeep = seoIndexOn(site) && deepListPage(p.page) ? db.seoIndexReady(env.DB) : false;
+        const [result, facets, subCounts, deep] = await Promise.all([
           db.listProducts(env.DB, { ...p, category: cat.slug, subcategory: sub && !subMatch ? sub.name : '', subMatch, view }, { sort: p.sort, page: p.page, perPage: PER_PAGE }),
           db.facets(env.DB, cat.slug, subMatch, view),
-          cat.subcategories && cat.subcategories.length ? db.subcategoryCounts(env.DB, cat.slug, cat.subcategories, view) : null
+          cat.subcategories && cat.subcategories.length ? db.subcategoryCounts(env.DB, cat.slug, cat.subcategories, view) : null,
+          askDeep
         ]);
         if (p.page > 1 && p.page > result.pages && !hasFilters(p)) return notFound(path, method, shown);
         marked(view, result.products);
@@ -270,7 +275,7 @@ export function createWorker(site) {
         const yd = ydMarket && p.page === 1 && !hasFilters(p)
           ? await yadoreBox(env, ctx, { site, cat, market: ydMarket, own: result.products, at, origin: url.origin, page: url.pathname })
           : null;
-        return htmlResponse(categoryPage(shown, cat, p, result, facets, subCounts, yd), { method });
+        return htmlResponse(categoryPage(shown, cat, p, result, facets, subCounts, yd, { noindex: Boolean(deep) }), { method });
       }, view, ydMarket ? `yd-${ydMarket}` : '');
     }
 
@@ -289,7 +294,14 @@ export function createWorker(site) {
         const product = await db.getProduct(env.DB, Number(m[2]), { photos: true, priceKey: history });
         if (!product) {
           const alt = await db.activeVariantOf(env.DB, Number(m[2]));
-          return alt ? redirect(new URL(productPath(alt), url.origin).toString(), 301) : notFound(path, method, shown);
+          if (alt) return redirect(new URL(productPath(alt), url.origin).toString(), 301);
+          // A product that is still in the database but no longer active (it left the feed, a clean-up hid it): its old
+          // address answers 301 to its category page (the home page when the category has no page here), never 404, so
+          // an address Google knew keeps leading somewhere (chat 1, 11 Dec 2026: ~40% of Googlebot's product fetches on
+          // MGW were 404 or 301). An id that is not in the database at all is still a 404.
+          const gone = await db.goneProduct(env.DB, Number(m[2]));
+          if (gone) return redirect(new URL(gone.category_slug && categories.has(gone.category_slug) ? categoryPath(gone.category_slug) : '/', url.origin).toString(), 301);
+          return notFound(path, method, shown);
         }
         const canonical = productPath(product);
         if (canonical !== path) return redirect(new URL(canonical, url.origin).toString(), 301);
@@ -308,13 +320,17 @@ export function createWorker(site) {
         // longer than HISTORY_TIMEOUT_MS, and a failure only leaves the block out. Kept an hour per day and data centre.
         const askHistory = history ? priceHistoryFor(env, { site, product, legacy: db.isLegacy(), at,
           memo: memoAllowed(env) ? edgeMemo(site.domain, caches.default) : null }) : null;
-        const [similar, offers, open, series] = await Promise.all([db.similarProducts(env.DB, product, 8, { view }), db.offersFor(env.DB, product, 12, { view }),
-          askHub ? remindOpen(hubBinding(env), at) : false, askHistory]);
+        // The index allowlist (src/lib/seo-index.js): is it in force and is this product on it? Asked at the same time.
+        const askSeo = seoIndexOn(site) ? db.seoIndexOf(env.DB, product.id) : null;
+        const [similar, offers, open, series, seo] = await Promise.all([db.similarProducts(env.DB, product, 8, { view }), db.offersFor(env.DB, product, 12, { view }),
+          askHub ? remindOpen(hubBinding(env), at) : false, askHistory, askSeo]);
         shown.remindOpen = open;
         marked(view, similar);
         marked(view, offers);
         const yd = await ydFor([product, ...offers, ...similar]);
-        return htmlResponse(productPage(shown, product, pcat, similar, offers, yd, series), { method });
+        // Not on the allowlist while it is in force: the same page for visitors, noindex,follow for search engines.
+        const noindex = Boolean(seo && seo.ready && !seo.listed);
+        return htmlResponse(productPage(shown, product, pcat, similar, offers, yd, series, { noindex }), { method });
       }, view, ydAny ? `yd-${ydAny}` : '');
     }
 
@@ -357,10 +373,14 @@ export function createWorker(site) {
       return cached(request, env, ctx, async () => {
         const p = readListingParams(url);
         // Below their RRP, in stock, and checked in the last 14 days (lessons L107).
-        const result = await db.listProducts(env.DB, { onSale: true, inStock: true, view, fresh: true }, { sort: 'saving', page: p.page, perPage: PER_PAGE });
+        const askDeep = seoIndexOn(site) && deepListPage(p.page) ? db.seoIndexReady(env.DB) : false;
+        const [result, deep] = await Promise.all([
+          db.listProducts(env.DB, { onSale: true, inStock: true, view, fresh: true }, { sort: 'saving', page: p.page, perPage: PER_PAGE }),
+          askDeep
+        ]);
         if (p.page > 1 && p.page > result.pages) return notFound(path, method, shown);
         marked(view, result.products);
-        return htmlResponse(dealsPage(shown, p, result), { method });
+        return htmlResponse(dealsPage(shown, p, result, undefined, { noindex: Boolean(deep) }), { method });
       }, view);
     }
 
@@ -405,8 +425,10 @@ export function createWorker(site) {
 
     if (path === '/robots.txt') return textResponse(robotsTxt(site), { method });
     // The sitemaps are the UK view for everyone (lessons L107): no product or category that the UK view hides.
+    // With the index allowlist in force (src/lib/seo-index.js) the product sitemaps list only the products on it, and the
+    // index lists the id ranges up to its highest id; without it (no switch, no table, an empty table) as before.
     if (path === '/sitemap.xml') {
-      const chunks = Math.ceil((await db.sitemapMaxId(env.DB)) / SITEMAP_CHUNK);
+      const chunks = Math.ceil((await productSitemapMaxId(env)) / SITEMAP_CHUNK);
       return textResponse(sitemapIndex(site, chunks), { type: 'application/xml', method });
     }
     if (path === '/sitemap-static.xml') {
@@ -423,9 +445,10 @@ export function createWorker(site) {
     m = path.match(/^\/sitemap-products-(\d+)\.xml$/);
     if (m) {
       const n = Number(m[1]);
+      const allowMax = seoIndexOn(site) && n >= 1 && n <= 100000 ? await db.seoIndexMax(env.DB) : null;
       // A sitemap the index lists answers, also when its id range has no product shown now (an empty list, not a 404).
-      const rows = n >= 1 && n <= 100000 ? await db.sitemapChunk(env.DB, n, SITEMAP_CHUNK, ukView) : [];
-      if (!rows.length && !(n >= 1 && n <= Math.ceil((await db.sitemapMaxId(env.DB)) / SITEMAP_CHUNK))) return textResponse('Not found', { status: 404, cache: 'none' });
+      const rows = n >= 1 && n <= 100000 ? await db.sitemapChunk(env.DB, n, SITEMAP_CHUNK, ukView, { allowlist: allowMax !== null }) : [];
+      if (!rows.length && !(n >= 1 && n <= Math.ceil((allowMax !== null ? allowMax : await db.sitemapMaxId(env.DB)) / SITEMAP_CHUNK))) return textResponse('Not found', { status: 404, cache: 'none' });
       return textResponse(sitemapProducts(site, rows), { type: 'application/xml', method });
     }
 
@@ -480,6 +503,12 @@ export function createWorker(site) {
     const key = new URL(keyUrl);
     key.searchParams.set('gw-extra', extra);
     return key.toString();
+  }
+
+  // The highest product id the sitemaps list: the allowlist's while it is in force, otherwise the table's (as before).
+  async function productSitemapMaxId(env) {
+    const allowMax = seoIndexOn(site) ? await db.seoIndexMax(env.DB) : null;
+    return allowMax !== null ? allowMax : db.sitemapMaxId(env.DB);
   }
 
   function notFound(path, method, pageSite = site) {

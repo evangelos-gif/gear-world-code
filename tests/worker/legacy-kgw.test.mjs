@@ -86,7 +86,7 @@ test('tidy step on KGW: InStock names lose the size/colour of the kept card, no 
   assert.ok(p.rename.some(r => / - \d-\d Years \/ Navy$/.test(r.from) && !/ \/ /.test(r.to)));
 });
 
-test('a hidden size/colour card of InStock goes (301) to the card of the same product that stays; others stay 404', async () => {
+test('a hidden size/colour card of InStock goes (301) to the card of the same product that stays; others to their category', async () => {
   const env = { DB: fakeD1() };
   const link = (h, v) => `https://www.awin1.com/cread.php?awinmid=1&awinaffid=3057233&ued=https%3A%2F%2Finstock.net%2Fproducts%2F${h}%3Fvariant%3D${v}`;
   const add = env.DB.sql.prepare(`INSERT INTO products (awin_product_id, retailer, site_category, product_name, price, currency, stock_status, affiliate_url, is_active)
@@ -97,5 +97,10 @@ test('a hidden size/colour card of InStock goes (301) to the card of the same pr
   const r = await get(`/product/acme-fleece-9-10-years-red-${hidden}/`, env);
   assert.equal(r.status, 301);
   assert.equal(new URL(r.headers.get('location')).pathname, `/product/acme-fleece-${kept}/`);
-  assert.equal((await get(`/product/acme-medicine-${alone}/`, env)).status, 404);
+  // Not a size or colour of a card that stays: since 11 Dec 2026 (chat 1, tests/worker/seo-index.test.mjs) an inactive
+  // product's address answers 301 to its category page (the home page when its category has no page), never 404.
+  const other = await get(`/product/acme-medicine-${alone}/`, env);
+  assert.equal(other.status, 301);
+  assert.match(new URL(other.headers.get('location')).pathname, /^\/(category\/[a-z0-9-]+\/)?$/);
+  assert.equal((await get('/product/acme-nothing-99999999/', env)).status, 404);
 });

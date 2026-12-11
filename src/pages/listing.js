@@ -178,7 +178,9 @@ export function yadoreSection(site, yd) {
 </section>`;
 }
 
-export function categoryPage(site, cat, p, result, facets, subCounts = null, yd = null) {
+// opts.noindex: the index allowlist is in force and this is a page after MAX_INDEXED_PAGE (src/lib/seo-index.js): the
+// same page, noindex,follow, its canonical still itself.
+export function categoryPage(site, cat, p, result, facets, subCounts = null, yd = null, opts = {}) {
   const base = categoryPath(cat.slug);
   const sub = p.sub ? (Array.isArray(cat.subcategories) ? cat.subcategories : []).find(s => s.slug === p.sub) : null;
   const own = sub && sub.index ? sub : null;
@@ -223,7 +225,7 @@ export function categoryPage(site, cat, p, result, facets, subCounts = null, yd 
     description: own ? own.description || cat.description : cat.description,
     path: base,
     canonical,
-    robots: filtered || !result.products.length || facetRows(facets) < MIN_INDEXED_PRODUCTS ? 'noindex,follow' : 'index,follow',
+    robots: filtered || !result.products.length || facetRows(facets) < MIN_INDEXED_PRODUCTS || (opts && opts.noindex) ? 'noindex,follow' : 'index,follow',
     prev: !filtered && p.page > 1 ? pageOf(p.page - 1) : null,
     next: !filtered && p.page < result.pages ? pageOf(p.page + 1) : null,
     currentCategory: cat.slug,
@@ -269,7 +271,8 @@ export function searchPage(site, q, p, result, usedQuery = '', facets = null) {
 
 // Products below the RRP that the retailer lists (lessons L107): never "price drops" or "previous price", because an RRP
 // is a recommended price, not a price the product was sold at before. Only prices checked in the last 14 days.
-export function dealsPage(site, p, result, now = Date.now()) {
+// opts.noindex: as on a category page (the index allowlist in force, a page after MAX_INDEXED_PAGE).
+export function dealsPage(site, p, result, now = Date.now(), opts = {}) {
   const base = '/deals/';
   const crumbs = [{ name: 'Home', path: '/' }, { name: 'Below RRP', path: base }];
   const body = html`
@@ -292,7 +295,7 @@ export function dealsPage(site, p, result, now = Date.now()) {
     description: `${site.topicTitle} priced below the RRP that the retailers listed on ${site.name} give.`,
     path: base,
     canonical: p.page > 1 ? pageLink(base, {}, p.page) : base,
-    robots: result.products.length ? 'index,follow' : 'noindex,follow',
+    robots: result.products.length && !(opts && opts.noindex) ? 'index,follow' : 'noindex,follow',
     body,
     schema: [breadcrumbSchema(site, crumbs)]
   });

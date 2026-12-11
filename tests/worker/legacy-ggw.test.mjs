@@ -58,8 +58,14 @@ test('product pages keep the old addresses; wrong slugs redirect to them', async
   const moved = await get(`/product/old-name-${row.id}/`, env);
   assert.equal(moved.status, 301);
   assert.equal(new URL(moved.headers.get('location')).pathname, path);
+  // A product that is no longer active (it left the feed) but is still in the table: 301 to its category page (or the
+  // home page when its category has no page here), never 404 (chat 1, 11 Dec 2026, tests/worker/seo-index.test.mjs).
   const inactive = env.DB.sql.prepare('SELECT id, product_name FROM products WHERE is_active = 0').get();
-  assert.equal((await get(`/product/${legacySlug(inactive.product_name)}-${inactive.id}/`, env)).status, 404);
+  const gone = await get(`/product/${legacySlug(inactive.product_name)}-${inactive.id}/`, env);
+  assert.equal(gone.status, 301);
+  assert.match(new URL(gone.headers.get('location')).pathname, /^\/(category\/[a-z0-9-]+\/)?$/);
+  // An id that is not in the table at all: still 404.
+  assert.equal((await get(`/product/no-such-product-99999999/`, env)).status, 404);
 });
 
 test('a product whose old category has no page still opens', async () => {

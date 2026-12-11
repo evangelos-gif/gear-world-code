@@ -135,7 +135,9 @@ function photoGallery(product, extras) {
 }
 
 // history: the price history of this product (src/lib/price-history.js), or null: no block, the page as before.
-export function productPage(site, product, category, similar, offers = [], yd = null, history = null) {
+// opts.noindex: the index allowlist is in force and this product is not on it (src/lib/seo-index.js): the same page for
+// visitors, noindex,follow for search engines (its canonical still itself).
+export function productPage(site, product, category, similar, offers = [], yd = null, history = null, opts = {}) {
   const photos = productPhotos(product);
   const path = productPath(product);
   const price = formatPrice(product.price, product.currency || site.currency, site.locale);
@@ -258,6 +260,7 @@ export function productPage(site, product, category, similar, offers = [], yd = 
     path,
     ogType: 'product',
     ogImage: product.image_url,
+    ...(opts && opts.noindex ? { robots: 'noindex,follow' } : {}),
     currentCategory: category ? category.slug : '',
     body,
     schema: [productSchema, breadcrumbSchema(site, crumbs)]

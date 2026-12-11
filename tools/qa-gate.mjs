@@ -281,7 +281,10 @@ for (const m of maps) {
   else productUrls += locs.length;
   check('L11', locs.every(l => l.startsWith(canonicalOrigin + '/')), `${path}: every URL uses ${canonicalOrigin}`);
 }
-check('L10', productUrls === total, 'sitemaps list every active product', `${productUrls} URLs, ${total} products`);
+// With the index allowlist (site.seoIndex, src/lib/seo-index.js) and a filled seo_index the sitemaps list only the products
+// on it, never more than the active ones; without the table (or with it empty) every active product, as before.
+const allowlist = Boolean(site && site.seoIndex === true);
+check('L10', allowlist ? productUrls <= total : productUrls === total, allowlist ? 'sitemaps list only active products (index allowlist)' : 'sitemaps list every active product', `${productUrls} URLs, ${total} products`);
 for (const p of categoryPaths) {
   if (emptyCategories.has(p)) check('L10', !staticUrls.includes(canonicalOrigin + p), `sitemap-static leaves out the empty or thin category ${p} (noindex)`);
   else check('L10', staticUrls.includes(canonicalOrigin + p), `sitemap-static lists ${p}`);

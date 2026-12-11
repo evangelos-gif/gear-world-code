@@ -140,7 +140,9 @@ test('L193: every older site\'s migration is exactly LEGACY_FAST_INDEX_SQL (only
     assert.deepEqual(statements, db.LEGACY_FAST_INDEX_SQL, code);
     assert.ok(statements.every(l => /^CREATE INDEX IF NOT EXISTS idx_products_\w+ ON products \(/.test(l)), code);
     // Lessons L206: and the one nullable column of the extra photos (tests/worker/product-photos.test.mjs).
-    assert.deepEqual(readdirSync(`sites/${code}/migrations`), ['0001_fast_lists.sql', '0002_product_images.sql'], `${code}: only the indexes and the photo column (L206)`);
+    // And the table of the index allowlist (src/lib/seo-index.js, tests/worker/seo-index.test.mjs): a table of its own,
+    // the products table unchanged.
+    assert.deepEqual(readdirSync(`sites/${code}/migrations`), ['0001_fast_lists.sql', '0002_product_images.sql', '0003_seo_index.sql'], `${code}: only the indexes, the photo column (L206) and the allowlist table`);
     assert.ok(!existsSync(`sites/${code}/migrations/0001_init.sql`), `${code}: no table of its own (L28)`);
   }
   assert.deepEqual(db.LEGACY_FAST_INDEXES, ['idx_products_active_category', 'idx_products_active_category_price_id', 'idx_products_active_created',

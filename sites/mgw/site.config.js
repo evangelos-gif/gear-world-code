@@ -24,6 +24,10 @@ export default {
   promos: promosFor('MGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'mgw',
+  // The index allowlist (chat 1, 11 Dec 2026, src/lib/seo-index.js): with a filled seo_index table in the D1 only the
+  // products on it are indexed and in the sitemaps, and category pages after page 5 are noindex. Without the table, or
+  // with it empty, every page is as before. false = off on this site (a deploy); emptying the table = off without one.
+  seoIndex: true,
 
   // The site keeps the database it already has (lessons L28); the Hub import router keeps writing to it.
   // The old site had no category pages (categories were buttons on the home page), so these addresses are new.

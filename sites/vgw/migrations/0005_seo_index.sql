@@ -1,0 +1,12 @@
+-- The index allowlist (chat 1, 11 Dec 2026; src/lib/seo-index.js): the products of this site that search engines may
+-- index. With the site's switch on (site.config.js seoIndex: true) and at least one row here, a product page is
+-- "index,follow" and in the product sitemaps only when its id is in this table; every other product page still opens
+-- (200, the same page) with "noindex,follow". Without this table, or with it empty, every page is as before.
+-- One row per product: product_id = products.id (also the rowid, so a look-up reads one row), reason = why it is listed
+-- ("old" = there before 15 Nov 2026 with a price check in the last 30 days, "gsc:<n>" = n Search Console impressions in
+-- the last 90 days), added_at = when the tool wrote it (UTC). No other table, column or row changes.
+-- In the live databases only by tools/seo-index.ps1 (its approval phrase, a Time Travel restore point first), which
+-- fills a copy (seo_index_next) and then swaps it in, keeping the previous list as seo_index_prev.
+-- A new database gets it with the other migrations ("wrangler d1 migrations apply"); IF NOT EXISTS keeps that command
+-- from stopping on a database where the tool made it first.
+CREATE TABLE IF NOT EXISTS seo_index (product_id INTEGER PRIMARY KEY, reason TEXT NOT NULL, added_at TEXT NOT NULL);

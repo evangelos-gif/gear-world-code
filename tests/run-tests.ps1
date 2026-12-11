@@ -7827,6 +7827,185 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 60. seo-index.ps1 (the index allowlist of the 13 sites, chat 1, 11 Dec 2026) with a fake wrangler (Windows only). The fake
+#     answers MAX(id) with 30, the "old" SELECT of mens-gear-world with 4 rows (one of a shop that does not deliver to the
+#     UK) and every other SELECT with no rows, so MGW gets 3 products and the 12 others the mark 0 (one row).
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'seo-index.ps1 (fake wrangler)'
+    $siTool = Join-Path (Join-Path $repo 'tools') 'seo-index.ps1'
+    $siRunner = Join-Path (Join-Path $repo 'tools') 'gw-run.ps1'
+    $siState = Join-Path $work 'si-state'
+    $siBin = Join-Path $work 'si-bin'
+    $siWork = Join-Path $work 'si-work'
+    $siOut = Join-Path $work 'si-out'
+    New-Item -ItemType Directory -Path $siState, $siBin -Force | Out-Null
+    $siBookmark = '00000085-0000024c-00004c6d-' + [guid]::NewGuid().ToString('N')
+    function SI-Row([int]$id, [string]$retailer) { return '{"id":' + $id + ',"retailer":"' + $retailer + '","mpid":"SI-' + $id + '","apid":"' + $id + '","first_seen":"2026-10-01 10:00:00","last_seen":"2099-01-01 00:00:00","q":"old"}' }
+    Write-Utf8 (Join-Path $siState 'max.json') '[{"results":[{"m":30}],"success":true}]'
+    Write-Utf8 (Join-Path $siState 'old-mgw.json') ('[{"results":[' + ((@((SI-Row 1 'Finediam'), (SI-Row 2 'Finediam'), (SI-Row 3 'Joybuy UK'), (SI-Row 4 'TEMU'))) -join ',') + '],"success":true}]')
+    Write-Utf8 (Join-Path $siState 'none.json') '[{"results":[],"success":true}]'
+    Write-Utf8 (Join-Path $siState 'tables-had.json') '[{"results":[{"name":"seo_index"}],"success":true}]'
+    Write-Utf8 (Join-Path $siState 'tables-after.json') '[{"results":[{"name":"seo_index"},{"name":"seo_index_prev"}],"success":true}]'
+    Write-Utf8 (Join-Path $siState 'count3.json') '[{"results":[{"n":3}],"success":true}]'
+    Write-Utf8 (Join-Path $siState 'count1.json') '[{"results":[{"n":1}],"success":true}]'
+    Write-Utf8 (Join-Path $siState 'count2.json') '[{"results":[{"n":2}],"success":true}]'
+    Write-Utf8 (Join-Path $siState 'status.json') '[{"results":[{"n":3,"added":"2026-12-11 12:00:00","zero":0}],"success":true}]'
+    $siNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'echo %* | findstr /L /C:"--file" >nul && goto file',
+        'echo %* | findstr /L /C:"time-travel info" >nul && goto ttinfo',
+        'echo %* | findstr /L /C:"MAX(id)" >nul && goto max',
+        'echo %* | findstr /L /C:"''old'' AS q" >nul && goto old',
+        'echo %* | findstr /L /C:"''gsc'' AS q" >nul && goto none',
+        'echo %* | findstr /L /C:"sqlite_master" >nul && goto tables',
+        'echo %* | findstr /L /C:"MAX(added_at)" >nul && goto status',
+        'echo %* | findstr /L /C:"COUNT(*) AS n FROM seo_index" >nul && goto count',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':file',
+        'echo %* | findstr /L /C:"-fill.sql" >nul && if exist "%GW_FAKE_STATE%\fillfail.flag" exit /b 1',
+        'echo %* | findstr /L /C:"-swap" >nul && echo done> "%GW_FAKE_STATE%\swapped.flag"',
+        'echo Executed 1 command.',
+        'exit /b 0',
+        ':ttinfo',
+        'if exist "%GW_FAKE_STATE%\nott.flag" goto ttnone',
+        ('echo The current bookmark is ' + $siBookmark),
+        'exit /b 0',
+        ':ttnone',
+        'echo X [ERROR] Time Travel is not available.',
+        'exit /b 1',
+        ':max',
+        'type "%GW_FAKE_STATE%\max.json"',
+        'exit /b 0',
+        ':old',
+        'echo %* | findstr /L /C:" mens-gear-world " >nul && goto oldmgw',
+        'type "%GW_FAKE_STATE%\none.json"',
+        'exit /b 0',
+        ':oldmgw',
+        'type "%GW_FAKE_STATE%\old-mgw.json"',
+        'exit /b 0',
+        ':none',
+        'type "%GW_FAKE_STATE%\none.json"',
+        'exit /b 0',
+        ':tables',
+        'if exist "%GW_FAKE_STATE%\swapped.flag" goto tablesafter',
+        'if exist "%GW_FAKE_STATE%\hadlist.flag" goto tableshad',
+        'type "%GW_FAKE_STATE%\none.json"',
+        'exit /b 0',
+        ':tablesafter',
+        'type "%GW_FAKE_STATE%\tables-after.json"',
+        'exit /b 0',
+        ':tableshad',
+        'type "%GW_FAKE_STATE%\tables-had.json"',
+        'exit /b 0',
+        ':status',
+        'type "%GW_FAKE_STATE%\status.json"',
+        'exit /b 0',
+        ':count',
+        'if exist "%GW_FAKE_STATE%\badcount.flag" goto count2',
+        'echo %* | findstr /L /C:" mens-gear-world " >nul && goto count3',
+        'type "%GW_FAKE_STATE%\count1.json"',
+        'exit /b 0',
+        ':count2',
+        'type "%GW_FAKE_STATE%\count2.json"',
+        'exit /b 0',
+        ':count3',
+        'type "%GW_FAKE_STATE%\count3.json"',
+        'exit /b 0'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $siBin 'npx.cmd'), $siNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    $siOldPath = $env:PATH
+    $env:PATH = $siBin + ';' + $siOldPath
+    $env:GW_FAKE_STATE = $siState
+    $siCalls = Join-Path $siState 'calls.log'
+    function Run-SI([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $siTool, '-WorkDir', $siWork, '-OutDir', $siOut, '-SkipInstall', '-NoClipboard') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function SICalls { if (Test-Path -LiteralPath $siCalls) { return [System.IO.File]::ReadAllText($siCalls) } else { return '' } }
+    function SIReset { Remove-Item -LiteralPath $siCalls -Force -ErrorAction SilentlyContinue }
+    function SIFlag([string]$name, [bool]$on) { $f = Join-Path $siState $name; if ($on) { Write-Utf8 $f 'x' } else { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } }
+    function SILast([string]$filter) {
+        $f = @(Get-ChildItem -LiteralPath $siOut -Filter $filter -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName)
+    }
+    function SIPlanSql([string]$name) {
+        $d = @(Get-ChildItem -LiteralPath (Join-Path $siWork 'plans') -Directory | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($d.Count -eq 0) { return '' }
+        $f = Join-Path (Join-Path $d[0].FullName 'sql') $name
+        if (-not (Test-Path -LiteralPath $f)) { return '' }
+        return [System.IO.File]::ReadAllText($f)
+    }
+    try {
+        # Plan: read-only, the 13 databases read, the phrase for all of them in the report.
+        Check ((Run-SI @()) -eq 0) 'seo index plan: exit 0'
+        $c = SICalls
+        Check ((@([regex]::Matches($c, 'MAX\(id\)')).Count -eq 13) -and -not ($c -match '--file|time-travel') -and ($c -match "mens-gear-world --remote --json --command `"SELECT id, retailer, merchant_product_id AS mpid") -and ($c -match 'construction-gear-customers') -and ($c -match 'pets-gear-world')) 'seo index plan: only SELECTs, all 13 databases (the home rule needs them)'
+        Check (-not ($c -match "--command `"[^`"]*[<>]")) 'seo index plan: no < or > on a cmd line (BETWEEN only)'
+        $r = SILast 'SEO_INDEX_PLAN_*.txt'
+        Check ($r.Contains('ΕΓΚΡΙΝΩ SEO INDEX ALL') -and $r.Contains('MGW: 3 προϊόντα στη λίστα') -and $r.Contains('1 όχι για το ΗΒ') -and $r.Contains('CGW: 0 προϊόντα') -and $r.Contains('ΚΑΝΕΝΑ προϊόν') -and $r.Contains('δεν άλλαξε τίποτα')) 'seo index plan: per site the list and why, the phrase, nothing changed'
+        $fillM = SIPlanSql 'mgw-fill.sql'
+        Check ($fillM.Contains('CREATE TABLE seo_index_next (product_id INTEGER PRIMARY KEY') -and $fillM.Contains("(1, 'old', '") -and $fillM.Contains("(3, 'old', '") -and -not $fillM.Contains("(4, 'old'")) 'seo index plan: the MGW fill file has its 3 products, not the one hidden from the UK'
+        Check ((SIPlanSql 'cgw-fill.sql').Contains("(0, 'none', '")) 'seo index plan: a site with no product gets the mark 0'
+        Check ((Run-SI @('-Before', '15/11/2026')) -eq 2) 'seo index: a bad -Before is refused'
+        Check ((Run-SI @('-Only', 'xgw')) -eq 2) 'seo index: an unknown site in -Only is refused'
+        Check ((Run-SI @('-Step', 'nothing')) -eq 2) 'seo index: an unknown -Step is refused'
+        SIReset
+        Check ((Run-SI @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ SEO INDEX MGW')) -eq 1 -and -not ((SICalls) -match '--file|time-travel')) 'seo index apply (13 sites) with the one-site phrase: nothing changes'
+        SIReset
+        Check ((Run-SI @('-Only', 'mgw', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ SEO INDEX ALL')) -eq 1 -and -not ((SICalls) -match '--file|time-travel')) 'seo index apply -Only mgw with the ALL phrase: nothing changes'
+        # No restore point: nothing changes.
+        SIFlag 'nott.flag' $true
+        SIReset
+        Check ((Run-SI @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ SEO INDEX ALL')) -eq 11 -and -not ((SICalls) -match '--file')) 'seo index apply without a restore point: stops, nothing changes'
+        SIFlag 'nott.flag' $false
+        # The fill of the first site fails: no swap anywhere, and every restore point was taken first.
+        SIFlag 'fillfail.flag' $true
+        SIReset
+        Check ((Run-SI @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ SEO INDEX ALL')) -eq 12) 'seo index apply: a failed fill stops (exit 12)'
+        $c = SICalls
+        $iFile = $c.IndexOf('--file')
+        Check ((@([regex]::Matches($c, 'time-travel info')).Count -eq 13) -and $iFile -gt $c.LastIndexOf('time-travel info') -and -not ($c -match '-swap')) 'seo index apply: the 13 restore points before any change; no swap after a failed fill'
+        SIFlag 'fillfail.flag' $false
+        # The copy has the wrong number of rows: no swap.
+        SIFlag 'badcount.flag' $true
+        SIReset
+        Check ((Run-SI @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ SEO INDEX ALL')) -eq 12 -and -not ((SICalls) -match '-swap')) 'seo index apply: a wrong count in the copy stops before the swap'
+        SIFlag 'badcount.flag' $false
+        # All 13 with the phrase in small letters with accents.
+        SIReset
+        Check ((Run-SI @('-Apply', '-Approve', 'Εγκρίνω seo index all')) -eq 0) 'seo index apply (13 sites, one phrase): exit 0'
+        $c = SICalls
+        Check ((@([regex]::Matches($c, '-fill\.sql')).Count -eq 13) -and (@([regex]::Matches($c, '-swap-first\.sql')).Count -eq 13) -and ($c.IndexOf('--file') -gt $c.LastIndexOf('time-travel info'))) 'seo index apply: 13 restore points first, then per site the copy and the swap'
+        Check (($c -match 'mens-gear-world --remote --file "[^"]*mgw-fill\.sql"') -and ($c -match 'pets-gear-world --remote --file "[^"]*zgw-swap-first\.sql"')) 'seo index apply: each site its own files'
+        $r = SILast 'SEO_INDEX_APPLY_2*.txt'
+        Check ($r.Contains('ΕΤΟΙΜΟ') -and $r.Contains('MGW: η λίστα είναι live: 3 προϊόντα') -and $r.Contains('CGW: η λίστα είναι live: κανένα προϊόν') -and $r.Contains('d1 time-travel restore mens-gear-world --bookmark=') -and $r.Contains('-off.sql')) 'seo index apply: report ready, with the ways back'
+        Check ((@(Get-ChildItem -LiteralPath $siOut -Filter 'SEO_INDEX_APPLY_???_*.txt')).Count -ge 13 -and (SILast 'SEO_INDEX_APPLY_MGW_*.txt').Contains('3 προϊόντα')) 'seo index apply: one report per site'
+        Check ((@(Get-ChildItem -LiteralPath (Join-Path $siWork 'backups') -Filter '*-seo-index-before-*.txt')).Count -ge 13) 'seo index apply: a dated backup note per site'
+        # One site again, with a list there already: the swap that keeps the previous list.
+        SIFlag 'swapped.flag' $false
+        SIFlag 'hadlist.flag' $true
+        SIReset
+        Check ((Run-SI @('-Only', 'mgw', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ SEO INDEX MGW')) -eq 0) 'seo index apply -Only mgw: exit 0'
+        $c = SICalls
+        Check (($c -match 'mens-gear-world --remote --file "[^"]*mgw-swap\.sql"') -and -not ($c -match 'womens-gear-world --remote --file') -and (@([regex]::Matches($c, 'time-travel info')).Count -eq 1)) 'seo index apply -Only mgw: only MGW written, the previous list kept (seo_index_prev)'
+        Check ((SILast 'SEO_INDEX_APPLY_2*.txt').Contains('-rollback.sql')) 'seo index apply: the way back to the previous list in the report'
+        SIFlag 'hadlist.flag' $false
+        SIReset
+        Check ((Run-SI @('-Step', 'status')) -eq 0 -and -not ((SICalls) -match '--file|time-travel')) 'seo index status: read-only, exit 0'
+        Check ((SILast 'SEO_INDEX_STATUS_*.txt').Contains('MGW: διακόπτης ΑΝΟΙΧΤΟΣ')) 'seo index status: the switch and the list per site'
+        Check ((Run-SI @('-Step', 'status', '-Apply')) -eq 2) 'seo index status never goes with -Apply'
+        & $exe -NoProfile -ExecutionPolicy Bypass -File $siRunner -LocalRepo $repo -Tool seo-index -WorkDir $siWork -OutDir $siOut -SkipInstall -NoClipboard | Out-Null
+        Check ($LASTEXITCODE -eq 0) 'seo index: runs through gw-run'
+    } finally {
+        $env:PATH = $siOldPath
+        Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+    }
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
