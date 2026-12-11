@@ -143,6 +143,11 @@ test('safety: a stale feed changes nothing; a feed missing most products hides n
   const broken = planRefresh({ rows: [...TU, ...many], feed, costs: CGW_COSTS, now: new Date('2026-10-25T12:00:00Z') });
   assert.equal(broken.safe, false);
   assert.equal(broken.hides.length, 0);
+  // L302: the same rows checked on the shop one by one (each "gone" answered 404 on its own page) are hidden.
+  const checked = planRefresh({ rows: [...TU, ...many], feed, costs: CGW_COSTS, now: new Date('2026-10-25T12:00:00Z'), goneConfirmed: true });
+  assert.equal(checked.safe, true);
+  assert.equal(checked.mostGone, true);
+  assert.ok(checked.hides.length >= 150, 'every confirmed 404 is hidden');
   const small = planRefresh({ rows: TU, feed, costs: CGW_COSTS, maxWrites: 4, now: new Date('2026-10-25T12:00:00Z') });
   assert.equal(small.writes, 4);
   assert.deepEqual([small.changes.length, small.hides.length, small.left.changes, small.left.hides], [2, 0, 0, 1]);

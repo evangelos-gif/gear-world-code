@@ -360,7 +360,11 @@ function parseFeedDate(s) {
   return Number.isFinite(t) ? t : NaN;
 }
 
-export function planRefresh({ rows, feed, costs, maxWrites = 90000, now = new Date(), acceptJumps = false }) {
+// goneConfirmed (L302): the rows were checked on the shop ONE BY ONE (the slow check, L81) and every "gone" is a product
+// whose own page answered 404. That is no broken download, so the half rule below does not hold them back: InStock UK,
+// 11 Dec 2026, 1,061 of 1,772 on MGW (and 961 WGW, 845 KGW, 516 CGW) answered 404 and would have stayed on the sites,
+// sending visitors to dead pages.
+export function planRefresh({ rows, feed, costs, maxWrites = 90000, now = new Date(), acceptJumps = false, goneConfirmed = false }) {
   const active = rows.filter(r => Number(r.is_active) === 1);
   // The products' own update date; without it, the date of the newest feed file on this PC (L39, L58).
   const newestTime = feed.newest ? parseFeedDate(feed.newest) : NaN;
@@ -409,7 +413,8 @@ export function planRefresh({ rows, feed, costs, maxWrites = 90000, now = new Da
     changes.push({ id: Number(r.id), set, old, writes, name: r.product_name || '' });
   }
   // A feed that misses most products is more likely a broken download than a closed shop.
-  const safe = !(active.length >= 100 && gone.length > active.length * 0.5);
+  const mostGone = active.length >= 100 && gone.length > active.length * 0.5;
+  const safe = goneConfirmed || !mostGone;
   const hideAll = [...(safe ? gone : []), ...soldOut];
   // The budget: changes first (cheap, and they fix prices and pictures), then hides; the rest waits for the next run.
   let writes = 0;
@@ -421,7 +426,7 @@ export function planRefresh({ rows, feed, costs, maxWrites = 90000, now = new Da
   const left = { changes: stale ? 0 : changes.length - doChanges.length, hides: stale ? 0 : hideAll.length - doHides.length };
   const count = col => doChanges.filter(c => col in c.set).length;
   return {
-    active: active.length, matched: active.length - gone.length, same, changes: doChanges, hides: doHides, gone: gone.length, soldOut: soldOut.length, safe, stale, staleDays,
+    active: active.length, matched: active.length - gone.length, same, changes: doChanges, hides: doHides, gone: gone.length, soldOut: soldOut.length, safe, mostGone, goneConfirmed, stale, staleDays,
     staleFrom, feedStock, bigPrice, acceptJumps, currencySkip, writes, left, costs,
     counts: { price: count('price'), image_url: count('image_url'), stock_status: count('stock_status'),
       toOut: doChanges.filter(c => 'stock_status' in c.set && !inStockText(c.set.stock_status)).length,
@@ -475,6 +480,7 @@ export function renderReport({ retailer, site, feedFiles, feedRows, newest, p, s
   if (p.stale && p.staleFrom === 'file') L.push(`ΠΡΟΣΟΧΗ: το νεότερο αρχείο του feed είναι ${p.staleDays} ημερών (πάνω από ${STALE_DAYS}). Δεν θα αλλάξει τίποτα (L39). Χρειάζεται νεότερο feed (εργαλείο awin-feed-download).`);
   else if (p.stale) L.push(`ΠΡΟΣΟΧΗ: το feed έχει να ενημερωθεί ${p.staleDays} μέρες (πάνω από ${STALE_DAYS}). Δεν θα αλλάξει τίποτα (L39).`);
   if (!p.safe) L.push(`ΠΡΟΣΟΧΗ: λείπουν από το feed πάνω από τα μισά ενεργά προϊόντα (${fmt(p.gone)} από ${fmt(p.active)}). Μάλλον δεν κατέβηκε ολόκληρο: ΔΕΝ θα κρυφτεί κανένα.`);
+  if (p.mostGone && p.goneConfirmed) L.push(`ΠΡΟΣΟΧΗ: πάνω από τα μισά ενεργά προϊόντα (${fmt(p.gone)} από ${fmt(p.active)}) δεν υπάρχουν πια στο κατάστημα. Η σελίδα του καθενός απάντησε 404 στον έλεγχο ένα-ένα, άρα κρύβονται όλα (L302): οι επισκέπτες θα πήγαιναν σε σελίδα που δεν υπάρχει.`);
   if (!shop && p.feedStock && p.matched) L.push(`Απόθεμα στο feed για τα ${fmt(p.matched)} που βρέθηκαν: σε απόθεμα ${fmt(p.feedStock.in)}, εξαντλημένα ${fmt(p.feedStock.out)}, χωρίς στοιχείο ${fmt(p.feedStock.unknown)}.`);
   L.push(`Αλλαγές: τιμή ${fmt(p.counts.price)}, εικόνα ${fmt(p.counts.image_url)}, απόθεμα ${fmt(p.counts.stock_status)} (σε απόθεμα ξανά: ${fmt(p.counts.toIn)}, εξαντλήθηκαν: ${fmt(p.counts.toOut)}). Απόκρυψη: ${fmt(p.hides.length)}.`);
   L.push(`Εγγραφές D1: περίπου ${fmt(p.writes)} (ανά προϊόν: τιμή ${p.costs.price}, εικόνα ${p.costs.image_url}, απόθεμα ${p.costs.stock_status}, απόκρυψη ${p.costs.is_active}).`);
@@ -509,8 +515,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const costs = writeCosts(opt('--indexes') && existsSync(opt('--indexes')) ? rowsFromWrangler(readFileSync(opt('--indexes'), 'utf8')) : []);
   const acceptJumps = args.includes('--accept-jumps');
   // live = 1: the slow check asked the shop in this very run, so no approval is asked (L81): the next run applies from memory.
-  const finish = (feed, report, use = rows, live = 0) => {
-    const p = planRefresh({ rows: use, feed, costs, maxWrites, now, acceptJumps });
+  const finish = (feed, report, use = rows, live = 0, goneConfirmed = false) => {
+    const p = planRefresh({ rows: use, feed, costs, maxWrites, now, acceptJumps, goneConfirmed });
     const summary = writePlan(out, p);
     const activeAll = rows.filter(r => Number(r.is_active) === 1).length;
     writeFileSync(join(out, 'report.txt'), report(p));
@@ -534,7 +540,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
       }
       const feed = feedFromShopify(catalog, currency, now);
       finish(feed, p => lines.join('\n') + '\n' + renderReport({ retailer, site, feedFiles: [origin], feedRows: feed.rows, newest: feed.newest, p, shop: { origin, currency } }),
-        checkedRows, st.asked ? 1 : 0);
+        checkedRows, st.asked ? 1 : 0, true);
       process.exit(0);
     }
     let catalog;
