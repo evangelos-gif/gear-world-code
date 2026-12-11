@@ -19,11 +19,19 @@ for (const s of SITES) config[s] = (await import(`../../sites/${s}/site.config.j
 const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
 const src = (s, name) => sources(s).find(x => x.retailer === name && x.approved);
 
-test('L288: every wave J line has one approved source in euros, a new name, and the same countries and language in deliversTo', () => {
+test('L288: every wave J line has one approved source in euros, a new name, and the same countries and language in deliversTo', async () => {
   assert.deepEqual(WAVE_J.map(l => `${l.site} ${l.retailer}`), ['agw Banden NL', 'sgw Gigasport AT', 'sgw FitBalance FI', 'sgw Trainershop FI', 'sgw Padeldiscount NL',
     // J3 (11 Dec 2026): the Awin approvals of 9-10 Dec 2026 outside the UK.
-    'agw ATP Autoteile DE', 'sgw shop4runners DE', 'tgw INIU US', 'zgw Veehoo US']);
+    'agw ATP Autoteile DE', 'sgw shop4runners DE', 'tgw INIU US', 'zgw Veehoo US',
+    // J2 (11 Dec 2026): the one shop of the older sites outside the UK, its rules in tools/import-rules/wj-ouros-us.mjs.
+    'wgw Ouros Jewels US']);
   for (const l of WAVE_J) {
+    if (l.site === 'wgw') {
+      const { RULES } = await import('../../tools/import-rules/wj-ouros-us.mjs');
+      assert.equal(RULES.retailer, l.retailer); assert.equal(RULES.currency, 'USD'); assert.deepEqual([...l.countries], ['US']);
+      assert.deepEqual(config.wgw.deliversTo.retailers[l.retailer], ['US']);
+      continue;
+    }
     assert.equal(sources(l.site).filter(x => x.retailer === l.retailer && x.approved).length, 1, `${l.site} ${l.retailer}: one source`);
     const s = src(l.site, l.retailer);
     // Euros (no site shows kroner yet: wave J2), or US dollars for a shop of the US only (J3, L169: its dollar rows only).

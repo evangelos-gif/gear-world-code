@@ -1,0 +1,11 @@
+# Wave J2 (chat 3, 11 Dec 2026, lessons L288): the Awin approvals of 9-10 Dec 2026 on the older sites, the Linkwise
+# programme La Beaute (14178) on Women's, for the import of Sat 12 Dec 2026 11:00 (one legacy-import-batch with J3).
+# Dry runs of 11 Dec 2026 on the feeds of that morning (07:22-07:25). The UK shops need no line; Ouros Jewels US needs
+# the US line of sites/_shared/wave-j.js live first (ALL UPDATES of Sat 12 Dec 08:30, L165).
+wj-suitableshop-uk:mgw      # Suitableshop (Awin 22961): men's shirts, knitwear, trousers, jackets, suits, ties (3,180)
+wj-homearthaven-uk:hgw      # Home Art Haven (Awin 74626): canvases, cushions, blankets (2,935, 1,000 per kind)
+wj-phoria-uk:wgw            # PHORIA (Awin 120429): women's rings, earrings, chains, bracelets (98)
+wj-urbansunglasses-uk:wgw   # Urban Sunglasses (Awin 121462): women's designer sunglasses (539)
+wj-urbansunglasses-uk:mgw   # Urban Sunglasses: men's designer sunglasses (62)
+wj-ouros-us:wgw             # Ouros Jewels US (Awin 123706): lab-diamond rings, earrings, necklaces, bracelets (2,030; US only)
+lw-14178:wgw                # La Beaute (Linkwise 14178): cosmetics and perfumes, Greece only (its feed comes with the J2 dry run)

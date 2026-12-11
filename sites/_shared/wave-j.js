@@ -33,4 +33,7 @@ export const WAVE_J = Object.freeze([
   { site: 'tgw', retailer: 'INIU US', countries: ['US'], source: SRC_J3 },
   // ZGW: Veehoo (Awin 97001), dog beds and cots, US dollars.
   { site: 'zgw', retailer: 'Veehoo US', countries: ['US'], source: SRC_J3 },
+  // Wave J2 on the older sites (tools/massive/wave-j2-1212.txt): WGW Ouros Jewels (Awin 123706, tools/import-rules/wj-ouros-us.mjs),
+  // lab-diamond jewellery in US dollars, the US only. The UK shops of J2 need no line.
+  { site: 'wgw', retailer: 'Ouros Jewels US', countries: ['US'], source: SRC_J3 },
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));

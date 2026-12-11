@@ -68,6 +68,11 @@ function sgw(t, all = t) {
 
 // ---- Technology Gear World ----
 const TGW = [
+  // A shop whose leaf folders are in English (VNP GR, dry run of 10 Dec 2026, wave J2): «Tablets», «Memory devices», «HDDs»,
+  // «Games» matched nothing. Only as the leaf folder itself (t starts with it), so a board game elsewhere stays out.
+  [R('^(tablets?|android tablets?)( |$)'), 'laptops-computing', 'Tablets'],
+  [R('^(memory devices|hdds?|hard (disk|drive)s?|external (hard )?drives?|ssds?|flash drives?)( |$)'), 'accessories-storage', 'Storage & memory'],
+  [R('^(games|video games|console games)( |$)'), 'gaming', 'Games'],
   // PC parts first: a PC case "with tempered glass" or a "Mesh" case is not a phone screen protector or a WiFi mesh (L211).
   [R('gehause|computer cases?|pc cases?|midi tower|κουτι(α)? (υπολογιστ|pc)|motherboards?|μητρικ(η|εσ) καρτ|graphics cards?|καρτ(α|εσ) γραφικων'), 'laptops-computing', 'PC components'],
   [R('ακουστικ|headphones?|earbuds?|earphones?|soundcore|ηχει(ο|α)|speakers?|soundbar|μικροφων'), 'audio', 'Headphones & speakers'],
