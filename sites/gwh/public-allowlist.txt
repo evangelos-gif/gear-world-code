@@ -85,6 +85,7 @@ mega/gs-workwear.jpg
 mega/back-to-the-office.png
 og-gr.jpg
 og-hub.jpg
+gr-copy.js
 play/google-play-en.png
 play/google-play-el.png
 play/google-play-de.png

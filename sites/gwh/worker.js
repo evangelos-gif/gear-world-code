@@ -1898,6 +1898,20 @@ export const GR_DESCRIPTION = "Αναζητήστε σε όλα τα Gear Worlds
 export const GR_EYEBROW = "ΜΙΑ ΑΝΑΖΗΤΗΣΗ. ΟΛΑ ΤΑ GEAR WORLDS.";
 export const GR_H1 = "Τι <span>ψάχνετε;</span>";
 export const GR_LEAD = "Γράψτε το, πείτε το ή φωτογραφίστε το. Ψάχνουμε σε όλα τα 13 Gear Worlds μαζί.";
+// L305 (GR · Manager 12 Dec 2026, approved by the Manager 21:00): what a shared link of gearworld.gr shows (Viber, Facebook,
+// Messenger, WhatsApp), GR's words exactly, from the server so the apps' bots read it (they run no JavaScript).
+export const GR_OG = [
+  '<meta property="og:type" content="website">',
+  '<meta property="og:site_name" content="Gear World Ελλάδα">',
+  '<meta property="og:locale" content="el_GR">',
+  '<meta property="og:url" content="https://gearworld.gr/">',
+  '<meta property="og:title" content="Gear World – Ιδέες για δώρα που στέλνουν στην Ελλάδα">',
+  '<meta property="og:description" content="Ψάξε με λέξη, φωνή ή φωτογραφία. Τιμές σε € και πού θα τα βρεις.">',
+  '<meta property="og:image" content="https://gearworld.gr/og-gr.jpg">',
+  '<meta property="og:image:width" content="1200">',
+  '<meta property="og:image:height" content="630">',
+  '<meta name="twitter:card" content="summary_large_image">'
+].join("\n  ");
 // The pages of gearworld.gr in its sitemap: the Greek pages (COUNTRY_LANGUAGE_PAGES without /my-list/, a page of one browser).
 export const GR_SITEMAP_PATHS = ["/", "/about/", "/privacy/", "/cookies/", "/terms/", "/affiliate-disclosure/", "/contact/"];
 const GR_PREVIEW = new WeakSet();
@@ -1973,8 +1987,12 @@ export async function withGrEdition(request, response) {
   text = text.replace(/Gear World Hub/g, "Gear World");
   text = text.replace(/\s*<small>Hub<\/small>/g, "")
     .replace(/(class="lg-brand"[^>]*>Gear <span>World<\/span>) Hub(<\/a>)/g, "$1$2");
+  // L305: the Greek Google Play badge from the server too (the page's script chose it only in the browser).
+  text = text.replace(/\/play\/google-play-en\.png/g, "/play/google-play-el.png");
   if (path === "/" || path === "/index.html") {
     text = text.replace(/<title>[^<]*<\/title>/i, `<title>${GR_TITLE}</title>`);
+    // L305: the English share tags of gearworldhub.com become GR's (no English og:* left on gearworld.gr).
+    text = text.replace(/<!-- GWH-OG-START[\s\S]*?<!-- GWH-OG-END -->/, `<!-- GWH-OG-START (gearworld.gr, L305) -->\n  ${GR_OG}\n  <!-- GWH-OG-END -->`);
     text = text.replace(/(<meta name="description" content=")[^"]*(")/i, `$1${GR_DESCRIPTION}$2`);
     text = text.replace(/(<div class="hero-copy">\s*<span class="eyebrow">)[^<]*(<\/span>)/i, `$1${GR_EYEBROW}$2`);
     text = text.replace(/(<div class="hero-copy">[\s\S]*?<h1>)[\s\S]*?(<\/h1>)/i, `$1${GR_H1}$2`);
