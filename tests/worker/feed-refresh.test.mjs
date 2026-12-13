@@ -1101,3 +1101,43 @@ test('L292: on the older layout the shop is read through the retailer index, nev
   const plan = native.prepare('EXPLAIN QUERY PLAN ' + idsSql('native')).all('Coes', 0).map(r => r.detail).join(' | ');
   assert.match(plan, /idx_products_retailer|PRIMARY KEY|rowid/, plan);
 });
+
+// ================================================================ L308: price drift waits (chat 4, 13 Dec 2026) =========
+import { isDrift, DRIFT_SHARE } from '../../src/feed-refresh.js';
+test('L308: a price change of at most 1% waits while the date is newer than 7 days; then it is written with the date', () => {
+  assert.equal(DRIFT_SHARE, 0.01);
+  const recent = '2026-11-30 01:00:00'; // 2 days before NOW
+  const old = '2026-11-20 01:00:00'; // 12 days before NOW
+  const rows = [
+    row(1, { price: 8.06, site_date: recent }), // AliExpress pennies: waits
+    row(2, { price: 8.06, site_date: old }), // the same, but the date is old: written, with its date
+    row(3, { price: 10, site_date: recent }), // 2%: a real change, written now
+    row(4, { price: 10, site_date: recent, stock_status: 'out of stock' }), // the stock changes too: written now
+    row(5, { price: 10, site_date: recent }) // 1% exactly: waits
+  ];
+  const feed = feedOf([fp(1, { price: 8.09 }), fp(2, { price: 8.09 }), fp(3, { price: 10.2 }), fp(4, { price: 10.05 }), fp(5, { price: 10.1 })]);
+  const p = planWrite({ rows, feed, indexRows: [], layout: 'legacy', now: NOW, maxWrites: 1e9 });
+  assert.deepEqual(p.changes.map(c => c.id).sort(), [2, 3, 4]);
+  assert.equal(p.drift, 2);
+  assert.ok(!p.dateIds.includes(1) && !p.dateIds.includes(5), 'a waiting drift gets no date either');
+  assert.equal(p.budgetOut, false);
+  // isDrift alone
+  const ch = (before, after) => ({ set: { price: after }, old: { price: before } });
+  assert.equal(isDrift(ch(100, 101), { site_date: recent }, NOW), true);
+  assert.equal(isDrift(ch(100, 101.5), { site_date: recent }, NOW), false);
+  assert.equal(isDrift(ch(100, 99), { site_date: old }, NOW), false);
+  assert.equal(isDrift({ set: { price: 100.5, stock_status: 'out of stock' }, old: { price: 100 } }, { site_date: recent }, NOW), false);
+});
+
+test('L308: the drift takes no write budget: the other products of the night get it', () => {
+  const recent = '2026-11-30 01:00:00';
+  const rows = [];
+  const entries = [];
+  for (let id = 1; id <= 50; id++) { rows.push(row(id, { price: 10, site_date: recent })); entries.push(fp(id, { price: 10.03 })); } // drift
+  rows.push(row(51, { price: 10, site_date: recent })); entries.push(fp(51, { price: 12 })); // a real change
+  const p = planWrite({ rows, feed: feedOf(entries), indexRows: [], layout: 'legacy', now: NOW, maxWrites: 3 });
+  assert.deepEqual(p.changes.map(c => c.id), [51]);
+  assert.equal(p.drift, 50);
+  assert.equal(p.left.changes, 0);
+  assert.equal(p.budgetOut, false);
+});

@@ -44,6 +44,13 @@ export const AWIN_HOST = 'productdata.awin.com';
 // The sites' own date is written when the feed confirms a product and the date is older than this (L107: hidden after 30
 // days, "check at the retailer" after 14). The same as the bol.com refresh (src/bol-refresh.js SITE_DATE_DAYS).
 export const SITE_DATE_DAYS = 7;
+// Lessons L308 (chat 4, first write night 12-13 Dec 2026): AliExpress UK's prices move by pennies every day (8.06 ->
+// 8.09, 10.50 -> 10.47), and those changes took 76% of the night's write budget, so the other shops waited 3-4 nights.
+// A price change of at most DRIFT_SHARE that leaves the stock as it is waits while the product's date is newer than
+// SITE_DATE_DAYS (the page says the day it was checked); once the date is older, the new price is written with it. So a
+// price is at most 1% off for at most SITE_DATE_DAYS, and every real change (more than 1%, or the stock) is written the
+// same night as before.
+export const DRIFT_SHARE = 0.01;
 // A feed that brings fewer than this share of its products of the last night is not used (L168: a broken download).
 export const MIN_FEED_SHARE = 0.8;
 // The 13 sites (the same databases as src/bol-refresh.js, plus TGW, BGW, PGW). layout 'legacy' = the 6 older sites
@@ -357,18 +364,40 @@ export function siteCosts(indexRows, layout) {
 // night's hide limit left (the rest waits, hidesWaiting). keep: row ids the owner showed again (unhide step): never
 // hidden again. budgetOut: the budget did not cover all of it (the night stops; the next night goes on, only the
 // differences are left by then).
+// A price-only change of at most DRIFT_SHARE on a row whose date is newer than SITE_DATE_DAYS (L308): it waits.
+export function isDrift(change, row, now = new Date()) {
+  const keys = Object.keys((change && change.set) || {});
+  if (keys.length !== 1 || keys[0] !== 'price' || !row) return false;
+  const before = Number(change.old && change.old.price), after = Number(change.set.price);
+  if (!(before > 0) || !(after > 0) || Math.abs(after - before) > before * DRIFT_SHARE + 1e-9) return false;
+  return dateMs(row.site_date) >= now.getTime() - SITE_DATE_DAYS * DAY;
+}
+
 export function planWrite({ rows, feed, indexRows, layout, now = new Date(), maxWrites, hides = true, maxHides = Infinity, keep = null }) {
   const costs = siteCosts(indexRows, layout);
   const budget = Math.max(0, Number(maxWrites) || 0);
-  const p = planRefresh({ rows, feed, costs, maxWrites: budget, now });
+  // The planner's decisions without a budget; the budget is spent here, after the drift (L308) is set aside: changes
+  // first (cheap, and they fix prices), then hides, in the planner's order, as planRefresh does.
+  const p = planRefresh({ rows, feed, costs, maxWrites: Number.MAX_SAFE_INTEGER, now });
+  const byId = new Map((rows || []).map(r => [Number(r.id), r]));
   // Never a picture (owner 7 Dec 2026): the feed's pictures are emptied before planning; this is the second lock.
-  const changes = [];
+  const wanted = [];
+  let drift = 0;
   for (const c of p.changes) {
     const set = { ...c.set };
     delete set.image_url;
-    if (Object.keys(set).length) changes.push({ ...c, set });
+    if (!Object.keys(set).length) continue;
+    const change = { ...c, set };
+    if (isDrift(change, byId.get(Number(c.id)), now)) { drift++; continue; }
+    wanted.push(change);
   }
-  let hideIds = hides ? p.hides.slice() : [];
+  let used = 0;
+  const changes = [];
+  for (const c of wanted) { if (used + c.writes > budget) break; changes.push(c); used += c.writes; }
+  const budgetHides = [];
+  for (const id of p.hides) { if (used + costs.is_active > budget) break; budgetHides.push(id); used += costs.is_active; }
+  const left = { changes: wanted.length - changes.length, hides: p.hides.length - budgetHides.length };
+  let hideIds = hides ? budgetHides.slice() : [];
   let kept = 0, hidesWaiting = 0;
   if (keep && keep.size) { const all = hideIds.length; hideIds = hideIds.filter(id => !keep.has(Number(id))); kept = all - hideIds.length; }
   const cap = Math.max(0, Math.floor(Number(maxHides)));
@@ -382,7 +411,7 @@ export function planWrite({ rows, feed, indexRows, layout, now = new Date(), max
     if (f && !(Number.isFinite(f.price) && f.price > 0)) noDate.add(Number(r.id));
   }
   // Hides the write budget did not reach count as a budget stop only when the hide limit did not hold them anyway.
-  const cut = p.left.changes > 0 || (hides && p.left.hides > 0 && hidesWaiting === 0);
+  const cut = left.changes > 0 || (hides && left.hides > 0 && hidesWaiting === 0);
   const dateIds = [];
   let dateCut = 0;
   if (!p.stale && !cut) {
@@ -400,8 +429,8 @@ export function planWrite({ rows, feed, indexRows, layout, now = new Date(), max
   }
   return {
     active: p.active, matched: p.matched, stale: p.stale, safe: p.safe, gone: p.gone, bigPrice: p.bigPrice.length, currencySkip: p.currencySkip.length,
-    changes, hideIds, dateIds, noDate, costs, writes, budgetOut: cut || dateCut > 0,
-    left: { changes: p.left.changes, hides: hides && hidesWaiting === 0 ? p.left.hides : 0, dates: dateCut }, hidesHeld: hides ? 0 : p.hides.length,
+    changes, hideIds, dateIds, noDate, costs, writes, budgetOut: cut || dateCut > 0, drift,
+    left: { changes: left.changes, hides: hides && hidesWaiting === 0 ? left.hides : 0, dates: dateCut }, hidesHeld: hides ? 0 : p.hides.length,
     hidesWaiting, kept
   };
 }
@@ -814,6 +843,8 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             if (plan.stale) stale = true;
             if (plan.hidesHeld) msgs.push(`${s.code}: ${plan.hidesHeld} not hidden (the shop has several feeds)`);
             if (plan.kept) msgs.push(`${s.code}: ${plan.kept} not hidden again (shown again by the owner)`);
+            // L308: small price moves wait for the date (at most 1% for at most SITE_DATE_DAYS), so the budget goes further.
+            if (plan.drift) run.drift = (run.drift || 0) + plan.drift;
             if (plan.hidesWaiting) { cycle.hidesOut = true; msgs.push(`${s.code}: ${plan.hidesWaiting} to hide wait for the next night (hide limit ${cycle.hideLimit})`); }
             // The rows to hide are recorded FIRST; without the record nothing is hidden.
             if (plan.hideIds.length) {
@@ -879,7 +910,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
     run.feedsLeft = cycle.queue.length - cycle.pos;
     if (writing) {
       await saveBudget();
-      run.message = [run.message, `wrote ~${run.writes} rows; night budget ${cycle.used} of ${cycle.budget}` + (cycle.out ? ': used up, the rest waits for the next night' : ''),
+      run.message = [run.message, `wrote ~${run.writes} rows; night budget ${cycle.used} of ${cycle.budget}` + (cycle.out ? ': used up, the rest waits for the next night' : '') + (run.drift ? `; ${run.drift} price moves of at most 1% wait for their date` : ''),
         `hidden ${cycle.hidden} of ${cycle.hideLimit}` + (cycle.hidesOut ? ': the rest waits for the next night' : '')].filter(Boolean).join('; ');
     }
   } catch (e) {
