@@ -62,7 +62,8 @@
     var parts = document.title.split(" | ");
     if (parts.length === 2) document.title = t(parts[0]) + " | " + parts[1];
     var h1 = document.querySelector(".lg-prose h1");
-    if (h1 && t(NOTE) !== NOTE) {
+    // L305: on gearworld.gr the Worker already wrote the note (and the Greek blocks); never twice.
+    if (h1 && t(NOTE) !== NOTE && !document.querySelector(".lg-lang-note")) {
       var note = document.createElement("p");
       note.className = "lg-updated lg-lang-note";
       note.textContent = t(NOTE);

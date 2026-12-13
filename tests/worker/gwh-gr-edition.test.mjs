@@ -224,7 +224,7 @@ test('L293: legal.js on gearworld.gr: the Greek policies name «Gear World» and
   assert.ok(Object.values(el).some(v => grText(v).includes('Gear World (gearworld.gr και gearworldhub.com)')), 'the privacy policy names gearworld.gr');
   assert.match(js, /dict = grEdition\(d, lang\)/);
   for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) {
-    assert.ok(readFileSync(`${PUB}/${p}/index.html`, 'utf8').includes('/legal/legal.js?v=20261210-gr1'), p);
+    assert.ok(readFileSync(`${PUB}/${p}/index.html`, 'utf8').includes('/legal/legal.js?v=20261213-gr2'), p);
   }
 });
 

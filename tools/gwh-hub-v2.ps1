@@ -336,7 +336,7 @@ $Bad = 'Magenta'
 
 # What each file of the change does, in the words of the report.
 $About = @{
-    'worker.js' = 'L293: το gearworld.gr, η ελληνική σελίδα του Gear World από τον ίδιο Worker - ελληνικά από τον server για όλους (και για τη Google), χώρα Ελλάδα για αναζήτηση, «Picked from», μπάρα Mega Stores και μπάρα χώρας, canonical gearworld.gr, μόνο «Gear World», δικό του robots.txt και sitemap.xml, το www.gearworld.gr και το gearworldhub.com/gr/ στέλνουν στο gearworld.gr'
+    'worker.js' = 'L293: το gearworld.gr, η ελληνική σελίδα του Gear World από τον ίδιο Worker - ελληνικά από τον server για όλους (και για τη Google), χώρα Ελλάδα για αναζήτηση, «Picked from», μπάρα Mega Stores και μπάρα χώρας, canonical gearworld.gr, μόνο «Gear World», δικό του robots.txt και sitemap.xml, το www.gearworld.gr και το gearworldhub.com/gr/ στέλνουν στο gearworld.gr · L305: στο gearworld.gr κάθε ελληνική σελίδα (αρχική, «Σχετικά», «Η λίστα μου», πολιτικές, επικοινωνία) βγαίνει ελληνική από τον server: κείμενα, κουμπιά, ετικέτες, τίτλος, περιγραφή, το μενού γλώσσας στα Ελληνικά, το ελληνικό σήμα Google Play και η ελληνική προεπισκόπηση για Viber/Facebook (og:*, εικόνα og-gr.jpg)· το gearworldhub.com μένει όπως είναι'
     'photo-search.js' = 'κρατά το μοντέλο της μετάφρασης της αναζήτησης (ίδιο με της φωτογραφίας) και διαβάζει την απάντησή του σε κάθε μορφή (L173)· η αναζήτηση με φωτογραφία δεν αλλάζει'
     'security.js'           = 'νέο αρχείο: έλεγχος Turnstile, ημερήσια όρια του δικτύου (εγγραφές, μεταφράσεις), headers (L106)'
     'mailerlite.js'         = 'η φόρμα του Hub θέλει το token του Turnstile· ημερήσιο όριο εγγραφών για όλο το δίκτυο, μικρό δικό της για την εφαρμογή (L106) · L255: οι εγγραφές με γλώσσα pl-PL (από το Hub και από τα sites) κρατούν pl-PL αντί για en-GB'
@@ -344,9 +344,12 @@ $About = @{
     'remind.js'             = 'νέο αρχείο: «Remind me on 27 Nov» των sites (L182): πρώτα στη D1 (πίνακας remind_signups, χωριστό εργαλείο gwh-remind-d1.ps1), μετά στο MailerLite μόνο στην ομάδα «Gear World Remind me 27 Nov»· κλειστό χωρίς τον πίνακα και μετά τις 27/11· το cron σβήνει τις γραμμές από 28/11'
     'public/email-signup.js' = 'το κουτί email λέει τι στέλνει: κωδικούς που δημοσιεύουν τα καταστήματα και νέα των sites, όχι «prices we''ve checked», 11 γλώσσες (L107)· Turnstile όταν αρχίζει η φόρμα (L106) · L182: το μικρό παράθυρο εγγραφής στην αρχική (κάτω στην οθόνη, μετά τα cookies, 30 δευτ. ή στη μέση, μία φορά τον μήνα, ποτέ μετά την εγγραφή), με τον τίτλο και τη συγκατάθεση του κουτιού · L255: τα κείμενα του κουτιού και του μικρού παραθύρου και στα Πολωνικά (12 γλώσσες)'
     'photos-blocked.js'     = 'νέο αρχείο (L303): τα 15 ελληνικά καταστήματα που οι φωτογραφίες τους δεν φορτώνουν (έλεγχος Cloudflare)· στην αναζήτηση πάνε μετά από όσα έχουν φωτογραφία, ποτέ στις επιλογές, στον βοηθό δώρων και στο «Είδες στο βίντεο»· τίποτα δεν κρύβεται'
+    'public/og-hub.jpg' = 'νέο αρχείο (L305): η εικόνα προεπισκόπησης του gearworldhub.com (1200x630)'
+    'public/og-gr.jpg' = 'νέο αρχείο (L305): η εικόνα προεπισκόπησης του gearworld.gr (1200x630, ελληνικά)'
+    'gr-texts.js'           = 'νέο αρχείο (L305): τα ελληνικά κείμενα του gearworld.gr από τον server (φτιάχνεται από το tools/gwh-gr-texts.mjs με τα ελληνικά που έχουν ήδη τα scripts του Hub και τα νομικά κείμενα el-GR)· έτσι η Google, η Bing, ο έλεγχος του Microsoft Ads, το Viber και το Facebook βλέπουν ελληνικά, όχι αγγλικά'
     'gr-pages.js'           = 'νέο αρχείο (L302): οι ελληνικές σελίδες του gearworld.gr για τη Google, «Είδες στο βίντεο;» (/video/) και «Δώρο για τη γιορτή του …» (/dora/<όνομα>/), με τα προϊόντα που διάλεξε η GR, ζωντανά από τα sites (?ids=), μόνο όσα στέλνουν στην Ελλάδα, σε €, με «τιμή ελέγχου»· κάθε κάρτα ανοίγει τη σελίδα του προϊόντος στα ελληνικά, ποτέ /out/ ή /go/· στον χάρτη του gearworld.gr'
     'poster-scan.js'        = 'η μέτρηση των αφισών (ίδια με αυτή που μπήκε με το POSTER STATS)'
-    'public/index.html' = 'L293: η αρχική λέει και τις δύο διευθύνσεις (hreflang el-GR = gearworld.gr, en-GB και x-default = gearworldhub.com) · νέα ?v= για translations.js και hub-look.js'
+    'public/index.html' = 'L293: η αρχική λέει και τις δύο διευθύνσεις (hreflang el-GR = gearworld.gr, en-GB και x-default = gearworldhub.com) · νέα ?v= για translations.js και hub-look.js · L305: προεπισκόπηση για Viber, Facebook, WhatsApp και X (og:* και twitter:*, εικόνα og-hub.jpg)'
     'public/legal/i18n/el-GR.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα el-GR για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/de-DE.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα de-DE για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/fr-FR.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα fr-FR για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
@@ -359,7 +362,7 @@ $About = @{
     'public/legal/i18n/ru-RU.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα ru-RU για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/pl-PL.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα Πολωνικά για το legal.js (L255), τα ίδια αγγλικά κείμενα της 24ης Νοεμβρίου 2026 με τα ίδια links'
     'public/analytics.js' = 'L255: το μήνυμα των cookies (Google) και στα Πολωνικά'
-    'public/legal/legal.js' = 'L293: στο gearworld.gr οι ελληνικές πολιτικές λένε μόνο «Gear World» και αναφέρουν και τη διεύθυνση gearworld.gr'
+    'public/legal/legal.js' = 'L293: στο gearworld.gr οι ελληνικές πολιτικές λένε μόνο «Gear World» και αναφέρουν και τη διεύθυνση gearworld.gr · L305: η σημείωση «Αυτή είναι μετάφραση» μία φορά (στο gearworld.gr τη γράφει ήδη ο server)'
     'public/about/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
     'public/about/about.js' = 'το ίδιο κείμενο για το Sovrn Commerce σε 11 γλώσσες (L176)· χωρίς δική του επιλογή γλώσσας ο επισκέπτης βλέπει τη σελίδα στη γλώσσα της χώρας του, όπως την αρχική (L175)· η σελίδα /about/ στη γλώσσα που διάλεξε ο επισκέπτης, 11 γλώσσες (νέο αρχείο, L101) · L222: το ίδιο κείμενο χωρίς το Sovrn Commerce σε 11 γλώσσες · L255: η σελίδα /about/ και στα Πολωνικά (12 γλώσσες)'
     'public/privacy/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
@@ -1260,7 +1263,7 @@ $baseSha = @{}
 foreach ($b in $baseline) { $baseSha[$b.path] = $b.sha }
 
 $gwhRepo = Join-Path (Join-Path $repo 'sites') 'gwh'
-$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'photos-blocked.js')
+$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js')
 $pubRepo = Join-Path $gwhRepo 'public'
 foreach ($f in @(Get-ChildItem -LiteralPath $pubRepo -Recurse -File | Sort-Object FullName)) {
     $newFiles += ('public/' + $f.FullName.Substring($pubRepo.Length).TrimStart('\', '/').Replace('\', '/'))
@@ -1735,7 +1738,7 @@ $bdir = Join-Path $WorkDir 'backups'
 if (-not (Test-Path -LiteralPath $bdir)) { New-Item -ItemType Directory -Path $bdir -Force | Out-Null }
 $tmpCopy = Join-Path ([System.IO.Path]::GetTempPath()) ('gwh-before-v2-' + $stamp)
 New-Item -ItemType Directory -Path $tmpCopy -Force | Out-Null
-foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'photos-blocked.js')) {
+foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js')) {
     $src = Join-Path $HubDir $n
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $tmpCopy -Force }
 }
