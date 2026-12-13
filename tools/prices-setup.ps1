@@ -14,7 +14,8 @@
                 changes; a part that is already done is skipped):
                   ΕΓΚΡΙΝΩ PRICES D1     (-Approve)        the D1 database gear-world-prices and its 3 empty tables
                   ΕΓΚΡΙΝΩ PRICES WORKER (-ApproveWorker)  the private Worker gear-world-prices with its 15-minute cron
-                First a rollback note. The 13 sites, their databases, the Hub and gwh-sitemap do not change.
+                First a rollback note and, when the price database exists, a Time Travel restore point of it (backup;
+                without it nothing changes, exit 11). The 13 sites, their databases, the Hub and gwh-sitemap do not change.
   -Step status  READ-ONLY. What the Worker logged today and the 2 days before (price_runs), site by site.
   -Step stop    CHANGES THE PRICE WORKER ONLY, with -Apply and ΕΓΚΡΙΝΩ PRICES STOP: the Worker without its cron, so it
                 stops logging. The database and its data stay.
@@ -346,7 +347,7 @@ if ($Step -eq 'stop') {
 $needDb = (-not $dbId -or $tableCount -lt 3)
 Say ''
 Say 'Τι θα γίνει με -Step apply -Apply (κάθε μέρος με τη δική του φράση, και οι δύο ζητιούνται πριν αλλάξει οτιδήποτε):'
-Say '  1. Σημείωμα επαναφοράς (τι υπάρχει τώρα και πώς γυρίζει πίσω).'
+Say '  1. Σημείωμα επαναφοράς (τι υπάρχει τώρα και πώς γυρίζει πίσω) και backup: σημείο επαναφοράς (Time Travel) της βάσης τιμών, αν υπάρχει.'
 if ($needDb) { Say ('  2. [{0}] Η βάση D1 {1} και οι 3 άδειοι πίνακες price_last, price_log, price_runs.' -f $Phrase, $DbName) }
 else { Say ('  2. Η βάση {0}: υπάρχει ήδη με τους πίνακές της, δεν ξαναγίνεται (δεν χρειάζεται η φράση {1}).' -f $DbName, $Phrase) }
 Say ('  3. [{0}] Ο ιδιωτικός Worker {1} (χωρίς δημόσια διεύθυνση) με ρολόι κάθε 15 λεπτά: ένα site τη φορά, και τα 13 σε περίπου 3 ώρες.' -f $PhraseWorker, $Worker)
@@ -399,6 +400,17 @@ $listFile = Join-Path $bdir 'databases-before.txt'
 if (-not (Test-Path -LiteralPath $noteFile) -or -not (Test-Path -LiteralPath $listFile)) { Say 'Το σημείωμα επαναφοράς δεν γράφτηκε: ΔΕΝ άλλαξα τίποτα.' 'Red'; Finish 11 }
 Say ''
 Say ('1. Σημείωμα επαναφοράς: {0}: ΕΝΤΑΞΕΙ' -f $noteFile) 'Green'
+# Backup first (lessons L310): when the price database is already there, a Time Travel restore point of it
+# (read-only), written into the note with its exact restore command; without it nothing changes.
+if ($dbId) {
+    $tt = Invoke-Wrangler $deploy ('d1 time-travel info {0}' -f $DbName) -Retry
+    $bm = [regex]::Match([string]$tt.text, '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}')
+    if ($tt.code -ne 0 -or -not $bm.Success) { Say ('Το σημείο επαναφοράς (Time Travel) της βάσης {0} δεν πάρθηκε: ΔΕΝ άλλαξα τίποτα. Έξοδος:' -f $DbName) 'Red'; Say ([string]$tt.text); Finish 11 }
+    $restoreLine = ('  - The price database as it was before (only with approval): npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $DbName, $bm.Value)
+    [System.IO.File]::AppendAllText($noteFile, $restoreLine + "`r`n", (New-Object System.Text.UTF8Encoding($false)))
+    if (-not ([System.IO.File]::ReadAllText($noteFile)).Contains($bm.Value)) { Say 'Το σημείο επαναφοράς δεν γράφτηκε στο σημείωμα: ΔΕΝ άλλαξα τίποτα.' 'Red'; Finish 11 }
+    Say ('1β. Backup: σημείο επαναφοράς (Time Travel) της βάσης {0}, γραμμένο στο σημείωμα: ΕΝΤΑΞΕΙ' -f $DbName) 'Green'
+}
 
 # 2. The database and its tables
 if ($needDb) {

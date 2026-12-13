@@ -7107,6 +7107,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $pDb = [guid]::NewGuid().ToString()
     $pVer = [guid]::NewGuid().ToString()
     $pVer2 = [guid]::NewGuid().ToString()
+    $pBookmark = '00000085-0000024c-00004c6d-' + [guid]::NewGuid().ToString('N')
     $pAllIds = @($pIds.Values) + @($pDb, $pVer, $pVer2)
     $pJson = (($pNames | ForEach-Object { '{"uuid":"' + $pIds[$_] + '","name":"' + $_ + '"}' }) -join ',')
     $pJson12 = (($pNames | Where-Object { $_ -ne 'pets-gear-world' } | ForEach-Object { '{"uuid":"' + $pIds[$_] + '","name":"' + $_ + '"}' }) -join ',')
@@ -7120,6 +7121,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo %* | findstr /L /C:"migrations apply" >nul && goto migrate',
         'echo %* | findstr /L /C:"d1 create" >nul && goto create',
         'echo %* | findstr /L /C:"d1 list" >nul && goto list',
+        'echo %* | findstr /L /C:"time-travel info" >nul && goto ttinfo',
         'echo %* | findstr /L /C:"deployments list" >nul && goto deployments',
         'echo %* | findstr /L /C:" deploy " >nul && goto deploy',
         'echo unknown command 1>&2',
@@ -7135,6 +7137,13 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         ':listnosite',
         ('echo [' + $pJson12 + ']'),
         'exit /b 0',
+        ':ttinfo',
+        'if exist "%GW_FAKE_STATE%\ttfail.flag" goto ttfail',
+        ('echo The current bookmark is ' + $pBookmark),
+        'exit /b 0',
+        ':ttfail',
+        'echo X [ERROR] A request to the Cloudflare API failed. [code: 7500]',
+        'exit /b 1',
         ':create',
         'echo created> "%GW_FAKE_STATE%\db.flag"',
         'echo Created your new D1 database.',
@@ -7221,6 +7230,10 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         PFlag 'deployfail' $true
         Check ((Run-P @('-Step', 'apply', '-Apply', '-ApproveWorker', 'ΕΓΚΡΙΝΩ PRICES WORKER')) -eq 9 -and (PCount 'd1 create') -eq 1 -and (PCount 'migrations apply') -eq 1 -and (PCount ' deploy ') -eq 1) 'prices apply: a failing deploy stops (exit 9); the database is not made again'
         PFlag 'deployfail' $false
+        # backup first (L310): no restore point of the price database, no deploy
+        PFlag 'ttfail' $true
+        Check ((Run-P @('-Step', 'apply', '-Apply', '-ApproveWorker', 'ΕΓΚΡΙΝΩ PRICES WORKER')) -eq 11 -and (PCount ' deploy ') -eq 1) 'prices apply: no Time Travel restore point, exit 11 and no deploy'
+        PFlag 'ttfail' $false
         # the Worker phrase: deploy, live version, cron
         Check ((Run-P @('-Step', 'apply', '-Apply', '-ApproveWorker', 'egkrino prices worker')) -eq 0 -and (PCount ' deploy ') -eq 2) 'prices apply with the Worker phrase: exit 0, one more deploy'
         $r = PLast 'PRICES_SETUP_APPLY_*.txt'
@@ -7235,6 +7248,9 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((Run-P @('-Step', 'apply', '-Apply', '-ApproveWorker', 'ΕΓΚΡΙΝΩ PRICES WORKER')) -eq 0 -and (PCount 'd1 create') -eq 1 -and (PCount 'migrations apply') -eq 1 -and (PCount ' deploy ') -eq 2) 'prices apply again: only the Worker, no database step'
         $bk = @(Get-ChildItem -LiteralPath (Join-Path $pWork 'backups') -Directory -Filter 'before-prices-2*' | Sort-Object Name | Select-Object -Last 1)
         Check ($bk.Count -eq 1 -and (PText (Join-Path $bk[0].FullName 'rollback.txt')) -match ('rollback (' + $pVer + '|' + $pVer2 + ') --name gear-world-prices')) 'prices apply again: the rollback note has the live version from before'
+        Check ((PText (Join-Path $bk[0].FullName 'rollback.txt')).Contains('d1 time-travel restore gear-world-prices --bookmark=' + $pBookmark)) 'prices apply again: the rollback note has the restore point of the price database'
+        $c = PText $pCalls
+        Check ($c.LastIndexOf('time-travel info gear-world-prices') -ge 0 -and $c.LastIndexOf('time-travel info gear-world-prices') -lt $c.LastIndexOf(' deploy ')) 'prices apply again: the restore point is taken before the deploy'
         # status: reads only
         Check ((Run-P @('-Step', 'status')) -eq 0) 'prices status: exit 0'
         $r = PLast 'PRICES_SETUP_STATUS_*.txt'
