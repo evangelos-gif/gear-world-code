@@ -798,6 +798,10 @@ function Test-GrHome([string]$grHtml) {
     if ($grHtml.Contains('<small>Hub</small>') -or $grHtml.Contains('<strong>Gear World Hub</strong>')) { $miss += 'λέει ακόμα Hub' }
     if ($grHtml.Contains('id="gwhEmailForm"')) { $miss += 'κουτί email' }
     if (-not $grHtml.Contains('id="hubSearch"')) { $miss += 'αναζήτηση' }
+    # L305: the other texts Greek from the server too, and the Greek link preview (og-gr.jpg).
+    if (-not $grHtml.Contains('<meta property="og:image" content="https://gearworld.gr/og-gr.jpg">')) { $miss += 'προεπισκόπηση og-gr.jpg' }
+    if ($grHtml.Contains('>Gift finder<') -or $grHtml.Contains('>Choose a world<') -or $grHtml.Contains('>Show me ideas<')) { $miss += 'αγγλικά κείμενα (L305)' }
+    if (-not $grHtml.Contains('<option value="el-GR" selected>')) { $miss += 'μενού γλώσσας' }
     return $miss
 }
 function Test-GrEdition([string]$base, [bool]$isLive, [string]$hubHtml) {
@@ -810,7 +814,14 @@ function Test-GrEdition([string]$base, [bool]$isLive, [string]$hubHtml) {
     if ($mv.headers) { $loc = [string]$mv.headers['Location'] }
     if ($mv.status -eq 301 -and $loc.StartsWith($GrUrl + '/?')) { Say '  gearworldhub.com/gr/ στέλνει στο gearworld.gr (301): ΕΝΤΑΞΕΙ' $Ok }
     else { Say ('  /gr/: ΠΡΟΒΛΗΜΑ - απάντηση {0}, πάει στο «{1}» αντί για το gearworld.gr (L293).' -f $mv.status, $loc) $Bad }
-    if ($isLive) { return }
+    if ($isLive) {
+        # L305: gearworld.gr itself, as Bing, Microsoft Ads and Viber see it (no scripts): Greek from the server.
+        $grLive = Get-Web ($GrUrl + '/?gwcheck=' + $stamp) 'GB'
+        $grLiveMiss = @(Test-GrHome $enc.GetString($grLive.bytes))
+        if ($grLive.status -eq 200 -and $grLiveMiss.Count -eq 0) { Say '  https://gearworld.gr/: ελληνικά από τον server (κείμενα, μενού, προεπισκόπηση og-gr.jpg, L305): ΕΝΤΑΞΕΙ' $Ok }
+        else { Say ('  https://gearworld.gr/: ΠΡΟΒΛΗΜΑ - απάντηση {0}, λείπει/λάθος: {1}' -f $grLive.status, ($grLiveMiss -join ', ')) $Bad }
+        return
+    }
     $gr = Get-Web ($base + '/?gwcheck=' + $stamp) 'GB' 'gr'
     $grHtml = $enc.GetString($gr.bytes)
     $miss = @(Test-GrHome $grHtml)
