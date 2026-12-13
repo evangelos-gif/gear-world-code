@@ -1895,8 +1895,8 @@ export async function withCountryLanguage(request, response) {
 export const GR_HOST = "gearworld.gr";
 export const GR_ORIGIN = "https://gearworld.gr";
 export const HUB_ORIGIN = "https://gearworldhub.com";
-export const GR_TITLE = "Gear World – Αναζήτηση προϊόντων και ιδέες για δώρα";
-export const GR_DESCRIPTION = "Αναζητήστε σε όλα τα Gear Worlds μαζί: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ. Ιδέες για δώρα.";
+export const GR_TITLE = "Gear World – Σύγκριση τιμών για ό,τι ψάχνετε";
+export const GR_DESCRIPTION = "Αναζητήστε και συγκρίνετε τιμές σε όλα τα Gear Worlds: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ.";
 export const GR_EYEBROW = "ΜΙΑ ΑΝΑΖΗΤΗΣΗ. ΟΛΑ ΤΑ GEAR WORLDS.";
 export const GR_H1 = "Τι <span>ψάχνετε;</span>";
 export const GR_LEAD = "Γράψτε το, πείτε το ή φωτογραφίστε το. Ψάχνουμε σε όλα τα 13 Gear Worlds μαζί.";
@@ -2059,7 +2059,7 @@ export const GR_PAGE_DESCRIPTIONS = {
   "/affiliate-disclosure/": "Πώς κερδίζει χρήματα το δίκτυο Gear World μέσω affiliate links.",
   "/contact/": "Πώς επικοινωνείτε με το Gear World: ερωτήσεις για το Gear World ή για ένα από τα sites του, ή ένα προϊόν ή μια τιμή που φαίνεται λάθος."
 };
-export const GR_OG_IMAGE_ALT = "Gear World – ιδέες για δώρα και χρήσιμα πράγματα που στέλνουν στην Ελλάδα";
+export const GR_OG_IMAGE_ALT = "Gear World – σύγκριση τιμών για ό,τι ψάχνετε, με αποστολή στην Ελλάδα";
 export function grShareTags(html) {
   return String(html)
     .replace(/(<meta property="og:title" content=")[^"]*(")/i, `$1${GR_TITLE}$2`)

@@ -87,19 +87,20 @@
     ],
 
     // The meta description of the home page (Bing Webmaster Tools, 31/10/2026: 120-160 characters, no number of worlds).
+    // Owner, 13/12/2026 (L312): a price-comparison site first; gift ideas are one topic, never the identity.
     metaDesc: [
-      "Search every Gear World in one place: workwear and tools, tech, home and garden, fashion, kids, travel, car, sport and more. Find gift ideas for everyone.",
-      "Αναζητήστε σε όλα τα Gear Worlds μαζί: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ. Ιδέες για δώρα.",
-      "Alle Gear Worlds an einem Ort: Arbeitskleidung und Werkzeug, Technik, Haus und Garten, Mode, Kinder, Reisen, Auto, Sport und mehr. Geschenkideen für alle.",
-      "Tous les Gear Worlds au même endroit : vêtements de travail et outils, high-tech, maison et jardin, mode, enfants, voyage, auto, sport. Idées cadeaux pour tous.",
-      "Tutti i Gear World in un posto: abbigliamento da lavoro e attrezzi, tecnologia, casa e giardino, moda, bambini, viaggi, auto, sport. Idee regalo per tutti.",
-      "Todos los Gear Worlds en un lugar: ropa de trabajo y herramientas, tecnología, hogar y jardín, moda, niños, viajes, coche, deporte. Ideas de regalo para todos.",
-      "Todos os Gear Worlds num só lugar: roupa de trabalho e ferramentas, tecnologia, casa e jardim, moda, crianças, viagens, carro, desporto. Ideias de presentes.",
-      "Zoek in alle Gear Worlds op één plek: werkkleding en gereedschap, tech, huis en tuin, mode, kinderen, reizen, auto, sport. Cadeau-ideeën voor iedereen.",
-      "Të gjitha Gear Worlds në një vend: veshje pune dhe vegla, teknologji, shtëpi dhe kopsht, modë, fëmijë, udhëtime, makina, sport. Ide për dhurata për të gjithë.",
-      "Toate Gear Worlds într-un singur loc: îmbrăcăminte de lucru și unelte, tehnologie, casă și grădină, modă, copii, călătorii, mașină, sport. Idei de cadouri.",
-      "Все Gear Worlds в одном месте: спецодежда и инструменты, техника, дом и сад, мода, дети, путешествия, авто, спорт и другое. Идеи подарков для всех.",
-      "Wszystkie Gear Worlds w jednym miejscu: odzież robocza i narzędzia, technologia, dom i ogród, moda, dzieci, podróże, auto, sport i więcej. Pomysły na prezenty."
+      "Search and compare prices across every Gear World: workwear and tools, tech, home and garden, fashion, kids, travel, car, sport and more. Gift ideas too.",
+      "Αναζητήστε και συγκρίνετε τιμές σε όλα τα Gear Worlds: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ.",
+      "Preise in allen Gear Worlds suchen und vergleichen: Arbeitskleidung und Werkzeug, Technik, Haus und Garten, Mode, Kinder, Reisen, Auto, Sport und mehr.",
+      "Cherchez et comparez les prix dans tous les Gear Worlds : vêtements de travail et outils, high-tech, maison et jardin, mode, enfants, voyage, auto, sport.",
+      "Cerca e confronta i prezzi in tutti i Gear World: abbigliamento da lavoro e attrezzi, tecnologia, casa e giardino, moda, bambini, viaggi, auto, sport.",
+      "Busca y compara precios en todos los Gear Worlds: ropa de trabajo y herramientas, tecnología, hogar y jardín, moda, niños, viajes, coche, deporte.",
+      "Pesquise e compare preços em todos os Gear Worlds: roupa de trabalho e ferramentas, tecnologia, casa e jardim, moda, crianças, viagens, carro, desporto.",
+      "Zoek en vergelijk prijzen in alle Gear Worlds: werkkleding en gereedschap, tech, huis en tuin, mode, kinderen, reizen, auto, sport. Ook cadeau-ideeën.",
+      "Kërkoni dhe krahasoni çmimet në të gjitha Gear Worlds: veshje pune dhe vegla, teknologji, shtëpi dhe kopsht, modë, fëmijë, udhëtime, makina, sport.",
+      "Căutați și comparați prețuri în toate Gear Worlds: îmbrăcăminte de lucru și unelte, tehnologie, casă și grădină, modă, copii, călătorii, mașină, sport.",
+      "Ищите и сравнивайте цены во всех Gear Worlds: спецодежда и инструменты, техника, дом и сад, мода, дети, путешествия, авто, спорт. И идеи подарков.",
+      "Wyszukuj i porównuj ceny we wszystkich Gear Worlds: odzież robocza i narzędzia, technologia, dom i ogród, moda, dzieci, podróże, auto, sport i więcej."
     ],
 
     searchPlaceholder: [
@@ -313,7 +314,7 @@
   // L293: on gearworld.gr (<html data-gw-edition="gr">, from the Worker) the Greek texts name only «Gear World» and the
   // title is the Greek title of that page (the same as worker.js GR_TITLE).
   const GR_EDITION = (() => { try { return document.documentElement.getAttribute("data-gw-edition") === "gr"; } catch (_) { return false; } })();
-  const GR_TITLE = "Gear World \u2013 \u0391\u03bd\u03b1\u03b6\u03ae\u03c4\u03b7\u03c3\u03b7 \u03c0\u03c1\u03bf\u03ca\u03cc\u03bd\u03c4\u03c9\u03bd \u03ba\u03b1\u03b9 \u03b9\u03b4\u03ad\u03b5\u03c2 \u03b3\u03b9\u03b1 \u03b4\u03ce\u03c1\u03b1";
+  const GR_TITLE = "Gear World \u2013 \u03a3\u03cd\u03b3\u03ba\u03c1\u03b9\u03c3\u03b7 \u03c4\u03b9\u03bc\u03ce\u03bd \u03b3\u03b9\u03b1 \u03cc,\u03c4\u03b9 \u03c8\u03ac\u03c7\u03bd\u03b5\u03c4\u03b5";
   const GR_TEXTS = {
     heroEyebrow: "ΜΙΑ ΑΝΑΖΗΤΗΣΗ. ΟΛΑ ΤΑ GEAR WORLDS.",
     centralHub: "Κεντρική αναζήτηση",
@@ -364,7 +365,7 @@
       select.setAttribute("aria-label", tr("languageLabel"));
     }
 
-    document.title = GR_EDITION && locale === "el-GR" ? GR_TITLE : "Gear World Hub \u2013 Gear and Gift Ideas From Every Gear World";
+    document.title = GR_EDITION && locale === "el-GR" ? GR_TITLE : "Gear World Hub \u2013 Compare Prices Across Every Gear World";
 
     const meta = document.querySelector('meta[name="description"]');
     if (meta) {

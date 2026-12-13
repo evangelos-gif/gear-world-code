@@ -98,7 +98,7 @@ test('L293: gearworldhub.com does not change: English for the UK and Google, its
   const g = await ask('https://gearworldhub.com/', { cc: 'US', ua: GOOGLEBOT });
   assert.equal(canonical(g.text), 'https://gearworldhub.com/');
   assert.ok(!g.text.includes('data-gw-edition'));
-  assert.ok(g.text.includes('<title>Gear World Hub – Gear and Gift Ideas From Every Gear World</title>'));
+  assert.ok(g.text.includes('<title>Gear World Hub – Compare Prices Across Every Gear World</title>'));
   const gr = await ask('https://gearworldhub.com/', { cc: 'GR' });
   assert.match(htmlTag(gr.text), /data-country-lang="el-GR"/);
   assert.ok(!gr.text.includes('data-gw-edition'), 'a Greek visitor on the Hub keeps the Hub page');
@@ -245,8 +245,8 @@ test('L293: gwh-hub-v2.ps1: the phrases of this release, the Greek checks, and g
   // Only after the live step: gearworldhub.com/gr/ must already send to gearworld.gr.
   const step = tool.slice(tool.indexOf("if ($Step -eq 'gr-domain') {"));
   assert.ok(step.indexOf("Get-Web ($LiveUrl + '/gr/?gwcheck=' + $stamp) '' '' $true") < step.indexOf('Confirm-Approval $PhraseDomain'));
-  assert.ok(tool.includes("$GrTitle = 'Gear World ' + [char]0x2013 + ' Αναζήτηση προϊόντων και ιδέες για δώρα'"));
-  assert.equal('Gear World – Αναζήτηση προϊόντων και ιδέες για δώρα', GR_TITLE, 'the tool checks the title the Worker writes');
+  assert.ok(tool.includes("$GrTitle = 'Gear World ' + [char]0x2013 + ' Σύγκριση τιμών για ό,τι ψάχνετε'"));
+  assert.equal('Gear World – Σύγκριση τιμών για ό,τι ψάχνετε', GR_TITLE, 'the tool checks the title the Worker writes');
   assert.ok(tool.includes("$req.Headers.Add('X-GW-Edition', $edition)") && tool.includes('$req.AllowAutoRedirect = $false'));
   assert.ok(tool.includes('Test-GrEdition $base $isLive $html'));
   assert.ok(!/-ForegroundColor (Green|Red)|'(Green|Red)'/.test(tool), 'no red or green (L35)');

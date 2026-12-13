@@ -313,13 +313,13 @@ $PhraseLive = 'ΕΓΚΡΙΝΩ HUB GR LIVE'
 $PhraseDomain = 'ΕΓΚΡΙΝΩ HUB GR DOMAIN'
 $GrUrl = 'https://gearworld.gr'
 $HubDomains = @('gearworldhub.com', 'www.gearworldhub.com', 'gearworld.gr', 'www.gearworld.gr')
-$GrTitle = 'Gear World ' + [char]0x2013 + ' Αναζήτηση προϊόντων και ιδέες για δώρα'
+$GrTitle = 'Gear World ' + [char]0x2013 + ' Σύγκριση τιμών για ό,τι ψάχνετε'
 $PhraseRegister = 'ΕΓΚΡΙΝΩ HUB ZGW SEARCH'
 $PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'
 $LiveUrl = 'https://gearworldhub.com'
 # IndexNow (Bing Webmaster Tools, 31/10/2026): the key is public by design, it is served as /<key>.txt.
 $IndexNowKey = 'gearworldhub-indexnow-k7q4m9x2w5'
-$HomeTitle = 'Gear World Hub ' + [char]0x2013 + ' Gear and Gift Ideas From Every Gear World'
+$HomeTitle = 'Gear World Hub ' + [char]0x2013 + ' Compare Prices Across Every Gear World'
 # Security fixes (lessons L106): the Hub's Turnstile keys (names only; the values are Worker secrets, never here), and the
 # 13 sites whose "Get deal updates" box must already send the Turnstile token before the Hub checks it.
 $HubTurnstileSecrets = @('TURNSTILE_SECRET_KEY', 'TURNSTILE_SECRET_KEY_2', 'TURNSTILE_SITE_KEY')
@@ -853,7 +853,7 @@ function Test-Site([string]$base, [bool]$isLive) {
     } else {
         if ($robots -match 'noindex') { Say '  Δοκιμαστική διεύθυνση με noindex (δεν μπαίνει στο Google): ΕΝΤΑΞΕΙ' $Ok } else { Say '  ΠΡΟΣΟΧΗ: η δοκιμαστική διεύθυνση δεν λέει noindex.' $Warn }
     }
-    $titleOk = $html.Contains('<title>Gear World Hub ' + [char]0x2013 + ' Gear and Gift Ideas From Every Gear World</title>')
+    $titleOk = $html.Contains('<title>' + $HomeTitle + '</title>')
     if ($titleOk) { Say '  Νέος τίτλος της αρχικής: ΕΝΤΑΞΕΙ' $Ok } else { Say '  Νέος τίτλος της αρχικής: ΠΡΟΣΟΧΗ - δεν τον βλέπω ακόμα (cache;)' $Warn }
     Test-GrEdition $base $isLive $html
     # L282: the new look. «Picked from 8 Gear Worlds» comes from /api/picks (the sites answer for the visitor's country; a

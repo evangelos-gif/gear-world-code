@@ -145,7 +145,7 @@ test('L282: the header has My list and Settings (Dark / Light); the menu and the
 });
 
 test('L282, L107: the title and the deals section say what is there; «Picked from N Gear Worlds» waits hidden for /api/picks', () => {
-  assert.match(HOME, /<title>Gear World Hub – Gear and Gift Ideas From Every Gear World<\/title>/);
+  assert.match(HOME, /<title>Gear World Hub – Compare Prices Across Every Gear World<\/title>/);
   assert.ok(!/Gifts &amp; Deals|This week's deals/.test(HOME));
   assert.match(HOME, /<h2 data-gwh2="dealsTitle">Retailer codes and campaigns<\/h2>/);
   // Owner, 6/12/2026 (idea A): the picks stand next to the search, in place of the seasonal card, and only there.
@@ -166,8 +166,10 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   assert.equal(nav[0], 'Codes & campaigns');
   assert.equal(title[0], 'Retailer codes and campaigns');
   for (const t of [...nav, ...title]) assert.ok(!/\bdeals?\b|προσφορ|Angebote|Offres|Offerte|Ofertas|Aanbieding|Скидк|Okazj/i.test(t), t);
-  // The description of the home page (12 languages) promises gift ideas, not deals or offers that come and go.
-  assert.match(HOME, /<meta name="description" content="[^"]*Find gift ideas for everyone\.">/);
+  // The description of the home page (12 languages) promises price comparison, not deals or offers that come and go;
+  // gift ideas are one topic at most, never the identity (owner, 13/12/2026, L312).
+  assert.match(HOME, /<meta name="description" content="Search and compare prices across every Gear World: [^"]*">/);
+  assert.ok(!/Find gift ideas for everyone/.test(HOME));
   const metaDesc = vm.runInNewContext(`[${read('translations.js').match(/metaDesc: \[([\s\S]*?)\n    \]/)[1]}]`);
   for (const d of metaDesc) assert.ok(!/\bdeals?\b|προσφορ|Angebote|promos|offerte|ofertas|aanbieding|oferta\b|предложени|okazj/i.test(d), d);
 });

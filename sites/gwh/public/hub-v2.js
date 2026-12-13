@@ -28,7 +28,7 @@
     soonText: ["Sign up and hear about the offers first.", "Εγγραφείτε και μάθετε πρώτοι τις προσφορές.", "Melden Sie sich an und erfahren Sie die Angebote zuerst.", "Inscrivez-vous et découvrez les offres en premier.", "Iscriviti e scopri per primo le offerte.", "Suscríbete y entérate de las ofertas antes que nadie.", "Inscreva-se e conheça as ofertas primeiro.", "Schrijf u in en hoor als eerste over de aanbiedingen.", "Regjistrohu dhe mëso i pari për ofertat.", "Abonați-vă și aflați primii despre oferte.", "Подпишитесь и узнавайте о предложениях первыми.", "Zapisz się, a powiadomimy cię o ofertach od razu."],
     soonCta: ["Tell me first", "Θέλω να μάθω πρώτος", "Zuerst informieren", "Me prévenir", "Avvisami", "Avísame", "Avise-me", "Houd me op de hoogte", "Më njofto", "Anunță-mă", "Сообщить мне", "Powiadom mnie"],
     xmasEyebrow: ["CHRISTMAS", "ΧΡΙΣΤΟΥΓΕΝΝΑ", "WEIHNACHTEN", "NOËL", "NATALE", "NAVIDAD", "NATAL", "KERST", "KRISHTLINDJE", "CRĂCIUN", "РОЖДЕСТВО", "BOŻE NARODZENIE"],
-    xmasTitle: ["Gifts for everyone, from 13 Gear Worlds", "Δώρα για όλους, από 13 Gear Worlds", "Geschenke für alle, aus 13 Gear Worlds", "Des cadeaux pour tous, dans 13 Gear Worlds", "Regali per tutti, da 13 Gear Worlds", "Regalos para todos, de 13 Gear Worlds", "Presentes para todos, de 13 Gear Worlds", "Cadeaus voor iedereen, uit 13 Gear Worlds", "Dhurata për të gjithë, nga 13 Gear Worlds", "Cadouri pentru toți, din 13 Gear Worlds", "Подарки для всех из 13 Gear Worlds", "Prezenty dla każdego z 13 Gear Worlds"],
+    xmasTitle: ["Compare prices, for you or as a gift", "Συγκρίνετε τιμές, για εσάς ή για δώρο", "Preise vergleichen, für Sie oder als Geschenk", "Comparez les prix, pour vous ou en cadeau", "Confronta i prezzi, per te o da regalare", "Compara precios, para ti o para regalar", "Compare preços, para si ou para oferecer", "Vergelijk prijzen, voor jezelf of als cadeau", "Krahasoni çmimet, për ju ose si dhuratë", "Comparați prețurile, pentru tine sau cadou", "Сравнивайте цены, для себя или в подарок", "Porównaj ceny, dla siebie lub na prezent"],
     xmasText: ["Ideas by person and budget.", "Ιδέες ανά άτομο και budget.", "Ideen nach Person und Budget.", "Des idées par personne et par budget.", "Idee per persona e budget.", "Ideas por persona y presupuesto.", "Ideias por pessoa e orçamento.", "Ideeën per persoon en budget.", "Ide sipas personit dhe buxhetit.", "Idei după persoană și buget.", "Идеи по получателю и бюджету.", "Pomysły według osoby i budżetu."],
     xmasCta: ["Find a gift", "Βρείτε δώρο", "Geschenk finden", "Trouver un cadeau", "Trova un regalo", "Encontrar un regalo", "Encontrar um presente", "Vind een cadeau", "Gjej një dhuratë", "Găsește un cadou", "Найти подарок", "Znajdź prezent"],
     halloweenEyebrow: ["HALLOWEEN WEEK", "ΕΒΔΟΜΑΔΑ HALLOWEEN", "HALLOWEEN-WOCHE", "SEMAINE D'HALLOWEEN", "SETTIMANA DI HALLOWEEN", "SEMANA DE HALLOWEEN", "SEMANA DO HALLOWEEN", "HALLOWEENWEEK", "JAVA E HALLOWEEN", "SĂPTĂMÂNA DE HALLOWEEN", "НЕДЕЛЯ ХЭЛЛОУИНА", "TYDZIEŃ HALLOWEEN"],
@@ -165,7 +165,7 @@
     { id: "halloween", start: "2026-10-20", end: "2026-10-31", art: "halloween", eyebrow: "halloweenEyebrow", title: "halloweenTitle", text: "halloweenText", cta: "bfCta", href: "#deals" },
     { id: "black-friday", start: "2026-11-27", end: "2026-11-30", art: "black-friday", eyebrow: "bfEyebrow", title: "bfTitle", text: "bfText", cta: "bfCta", href: "#deals" },
     { id: "black-friday-soon", start: "2026-11-13", end: "2026-11-26", art: "black-friday-soon", eyebrow: "soonEyebrow", title: "soonTitle", text: "soonText", cta: "soonCta", href: "#newsletter" },
-    { id: "christmas", start: "2026-11-01", end: "2026-12-24", art: "christmas", eyebrow: "xmasEyebrow", title: "xmasTitle", text: "xmasText", cta: "xmasCta", href: "#gifts" },
+    { id: "christmas", start: "2026-11-01", end: "2026-12-24", art: "christmas", eyebrow: "xmasEyebrow", title: "xmasTitle", text: "allText", cta: "allCta", href: "#worlds" },
     { id: "winter-sales", start: "2026-12-26", end: "2027-01-15", art: "winter-sales", eyebrow: "salesEyebrow", title: "salesTitle", text: "bfText", cta: "bfCta", href: "#deals" },
     { id: "new-year-fitness", start: "2027-01-01", end: "2027-01-31", art: "new-year-fitness", eyebrow: "fitnessEyebrow", title: "fitnessTitle", text: "fitnessText", cta: "fitnessCta", href: "https://sportygearworld.com/" },
     { id: "valentines-day", start: "2027-02-01", end: "2027-02-14", art: "valentines-day", eyebrow: "valEyebrow", title: "valTitle", text: "xmasText", cta: "xmasCta", href: "#gifts" }
@@ -365,6 +365,8 @@
       // Owner, 1/11/2026: the Christmas video (the fireplace) from 1 November; during Black Friday (listed first) that one shows.
       // Its button opens the gift finder, not the deals (owner, 1/11/2026: "See deals" led to the Joybuy Halloween codes).
       // Its title speaks of gifts, never of offers that may not exist (Google Ads review, 7/11/2026, L101).
+      // Owner, 13/12/2026 (L312): Gear World compares prices first, so the title is "Compare prices, for you or as a
+      // gift" (under the CHRISTMAS label) and the button opens the 13 Gear Worlds; the 5 gift guides stay beside it as one topic, not the identity.
       { id: "christmas", start: `${year}-11-01`, end: `${year}-12-24`, file: "christmas", name: "xmasEyebrow", title: "xmasTitle", mirror: true, gifts: true },
       // Owner, 6/12/2026: from 25/12 00:00 (UK day) a countdown to New Year, to midnight of 1 January in the visitor's
       // own time (Greece is 2 hours before the UK); its button opens the 13 Gear Worlds. No video or picture.
@@ -543,11 +545,9 @@
         <strong class="gwh2-slide-title gwh2-season-title">${esc(tx(season.title, { year: season.newYear || "" }))}</strong>
         <span class="gwh2-season-count" data-gwh2-count hidden></span>
         <div class="gwh2-slide-foot">
-          ${season.gifts
-            ? `<a class="gwh2-btn" href="#gifts" data-gwh2-jump="#gifts">${esc(tx("xmasCta"))}</a>`
-            : season.worlds
-              ? `<a class="gwh2-btn" href="#worlds" data-gwh2-jump="#worlds">${esc(tx("allCta"))}</a>`
-              : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
+          ${season.gifts || season.worlds
+            ? `<a class="gwh2-btn" href="#worlds" data-gwh2-jump="#worlds">${esc(tx("allCta"))}</a>`
+            : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
           ${season.gifts ? `<nav class="gwh2-strip-guides" aria-label="${esc(tx("xmasCta"))}">${GIFT_GUIDES.map(g => `<a class="gwh2-chip" href="/guides/christmas-gifts-for-${g.slug}/">${esc(tx(g.key))}</a>`).join("")}</nav>` : ""}
           ${slideNav(list.length)}
         </div>

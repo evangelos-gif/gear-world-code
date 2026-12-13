@@ -8,7 +8,7 @@ import vm from 'node:vm';
 const pub = new URL('../../sites/gwh/public/', import.meta.url);
 const read = p => readFileSync(new URL(p, pub), 'utf8');
 // L282 (7/12/2026): no «Deals» in the title, which stays while the codes of the retailers come and go (L107).
-const TITLE = 'Gear World Hub – Gear and Gift Ideas From Every Gear World';
+const TITLE = 'Gear World Hub – Compare Prices Across Every Gear World';
 const desc = html => (html.match(/<meta name="description" content="([^"]*)">/) || [])[1] || '';
 const okLength = s => [...s].length >= 120 && [...s].length <= 160;
 
@@ -37,7 +37,7 @@ test('home page: the new title in index.html and in translations.js (which sets 
   assert.ok(html.includes(`<title>${TITLE.replace('&', '&amp;')}</title>`));
   const js = read('translations.js');
   // L293: on gearworld.gr (and in Greek) the Greek title of that page; everywhere else the Hub's.
-  assert.ok(js.includes('document.title = GR_EDITION && locale === "el-GR" ? GR_TITLE : "Gear World Hub \\u2013 Gear and Gift Ideas From Every Gear World";'));
+  assert.ok(js.includes('document.title = GR_EDITION && locale === "el-GR" ? GR_TITLE : "Gear World Hub \\u2013 Compare Prices Across Every Gear World";'));
   assert.ok(!js.includes('`${tr("heroDesc")} Gear World Hub.`'), 'the 85-character description is gone');
 });
 

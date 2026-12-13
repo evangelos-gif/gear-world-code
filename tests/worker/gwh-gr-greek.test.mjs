@@ -117,7 +117,7 @@ test('L305: gearworldhub.com keeps its English page, with English share tags and
     assert.ok(text.includes('/play/google-play-en.png'));
   }
   const { text } = await page('https://gearworldhub.com/', 'googlebot');
-  assert.match(text, /<title>Gear World Hub – Gear and Gift Ideas From Every Gear World<\/title>/);
+  assert.match(text, /<title>Gear World Hub – Compare Prices Across Every Gear World<\/title>/);
   assert.ok(!/<option value="el-GR" selected/.test(text));
   assert.ok(text.includes('Choose a world') || text.includes('CHOOSE A WORLD'), 'still English on gearworldhub.com');
 });
