@@ -346,6 +346,8 @@ $About = @{
     'photos-blocked.js'     = 'νέο αρχείο (L303): τα 15 ελληνικά καταστήματα που οι φωτογραφίες τους δεν φορτώνουν (έλεγχος Cloudflare)· στην αναζήτηση πάνε μετά από όσα έχουν φωτογραφία, ποτέ στις επιλογές, στον βοηθό δώρων και στο «Είδες στο βίντεο»· τίποτα δεν κρύβεται'
     'public/og-hub.jpg' = 'νέο αρχείο (L305): η εικόνα προεπισκόπησης του gearworldhub.com (1200x630)'
     'public/og-gr.jpg' = 'νέο αρχείο (L305): η εικόνα προεπισκόπησης του gearworld.gr (1200x630, ελληνικά)'
+    'gr-lists.js'           = 'νέο αρχείο (L309): οι λίστες της GR για τις σελίδες του gearworld.gr (4 σελίδες γιορτών: Βασίλης, Γιάννης, Χρήστος, Στέφανος· «Είδες στο βίντεο» της εβδομάδας 7/12)· τιμές και αποστολή πάντα ζωντανά από τα sites· αντικαταστάτης μόνο από την ίδια υποκατηγορία, όχι κάτω από τη μισή τιμή'
+    'public/gr-copy.js'     = 'νέο αρχείο (L309): το κουμπί «Αντιγραφή» δίπλα στις ευχές των σελίδων γιορτών του gearworld.gr'
     'gr-texts.js'           = 'νέο αρχείο (L305): τα ελληνικά κείμενα του gearworld.gr από τον server (φτιάχνεται από το tools/gwh-gr-texts.mjs με τα ελληνικά που έχουν ήδη τα scripts του Hub και τα νομικά κείμενα el-GR)· έτσι η Google, η Bing, ο έλεγχος του Microsoft Ads, το Viber και το Facebook βλέπουν ελληνικά, όχι αγγλικά'
     'gr-pages.js'           = 'νέο αρχείο (L302): οι ελληνικές σελίδες του gearworld.gr για τη Google, «Είδες στο βίντεο;» (/video/) και «Δώρο για τη γιορτή του …» (/dora/<όνομα>/), με τα προϊόντα που διάλεξε η GR, ζωντανά από τα sites (?ids=), μόνο όσα στέλνουν στην Ελλάδα, σε €, με «τιμή ελέγχου»· κάθε κάρτα ανοίγει τη σελίδα του προϊόντος στα ελληνικά, ποτέ /out/ ή /go/· στον χάρτη του gearworld.gr'
     'poster-scan.js'        = 'η μέτρηση των αφισών (ίδια με αυτή που μπήκε με το POSTER STATS)'
@@ -1274,7 +1276,7 @@ $baseSha = @{}
 foreach ($b in $baseline) { $baseSha[$b.path] = $b.sha }
 
 $gwhRepo = Join-Path (Join-Path $repo 'sites') 'gwh'
-$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js')
+$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js')
 $pubRepo = Join-Path $gwhRepo 'public'
 foreach ($f in @(Get-ChildItem -LiteralPath $pubRepo -Recurse -File | Sort-Object FullName)) {
     $newFiles += ('public/' + $f.FullName.Substring($pubRepo.Length).TrimStart('\', '/').Replace('\', '/'))
@@ -1749,7 +1751,7 @@ $bdir = Join-Path $WorkDir 'backups'
 if (-not (Test-Path -LiteralPath $bdir)) { New-Item -ItemType Directory -Path $bdir -Force | Out-Null }
 $tmpCopy = Join-Path ([System.IO.Path]::GetTempPath()) ('gwh-before-v2-' + $stamp)
 New-Item -ItemType Directory -Path $tmpCopy -Force | Out-Null
-foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js')) {
+foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js')) {
     $src = Join-Path $HubDir $n
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $tmpCopy -Force }
 }

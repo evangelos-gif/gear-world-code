@@ -262,6 +262,18 @@
     return { text: "soonText", cta: "soonCta", href: "#newsletter" };
   }
 
+  // The currency of the gift finder's price chips (GR · Manager 11 Dec 2026: «δώρα σε £» on gearworld.gr, L305): euros
+  // on gearworld.gr and for a visitor whose country (the Worker's <html data-country-lang>) pays in euros, else pounds.
+  // The search compares the number with the product's own price, so the chip says the visitor's currency.
+  const EURO_COUNTRIES = ["AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"];
+  function giftCurrency(root) {
+    const el = root || (typeof document !== "undefined" ? document.documentElement : null);
+    if (!el || !el.getAttribute) return "GBP";
+    if (el.getAttribute("data-gw-edition") === "gr") return "EUR";
+    const region = String(el.getAttribute("data-country-lang") || "").split("-")[1] || "";
+    return EURO_COUNTRIES.includes(region.toUpperCase()) ? "EUR" : "GBP";
+  }
+
   function giftSearchUrl(idea, budget) {
     // photos=1 (L303): only products whose photos load.
     const params = new URLSearchParams({ q: idea[1], worlds: idea[2].join(","), photos: "1" });
@@ -425,7 +437,7 @@
     if (next !== href) link.setAttribute("href", next);
   }
 
-  window.GearWorldHubV2 = { siteHosts: SITE_HOSTS, withLanguage, seasonsOn: SEASONS_ON, heroSlides, campaignLabel, seasonFor, seasonsOf, blackFridayDay, countdownText, countdownLeft, seasonMediaVersion: SEASON_MEDIA_VERSION, art: ART, artFor, locales: LOCALES, strings: T, sameAsEnglish: SAME_AS_ENGLISH, campaigns: CAMPAIGNS, fallbackCampaign: FALLBACK_CAMPAIGN, gifts: GIFTS, budgets: BUDGETS, popular: POPULAR, activeCampaigns, activeDeals, campaignView, hasRealDeals, giftSearchUrl, ukToday };
+  window.GearWorldHubV2 = { siteHosts: SITE_HOSTS, withLanguage, seasonsOn: SEASONS_ON, heroSlides, campaignLabel, seasonFor, seasonsOf, blackFridayDay, countdownText, countdownLeft, seasonMediaVersion: SEASON_MEDIA_VERSION, art: ART, artFor, locales: LOCALES, strings: T, sameAsEnglish: SAME_AS_ENGLISH, campaigns: CAMPAIGNS, fallbackCampaign: FALLBACK_CAMPAIGN, gifts: GIFTS, budgets: BUDGETS, popular: POPULAR, activeCampaigns, activeDeals, campaignView, hasRealDeals, giftSearchUrl, giftCurrency, ukToday };
 
   // ------------------------------------------------------------ page
   const $ = (selector, root) => (root || document).querySelector(selector);
@@ -633,7 +645,7 @@
   }
 
   function budgetLabel(b) {
-    return b > 0 ? tx("giftUpTo", { price: money(b, "GBP") }) : tx("giftAny");
+    return b > 0 ? tx("giftUpTo", { price: money(b, giftCurrency()) }) : tx("giftAny");
   }
 
   function renderGift() {

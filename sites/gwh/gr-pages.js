@@ -11,6 +11,7 @@
 // commission is said once, in the footer (L300). The texts and the products are GR's; nothing here is made up.
 import { HUB_USER_AGENT } from "./security.js";
 import { photosBlocked } from "./photos-blocked.js";
+import { GR_VIDEO_WEEKS_LIST, GR_GIFT_PAGES_LIST } from "./gr-lists.js";
 
 export const GR_PAGES_ORIGIN = "https://gearworld.gr";
 // The 13 Gear World sites a list may name (code: domain).
@@ -26,13 +27,16 @@ export const GR_VIDEO_MAX = 30;
 
 // ---- The lists (GR writes them in the plan; chat 4 copies them here) ----
 // A week of «Είδες στο βίντεο»: week = the Monday of that week (YYYY-MM-DD); intro = GR's sentence (optional); items =
-// [{ site: "wgw", id: 84882, q: "δερμάτινα γάντια", max: 60 }] in the order of the posts (q and max only for a
-// replacement: GR's words, in the language of the products' names).
-export const GR_VIDEO_WEEKS = [];
+// [{ site: "wgw", id: 84882, q: "δερμάτινα γάντια", max: 60, min: 20, sub: "Gloves" }] newest post first (q, max, min and
+// sub only for a replacement: GR's words, the price range, and the subcategory a replacement must have, GR 11 Dec).
+// The lists themselves are in gr-lists.js.
+export const GR_VIDEO_WEEKS = GR_VIDEO_WEEKS_LIST;
 // A name-day page: slug (Latin letters, the address), name (as in the title, genitive: «Βασίλη»), day (as said in Greek:
 // «1 Ιανουαρίου»), title, description (≤ 155 characters, for Google), intro (GR's own text, not a translation) and
-// 8-12 items as above. A page with no intro or fewer than 8 items is not published (no address, not in the map).
-export const GR_GIFT_PAGES = [];
+// 8-12 items as above; optional h1 (the heading, when the title says more, e.g. the date), choose (GR's tips, «Πώς να
+// διαλέξεις») and wishes (GR's wishes; «Για τη Βασιλική: «…»» keeps its label, the copy button copies the wish only).
+// A page with no intro or fewer than 8 items is not published (no address, not in the map).
+export const GR_GIFT_PAGES = GR_GIFT_PAGES_LIST;
 
 // ---- Helpers ----
 const EU = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
@@ -63,7 +67,9 @@ function cleanItems(items) {
     if (!GR_PAGE_SITES[site] || !Number.isSafeInteger(id) || id <= 0) continue;
     const q = String((it && it.q) || "").normalize("NFC").trim().slice(0, 80);
     const max = Number(it && it.max);
-    out.push({ site, id, q, max: Number.isFinite(max) && max > 0 ? max : null });
+    const min = Number(it && it.min);
+    const sub = String((it && it.sub) || "").normalize("NFC").trim().slice(0, 80);
+    out.push({ site, id, q, max: Number.isFinite(max) && max > 0 ? max : null, min: Number.isFinite(min) && min > 0 ? min : null, sub });
   }
   return out;
 }
@@ -133,6 +139,15 @@ async function askSite(fetcher, site, params) {
     clearTimeout(timer);
   }
 }
+// A replacement (GR, 11 Dec 2026): the same subcategory as the product it replaces and not below half its price, so a
+// watch is never replaced by a watch strap.
+function fitsReplacement(x, it) {
+  const price = Number(x && x.price);
+  if (it.max && !(price <= it.max)) return false;
+  if (it.min && !(price >= it.min)) return false;
+  if (it.sub && String((x && x.subcategory) || "").trim().toLowerCase() !== it.sub.toLowerCase()) return false;
+  return true;
+}
 // The products of a list, in its order: each one as its site has it now, or its replacement, or left out.
 export async function listedProducts(items, fetcher = fetch, limit = GR_VIDEO_MAX) {
   const list = cleanItems(items);
@@ -155,8 +170,8 @@ export async function listedProducts(items, fetcher = fetch, limit = GR_VIDEO_MA
     if (!goodProduct(p) || used.has(`${it.site}:${Number(p.id)}`)) {
       p = null;
       if (it.q) {
-        const rows = await askSite(fetcher, it.site, { search: it.q, limit: 24, ...(it.max ? { max: it.max } : {}) });
-        p = rows.find(x => goodProduct(x) && !used.has(`${it.site}:${Number(x.id)}`) && (!it.max || Number(x.price) <= it.max)) || null;
+        const rows = await askSite(fetcher, it.site, { search: it.q, limit: 24, ...(it.max ? { max: it.max } : {}), ...(it.min ? { min: it.min } : {}) });
+        p = rows.find(x => goodProduct(x) && !used.has(`${it.site}:${Number(x.id)}`) && fitsReplacement(x, it)) || null;
       }
     }
     if (!p) continue;
@@ -214,7 +229,36 @@ const GR_STYLE = `<style>
 .grp-go{margin-top:auto;align-self:flex-start;background:#1f5fa8;color:#fff;border-radius:999px;padding:.45rem .9rem;font-weight:600;font-size:.9rem}
 .grp-link:hover .grp-go,.grp-link:focus .grp-go{background:#c45a00}
 .grp-weeks{margin-top:2rem}
+.grp-more{max-width:46rem;margin-top:2rem}
+.grp-more ul{padding-left:1.2rem;line-height:1.55}
+.grp-wishes{list-style:none;padding:0}
+.grp-wishes li{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.6rem 0;padding:.6rem .8rem;border:1px solid #d5dbe3;border-radius:10px;background:#fff}
+.grp-wish-for{font-weight:600}
+.grp-copy{border:1px solid #1f5fa8;background:#fff;color:#1f5fa8;border-radius:999px;padding:.25rem .75rem;font:inherit;font-size:.85rem;cursor:pointer}
+.grp-copy:hover,.grp-copy:focus{border-color:#c45a00;color:#c45a00}
 </style>`;
+// The share picture of gearworld.gr (1200×630, L302 og): a page whose first product has no picture shows it.
+export const GR_OG_IMAGE = "/og-gr.jpg";
+// «Για τη Βασιλική: «Χρόνια πολλά…»» -> label «Για τη Βασιλική», wish «Χρόνια πολλά…» (the copy button copies the wish).
+export function splitWish(text) {
+  let t = String(text || "").normalize("NFC").trim().replace(/^«\s*/, "").replace(/\s*»$/, "");
+  let label = "";
+  const m = /^(Για (?:τη|την|τον|το) [^:«»]{1,40}):\s*/.exec(t);
+  if (m) { label = m[1]; t = t.slice(m[0].length).replace(/^«\s*/, ""); }
+  return { label, wish: t };
+}
+function giftExtra(p) {
+  const parts = [];
+  const choose = (Array.isArray(p.choose) ? p.choose : []).map(x => String(x || "").trim()).filter(Boolean);
+  if (choose.length) parts.push(`<section class="grp-more"><h2>Πώς να διαλέξεις</h2><ul>${choose.map(x => `<li>${escHtml(x)}</li>`).join("")}</ul></section>`);
+  const wishes = (Array.isArray(p.wishes) ? p.wishes : []).map(splitWish).filter(w => w.wish);
+  if (wishes.length) {
+    parts.push(`<section class="grp-more"><h2>Ευχές</h2><ul class="grp-wishes">${wishes.map(w =>
+      `<li>${w.label ? `<span class="grp-wish-for">${escHtml(w.label)}:</span> ` : ""}<span class="grp-wish">«${escHtml(w.wish)}»</span> <button type="button" class="grp-copy" data-copy="${escHtml(w.wish)}">Αντιγραφή</button></li>`).join("")}</ul></section>`);
+  }
+  parts.push(`<p class="grp-more">Δεν βρήκες αυτό που ψάχνεις; <a href="/">Ψάξε στο Gear World</a> ό,τι έχεις στο μυαλό σου.</p>`);
+  return parts.join("\n  ");
+}
 function pageHtml({ title, description, canonical, h1, metaLine, intro, cards, empty, extra = "", noindex = false, crumb }) {
   const url = GR_PAGES_ORIGIN + canonical;
   const items = cards.map(c => c.product);
@@ -234,11 +278,15 @@ function pageHtml({ title, description, canonical, h1, metaLine, intro, cards, e
 <link rel="alternate" hreflang="el-GR" href="${escHtml(url)}">
 <meta name="robots" content="${noindex ? "noindex,follow" : "index,follow"}">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Gear World Ελλάδα">
 <meta property="og:locale" content="el_GR">
 <meta property="og:title" content="${escHtml(title)}">
 <meta property="og:description" content="${escHtml(description)}">
 <meta property="og:url" content="${escHtml(url)}">
-${items[0] && items[0].image_url ? `<meta property="og:image" content="${escHtml(items[0].image_url)}">` : ""}
+${items[0] && /^https:\/\//.test(String(items[0].image_url || "")) ? `<meta property="og:image" content="${escHtml(items[0].image_url)}">` : `<meta property="og:image" content="${GR_PAGES_ORIGIN}${GR_OG_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">`}
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/legal/legal.css?v=20261022">
 ${GR_STYLE}
 <script type="application/ld+json">${json}</script>
@@ -256,6 +304,7 @@ ${GR_STYLE}
   ${extra}
 </main>
 ${GR_FOOTER}
+${/class="grp-copy"/.test(extra) ? '<script src="/gr-copy.js?v=20261213" defer></script>' : ""}
 </body>
 </html>
 `;
@@ -285,13 +334,14 @@ export async function renderGrPage(route, fetcher = fetch, weeks = GR_VIDEO_WEEK
   }
   const p = route.page;
   const cards = await listedProducts(p.items, fetcher, GR_GIFT_MAX);
+  const h1 = String(p.h1 || p.title).trim();
   return pageHtml({
     title: `${String(p.title).trim()} | Gear World`,
     description: String(p.description || p.intro).trim().slice(0, 155),
-    canonical: route.canonical, h1: String(p.title).trim(), metaLine: p.day ? `Γιορτάζει: ${String(p.day).trim()}` : "",
-    intro: String(p.intro).trim(), cards, crumb: String(p.title).trim(),
+    canonical: route.canonical, h1, metaLine: p.day ? `Γιορτάζει: ${String(p.day).trim()}` : "",
+    intro: String(p.intro).trim(), cards, crumb: h1,
     empty: "Τα προϊόντα αυτής της σελίδας ανανεώνονται. Δοκιμάστε την αναζήτηση στην αρχική σελίδα.",
-    noindex: cards.length < 4
+    extra: giftExtra(p), noindex: cards.length < 4
   });
 }
 

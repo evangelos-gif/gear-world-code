@@ -139,7 +139,9 @@ test('L293: robots.txt and sitemap.xml of gearworld.gr; gearworldhub.com keeps i
   assert.equal(map.r.status, 200);
   assert.match(map.r.headers.get('Content-Type'), /application\/xml/);
   const locs = [...map.text.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  assert.deepEqual(locs, GR_SITEMAP_PATHS.map(p => GR_ORIGIN + p));
+  // L302: the static pages first, then the published pages of gr-pages.js (/video/, /dora/<name>/).
+  assert.deepEqual(locs.slice(0, GR_SITEMAP_PATHS.length), GR_SITEMAP_PATHS.map(p => GR_ORIGIN + p));
+  assert.ok(locs.slice(GR_SITEMAP_PATHS.length).every(u => /^https:\/\/gearworld\.gr\/(video|dora)\/[a-z0-9\/-]*$/.test(u)), 'only /video/ and /dora/ pages after them');
   assert.ok(map.text.includes('<xhtml:link rel="alternate" hreflang="en-GB" href="https://gearworldhub.com/"/>'));
   for (const p of GR_SITEMAP_PATHS) assert.ok(existsSync(fileFor(p)), `${p} exists`);
 });
