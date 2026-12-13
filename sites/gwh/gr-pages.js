@@ -23,7 +23,8 @@ export const GR_PAGE_SITES = {
 };
 export const GR_GIFT_MIN = 8;
 export const GR_GIFT_MAX = 12;
-export const GR_VIDEO_MAX = 30;
+// 48 (13 Dec 2026): GR's week of 14-20 Dec has 42 products (videos, Stories, the PlayStation of Wednesday).
+export const GR_VIDEO_MAX = 48;
 
 // ---- The lists (GR writes them in the plan; chat 4 copies them here) ----
 // A week of «Είδες στο βίντεο»: week = the Monday of that week (YYYY-MM-DD); intro = GR's sentence (optional); items =

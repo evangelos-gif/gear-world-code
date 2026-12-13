@@ -27,9 +27,9 @@ test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 
     }
     assert.ok(!BANNED.test(JSON.stringify(p)), p.slug);
   }
-  assert.deepEqual(videoWeeks().map(w => w.week), ['2026-12-07']);
-  assert.equal(GR_VIDEO_WEEKS[0].items.length, 15);
-  assert.deepEqual(grPagePaths(), ['/video/', '/dora/vasilis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
+  assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2026-12-14', 42], ['2026-12-07', 15]]);
+  for (const w of GR_VIDEO_WEEKS) for (const it of w.items) assert.ok(GR_PAGE_SITES[it.site] && it.id > 0 && it.q && it.max > 0 && it.min > 0 && it.min < it.max && it.sub, `${w.week} ${it.id}`);
+  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
 });
 
 test('L309: a replacement comes from the same subcategory and never below half the price (GR, 11 Dec 2026)', async () => {
