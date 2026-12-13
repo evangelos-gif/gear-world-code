@@ -1,6 +1,7 @@
 ﻿<#
 .SYNOPSIS
-  Repair of product names broken by the tidy step of 20 Oct 2026 on ONE older Gear World site (MGW, WGW or KGW).
+  Repair of product names broken by the tidy step of 20 Oct 2026 on ONE older Gear World site (MGW, WGW or KGW),
+  or (-FromLinkwiseFeed) of names with "�" from the Linkwise download (L304) on HGW, WGW, MGW, KGW, SGW or AGW.
 
 .DESCRIPTION
   The tidy tool read the database through the Windows console code page instead of UTF-8, so "KIDS<right single quote> Helmet" was
@@ -9,6 +10,11 @@
   Also (16 Nov 2026, chat 9, lessons L167) UTF-8 read once as Latin-1/Windows-1252 that came so from the feed (Reidl on
   CGW: "SchlÃ¼ssel" -> "Schlüssel", "â€“" -> "–"): each broken letter is read again only when its bytes are exactly one
   UTF-8 letter; a real Â, â or Ã in a name is never touched.
+  -FromLinkwiseFeed (13 Dec 2026, lessons L304): until the fix of readCsvRecords a Greek letter cut between two network
+  chunks of a Linkwise download became "��" ("AMIO Βούρτσα καθ��ρισμού"). After a new Linkwise download with the fixed
+  tool, each broken field (product_name, feed_product_name, merchant_category, brand) takes the text of the same product
+  in LINKWISE_<programme>.csv.gz (-Archive, the feed folder), only when every other character is the same (each run of
+  "�" is one or two characters). Rules: tools/cleanup-rules/fixnames-feed.mjs. Never product_slug, updated_at or prices.
   Without -Apply: READ-ONLY. Shows every name before -> after. Changes nothing.
   With -Apply and the approval phrase ΕΓΚΡΙΝΩ FIX NAMES <SITE> (e.g. ΕΓΚΡΙΝΩ FIX NAMES KGW): saves the change and
   rollback files on this PC, takes a Cloudflare Time Travel restore point, applies the change (by id), checks again.
@@ -16,7 +22,9 @@
   Report: <home>\gear-world-reports\FIXNAMES_<SITE>_<time>.txt (also copied to the clipboard)
 #>
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('mgw', 'wgw', 'kgw', 'cgw')][string]$Site,
+    [Parameter(Mandatory = $true)][ValidateSet('mgw', 'wgw', 'kgw', 'cgw', 'hgw', 'agw', 'sgw')][string]$Site,
+    [switch]$FromLinkwiseFeed,
+    [string]$Archive = '',
     [switch]$Apply,
     [string]$Approve = '',
     [string]$WorkDir = '',
@@ -31,7 +39,14 @@ $SiteInfo = @{
     wgw = @{ db = 'womens-gear-world'; domain = 'womensgearworld.com'; work = 'womens-gear-world-engine' }
     kgw = @{ db = 'kids-gear-world'; domain = 'kidsgearworld.com'; work = 'kids-gear-world-engine' }
     cgw = @{ db = 'construction-gear-customers'; domain = 'constructiongearworld.com'; work = 'construction-gear-world-engine' }
+    hgw = @{ db = 'home-gear-world'; domain = 'homegearworld.com'; work = 'home-gear-world-engine' }
+    agw = @{ db = 'car-gear-world'; domain = 'cargearworld.com'; work = 'car-gear-world'; layout = 'new' }
+    sgw = @{ db = 'sporty-gear-world'; domain = 'sportygearworld.com'; work = 'sporty-gear-world'; layout = 'new' }
 }
+# The database layout: older sites have feed_product_name, newer ones (AGW, SGW) do not.
+$Layout = 'old'
+if ($SiteInfo[$Site].layout) { $Layout = $SiteInfo[$Site].layout }
+if (-not $Archive) { $Archive = Join-Path (Join-Path $HOME 'Downloads') 'GW_AWIN_BULK_ARCHIVE' }
 $DbName = $SiteInfo[$Site].db
 $Domain = $SiteInfo[$Site].domain
 if (-not $OutDir) { $OutDir = Join-Path $HOME 'gear-world-reports' }
@@ -141,7 +156,7 @@ function Select-Rows([string]$sql) {
 
 # Read-only SELECT whose wrangler output is saved to a file (Node reads it; big results stay out of PowerShell JSON).
 function Save-Rows([string]$part, [string]$file) {
-    $sql = ((@(& node $rules sql)) -join ' ').Trim()
+    $sql = ((@(& node $rules sql $Layout)) -join ' ').Trim()
     if ($sql -notmatch '^\s*SELECT ' -or $sql -match '(?i)\b(UPDATE|INSERT|DELETE|DROP|ALTER|CREATE)\b') { throw 'Only SELECT here' }
     $r = Invoke-Wrangler $WorkDir ('d1 execute {0} --remote --json --command "{1}"' -f $DbName, $sql) -Retry
     if ($r.code -ne 0 -or $r.text.IndexOf('[') -lt 0) { Say $r.text; return $false }
@@ -153,7 +168,7 @@ function Make-Plan([string]$dir) {
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $rf = Join-Path $dir 'rows.json.txt'
     if (-not (Save-Rows 'names' $rf)) { return $null }
-    & node $rules plan $rf $dir
+    if ($FromLinkwiseFeed) { & node $rules plan $rf $dir $Layout $Archive } else { & node $rules plan $rf $dir }
     if ($LASTEXITCODE -ne 0) { return $null }
     $c = ([System.IO.File]::ReadAllText((Join-Path $dir 'counts.txt'))).Trim() -split '\s+'
     return @{ hide = 0; rename = [int]$c[0]; skip = [int]$c[1]; text = [System.IO.File]::ReadAllText((Join-Path $dir 'plan.txt'), [System.Text.Encoding]::UTF8) }
@@ -165,6 +180,13 @@ if ($Apply) { $mode = 'ΑΛΛΑΓΗ (με έγκριση)' }
 Say ('Επισκευή ονομάτων προϊόντων στο {0} ({1}) - {2}' -f $Site.ToUpper(), $Domain, $mode) 'Cyan'
 Say ('Ώρα: {0}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'))
 $rules = Join-Path (Join-Path (Join-Path $repo 'tools') 'cleanup-rules') 'fixnames.mjs'
+if ($FromLinkwiseFeed) {
+    $rules = Join-Path (Join-Path (Join-Path $repo 'tools') 'cleanup-rules') 'fixnames-feed.mjs'
+    Say ('Τρόπος: ονόματα με «�» από τη λήψη του Linkwise (L304), από τα feeds στο {0}' -f $Archive)
+    if (-not (Test-Path -LiteralPath $Archive)) { Say ('Δεν βρήκα τον φάκελο των feeds: {0}' -f $Archive) 'Red'; Finish 3 }
+} elseif ($Layout -ne 'old') {
+    Say ('Στο {0} η επισκευή γίνεται μόνο με -FromLinkwiseFeed.' -f $Site.ToUpper()) 'Red'; Finish 2
+}
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Say 'Δεν βρέθηκε το Node.js.' 'Red'; Finish 3 }
 if (-not (Test-Path -LiteralPath $WorkDir)) { New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null }
 
