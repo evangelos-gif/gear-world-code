@@ -2,6 +2,7 @@
 import { handlePhotoSearch, previewResponse, addPreviewHeaders, TEXT_MODEL, translationInput, answerText } from "./photo-search.js";
 import { grPageResponse, grPagePaths } from "./gr-pages.js";
 import { photosBlocked, photosLast } from "./photos-blocked.js";
+import { GR_HOME_TEXT, GR_HOME_ATTR } from "./gr-home-el.js";
 // GWH-POSTER-SCANS: poster QR scans of the home page are counted in poster-scan.js (lessons L76).
 import { posterScan } from "./poster-scan.js";
 // GWH-MAILERLITE: email sign-ups to the Hub D1 and MailerLite (Gear World email, step 5).
@@ -1965,6 +1966,31 @@ export async function grFiles(request, env) {
   }
   return null;
 }
+// L307 (GR · Manager 12 Dec 2026: the Greek home page from the server, for everyone and every bot): the texts and labels
+// of the home page in Greek, as its own scripts write them in a browser (gr-home-el.js, made by tools/gwh-gr-home-el.mjs).
+// A whole text node (or aria-label, placeholder, alt, title) that is a key becomes its Greek, its spaces kept; scripts,
+// styles and comments are not touched. The scripts then write the same words again in the browser.
+const GR_TEXT_MAP = new Map(GR_HOME_TEXT);
+const GR_ATTR_MAP = new Map(GR_HOME_ATTR);
+const grNorm = value => String(value).replace(/\s+/g, " ").trim();
+const grUnesc = value => String(value).replace(/&nbsp;/g, "\u00a0").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#0?39;/g, "'").replace(/&amp;/g, "&");
+const grEsc = value => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+export function greekHomeHtml(html) {
+  return String(html).split(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<!--[\s\S]*?-->)/i).map((part, i) => {
+    if (i % 2 === 1) return part;
+    return part
+      .replace(/>([^<>]+)</g, (whole, inner) => {
+        const el = GR_TEXT_MAP.get(grNorm(grUnesc(inner)));
+        if (!el) return whole;
+        const lead = inner.match(/^\s*/)[0], tail = inner.match(/\s*$/)[0];
+        return `>${lead}${grEsc(el)}${tail}<`;
+      })
+      .replace(/(\s(?:aria-label|placeholder|alt|title)=")([^"]*)(")/g, (whole, a, value, b) => {
+        const el = GR_ATTR_MAP.get(grNorm(grUnesc(value)));
+        return el ? `${a}${grEsc(el).replace(/"/g, "&quot;")}${b}` : whole;
+      });
+  }).join("");
+}
 // The Greek pages of gearworld.gr: lang, canonical and the name «Gear World» from the server; the home page also its
 // title, description, eyebrow, heading and lead, without the email box. Every other page and answer is not touched.
 export async function withGrEdition(request, response) {
@@ -1977,6 +2003,8 @@ export async function withGrEdition(request, response) {
   headers.delete("Content-Length");
   headers.delete("ETag");
   let text = await response.text();
+  // L307: the home page's texts in Greek first (before «Gear World Hub» becomes «Gear World» below).
+  if (path === "/" || path === "/index.html") text = greekHomeHtml(text);
   text = text.replace(/<html\b[^>]*>/i, tag => {
     let t = tag.replace(/\s(?:lang|data-gw-edition|data-country-lang)="[^"]*"/gi, "");
     return t.replace(/^<html/i, '<html lang="el-GR" data-country-lang="el-GR" data-gw-edition="gr"');
