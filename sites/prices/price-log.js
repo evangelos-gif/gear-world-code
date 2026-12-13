@@ -104,21 +104,24 @@ async function readLast(prices, code, pageRows, legacy = false) {
 }
 
 // What to write today: [key, price, was, stock, listed] for every product that is new, changed, back on the site,
-// or gone from it (then with its last known price and listed = 0). Sorted by key, so a capped day is the same every time.
+// or gone from it (then with its last known price and listed = 0). Lessons L310: the changes of products the log
+// already follows come first (their price line has no gap), then the products gone, then the new ones (their first
+// point can wait a day); each group sorted by key, so a capped day is the same every time.
 export function diffPrices(now, last) {
-  const changes = [];
+  const groups = [[], [], []]; // changed, gone, added
   let changed = 0;
   let added = 0;
   let gone = 0;
   for (const [k, c] of now) {
     const o = last.get(k);
-    if (!o) { added++; changes.push([k, c.price, c.was, c.stock, 1]); continue; }
-    if (o.listed !== 1 || o.price !== c.price || o.was !== c.was || o.stock !== c.stock) { changed++; changes.push([k, c.price, c.was, c.stock, 1]); }
+    if (!o) { added++; groups[2].push([k, c.price, c.was, c.stock, 1]); continue; }
+    if (o.listed !== 1 || o.price !== c.price || o.was !== c.was || o.stock !== c.stock) { changed++; groups[0].push([k, c.price, c.was, c.stock, 1]); }
   }
   for (const [k, o] of last) {
-    if (o.listed === 1 && !now.has(k)) { gone++; changes.push([k, o.price, o.was, o.stock, 0]); }
+    if (o.listed === 1 && !now.has(k)) { gone++; groups[1].push([k, o.price, o.was, o.stock, 0]); }
   }
-  changes.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const byKey = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  const changes = groups.flatMap(g => g.sort(byKey));
   return { changes, changed, added, gone };
 }
 
@@ -154,12 +157,13 @@ const LAST_SQL = `INSERT INTO price_last (site, pkey, price, was_price, in_stock
   ON CONFLICT (site, pkey) DO UPDATE SET price = excluded.price, was_price = excluded.was_price,
     in_stock = excluded.in_stock, listed = excluded.listed, day = excluded.day`;
 
-// One site and day at a time: a new row, or a failed / cut-off one that still has tries left.
+// One site and day at a time: a new row, or a failed / cut-off / capped one that still has tries left (L310: a capped
+// site is taken again once every site has had its turn, with the day's budget that is left).
 const CLAIM_SQL = `INSERT INTO price_runs (day, site, status, attempts, started_at) VALUES (?1, ?2, 'running', 1, ?3)
   ON CONFLICT (day, site) DO UPDATE SET status = 'running', attempts = price_runs.attempts + 1,
     started_at = excluded.started_at, error = NULL, finished_at = NULL
   WHERE price_runs.attempts < ?4
-    AND (price_runs.status = 'error' OR (price_runs.status = 'running' AND price_runs.started_at < ?5))`;
+    AND (price_runs.status IN ('error', 'capped') OR (price_runs.status = 'running' AND price_runs.started_at < ?5))`;
 const DONE_SQL = `UPDATE price_runs SET status = ?3, products = ?4, changed = ?5, added = ?6, gone = ?7, dupes = ?8,
   skipped = ?9, writes = writes + ?10, ms = ?11, error = NULL, finished_at = ?12 WHERE day = ?1 AND site = ?2`;
 const FAIL_SQL = `UPDATE price_runs SET status = 'error', writes = writes + ?3, ms = ?4, error = ?5, finished_at = ?6
@@ -210,10 +214,14 @@ export async function runOnce(env, options = {}) {
   const runs = ((await prices.prepare('SELECT site, status, attempts, started_at FROM price_runs WHERE day = ?').bind(day).all()).results) || [];
   const byCode = new Map(runs.map(r => [String(r.site), r]));
   const fresh = PRICE_SITES.filter(s => !byCode.has(s.code));
+  const spent = fresh.length ? 0 : Number(((await prices.prepare('SELECT COALESCE(SUM(writes), 0) AS w FROM price_runs WHERE day = ?').bind(day).first()) || {}).w || 0);
+  // Lessons L310 (9-11 Dec 2026: AGW, SGW, BGW, PGW and ZGW "capped" with 0 rows for days, after the imports): a site
+  // capped today is taken again only when no site is waiting for its first turn, with all the budget left.
   const again = PRICE_SITES.filter(s => {
     const r = byCode.get(s.code);
     return r && Number(r.attempts) < opts.maxAttempts
-      && (r.status === 'error' || (r.status === 'running' && String(r.started_at || '') < staleBefore));
+      && (r.status === 'error' || (r.status === 'capped' && fresh.length === 0 && spent < cap)
+        || (r.status === 'running' && String(r.started_at || '') < staleBefore));
   });
   for (const site of [...fresh, ...again]) {
     const claim = await prices.prepare(CLAIM_SQL).bind(day, site.code, startedAt, opts.maxAttempts, staleBefore).run();
@@ -222,7 +230,11 @@ export async function runOnce(env, options = {}) {
     const progress = { writes: 0 };
     try {
       const w = await prices.prepare('SELECT COALESCE(SUM(writes), 0) AS w FROM price_runs WHERE day = ?').bind(day).first();
-      const budget = Math.max(0, cap - Number((w && w.w) || 0));
+      const left = Math.max(0, cap - Number((w && w.w) || 0));
+      // L310: a site's first turn takes at most an even share of what is left among the sites still waiting for theirs
+      // (itself included), so one large site never leaves the others nothing; what it did not get it takes later.
+      const waiting = fresh.includes(site) ? fresh.length : 1;
+      const budget = Math.floor(left / Math.max(1, waiting));
       const r = await logSite(env, site, day, opts, budget, progress);
       const ms = Date.now() - t0;
       await prices.prepare(DONE_SQL).bind(day, site.code, r.status, r.products, r.changed, r.added, r.gone, r.dupes, r.skipped,

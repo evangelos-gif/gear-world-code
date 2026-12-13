@@ -165,7 +165,8 @@ test('diffPrices: new, changed, back, gone; unchanged products give no row', () 
     ['h', { price: 1, was: null, stock: 1, listed: 0 }]   // gone before: nothing new
   ]);
   const d = diffPrices(now, last);
-  assert.deepEqual(d.changes, [['b', 9, null, 1, 1], ['c', 5, 6, 1, 1], ['d', 4, null, 0, 1], ['e', 3, null, 1, 1], ['f', 2, null, 1, 0], ['g', 8, null, 1, 1]]);
+  // L310: the products the log follows first (changed and back), then gone, then new; each by key.
+  assert.deepEqual(d.changes, [['b', 9, null, 1, 1], ['c', 5, 6, 1, 1], ['d', 4, null, 0, 1], ['g', 8, null, 1, 1], ['f', 2, null, 1, 0], ['e', 3, null, 1, 1]]);
   assert.deepEqual([d.changed, d.added, d.gone], [4, 1, 1]);
 });
 
@@ -328,19 +329,37 @@ test('an empty answer from a site is an error: nothing written, nothing marked g
   assert.equal(one(prices, "SELECT COUNT(*) AS n FROM price_last WHERE site = 'ggw' AND listed = 1").n, 3);
 });
 
-test('the daily write limit: a site past it writes the first changes (by key), the rest come the next day', async () => {
+test('L310: the daily write limit is shared: each site\'s first turn gets an even share, so no site is left with nothing', async () => {
   const { env, prices } = makeEnv();
-  env.DAILY_WRITE_CAP = '16'; // 2 rows per product: 3 sites of 3 products = 18 would be needed
-  const out = await runDay(env, '2026-11-09', 4);
-  assert.deepEqual(out.map(r => [r.site, r.status, r.writes]), [['cgw', 'ok', 6], ['mgw', 'ok', 6], ['wgw', 'capped', 4], ['kgw', 'capped', 0]]);
-  assert.deepEqual(rows(prices, "SELECT pkey FROM price_log WHERE site = 'wgw'").map(r => r.pkey), ['Shop One:A1', 'Shop Two:B2']);
-  assert.equal(one(prices, "SELECT SUM(writes) AS w FROM price_runs WHERE day = '2026-11-09'").w, 16);
+  env.DAILY_WRITE_CAP = '60'; // 13 sites of 3 products = 78 rows would be needed (2 rows per product)
+  const first = await runDay(env, '2026-11-09', PRICE_SITES.length);
+  // 9-11 Dec 2026: five sites "capped" with 0 rows for three days, after the imports of the first ones.
+  for (const r of first) assert.ok(r.writes > 0, `${r.site}: ${r.writes}`);
+  assert.equal(first[0].status, 'capped', 'the first site gets an even share (60 / 13 sites), less than its 6 rows');
+  assert.equal(one(prices, "SELECT SUM(writes) AS w FROM price_runs WHERE day = '2026-11-09'").w, 60, 'the whole limit, never more');
+  // With nothing left, no capped site is read again for nothing.
+  assert.equal((await runOnce(env, { now: at('2026-11-09', 15 * PRICE_SITES.length) })).status, 'idle');
+  // The next day, without the limit, every site finishes: what waited is written then.
   env.DAILY_WRITE_CAP = '';
   const next = await runDay(env, '2026-11-10');
-  assert.equal(next.find(r => r.site === 'wgw').added, 1);
-  assert.equal(next.find(r => r.site === 'kgw').added, 3);
-  assert.equal(next.find(r => r.site === 'cgw').writes, 0);
+  assert.ok(next.every(r => r.status === 'ok'), JSON.stringify(next.map(r => [r.site, r.status])));
+  assert.equal(one(prices, "SELECT COUNT(*) AS n FROM price_last WHERE listed = 1").n, 3 * PRICE_SITES.length);
   assert.equal(DEFAULTS.dailyWriteCap, 1000000);
+});
+
+test('L310: a capped site comes back the same day, after every site\'s first turn, with what is left', async () => {
+  const { env, sites, prices } = makeEnv();
+  await runDay(env, '2026-11-09');
+  // The next day only CGW changes (all three prices); its first turn gets 13 / 13 = 1 row: capped.
+  sites.cgw.exec('UPDATE products SET price = price + 1 WHERE is_active = 1');
+  env.DAILY_WRITE_CAP = '13';
+  const first = await runDay(env, '2026-11-10');
+  assert.deepEqual(first.map(r => [r.site, r.status, r.writes]).find(r => r[0] === 'cgw'), ['cgw', 'capped', 0]);
+  const back = await runOnce(env, { now: at('2026-11-10', 15 * PRICE_SITES.length) });
+  assert.deepEqual([back.site, back.status, back.writes], ['cgw', 'ok', 6]);
+  assert.equal(one(prices, "SELECT attempts FROM price_runs WHERE day = '2026-11-10' AND site = 'cgw'").attempts, 2);
+  assert.equal(one(prices, "SELECT COUNT(*) AS n FROM price_log WHERE site = 'cgw' AND day = '2026-11-10'").n, 3);
+  assert.equal((await runOnce(env, { now: at('2026-11-10', 15 * PRICE_SITES.length + 15) })).status, 'idle');
 });
 
 test('small pages and small chunks give exactly the same log', async () => {
