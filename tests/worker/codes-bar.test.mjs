@@ -379,18 +379,20 @@ test('L115, L151: cached pages keep the bar in the copy of their own view group 
       let size = store.size;
       for (const country of ['DE', 'US']) assert.ok(barOf((await get(path, env, country, GOOGLEBOT)).html), `${path} ${country} Googlebot`);
       assert.equal(store.size, size, `${path}: no other copy for the UK view`);
-      // The all view (L151): Canada and an unknown country share one more copy, with the bar.
+      // The all view (L151): Canada and an unknown country share one more copy, with the bar. Under a product (L306) the
+      // suggestions come only from retailers that deliver to the visitor's country, so Canada has a copy of its own there.
+      const own = path === product ? 1 : 0;
       for (const country of ['CA', '']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country || 'unknown'}`);
-      assert.equal(store.size, size + 1, `${path}: one copy for the all view`);
+      assert.equal(store.size, size + 1 + own, `${path}: one copy for the all view`);
       // France (L267: Vevor FR in French, for France only): a copy of its own, with the bar.
       assert.ok(barOf((await get(path, env, 'FR')).html), `${path} FR`);
-      assert.equal(store.size, size + 2, `${path}: one copy for France`);
+      assert.equal(store.size, size + 2 + own, `${path}: one copy for France`);
       // Germany and Austria (L165, Reidl in German; L248, Wixx Coatings DE for Germany only): a copy each, with the bar.
       for (const country of ['DE', 'AT']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country}`);
-      assert.equal(store.size, size + 4, `${path}: one copy for Germany, one for Austria`);
+      assert.equal(store.size, size + 4 + own, `${path}: one copy for Germany, one for Austria`);
       // The Netherlands and Belgium (L204, bol.com in Dutch; L248, two Dutch shops for the Netherlands only): a copy each.
       for (const country of ['NL', 'BE']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country}`);
-      assert.equal(store.size, size + 6, `${path}: one copy for the Netherlands, one for Belgium`);
+      assert.equal(store.size, size + 6 + own, `${path}: one copy for the Netherlands, one for Belgium`);
       assert.ok(barOf(await store.get(`${key}${sep}gw-view=all`).clone().text()), `${path}: the bar is in the cached all copy`);
       assert.ok(!/codes-bar/.test((await get(path, env, 'US')).html), `${path} US`);
     }

@@ -270,6 +270,25 @@ export function hubViewFor(site, country, at = now()) {
   return { ...v, group: `hub-${cc.toLowerCase()}`, hidden: rule.hidden, only: rule.only, everyRetailer: false };
 }
 
+// The suggestions under a product (similar products and the other retailers' offers, lessons L306, Ελεγκτής 12 Dec 2026:
+// a visitor from Greece saw, under a product that ships to Greece, only UK retailers in pounds). The all view shows every
+// retailer with its "delivers to" badge, which suits a category page; under a product the visitor came to buy, only
+// retailers that deliver to the visitor's country are suggested. Any other view (the UK, a country with a group of its
+// own, an unknown country, Google) is kept as it is. The group name changes with the country, so the page copy kept by
+// the edge cache (cacheKeyUrl) is one per country only where the suggestions differ.
+export function suggestionView(site, view) {
+  if (!view || !view.everyRetailer || !view.country || view.country === HOME_COUNTRY) return view;
+  const rule = deliveryRule(site, view.country);
+  if (!rule || (!rule.hidden && !rule.only)) return view;
+  const own = new Set(view.hidden || []);
+  if (rule.only) {
+    const only = rule.only.filter(n => !own.has(n));
+    return { ...view, group: `${view.group}-s-${view.country.toLowerCase()}`, only, everyRetailer: false };
+  }
+  const hidden = [...new Set([...(view.hidden || []), ...rule.hidden])].sort();
+  return { ...view, group: `${view.group}-s-${view.country.toLowerCase()}`, hidden, everyRetailer: false };
+}
+
 // The UK view: sitemaps, /api/stats and everything that must not depend on who asks.
 export function homeView(site, at = now()) {
   return viewFor(site, HOME_COUNTRY, at);

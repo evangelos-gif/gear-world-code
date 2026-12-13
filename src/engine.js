@@ -26,7 +26,7 @@ import { appBarWanted } from './lib/app.js';
 import { sitemapIndex, sitemapStatic, sitemapProducts, robotsTxt, SITEMAP_CHUNK } from './seo.js';
 import { posterScan } from './lib/poster-scan.js';
 import { guidePage, guidesIndexPage, findGuide, guideProductIds, listedGuides, allGuideProductIds, GUIDES_PATH } from './pages/guides.js';
-import { viewFor, hubViewFor, browseView, homeView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, apiIds, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
+import { viewFor, hubViewFor, browseView, homeView, suggestionView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, apiIds, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
 import { deliveryCountries } from './lib/delivery.js';
 import { remindProbe, REMIND_UNTIL, REMIND_URL, REMIND_PATH } from './lib/remind.js';
 import { noAlerts } from './lib/retailer-terms.js';
@@ -287,6 +287,9 @@ export function createWorker(site) {
       const ydPerson = method === 'GET' && (!isBot(request) || QA_BOT.test(request.headers.get('user-agent') || '')) && !isPreviewHost(host, site.domain);
       const ydCountry = ydPerson && !browsing ? requestCountry(request, url) : '';
       const ydAny = ydCountry ? yadoreMarket(site, env, null, ydCountry, at, { anyCategory: true }) : '';
+      // The suggestions under the product (similar products, other retailers' offers): only retailers that deliver to
+      // the visitor's country when the view shows every retailer (lessons L306). The page copy is kept per that view.
+      const suggest = suggestionView(site, view);
       return cached(request, env, ctx, async () => {
         // photos: the product's extra photos for the gallery (lessons L206), only on this page. priceKey: its key in the
         // price log, only while the price history is on (the PRICES binding, src/lib/price-history.js).
@@ -322,16 +325,16 @@ export function createWorker(site) {
           memo: memoAllowed(env) ? edgeMemo(site.domain, caches.default) : null }) : null;
         // The index allowlist (src/lib/seo-index.js): is it in force and is this product on it? Asked at the same time.
         const askSeo = seoIndexOn(site) ? db.seoIndexOf(env.DB, product.id) : null;
-        const [similar, offers, open, series, seo] = await Promise.all([db.similarProducts(env.DB, product, 8, { view }), db.offersFor(env.DB, product, 12, { view }),
+        const [similar, offers, open, series, seo] = await Promise.all([db.similarProducts(env.DB, product, 8, { view: suggest }), db.offersFor(env.DB, product, 12, { view: suggest }),
           askHub ? remindOpen(hubBinding(env), at) : false, askHistory, askSeo]);
         shown.remindOpen = open;
-        marked(view, similar);
-        marked(view, offers);
+        marked(suggest, similar);
+        marked(suggest, offers);
         const yd = await ydFor([product, ...offers, ...similar]);
         // Not on the allowlist while it is in force: the same page for visitors, noindex,follow for search engines.
         const noindex = Boolean(seo && seo.ready && !seo.listed);
         return htmlResponse(productPage(shown, product, pcat, similar, offers, yd, series, { noindex }), { method });
-      }, view, ydAny ? `yd-${ydAny}` : '');
+      }, suggest, ydAny ? `yd-${ydAny}` : '');
     }
 
     if (path === '/compare/' || path === '/compare') {

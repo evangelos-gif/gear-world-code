@@ -232,8 +232,8 @@ test('the page cache keeps one copy per country group (lessons L107)', () => {
   const engine = read('src/engine.js');
   assert.match(engine, /withEdgeCache\(request, ctx, produce, env, cacheKeyUrl\(request\.url, view\)\)/);
   // The category and product pages have one more part of the key: their Yadore box of one market (lessons L235, L269).
-  assert.equal((engine.match(/\}, view(?:, (?:ydMarket|ydAny) \? `yd-\$\{(?:ydMarket|ydAny)\}` : '')?\);/g) || []).length, 6, 'home, category, product, deals, a guide and the guides list are cached per group');
-  assert.equal((engine.match(/\}, view, ydAny \? `yd-\$\{ydAny\}` : ''\);/g) || []).length, 1, 'the product page: one copy per Yadore market');
+  assert.equal((engine.match(/\}, (?:view|suggest)(?:, (?:ydMarket|ydAny) \? `yd-\$\{(?:ydMarket|ydAny)\}` : '')?\);/g) || []).length, 6, 'home, category, product, deals, a guide and the guides list are cached per group');
+  assert.equal((engine.match(/\}, suggest, ydAny \? `yd-\$\{ydAny\}` : ''\);/g) || []).length, 1, 'the product page: one copy per Yadore market and suggestion view (L306)');
 });
 
 // ---- The open-country rule (owner, 12 and 14 Nov 2026, lessons L151) ----
