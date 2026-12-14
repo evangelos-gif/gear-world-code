@@ -6897,7 +6897,7 @@ Check ($LASTEXITCODE -eq 0 -and (& $shLines).Count -eq 0) 'L321: apply without -
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES' | Out-Null
 Check ($LASTEXITCODE -eq 1 -and (& $shLines).Count -eq 0) 'L321: the phrase of the sites alone is not enough, nothing runs'
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'egkrino all  updates kai hub' | Out-Null
-$shRuns = & $shLines
+$shRuns = @(& $shLines)
 Check ($LASTEXITCODE -eq 0 -and $shRuns.Count -eq 2) ('L321: one phrase runs the sites and then the Hub, ran ' + $shRuns.Count)
 Check ($shRuns.Count -eq 2 -and $shRuns[0] -eq 'batch|apply|EGKRINO ALL UPDATES|True|True') 'L321: the sites through sites-update-all with its own phrase'
 Check ($shRuns.Count -eq 2 -and $shRuns[1].StartsWith('run|' + $shRef + '|gwh-hub-all|') -and $shRuns[1].Contains('-Step apply -Apply -Approve EGKRINO HUB ALL') -and $shRuns[1].Contains('-NoNotify') -and $shRuns[1].Contains('-NoClipboard')) 'L321: then the Hub from its own pinned version, gwh-hub-all with its own phrase'
@@ -6908,7 +6908,7 @@ Check ($shText.Contains('fake sites report') -and $shText.Contains('fake hub rep
 Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
 $env:GW_FAKE_FAIL = 'batch'
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ HUB' | Out-Null
-$shRuns = & $shLines
+$shRuns = @(& $shLines)
 Check ($LASTEXITCODE -eq 12 -and $shRuns.Count -eq 1 -and $shRuns[0].StartsWith('batch|')) 'L321: sites that stop: the Hub does not run (exit 12)'
 Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
 $env:GW_FAKE_FAIL = 'hub'
