@@ -32,7 +32,7 @@ export const SEARCHES = [
   ['dog bed', ['zgw']], ['cat litter', ['zgw']], ['dog food', ['zgw']], ['dog collar', ['zgw']], ['fish tank', ['zgw'], 'site: Pets Gear World has no fish tanks yet (its "aquarium" products are water care and plants): a retailer with tanks (Retailers & Feeds, next step of L177)'],
   ['gaming chair', ['pgw', 'tgw']], ['controller', ['pgw', 'tgw']], ['gaming headset', ['pgw', 'tgw']], ['gaming mouse', ['pgw', 'tgw']], ['ps5', ['pgw', 'tgw'], '', 'ps5'],
   ['motorcycle helmet', ['bgw']], ['motorcycle gloves', ['bgw']], ['motorcycle jacket', ['bgw']], ['motorcycle boots', ['bgw']], ['motorcycle cover', ['bgw', 'agw', 'hgw']],
-  ['dash cam', ['agw', 'hgw']], ['car seat covers', ['agw', 'hgw']], ['tyre inflator', ['agw']], ['jump starter', ['agw', 'cgw']], ['car vacuum', ['agw', 'hgw']],
+  ['dash cam', ['agw', 'hgw']], ['car seat covers', ['agw', 'hgw']], ['tyre inflator', ['agw', 'cgw']], ['jump starter', ['agw', 'cgw']], ['car vacuum', ['agw', 'hgw']],
   ['suitcase', ['vgw']], ['backpack', ['vgw', 'kgw', 'sgw']], ['travel adapter', ['vgw', 'tgw']], ['neck pillow', ['vgw', 'hgw']], ['tent', ['vgw', 'agw'], 'site: Travel Gear World\'s tents have no subcategory, so grow tents come first: category clean-up (next step of L177)'],
   ['dumbbells', ['sgw']], ['yoga mat', ['sgw']], ['running shoes', ['sgw', 'mgw', 'wgw', 'kgw']], ['football', ['sgw', 'kgw']], ['resistance bands', ['sgw']],
   ['dress', ['wgw', 'kgw']], ['perfume', ['wgw', 'mgw']], ['handbag', ['wgw']], ['earrings', ['wgw']], ['womens boots', ['wgw']],

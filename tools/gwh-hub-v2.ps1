@@ -1078,7 +1078,7 @@ function Test-Site([string]$base, [bool]$isLive) {
     # problem (no live).
     $searchSet = @(
         @('safety boots', 'cgw'), @('tablet', 'tgw'), @('dog bed', 'zgw'), @('gaming chair', 'pgw,tgw'), @('motorcycle helmet', 'bgw'),
-        @('tyre inflator', 'agw'), @('suitcase', 'vgw'), @('yoga mat', 'sgw'), @('dress', 'wgw'), @('mens watch', 'mgw'),
+        @('tyre inflator', 'agw,cgw'), @('suitcase', 'vgw'), @('yoga mat', 'sgw'), @('dress', 'wgw'), @('mens watch', 'mgw'),
         @('pram', 'kgw'), @('kettle', 'hgw'), @('bbq', 'ggw'))
     $wrongOrder = @(); $notChecked = @(); $hubErrors = @(); $notUk = 0; $missing = @(); $asked = 0
     foreach ($pair in $searchSet) {
