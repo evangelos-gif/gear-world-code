@@ -7342,7 +7342,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         MFlag 'ttfail' $false
         # the phrase: 13 restore points first, then the 13 tables
         Remove-Item -LiteralPath $mCalls -Force
-        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'egkrino p1 pinakas gw_memo 13 sites')) -eq 0) 'memo-table apply with the phrase: exit 0'
+        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'εγκρίνω p1 πίνακας gw_memo 13 sites')) -eq 0) 'memo-table apply with the phrase (accents and case do not matter): exit 0'
         $c = MText $mCalls
         Check ((MCount 'time-travel info') -eq 13 -and (MCount '--file') -eq 13 -and $c.LastIndexOf('time-travel info') -lt $c.IndexOf('--file') -and (& $mTables) -eq 13) 'memo-table apply: 13 restore points before any change, then the 13 tables'
         Check ((MCount '_gw_memo\.sql') -eq 13 -and (MCount '0004_gw_memo\.sql') -eq 6 -and (MCount '0006_gw_memo\.sql') -eq 7) 'memo-table apply: each site the statement of its own migration file'
