@@ -695,14 +695,21 @@ function Get-UrlPath([string]$rel) {
     return ('/' + $p)
 }
 
+# The commit of this version goes into the Hub Worker (--var GW_COMMIT) and comes back at https://gearworldhub.com/api/version
+# and https://gearworld.gr/api/version, as on the 13 sites (L156; chat 1's checker, 14 Dec 2026). Only a folder named after
+# its commit (gear-world-code-<40 hex>, as gw-run makes it) has one; otherwise nothing is added.
+$GwCommitVar = ''
+$gwCommitMatch = [regex]::Match((Split-Path -Leaf $repo), '([0-9a-f]{40})$')
+if ($gwCommitMatch.Success) { $GwCommitVar = (' --var GW_COMMIT:{0}' -f $gwCommitMatch.Groups[1].Value) }
+
 # Deploy; when Cloudflare answers "This Worker does not exist" (code 10007) right after an upload, wait and deploy
 # once more: a deploy is safe to repeat (lessons L72). Any other error is not repeated.
 function Invoke-Deploy([string]$folder, [string]$config) {
-    $d = Invoke-Wrangler $folder ('deploy --config "{0}"' -f $config)
+    $d = Invoke-Wrangler $folder ('deploy --config "{0}"{1}' -f $config, $GwCommitVar)
     if ($d.code -ne 0 -and $d.text -match 'code: 10007') {
         Say 'Το Cloudflare δεν απάντησε σωστά στο ανέβασμα. Ξαναδοκιμάζω σε 15 δευτερόλεπτα...' $Warn
         Start-Sleep -Seconds 15
-        $d = Invoke-Wrangler $folder ('deploy --config "{0}"' -f $config)
+        $d = Invoke-Wrangler $folder ('deploy --config "{0}"{1}' -f $config, $GwCommitVar)
     }
     return $d
 }

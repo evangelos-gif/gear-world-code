@@ -93,6 +93,12 @@ const hubCore = {
     // ============================================================
     // HEALTH
     // ============================================================
+    // L156 for the Hub too (chat 1's checker, 14 Dec 2026): which code version is live, as /api/version of the 13 sites.
+    // tools/gwh-hub-v2.ps1 deploys with --var GW_COMMIT:<commit>; gearworldhub.com and gearworld.gr answer the same.
+    if (url.pathname === "/api/version" && (request.method === "GET" || request.method === "HEAD")) {
+      return hubVersionResponse(env);
+    }
+
     if (url.pathname === "/api/health") {
       return Response.json({
         ok: true,
@@ -1563,6 +1569,16 @@ export function rankHubResults(results, query, prefer = null) {
 // stored copy; hub-v2.js shows it in the visitor's language (data-gwh2="countryBar").
 export const GOOGLE_CRAWLER = /\b(Googlebot|AdsBot-Google(-Mobile)?|Google-InspectionTool|Storebot-Google|Mediapartners-Google|GoogleOther)\b/i;
 export const COUNTRY_BAR_TEXT = "We're adding retailers for your country. Most retailers below deliver to the UK only. Check delivery before you buy.";
+// On gearworld.gr the search and the picks ask deliver_to=GR, so "...deliver to the UK only" is not true there. The words
+// of GR · Manager (13 Dec 2026, plan, chat 1's checker 14 Dec), already Greek: no data-gwh2 key, so hub-v2.js and the
+// Greek texts of the server leave them as they are (L107: no promise, only "check delivery").
+export const GR_COUNTRY_BAR_TEXT = "Σου δείχνουμε πρώτα καταστήματα που στέλνουν στην Ελλάδα. Έλεγξε πάντα την αποστολή πριν αγοράσεις.";
+export function hubVersionResponse(env) {
+  const c = env && typeof env.GW_COMMIT === "string" ? env.GW_COMMIT : "";
+  return new Response(JSON.stringify({ commit: /^[0-9a-f]{40}$/.test(c) ? c : null }), {
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+  });
+}
 // GWH-DELIVERY-BADGES: where a product's retailer delivers, as its site says it (/api/products delivers_to, lessons L151):
 // 2-letter codes, "EU" or "WORLD", at most 40; anything else is dropped. Empty when the site does not say it.
 export function deliveryCodes(value) {
@@ -1723,22 +1739,24 @@ export function needsCountryBar(request) {
   return cc !== "GB";
 }
 const COUNTRY_BAR = `<div class="gwh2-country-bar" role="note"><p class="container" data-gwh2="countryBar">${COUNTRY_BAR_TEXT.replace(/'/g, "&#39;")}</p></div>`;
+const GR_COUNTRY_BAR = `<div class="gwh2-country-bar" role="note"><p class="container" lang="el">${GR_COUNTRY_BAR_TEXT}</p></div>`;
 const SITE_HEADER = '<header class="site-header">';
 export async function withCountryBar(request, response) {
   const path = new URL(request.url).pathname;
   if ((path !== "/" && path !== "/index.html") || !needsCountryBar(request)) return response;
+  const bar = isGrEdition(request) ? GR_COUNTRY_BAR : COUNTRY_BAR;
   if (!response || response.status !== 200 || !response.body || !/^text\/html/i.test(String(response.headers.get("Content-Type") || ""))) return response;
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "private, max-age=60");
   headers.delete("Content-Length");
   headers.delete("ETag");
   if (typeof HTMLRewriter === "function") {
-    const out = new HTMLRewriter().on("header.site-header", { element(e) { e.before(COUNTRY_BAR, { html: true }); } }).transform(response);
+    const out = new HTMLRewriter().on("header.site-header", { element(e) { e.before(bar, { html: true }); } }).transform(response);
     return new Response(out.body, { status: response.status, headers });
   }
   const text = await response.text();
   const i = text.indexOf(SITE_HEADER);
-  return new Response(i < 0 ? text : text.slice(0, i) + COUNTRY_BAR + text.slice(i), { status: response.status, headers });
+  return new Response(i < 0 ? text : text.slice(0, i) + bar + text.slice(i), { status: response.status, headers });
 }
 
 // GWH-XMAS-STRIP (chat 1, 7 Dec 2026, owner's idea «Will it arrive before Christmas?», lessons L284 on the 13 sites,

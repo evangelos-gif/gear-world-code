@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import hub, {
   GR_TITLE, GR_DESCRIPTION, GR_EYEBROW, GR_H1, GR_LEAD, GR_SITEMAP_PATHS, GR_ORIGIN,
-  isGrEdition, markGrPreview, grRedirect, visitorCountry, megaCountry, needsCountryBar, useHubXmasClock
+  isGrEdition, markGrPreview, grRedirect, visitorCountry, megaCountry, needsCountryBar, useHubXmasClock,
+  COUNTRY_BAR_TEXT, GR_COUNTRY_BAR_TEXT
 } from '../../sites/gwh/worker.js';
 
 const PUB = 'sites/gwh/public';
@@ -260,4 +261,35 @@ test('L293: gwh-hub-v2.ps1: the phrases of this release, the Greek checks, and g
   // 10/12/2026 17:46: the new test Worker answered some requests with Cloudflare's 404; the checks wait for 6 answers in a row.
   const warm = tool.slice(tool.indexOf('$warmRow = 0'));
   assert.ok(warm.indexOf("for ($w = 1; $w -le 60 -and $warmRow -lt 6; $w++)") > 0 && warm.indexOf("Test-Site $url $false") > warm.indexOf("if ($wa.status -eq 200 -and $wb.status -eq 200) { $warmRow++ } else { $warmRow = 0 }"));
+});
+
+// Chat 1's checker, 14 Dec 2026 (GR · Manager's words of 13 Dec): on gearworld.gr the search and the picks ask
+// deliver_to=GR, so the bar no longer says "...deliver to the UK only"; gearworldhub.com keeps its bar.
+test('gearworld.gr: the bar says Greek-delivering retailers come first; gearworldhub.com keeps the UK bar', async () => {
+  const barOf = text => (text.match(/<div class="gwh2-country-bar"[^>]*>[\s\S]*?<\/div>/) || [''])[0];
+  for (const opts of [{ cc: 'GB' }, { cc: 'GR' }, { cc: 'US', ua: GOOGLEBOT }]) {
+    const gr = barOf((await ask('https://gearworld.gr/', opts)).text);
+    assert.ok(gr.includes(GR_COUNTRY_BAR_TEXT), gr);
+    assert.ok(!/Ηνωμένο Βασίλειο|UK only/.test(gr), gr);
+    assert.ok(!gr.includes('data-gwh2='), 'no key for hub-v2.js to put the UK words back');
+  }
+  const de = barOf((await ask('https://gearworldhub.com/', { cc: 'DE' })).text);
+  assert.ok(de.includes('data-gwh2="countryBar"') && de.includes(COUNTRY_BAR_TEXT.replace(/'/g, '&#39;')), de);
+  assert.equal(barOf((await ask('https://gearworldhub.com/', { cc: 'GB' })).text), '', 'none for the UK');
+});
+
+// L156 for the Hub (chat 1's checker, 14 Dec 2026: gearworld.gr/api/version answered 404).
+test('L156: /api/version on gearworldhub.com and gearworld.gr gives the deployed commit (GW_COMMIT), never cached', async () => {
+  const sha = 'c29cba455004f5e538fcce46a4a3bb6f91e142a3';
+  for (const host of ['https://gearworldhub.com', 'https://gearworld.gr']) {
+    const { r, text } = await ask(`${host}/api/version`, { cc: 'GR' }, { ...LIVE, GW_COMMIT: sha });
+    assert.equal(r.status, 200, host);
+    assert.deepEqual(JSON.parse(text), { commit: sha });
+    assert.equal(r.headers.get('Cache-Control'), 'no-store');
+    const none = await ask(`${host}/api/version`, {}, { ...LIVE, GW_COMMIT: 'main' });
+    assert.deepEqual(JSON.parse(none.text), { commit: null }, 'only a full commit');
+  }
+  const tool = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
+  assert.match(tool, /\('deploy --config "\{0\}"\{1\}' -f \$config, \$GwCommitVar\)/);
+  assert.match(tool, /\$GwCommitVar = \(' --var GW_COMMIT:\{0\}' -f \$gwCommitMatch\.Groups\[1\]\.Value\)/);
 });
