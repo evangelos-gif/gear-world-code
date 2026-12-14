@@ -1,6 +1,6 @@
 {
- "checked": "2026-12-09",
- "note": "Prices and the day each product was last checked come from the databases of the Gear World sites (read-only SELECTs by product id, 21 Nov 2026, lessons L211: 17 new prices after the refresh of 21 Nov; Wahl, Tom Ford, BOSS beanie and Ghost left the feeds and the Stanley multi-tool was out of stock, replaced by Philips, Narciso Rodriguez, FILA, Jimmy Choo and a Santoro Milan tie set (not Plusshop UK or Bazta UK, whose rows did not refresh before), and the Calvin Klein Bold card holder by the slim Slate Blue one; LEGO Technic 42203 (no price check since 11 Nov) by the Technic Ferrari 488 Pista; 13 Nov 2026: Coes, Bazta UK and the older Joybuy rows replaced on 9 Nov, lessons L109). Rebuild the pages with: node tools/gwh-guides.mjs build. Re-check with: node tools/gwh-guides.mjs check. 25 Nov 2026 (read-only SELECTs, lessons L232): 5 prices follow the sites (Olaplex, Calvin Klein card holder, Playmobil, Cluedo, LEGO AT-AT) and Jimmy Choo Blossom (no price check for 30 days) is replaced by Elie Saab Girl Of Now Shine. 27 Nov 2026 (read-only SELECTs after the refresh of 26-27 Nov, lessons L211): 2 prices follow the sites (Calvin Klein card holder, Peppa Pig playset) and 3 products that left their feeds are replaced: Olaplex Healthy Hair Discovery Set by Aveeno Skin Relief Gift Set, LEGO City Vintage Steam Train by LEGO City Dump Truck & Front End Loader, Rapid R311 by Arrow HTX50. 9 Dec 2026 (read-only SELECTs by product id after the refresh of 7-8 Dec, lessons L109/L211): 14 prices follow the sites (Calvin Klein card holders, backpack and tote, Olight Oclip Pro, Louboutin miniatures, Tikiri, Bluey guitar, Very Hungry Caterpillar, LEGO DUPLO, Peppa Pig, Playmobil, LEGO AT-AT, LEGO Technic Ferrari) and every item takes the day its site last checked it; LEGO City Dump Truck 60494 (no price check since the refresh) is replaced by LEGO Minecraft 21176, and the 3 Baccus products (no price check since 17 Nov, a notice from 17 Dec) by the FILA Frenter Scarf, the Ekster Wallet for AirTag and the Haglöfs ROC Flash Down Jacket, each in the same group (not Coes, still on the not-refreshed list of L109).",
+ "checked": "2026-12-14",
+ "note": "Prices and the day each product was last checked come from the databases of the Gear World sites (read-only SELECTs by product id, 21 Nov 2026, lessons L211: 17 new prices after the refresh of 21 Nov; Wahl, Tom Ford, BOSS beanie and Ghost left the feeds and the Stanley multi-tool was out of stock, replaced by Philips, Narciso Rodriguez, FILA, Jimmy Choo and a Santoro Milan tie set (not Plusshop UK or Bazta UK, whose rows did not refresh before), and the Calvin Klein Bold card holder by the slim Slate Blue one; LEGO Technic 42203 (no price check since 11 Nov) by the Technic Ferrari 488 Pista; 13 Nov 2026: Coes, Bazta UK and the older Joybuy rows replaced on 9 Nov, lessons L109). Rebuild the pages with: node tools/gwh-guides.mjs build. Re-check with: node tools/gwh-guides.mjs check. 25 Nov 2026 (read-only SELECTs, lessons L232): 5 prices follow the sites (Olaplex, Calvin Klein card holder, Playmobil, Cluedo, LEGO AT-AT) and Jimmy Choo Blossom (no price check for 30 days) is replaced by Elie Saab Girl Of Now Shine. 27 Nov 2026 (read-only SELECTs after the refresh of 26-27 Nov, lessons L211): 2 prices follow the sites (Calvin Klein card holder, Peppa Pig playset) and 3 products that left their feeds are replaced: Olaplex Healthy Hair Discovery Set by Aveeno Skin Relief Gift Set, LEGO City Vintage Steam Train by LEGO City Dump Truck & Front End Loader, Rapid R311 by Arrow HTX50. 9 Dec 2026 (read-only SELECTs by product id after the refresh of 7-8 Dec, lessons L109/L211): 14 prices follow the sites (Calvin Klein card holders, backpack and tote, Olight Oclip Pro, Louboutin miniatures, Tikiri, Bluey guitar, Very Hungry Caterpillar, LEGO DUPLO, Peppa Pig, Playmobil, LEGO AT-AT, LEGO Technic Ferrari) and every item takes the day its site last checked it; LEGO City Dump Truck 60494 (no price check since the refresh) is replaced by LEGO Minecraft 21176, and the 3 Baccus products (no price check since 17 Nov, a notice from 17 Dec) by the FILA Frenter Scarf, the Ekster Wallet for AirTag and the Haglöfs ROC Flash Down Jacket, each in the same group (not Coes, still on the not-refreshed list of L109). 14 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy stopped on PRICE after the nightly price refresh of L308): 2 prices follow the sites, Louboutin miniatures £54.52 and Joules Duffle £25.50.",
  "guides": [
   {
    "slug": "christmas-gifts-for-him",
@@ -251,10 +251,10 @@
      "name": "Christian Louboutin Eau de Parfum Intense Miniatures, 3 x 9ml",
      "url": "https://womensgearworld.com/product/christian-louboutin-clb-giftset-fragrance-edp-intense-miniature-3x9ml-29523/",
      "why": "Three small fragrances, boxed as a set",
-     "price": 51.79,
+     "price": 54.52,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/3080192/101615961208112/522069/69ae654dEb15f4e63/42b10752b5083d5e.png",
-     "checked": "2026-12-07"
+     "checked": "2026-12-14"
     },
     {
      "group": "Under £100",
@@ -630,11 +630,11 @@
      "name": "Joules Duffle, Boat Club, Natural Blue",
      "url": "https://travelgearworld.com/product/joules-duffle-boat-club-natural-blue-814706-5060388017149-1470/",
      "why": "A roomy duffle for weekends away",
-     "price": 34,
+     "price": 25.5,
      "retailer": "Case Luggage",
      "image": "https://cdn.shopify.com/s/files/1/0925/7615/3981/files/joules-duffle-boat-club-natural-blue-814706-5060388017149-67087025996157.jpg?v=1775634979",
      "rrp": 85,
-     "checked": "2026-12-08"
+     "checked": "2026-12-14"
     },
     {
      "group": "Under £50",
