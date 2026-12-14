@@ -3,7 +3,7 @@
 // to know when a price fell. The Worker must only READ the sites' databases (D1 has no read-only binding).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { PRICE_SITES } from '../../sites/prices/sites.js';
 import { readOnly, money, diffPrices, chunkJson, siteSql, runOnce, DEFAULTS } from '../../sites/prices/price-log.js';
@@ -429,4 +429,18 @@ test('prices-config: the real config gets every id; "stop" has no cron; anything
   assert.throws(() => readTemplate(text.replace('"*/15 * * * *"', '"* * * * *"')), /one cron/);
   assert.throws(() => readTemplate(text.replace('"binding": "DB_ZGW", "database_name": "pets-gear-world"', '"binding": "DB_ZGW", "database_name": "gaming-gear-world"')), /twice/);
   assert.throws(() => readTemplate(text.replace('"database_name": "pets-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID"', '"database_name": "pets-gear-world", "database_id": "REPLACE_WITH_DATABASE_ID", "migrations_dir": "migrations"')), /no migrations for a site/);
+});
+
+// L313 P4 (owner's decision «Β», 13 Dec 2026): on 6 Dec 2026 one full copy of gear-world-prices paged price_log and
+// price_last with LIMIT/OFFSET (each page read again every row before it): 5.7 billion rows read in one day, about $6,
+// and more as the log grows. Copies of that database only with Time Travel or by rowid ranges (as tools/gw-backup.ps1
+// pages every database), never OFFSET: no code that reads price_log or price_last pages with OFFSET.
+test('L313 P4: nothing that reads price_log or price_last pages with OFFSET (copies by Time Travel or rowid ranges)', () => {
+  const files = [];
+  const walk = dir => { for (const e of readdirSync(dir, { withFileTypes: true })) { const f = `${dir}/${e.name}`; if (e.isDirectory()) { if (e.name !== 'node_modules') walk(f); } else if (/\.(m?js|ps1|sql)$/.test(e.name)) files.push(f); } };
+  for (const d of ['tools', 'sites', 'src']) walk(d);
+  const users = files.filter(f => /price_(log|last)/.test(readFileSync(f, 'utf8')));
+  assert.ok(users.includes('sites/prices/price-log.js') && users.includes('tools/prices-setup.ps1'), users.join(', '));
+  for (const f of users) assert.ok(!/\bOFFSET\b/i.test(readFileSync(f, 'utf8')), `${f} pages with OFFSET`);
+  assert.match(readFileSync('tools/gw-backup.ps1', 'utf8'), /WHERE rowid BETWEEN/);
 });

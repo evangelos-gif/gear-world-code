@@ -79,7 +79,7 @@ test('the seasonal banner of the 13 sites never promises offers: gifts at Christ
   for (const year of [2026, 2027, 2028]) {
     for (const s of seasonsOf(year)) {
       assert.ok(!/offer|deal|sale/i.test(s.title), `${year} ${s.id}: "${s.title}"`);
-      if (s.id === 'christmas') assert.equal(s.title, 'Gifts for everyone', 'the same idea as the Hub (L101)');
+      if (s.id === 'christmas') assert.equal(s.title, 'Compare prices before you buy', 'price comparison first, gifts only one occasion (L312, owner 13 Dec 2026)');
     }
   }
   const src = readFileSync('src/pages/season.js', 'utf8');

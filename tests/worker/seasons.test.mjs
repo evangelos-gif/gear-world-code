@@ -106,7 +106,7 @@ test('seasons: the banner on the codes page and the price drops (first page), wi
   assert.ok(bf.includes('<p class="season-count" data-season-count><span data-i18n="Ends in {0} d {1} h {2} min" data-i18n-0="2" data-i18n-1="13" data-i18n-2="29">Ends in 2 d 13 h 29 min</span></p>'));
   const xmas = toString(seasonBanner(site, 'x', at('2026-11-02'), 1));
   assert.equal(xmas.includes('data-season="christmas"'), true, 'from 1/11 the Christmas video (owner, 1/11/2026)');
-  assert.ok(xmas.includes('aria-label="Christmas"') && xmas.includes('<h2 class="season-title"><span data-i18n="Gifts for everyone">Gifts for everyone</span></h2>'), 'Christmas speaks of gifts, as on the Hub (L101, L102)');
+  assert.ok(xmas.includes('aria-label="Christmas"') && xmas.includes('<h2 class="season-title"><span data-i18n="Compare prices before you buy">Compare prices before you buy</span></h2>'), 'Christmas speaks of comparing prices first, gifts are one occasion (L312)');
   assert.equal(toString(seasonBanner(site, 'x', at('2026-12-28'), 5)), '', 'no banner outside the seasons');
   // Nothing in the list the button goes to: no banner, so it never promises deals that are not there (L102).
   assert.equal(toString(seasonBanner(site, 'x', at('2026-12-10'))), '', 'no count given: no banner');

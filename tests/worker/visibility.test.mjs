@@ -976,6 +976,26 @@ test('a search with one brand or retailer is counted through that index (INDEXED
   assert.ok(!legacy.log.some(x => /INDEXED BY/.test(x.text)));
 });
 
+// L313 (D1 reads, 14 Dec 2026): a search starts from the products its words found. "+p.is_active" keeps SQLite off the
+// cover index of every active product (AGW "wiper": 729,516 rows read -> 3,456 on the live database, the same 1,010).
+test('L313: a search count and list start from the search index ("+p.is_active"), the same products', async () => {
+  const d = carShop();
+  const env = envOf(d);
+  d.log.length = 0;
+  const r = await getAgw('/search?q=tyreco', env, 'BE');
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /Tyreco Summer/);
+  const count = d.log.find(x => /^SELECT COUNT\(DISTINCT/.test(x.text) && /products_fts MATCH/.test(x.text));
+  assert.ok(count && /WHERE \+p\.is_active = 1 AND p\.id IN \(SELECT rowid FROM products_fts/.test(count.text), count && count.text);
+  const plan = d.sql.prepare(`EXPLAIN QUERY PLAN ${count.text}`).all(...count.args).map(x => x.detail).join(' | ');
+  assert.match(plan, /SEARCH p USING INTEGER PRIMARY KEY \(rowid=\?\)/, plan);
+  assert.ok(!/idx_products_cat_cover \(is_active=\?\)/.test(plan), plan);
+  // A category page without search words keeps "p.is_active = 1" (its indexes start with is_active).
+  d.log.length = 0;
+  await getAgw('/category/tyres-wheels/', env, 'BE');
+  assert.ok(!d.log.some(x => /\+p\.is_active = 1 AND p\.category_slug/.test(x.text)));
+});
+
 // ---- Browsing a site as one country from the Group's country pages (owner, 15 Nov 2026, lessons L160) ----
 // "When I press a country, show what that country sells; the site links should not take you to the UK" — and a link a
 // network (Linkwise for Greece) can open to check its market. ?for=<cc> redirects with a cookie; with the cookie every

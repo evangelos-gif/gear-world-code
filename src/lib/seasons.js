@@ -32,7 +32,7 @@ export function seasonsOf(year) {
     { id: 'halloween', start: `${year}-10-20`, end: `${year}-10-31`, file: 'halloween', name: 'Halloween', title: 'Compare prices before you buy', mirror: true },
     { id: 'black-friday', start: isoDay(year, 11, bf - 7), end: isoDay(year, 11, bf + 4), file: 'black-friday', name: 'Black Friday', title: 'Compare prices before you buy', countdownTo: `${isoDay(year, 11, bf + 3)}T23:59:00Z` },
     // Owner, 1/11/2026: the Christmas video (the fireplace) from 1 November, as on the Hub; Black Friday (listed first) wins in its days.
-    { id: 'christmas', start: `${year}-11-01`, end: `${year}-12-24`, file: 'christmas', name: 'Christmas', title: 'Gifts for everyone', mirror: true }
+    { id: 'christmas', start: `${year}-11-01`, end: `${year}-12-24`, file: 'christmas', name: 'Christmas', title: 'Compare prices before you buy', mirror: true }
   ];
 }
 

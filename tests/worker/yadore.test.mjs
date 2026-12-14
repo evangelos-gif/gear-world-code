@@ -12,7 +12,7 @@ import {
   YADORE_FROM, YADORE_STORES, YADORE_DAILY, YADORE_SITE_COUNT, YADORE_SHOWN, YADORE_SHOWN_PRODUCT, YADORE_PER_STORE, YADORE_ASK,
   ALL_STORES, useYadoreStores, useYadoreOwn, storeKey, neverStore, storeAllowed, readOffers, seoBlocked, productKeyword, WORDS_OF_MARKET,
   dedupe, pickOffers, capsFor, yadoreMarket, categoryWords, placementId, linkKey, signLink, readLink, yadoreClick, L107_WORDS,
-  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage, onTopic, storeFitsSite
+  CLICK_PREFIX, storeLabel, YADORE_MARKETS, marketOf, offerImage, onTopic, storeFitsSite, titleFitsSite, offerFitsSite
 } from '../../src/lib/yadore.js';
 import { YADORE_WORDS } from '../../src/lib/yadore-words.js';
 import { yadoreSection } from '../../src/pages/listing.js';
@@ -1069,4 +1069,32 @@ test('L269 (4 Dec 2026, second round): V-belts are not dining tables, a women\'s
   assert.ok(storeFitsSite('intersport.gr', 'hgw'));
   assert.ok(!onTopic('Fujifilm Instax Mini 13 Frost Blue', 'mini pc') && onTopic('Apple Mac mini Mini PC 16GB', 'mini pc') && onTopic('Mini 13 instant camera', 'mini'));
   assert.ok(!storeFitsSite('Autodoc UK', 'pgw') && !storeFitsSite('AUTODOC', 'hgw') && storeFitsSite('Autodoc', 'agw') && storeFitsSite('autodocs-shop.com', 'hgw'));
+});
+
+// L314 (14 Dec 2026, chat 2's check of 13 Dec): adult board games of bondara.co.uk in the box of Kids' toys and Gaming's
+// games, "designer" belts of uk.voghion.com under Men's, a car shampoo under Pets › Grooming and a face cream under
+// Pets › Food. Never those stores; never a title for adults only; on Kids and Pets nothing for adults, drink or smoking;
+// on Pets only what names an animal.
+test('L314: the box never shows adult stores or titles, and on Kids and Pets only what fits them', () => {
+  for (const n of ['bondara.co.uk', 'Bondara', 'www.bondara.co.uk', 'uk.voghion.com', 'Voghion', 'lovehoney.co.uk', 'Ann Summers', 'annsummers.com', 'uberkinky.co.uk'])
+    assert.equal(neverStore(n), true, n);
+  for (const n of ['onbuy.com', 'debenhams.com', 'awd-it.co.uk', 'intersport.gr']) assert.equal(neverStore(n), false, n);
+  for (const c of ['kgw', 'pgw', 'wgw', 'hgw', 'mgw', 'zgw'])
+    for (const t of ['Naughty Dice adult board game', 'Drinking Games for adults', 'Strip Poker cards', 'Sexy Santa costume', 'Erotic massage oil', 'Ερωτικό παιχνίδι'])
+      assert.equal(titleFitsSite(t, c), false, `${c}: ${t}`);
+  for (const t of ['Lace lingerie set', 'Prosecco glasses, set of 4', 'Wine rack 12 bottles', 'Kids & Adults bike helmet', 'Naughty or nice Christmas jumper', 'Vape pen starter kit', 'Σετ ποτήρια κρασιού'])
+    assert.equal(titleFitsSite(t, 'kgw'), false, `kgw: ${t}`);
+  for (const t of ['Lace lingerie set', 'Prosecco glasses, set of 4', 'Wine rack 12 bottles', 'Adult 3 wheel scooter', 'Naughty or nice Christmas jumper'])
+    assert.equal(titleFitsSite(t, t.startsWith('Adult') ? 'sgw' : 'hgw'), true, t);
+  for (const t of ['LEGO City Fire Station', 'Wooden train set', 'Επιτραπέζιο παιχνίδι για παιδιά']) assert.equal(titleFitsSite(t, 'kgw'), true, t);
+  for (const t of ['Turtle Wax Car Shampoo 1L', 'Weleda Skin Food cream 75ml', 'Wireless gaming mice', 'Lead acid battery 12V', 'Ladies leather belt'])
+    assert.equal(titleFitsSite(t, 'zgw'), false, `zgw: ${t}`);
+  for (const t of ['Dog shampoo for sensitive skin', 'Cat litter tray', 'Pet turtle food', 'Τροφή για γάτες 2kg', 'Σαμπουάν σκύλου', 'Κλουβί για παπαγάλο', 'Dog lead 2m'])
+    assert.equal(titleFitsSite(t, 'zgw'), true, `zgw: ${t}`);
+  assert.equal(offerFitsSite({ store: 'onbuy.com', title: 'Dog bed large' }, 'zgw'), true);
+  assert.equal(offerFitsSite({ store: 'autodoc.co.uk', title: 'Dog car seat cover' }, 'zgw'), false, 'parts stores only on parts sites, as before');
+  assert.equal(offerFitsSite({ store: 'onbuy.com', title: 'Adult board game' }, 'kgw'), false);
+  // Both networks of the box go through it.
+  const src = readFileSync('src/lib/yadore.js', 'utf8');
+  assert.equal((src.match(/offerFitsSite\(o, siteCode\(site\)\)/g) || []).length, 2);
 });

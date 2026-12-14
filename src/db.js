@@ -613,7 +613,14 @@ export function nameMatch(m) {
 // view: the rows the visitor may see (lessons L107). fresh: only prices checked in the last CHECK_AFTER_DAYS days (the
 // list of products below their RRP "today" never shows an older price).
 function buildFilter({ category, subcategory, subMatch, brand, retailer, maxPrice, minPrice, inStock, condition, search, onSale, view, fresh }) {
-  const where = ['p.is_active = 1'];
+  // L313 (D1 reads, owner's decision «Β» of 13 Dec 2026): with search words, "+p.is_active" lets SQLite start from the
+  // products the words found (the search index), as searchFacets() and the older layout's count already did. Without it
+  // the newer layout walked idx_products_cat_cover for every active product and looked each one up in the search index:
+  // AGW "wiper", the same 1,010 products, 729,516 rows read -> 3,456 (EXPLAIN on the live database, 14 Dec 2026). The
+  // count and the list of a search read about 0.47 billion rows a day across the sites before this. With a brand or a
+  // retailer the search keeps "p.is_active = 1": countIndex() names idx_products_brand / idx_products_retailer, whose
+  // first column is is_active (L107 item 14).
+  const where = [search && !brand && !retailer ? '+p.is_active = 1' : 'p.is_active = 1'];
   const binds = [];
   if (category) { const c = catWhere(category); where.push(c.sql); binds.push(...c.binds); }
   // Only a site whose config lists subcategories for the category passes one (ZGW birds).
@@ -1374,13 +1381,16 @@ export async function sitemapMaxId(db) {
 // opts.allowlist (the index allowlist is in force, src/lib/seo-index.js): only the products of the id range that are on it.
 // The rows are found through seo_index (its primary key, the ids of the range) and then each product by its own key, so
 // the sitemap reads the listed rows of the range, never more than without the allowlist.
+// L313 (14 Dec 2026): "+p.is_active" keeps it so. With "p.is_active = 1" SQLite walked idx_products_deals (is_active=?)
+// over every active product instead: AGW, one sitemap page, 728,366 rows read -> 2 (EXPLAIN on the live database); the
+// product sitemaps of AGW, TGW and SGW read about 0.24 billion rows a day before this.
 export async function sitemapChunk(db, n, size, view = null, opts = {}) {
   const v = vis(view);
   const lo = (n - 1) * size + 1;
   const hi = n * size;
   const only = opts && opts.allowlist ? ' AND p.id IN (SELECT s.product_id FROM seo_index s WHERE s.product_id BETWEEN ? AND ?)' : '';
   const r = await db
-    .prepare(`SELECT id, product_name, product_slug, updated_at FROM ${LAYOUT.from} p WHERE p.id BETWEEN ? AND ?${only} AND p.is_active = 1${andVis(v)} ORDER BY p.id LIMIT ?`)
+    .prepare(`SELECT id, product_name, product_slug, updated_at FROM ${LAYOUT.from} p WHERE p.id BETWEEN ? AND ?${only} AND +p.is_active = 1${andVis(v)} ORDER BY p.id LIMIT ?`)
     .bind(lo, hi, ...(only ? [lo, hi] : []), ...v.binds, size)
     .all();
   return fixAll(r.results);

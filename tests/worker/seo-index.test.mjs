@@ -140,6 +140,9 @@ test('a filled list: only its products are index and in the sitemaps; the others
   assert.ok(!/SCAN products/.test(plan), plan);
   assert.match(plan, /SEARCH s USING INTEGER PRIMARY KEY/);
   assert.match(plan, /SEARCH products USING .*rowid=\?/);
+  // L313: "+p.is_active", so an index that starts with is_active (idx_products_deals on the live AGW) is never walked
+  // instead: 728,366 rows read for one sitemap page before, 2 after.
+  assert.match(q.text, /AND \+p\.is_active = 1/);
 });
 
 test('the mark 0 (no product qualifies): no product page indexed, no product sitemap; category pages after page 5 noindex', async () => {

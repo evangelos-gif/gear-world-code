@@ -152,7 +152,7 @@ test('L114: Black Friday stays switched off: no banner, countdown or bar; "Black
         const desc = (page.match(/<meta name="description" content="([^"]*)">/) || [])[1] || '';
         assert.ok(!/black ?friday|\bdeals?\b|\bshop|partner|official|trusted|UK retailers/i.test(desc), `${code} ${d}: description ${desc}`);
       }
-      // The season banner on the codes page is Christmas ("Gifts for everyone"), only because codes are listed under it.
+      // The season banner on the codes page is Christmas ("Compare prices before you buy", L312), only because codes are listed under it.
       const idx = offersIndexPage(site, now);
       assert.ok(idx.includes('season-christmas') && idx.indexOf('season-christmas') < idx.indexOf('id="offers-list"'), `${code} ${d}: the Christmas banner, then the list`);
     }

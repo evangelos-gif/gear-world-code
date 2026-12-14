@@ -129,7 +129,10 @@ export function storesOf(market, code) {
 // Never, whatever the lists say: the 5 big Linkwise stores, Amazon, and Aliexpress and Panora (only for Mega Stores).
 const NEVER_LABELS = ['public', 'sephora', 'e-shop', 'eshop', 'ab', 'abvasilopoulos', 'ab-vasilopoulos', 'kotsovolos', 'amazon', 'aliexpress', 'panora'];
 // Adult shops never either (the sites are for everyone, Kids and Pets too): lovesexshop.gr came in the plan of 26 Nov 2026.
-const NEVER_WORDS = /amazon|aliexpress|sephora|kotsovolos|κωτσόβολος|κωτσοβολος|βασιλόπουλος|βασιλοπουλος|vasilopoulos|\bpanora\b|e-?shop\.gr|\bpublic\.gr\b|sex|erotic|ερωτικ|adult|porn|xxx/i;
+// 14 Dec 2026 (chat 2's check of 13 Dec, lessons L314): bondara.co.uk (an adult store: its adult board games showed in the
+// box of Kids' toys and Gaming's games) and the other big adult stores of the UK, and uk.voghion.com ("designer" belts
+// and wallets that look like copies of brands, under Men's bags and everyday carry).
+const NEVER_WORDS = /amazon|aliexpress|sephora|kotsovolos|κωτσόβολος|κωτσοβολος|βασιλόπουλος|βασιλοπουλος|vasilopoulos|\bpanora\b|e-?shop\.gr|\bpublic\.gr\b|sex|erotic|ερωτικ|adult|porn|xxx|bondara|lovehoney|ann ?summers|uberkinky|voghion/i;
 // The words the sites never use (lessons L107). A title or a store name with one of them is left out (never rewritten).
 export const L107_WORDS = /\bshop|\bcart\b|\bsale\b|\bdeals?\b|\bofficial\b|\bpartner|lowest price|% ?off\b|\bsave\b|buy now|\bwas\s*£|uk retailers/i;
 // Sale words of a title in Greek too (L107 is about our texts; a store's title with them is left out, never rewritten):
@@ -298,6 +301,31 @@ const PARTS_STORES = /^autodoc($|[ .])/;  // autodoc.gr, autodoc.co.uk (Yadore),
 const PARTS_SITES = new Set(['agw', 'bgw', 'cgw']);
 export function storeFitsSite(store, code) {
   return !PARTS_STORES.test(storeKey(store)) || !code || PARTS_SITES.has(String(code).toLowerCase());
+}
+
+// The offer's title fits the site (14 Dec 2026, chat 2's check of 13 Dec, lessons L314): every site is for everyone, so
+// never a title for adults only; on Kids' and Pets' nothing for adults, drink or smoking either; and on Pets only what
+// names an animal (a car shampoo came under Pets › Grooming and a face cream under Pets › Food, because the words of the
+// category, "shampoo" and "food", were all they had in common). Accents and case do not matter (Greek titles too).
+const ADULT_TITLE = /\bsex(y|ual|toys?)?\b|erotic|ερωτικ|\bporn|\bxxx\b|\bkinky\b|\bbondage\b|\bfetish|\bbdsm\b|\bdildo|\bvibrators?\b|\bcondoms?\b|προφυλακτικ|\bstrip ?poker\b|\bstripper|\bx-rated\b|\badult (party |board |card |drinking )?games?\b|\bgames? for adults\b|\bdrinking games?\b|\bwilly\b|\bboobs?\b|\bnaughty (dice|game|cards?|gift|coupons?)\b/;
+const FAMILY_SITES = new Set(['kgw', 'zgw']);
+const FAMILY_TITLE = /\badults?\b|ενηλικ|\b18\s?\+|\bnaughty\b|\blingerie\b|εσωρουχ|\bhen (party|night|do)\b|\bstag (party|night|do)\b|\bbeer\b|\bwine\b|\bvodka\b|\bgin\b|\bwhisk(e)?y\b|\brum\b|\bprosecco\b|\bchampagne\b|\bcocktails?\b|\bshots? glass|\bvapes?\b|\bvaping\b|e-?cig|\bcbd\b|\bcigar|\bshisha\b|\bhookah\b|κρασι|μπυρα|μπιρα|βοτκα|τσιγαρ/;
+const PET_TITLE = /\b(dogs?|doggy|doggie|pupp(y|ies)|cats?|kittens?|kitty|pets?|birds?|parrots?|budgies?|canar(y|ies)|fish|aquariums?|rabbits?|bunn(y|ies)|hamsters?|guinea pigs?|gerbils?|ferrets?|reptiles?|tortoises?|turtles?|lizards?|snakes?|horses?|equine|pon(y|ies)|chickens?|poultry|hens?|ducks?|hutch|kennel|litter|leash|collar|harness|aviary|terrarium|vivarium)\b|σκυλ|σκυλακ|κουταβ|γατ|γατακ|κατοικιδ|πτην|πουλ|παπαγαλ|καναρ|ψαρ|ενυδρει|κουνελ|χαμστερ|ινδικο χοιριδιο|χελων|ερπετ|αλογ|κοτ(ες|ας|α)\b|κλουβ|λουρ|κολαρ|σαγην|αμμος γατ|τροφη (για )?(σκυλ|γατ)/;
+// Car care named after an animal (Turtle Wax) is not for pets.
+const NOT_PET_TITLE = /\bturtle wax\b|\bcar (shampoo|wash|wax|polish)\b/;
+const foldTitle = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ').replace(/\s+/g, ' ');
+export function titleFitsSite(title, code) {
+  const t = foldTitle(title);
+  if (!t) return false;
+  if (ADULT_TITLE.test(t)) return false;
+  const c = String(code || '').toLowerCase();
+  if (FAMILY_SITES.has(c) && FAMILY_TITLE.test(t)) return false;
+  if (c === 'zgw' && (!PET_TITLE.test(t) || NOT_PET_TITLE.test(t))) return false;
+  return true;
+}
+// Both together, for an offer of either network in the box.
+export function offerFitsSite(offer, code) {
+  return Boolean(offer) && storeFitsSite(offer.store, code) && titleFitsSite(offer.title, code);
 }
 
 export function readOffers(json, env, market, { anyStore = false, site = null } = {}) {
@@ -542,9 +570,9 @@ export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin, 
   // Each answer keeps only the offers that carry a word of its own search (onTopic). A network whose rules of stores
   // could not be read gives nothing (a click it would not pay is never sent).
   const yLists = blocked ? yAnswers.map((a, i) => (a ? readOffers(a.json, env, market, { site })
-    .filter(o => !blocked.has(storeKey(o.store)) && storeFitsSite(o.store, siteCode(site)) && onTopic(o.title, asks[i].keyword)).map(o => ({ ...o, net: 'y' })) : null)).filter(Boolean) : [];
+    .filter(o => !blocked.has(storeKey(o.store)) && offerFitsSite(o, siteCode(site)) && onTopic(o.title, asks[i].keyword)).map(o => ({ ...o, net: 'y' })) : null)).filter(Boolean) : [];
   const kLists = kblocked ? kAnswers.map((a, i) => (a ? readKelkooOffers(a.json, env, market, { site, blocked: kblocked })
-    .filter(o => storeFitsSite(o.store, siteCode(site)) && onTopic(o.title, asks[i].keyword)) : null)).filter(Boolean) : [];
+    .filter(o => offerFitsSite(o, siteCode(site)) && onTopic(o.title, asks[i].keyword)) : null)).filter(Boolean) : [];
   if (![...yLists, ...kLists].some(l => l.length)) return null;
   let counts;
   let kcounts = { total: 0, byStore: new Map() };
