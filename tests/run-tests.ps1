@@ -6724,6 +6724,57 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
     }
 }
 
+# L319: gwh-hub-all.ps1 - the Hub's preview, live -AfterPreview and remove-preview with ONE approval (owner, 14 Dec 2026).
+# A fake gwh-hub-v2.ps1 records what it is asked and writes a report; remove-preview runs even after a stop.
+Write-Host 'gwh-hub-all.ps1'
+$haTool = Join-Path (Join-Path $repo 'tools') 'gwh-hub-all.ps1'
+$haw = Join-Path ([System.IO.Path]::GetTempPath()) ('gw-huball-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$haDir = Join-Path $haw 'tools'
+$haOut = Join-Path $haw 'out'
+$haLog = Join-Path $haw 'log.txt'
+$haFake = "param([string]`$Step = 'check', [switch]`$Apply, [string]`$Approve = '', [string]`$OutDir = '', [switch]`$NoClipboard, [switch]`$AfterPreview)`r`n" +
+    "`$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB TEST PREVIEW'`r`n`$PhraseLive = 'ΕΓΚΡΙΝΩ HUB TEST LIVE'`r`n`$PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'`r`n" +
+    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value (`$Step + '|' + `$Approve + '|' + `$Apply.IsPresent + '|' + `$AfterPreview.IsPresent + '|' + `$NoClipboard.IsPresent) -Encoding UTF8`r`n" +
+    "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
+    "Set-Content -LiteralPath (Join-Path `$OutDir ('GWH_HUB_V2_' + `$Step.ToUpper() + '_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value ('fake report ' + `$Step) -Encoding UTF8`r`n" +
+    "if (`$env:GW_FAKE_FAIL -eq `$Step) { exit 20 }`r`nexit 0`r`n"
+Write-Utf8 (Join-Path $haDir 'gwh-hub-v2.ps1') $haFake
+$env:GW_FAKE_LOG = $haLog
+$env:GW_FAKE_FAIL = ''
+$haLines = { if (Test-Path -LiteralPath $haLog) { @([System.IO.File]::ReadAllLines($haLog) | Where-Object { $_ }) } else { @() } }
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step check -ToolDir $haDir -OutDir $haOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0 -and (& $haLines).Count -eq 0) 'L319: check shows the plan and runs nothing'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+Check ($LASTEXITCODE -eq 0 -and (& $haLines).Count -eq 0) 'L319: apply without -Apply changes nothing'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB TEST LIVE' | Out-Null
+Check ($LASTEXITCODE -eq 1 -and (& $haLines).Count -eq 0) 'L319: a wrong phrase stops before any step'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'egkrino  hub all' | Out-Null
+$haRuns = & $haLines
+Check ($LASTEXITCODE -eq 0 -and $haRuns.Count -eq 3) ('L319: one phrase runs the 3 steps, ran ' + $haRuns.Count)
+Check ($haRuns.Count -eq 3 -and $haRuns[0] -eq 'preview|EGKRINO HUB TEST PREVIEW|True|False|True' -and $haRuns[1] -eq 'live|EGKRINO HUB TEST LIVE|True|True|True' -and $haRuns[2] -eq 'remove-preview|EGKRINO HUB REMOVE PREVIEW|True|False|True') 'L319: preview, live -AfterPreview, remove-preview, each with the phrase gwh-hub-v2.ps1 asks'
+$haRep = @(Get-ChildItem -LiteralPath $haOut -Filter 'GWH_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$haText = ''
+if ($haRep.Count -eq 1) { $haText = [System.IO.File]::ReadAllText($haRep[0].FullName) }
+Check ($haText.Contains('fake report preview') -and $haText.Contains('fake report live') -and $haText.Contains('fake report remove-preview') -and $haText.Contains('ΕΤΟΙΜΟ')) 'L319: one report with the end of the three reports'
+Remove-Item -LiteralPath $haLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'preview'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+$haRuns = & $haLines
+Check ($LASTEXITCODE -eq 12 -and $haRuns.Count -eq 2 -and $haRuns[0].StartsWith('preview|') -and $haRuns[1].StartsWith('remove-preview|')) 'L319: a preview that stops: no live, the test Worker is still deleted (exit 12)'
+Remove-Item -LiteralPath $haLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'live'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+$haRuns = & $haLines
+$haRep = @(Get-ChildItem -LiteralPath $haOut -Filter 'GWH_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$haText = ''
+if ($haRep.Count -eq 1) { $haText = [System.IO.File]::ReadAllText($haRep[0].FullName) }
+Check ($LASTEXITCODE -eq 12 -and $haRuns.Count -eq 3 -and $haRuns[2].StartsWith('remove-preview|') -and $haText.Contains('ΣΤΑΜΑΤΗΣΕ στο live (κωδικός 20)')) 'L319: a live that stops (e.g. PRICE): the report says so, the test Worker is deleted'
+$env:GW_FAKE_FAIL = ''
+$env:GW_FAKE_LOG = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step check -OutDir $haOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0) 'L319: the real gwh-hub-v2.ps1 is there and its 3 phrases are found'
+Remove-Item -LiteralPath $haw -Recurse -Force -ErrorAction SilentlyContinue
+
 # L131: sites-update-all.ps1 - the 13 sites and the Group with ONE approval (owner, 14 Nov 2026). Fake site tools record
 # what they are asked; the real tools must ask exactly the phrases the batch passes them.
 Write-Host 'sites-update-all.ps1'

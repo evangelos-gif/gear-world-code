@@ -441,7 +441,11 @@ const hubCore = {
         // GW_MULTILINGUAL_ASCII_FALLBACK_V2: Retry zero-result ASCII query once.
         // Only retry after ALL specialist requests have succeeded with zero products.
         // Never silently replace a matching brand, model or existing English result.
-        let settled = await querySpecialists(searchQuery);
+        // GWH-GREEK-FIRST (L318): a Greek search from Greece or Cyprus asks the sites first with the words as typed (the
+        // Greek retailers name their products in Greek); the English translation only fills in after them.
+        const greekFirst = greekFirstSearch(baseQuery, deliverTo);
+        const nativeSettled = greekFirst ? await querySpecialists(baseQuery) : null;
+        let settled = nativeSettled && searchQuery === baseQuery ? nativeSettled : await querySpecialists(searchQuery);
         const emptySuccessful = settled.length > 0 && settled.every(
           item => item.status === 'fulfilled' && item.value.products.length === 0
         );
@@ -463,9 +467,15 @@ const hubCore = {
         const failures = [];
         const seen = new Set();
         const siteCounts = Object.fromEntries(sites.map(site => [site.key, 0]));
-        settled.forEach((outcome, index) => {
+        // L318: the products found with the words as typed (Greek first), then those of the translation.
+        const nativeRows = new Set();
+        const passes = nativeSettled && nativeSettled !== settled
+          ? [[nativeSettled, baseQuery, true], [settled, searchQuery, false]]
+          : [[settled, searchQuery, Boolean(nativeSettled)]];
+        passes.forEach(([outcomes, term, native]) => outcomes.forEach((outcome, index) => {
           if (outcome.status !== "fulfilled") {
-            failures.push(sites[index].key);
+            // A site is a failure only when no pass reached it.
+            if (passes.every(([other]) => other[index] && other[index].status !== "fulfilled") && !failures.includes(sites[index].key)) failures.push(sites[index].key);
             return;
           }
           const { site, products } = outcome.value;
@@ -487,7 +497,7 @@ const hubCore = {
             const key = `${site.key}:${String(product.id)}`;
             if (seen.has(key)) continue;
             seen.add(key);
-            results.push({
+            const row = {
               id: product.id,
               product_id: product.id,
               site: site.key,
@@ -506,7 +516,7 @@ const hubCore = {
               delivers_to: deliveryCodes(product.delivers_to),
               country_code: country,
               delivery_status: "UNKNOWN",
-              product_url: `${site.base}/?search=${encodeURIComponent(searchQuery)}&highlight=${encodeURIComponent(String(product.id))}`,
+              product_url: `${site.base}/?search=${encodeURIComponent(term)}&highlight=${encodeURIComponent(String(product.id))}`,
               // GWH-LOOK-1207 (L282): the product's own page on its Gear World site and the day its price was checked.
               ...hubCardLinks(site.base, product),
               ...(site.key === "kgw" ? {
@@ -514,10 +524,12 @@ const hubCore = {
                 age_min: product.age_min ?? null,
                 age_max: product.age_max ?? null
               } : {})
-            });
+            };
+            results.push(row);
+            if (native) nativeRows.add(row);
             siteCounts[site.key]++;
           }
-        });
+        }));
         // GWH-GREEK-CATEGORIES (L317): the category's own products first, each once; the site's count includes them.
         if (intentRows.length) {
           const first = new Set(intentRows.map(row => `${row.site}:${String(row.id)}`));
@@ -569,7 +581,17 @@ const hubCore = {
         try {
           // L317: the category's products stay first, in the site's order; the ranking orders the usual results after them.
           const rest = results.slice(intentRows.length);
-          rankHubResults(rest, searchQuery, understood && understood.site);
+          if (greekFirst) {
+            // L318: each group ranked with its own words; then what delivers to the visitor's country, the Greek words
+            // before the translation, and only then the retailers that do not deliver there.
+            const typed = rest.filter(row => nativeRows.has(row));
+            const translated = rest.filter(row => !nativeRows.has(row));
+            rankHubResults(typed, baseQuery, understood && understood.site);
+            rankHubResults(translated, searchQuery, understood && understood.site);
+            rest.splice(0, rest.length, ...orderGreekFirst(typed, translated, deliverTo));
+          } else {
+            rankHubResults(rest, searchQuery, understood && understood.site);
+          }
           results.splice(intentRows.length, rest.length, ...rest);
         } catch (error) { console.error("Gear World Hub ranking failed:", error); }
         // GWH-PHOTOS-BLOCKED (L303): the products of shops whose photos never load go after the others; the gift finder
@@ -1556,6 +1578,26 @@ const intentPhrase = phrase => new RegExp("(^|\\s)" + foldGreekQuery(phrase.repl
     out.push(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); return out;
   }, []).join("\\s+") + "(?=\\s|$)");
 const INTENT_PATTERNS = HUB_CATEGORY_INTENTS.map(intent => ({ intent, patterns: intent.phrases.map(intentPhrase) }));
+// GWH-GREEK-FIRST (L318, chat 1's check of gearworld.gr 14 Dec 2026 22:50): the Hub translated every Greek search
+// to English before asking the sites, so the Greek retailers, whose products have Greek names, were lost («βαλίτσα
+// καμπίνας»: Case Luggage 8, while Women's Gear World has 24 Greek bags for the words as typed). For a visitor of Greece
+// or Cyprus (gearworld.gr is always Greece) a search with Greek letters asks the sites with the words as typed first.
+export function greekFirstSearch(query, deliverTo) {
+  return /[\u0370-\u03ff\u1f00-\u1fff]/.test(String(query || "")) && ["GR", "CY"].includes(String(deliverTo || "").toUpperCase());
+}
+// A retailer delivers to the country when its codes name it, the whole world, or the EU (Greece and Cyprus are in it).
+export function deliversTo(codes, country) {
+  const list = Array.isArray(codes) ? codes.map(c => String(c || "").toUpperCase()) : [];
+  const cc = String(country || "").toUpperCase();
+  return Boolean(cc) && (list.includes(cc) || list.includes("WORLD") || list.includes("EU"));
+}
+// The order of a Greek-first search (each group already ranked): what delivers to the country, the Greek words first,
+// then the translation; after them the retailers that do not deliver there (AliExpress UK, Joybuy, Case Luggage: GB).
+export function orderGreekFirst(typed, translated, country) {
+  const here = row => deliversTo(row.delivers_to, country);
+  return [...typed.filter(here), ...translated.filter(here), ...typed.filter(r => !here(r)), ...translated.filter(r => !here(r))];
+}
+
 // The category a Greek search names, or null (English, or no phrase of the list).
 export function matchCategoryIntent(query) {
   const raw = String(query || "");
