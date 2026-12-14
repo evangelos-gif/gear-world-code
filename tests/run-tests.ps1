@@ -6863,6 +6863,66 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
     Check ($l107Tools[1].Contains("`$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES PREVIEW'") -and $l107Tools[1].Contains("`$PhraseLive = 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE'")) 'L109: the Hub asks ΕΓΚΡΙΝΩ HUB GUIDE PRICES PREVIEW and LIVE'
 }
 
+# L321: sites-hub-all.ps1 - the 13 sites, the Group AND the Hub with ONE approval (owner, 14 Dec 2026). A fake
+# sites-update-all.ps1 and a fake gw-run.ps1 record what they are asked and write their reports.
+Write-Host 'sites-hub-all.ps1'
+$shTool = Join-Path (Join-Path $repo 'tools') 'sites-hub-all.ps1'
+$shw = Join-Path ([System.IO.Path]::GetTempPath()) ('gw-sitehub-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$shDir = Join-Path $shw 'tools'
+$shOut = Join-Path $shw 'out'
+$shLog = Join-Path $shw 'log.txt'
+$shRef = ('ab' * 20)
+$shFakeBatch = "param([string]`$Step = 'check', [switch]`$Apply, [string]`$Approve = '', [string]`$OutDir = '', [switch]`$NoClipboard)`r`n" +
+    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value ('batch|' + `$Step + '|' + `$Approve + '|' + `$Apply.IsPresent + '|' + `$NoClipboard.IsPresent) -Encoding UTF8`r`n" +
+    "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
+    "Set-Content -LiteralPath (Join-Path `$OutDir ('SITES_UPDATE_ALL_APPLY_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value 'fake sites report' -Encoding UTF8`r`n" +
+    "if (`$env:GW_FAKE_FAIL -eq 'batch') { exit 12 }`r`nexit 0`r`n"
+$shFakeRun = "param([string]`$Ref = '', [string]`$Tool = '')`r`n" +
+    "`$o = ''`r`nfor (`$i = 0; `$i -lt `$args.Count; `$i++) { if (([string]`$args[`$i]) -eq '-OutDir') { `$o = [string]`$args[`$i + 1] } }`r`n" +
+    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value ('run|' + `$Ref + '|' + `$Tool + '|' + (`$args -join ' ')) -Encoding UTF8`r`n" +
+    "New-Item -ItemType Directory -Force -Path `$o | Out-Null`r`n" +
+    "Set-Content -LiteralPath (Join-Path `$o ('GWH_HUB_ALL_APPLY_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value 'fake hub report' -Encoding UTF8`r`n" +
+    "if (`$env:GW_FAKE_FAIL -eq 'hub') { exit 12 }`r`nexit 0`r`n"
+Write-Utf8 (Join-Path $shDir 'sites-update-all.ps1') $shFakeBatch
+Write-Utf8 (Join-Path $shDir 'gw-run.ps1') $shFakeRun
+$env:GW_FAKE_LOG = $shLog
+$env:GW_FAKE_FAIL = ''
+$shLines = { if (Test-Path -LiteralPath $shLog) { @([System.IO.File]::ReadAllLines($shLog) | Where-Object { $_ }) } else { @() } }
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0 -and (& $shLines).Count -eq 0) 'L321: check shows the plan and runs nothing'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef 'main' -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+Check ($LASTEXITCODE -eq 2 -and (& $shLines).Count -eq 0) 'L321: without a full commit for the Hub nothing runs (exit 2)'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+Check ($LASTEXITCODE -eq 0 -and (& $shLines).Count -eq 0) 'L321: apply without -Apply changes nothing'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES' | Out-Null
+Check ($LASTEXITCODE -eq 1 -and (& $shLines).Count -eq 0) 'L321: the phrase of the sites alone is not enough, nothing runs'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'egkrino all  updates kai hub' | Out-Null
+$shRuns = & $shLines
+Check ($LASTEXITCODE -eq 0 -and $shRuns.Count -eq 2) ('L321: one phrase runs the sites and then the Hub, ran ' + $shRuns.Count)
+Check ($shRuns.Count -eq 2 -and $shRuns[0] -eq 'batch|apply|EGKRINO ALL UPDATES|True|True') 'L321: the sites through sites-update-all with its own phrase'
+Check ($shRuns.Count -eq 2 -and $shRuns[1].StartsWith('run|' + $shRef + '|gwh-hub-all|') -and $shRuns[1].Contains('-Step apply -Apply -Approve EGKRINO HUB ALL') -and $shRuns[1].Contains('-NoNotify') -and $shRuns[1].Contains('-NoClipboard')) 'L321: then the Hub from its own pinned version, gwh-hub-all with its own phrase'
+$shRep = @(Get-ChildItem -LiteralPath $shOut -Filter 'SITES_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$shText = ''
+if ($shRep.Count -eq 1) { $shText = [System.IO.File]::ReadAllText($shRep[0].FullName) }
+Check ($shText.Contains('fake sites report') -and $shText.Contains('fake hub report') -and $shText.Contains('ΕΤΟΙΜΟ')) 'L321: one report with the end of both'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'batch'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ HUB' | Out-Null
+$shRuns = & $shLines
+Check ($LASTEXITCODE -eq 12 -and $shRuns.Count -eq 1 -and $shRuns[0].StartsWith('batch|')) 'L321: sites that stop: the Hub does not run (exit 12)'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'hub'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+$shRep = @(Get-ChildItem -LiteralPath $shOut -Filter 'SITES_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$shText = ''
+if ($shRep.Count -eq 1) { $shText = [System.IO.File]::ReadAllText($shRep[0].FullName) }
+Check ($LASTEXITCODE -eq 12 -and (& $shLines).Count -eq 2 -and $shText.Contains('ΣΤΑΜΑΤΗΣΕ στο Hub')) 'L321: a Hub that stops: the report says so (exit 12)'
+$env:GW_FAKE_FAIL = ''
+$env:GW_FAKE_LOG = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -OutDir $shOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0) 'L321: the real sites-update-all.ps1 and gw-run.ps1 are in this version'
+Remove-Item -LiteralPath $shw -Recurse -Force -ErrorAction SilentlyContinue
+
 # L131: sites-update-all.ps1 - the 13 sites and the Group with ONE approval (owner, 14 Nov 2026). Fake site tools record
 # what they are asked; the real tools must ask exactly the phrases the batch passes them.
 Write-Host 'sites-update-all.ps1'

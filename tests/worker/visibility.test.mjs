@@ -60,7 +60,7 @@ test('country groups (L151): the UK sees only what delivers there, the US its ow
   // Dutch feed of VEVOR (L165). The EU, Switzerland, Canada ...
   for (const cc of ['DE', 'IE', 'CH', 'NO', 'IS', ...EU_COUNTRIES.filter(c => !['PL', 'NL', 'BE', 'GR', 'CY'].includes(c)), 'CA', 'AU', 'JP', '', 'XX', 'T1', 'gbr', null, undefined]) {
     assert.equal(g(cc).group, 'all', `${cc}: the all view`);
-    assert.deepEqual(g(cc).hidden, withLw(['AliExpress PL', 'Oponytanio PL', 'Tanie-Opony.pl', 'VEVOR', 'bol.com'], LW_AGW), `${cc}: the Poland-only shops (L157), the Dutch feeds (L165, L204) and the Greek Linkwise shops (L209) hidden`);
+    assert.deepEqual(g(cc).hidden, withLw(['AliExpress PL', 'Elastika-Online GR', 'Elastiko GR', 'Oponytanio PL', 'Tanie-Opony.pl', 'VEVOR', 'bol.com'], LW_AGW), `${cc}: the Poland-only shops (L157), the Dutch feeds (L165, L204), the Greek Linkwise shops (L209) and, since Greece is open (L320), the Greek-only tyre shops hidden`);
     assert.equal(g(cc).only, null, `${cc}: every retailer`);
     assert.equal(g(cc).everyRetailer, true, cc);
   }
@@ -68,14 +68,16 @@ test('country groups (L151): the UK sees only what delivers there, the US its ow
   // (Pneus.be has 92% of what delivers there, 14 Nov 2026).
   for (const cc of ['NL', 'BE']) {
     assert.equal(g(cc).group, 'lang-be-nl', `${cc}: the all view with the Dutch feed`);
-    assert.deepEqual(g(cc).hidden, withLw(['AliExpress PL', 'Oponytanio PL', 'Tanie-Opony.pl'], LW_AGW), cc);
+    assert.deepEqual(g(cc).hidden, withLw(['AliExpress PL', 'Elastika-Online GR', 'Elastiko GR', 'Oponytanio PL', 'Tanie-Opony.pl'], LW_AGW), cc);
     assert.equal(g(cc).everyRetailer, true, cc);
   }
-  // Greece and Cyprus (L209): the all view plus the Greek Linkwise shops that deliver there (SavelTrade and ZAPS also to Cyprus).
-  assert.equal(g('GR').group, 'lang-gr');
-  for (const r of Object.keys(LW_AGW.retailers)) assert.equal(g('GR').hidden.includes(r), false, `GR: ${r}`);
-  assert.equal(g('CY').group, 'lang-cy');
-  assert.deepEqual(Object.keys(LW_AGW.retailers).filter(r => !g('CY').hidden.includes(r)).sort(), ['SavelTrade GR', 'ZAPS Batteries GR']);
+  // Greece and Cyprus are open since 14 Dec 2026 (L320; before, L209: the all view plus the Greek Linkwise shops): only
+  // what delivers there. Greece: the Greek shops, the tyre shops of Greece and Ottocast; Cyprus: SavelTrade and ZAPS.
+  assert.equal(g('GR').group, 'gr');
+  assert.deepEqual(g('GR').only, [...new Set(['Elastika-Online GR', 'Elastiko GR', 'Ottocast', ...Object.keys(LW_AGW.retailers).filter(r => LW_AGW.retailers[r].includes('GR'))])].sort());
+  for (const r of ['AliExpress UK', 'Joybuy', 'Tyres UK']) assert.equal(g('GR').only.includes(r), false, `GR: never ${r}, which delivers only to the UK`);
+  assert.equal(g('CY').group, 'cy');
+  assert.deepEqual(g('CY').only, ['SavelTrade GR', 'ZAPS Batteries GR']);
   // Round 2c (L144): Spain and Italy see their tyre shop in the all view, with every other retailer. Poland is open
   // (L157): only what delivers there.
   for (const cc of ['ES', 'IT']) assert.equal(g(cc).group, 'all', `${cc}: the all view`);
@@ -179,10 +181,10 @@ test('country groups (L151): the UK sees only what delivers there, the US its ow
   for (const s of SITES) {
     const groups = countryGroups(config[s]).list;
     const list = groups.map(x => x.id);
-    assert.ok(list.length <= viewGroupLimit(s) && list[0] === 'gb' && groups.every(x => (x.language ? /^lang-/.test(x.id) : ['gb', 'all', 'us', 'pl', 'pl-us'].includes(x.id))), `${s}: ${list}`);
+    assert.ok(list.length <= viewGroupLimit(s) && list[0] === 'gb' && groups.every(x => (x.language ? /^lang-/.test(x.id) : ['gb', 'all', 'us', 'pl', 'pl-us', 'gr', 'cy', 'gr-cy'].includes(x.id))), `${s}: ${list}`);
   }
-  assert.deepEqual(OWN_VIEW_COUNTRIES, ['GB', 'PL', 'US']);
-  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL']);
+  assert.deepEqual(OWN_VIEW_COUNTRIES, ['GB', 'PL', 'GR', 'CY', 'US']);
+  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL', 'GR', 'CY']);
   assert.equal(cleanCountry(' be '), 'BE');
 });
 
@@ -213,7 +215,7 @@ test('freshness: hidden after 30 days, "Check price and stock at the retailer" a
   assert.deepEqual(names.filter(n => !greek.includes(n)), ['AliExpress PL', 'Bazta IE', 'Buycoolshirts', 'COOFANDY', 'Chamaripa', 'Dream Pairs', 'Fragrance Outlet', 'FragranceShop.com', 'Incerunmen',
     'Invicta Stores', 'Jeulia', 'Maceoo', 'Menseventwear', 'NORTIV 8', 'Perfumania', 'Plusshop IE', 'TEMU', 'TSAR BOMBA', 'Uhrcenter', 'Wavytalk', 'bol.com', 'eCosmetics', 'eFootwear']);
   const shape = s => s.replace(/'(?:[^']|'')*'/g, "'x'");
-  assert.equal(shape(visibleSql(viewFor(config.agw, 'BE', NOW)).sql), "likelihood(+p.retailer NOT IN ('x', 'x', 'x', 'x', 'x', 'x', 'x', 'x') AND +p.last_seen_at >= ?, 1.0)", 'the all view: without the Poland-only shops (L157, L194) and the 5 Greek Linkwise shops (L209; Autodoc since 22 Nov 2026)');
+  assert.equal(shape(visibleSql(viewFor(config.agw, 'BE', NOW)).sql), "likelihood(+p.retailer NOT IN ('x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x', 'x') AND +p.last_seen_at >= ?, 1.0)", 'the all view: without the Poland-only shops (L157, L194), the 5 Greek Linkwise shops (L209; Autodoc since 22 Nov 2026) and the 2 Greek-only tyre shops (Greece open, L320)');
   assert.equal(shape(visibleSql(viewFor(config.tgw, 'BE', NOW)).sql), `likelihood(+p.retailer NOT IN (${Array(9 + Object.keys(LW_TGW.retailers).length).fill("'x'").join(', ')}) AND +p.last_seen_at >= ?, 1.0)`,
     'the all view: without AliExpress PL (L157), the 8 US-only shops of wave 3 (L165, L169) and the Greek Linkwise shops (L209)');
   assert.equal(shape(visibleSql(viewFor({ ...config.agw, strictCountries: ['BE'] }, 'BE', NOW)).sql), "likelihood(+p.retailer IN ('x', 'x', 'x', 'x', 'x') AND +p.last_seen_at >= ?, 1.0)", 'a country with a view of its own: IN (with 123pneus.be, L198, and bol.com, L204)');
@@ -239,7 +241,7 @@ test('the page cache keeps one copy per country group (lessons L107)', () => {
 // ---- The open-country rule (owner, 12 and 14 Nov 2026, lessons L151) ----
 test('L151: a country opens with 30,000 fresh products from 4 retailers, none above half; the UK and Poland (L157) are open', () => {
   assert.deepEqual(OPEN_RULE, { products: 30000, retailers: 4, share: 0.5 });
-  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL']);
+  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL', 'GR', 'CY']);
   const yes = openCheck({ products: 30000, retailers: 4, top: 15000 });
   assert.equal(yes.meets, true, 'exactly at the rule: open');
   assert.deepEqual(yes.missing, { products: 0, retailers: 0, share: false });
@@ -1101,6 +1103,7 @@ test('L160: the cookies page names gw_for', () => {
 
 test('L280 (owner, 5 Dec 2026): 20 page groups per site, HGW and TGW stay at 10 until the fix for the 503', () => {
   assert.equal(VIEW_GROUP_LIMIT, 20);
-  for (const c of ['hgw', 'HGW', 'tgw']) assert.equal(viewGroupLimit(c), 10, c);
+  for (const c of ['tgw', 'TGW']) assert.equal(viewGroupLimit(c), 10, c);
+  for (const c of ['hgw', 'HGW']) assert.equal(viewGroupLimit(c), 11, `${c}: one more for Cyprus (L320)`);
   for (const c of ['agw', 'bgw', 'cgw', 'ggw', 'kgw', 'mgw', 'pgw', 'sgw', 'vgw', 'wgw', 'zgw']) assert.equal(viewGroupLimit(c), 20, c);
 });

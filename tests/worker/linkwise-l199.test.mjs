@@ -288,7 +288,8 @@ test('L199 + L193 + L202: the views of the older sites stay within the D1 limits
     // tested with 600 names in tests/worker/fast-lists-legacy.test.mjs (massive import of 22 Nov 2026: 119 Greek shops on WGW).
     for (const g of groups.list) assert.ok((g.hidden || g.only || []).length <= 600, `${s} ${g.id}: ${(g.hidden || g.only || []).length} names`);
     assert.ok(groups.list.length <= viewGroupLimit(s), `${s}: ${groups.list.length} groups`);
-    assert.equal(viewFor(config[s], 'GR', NOW).group.startsWith('lang-'), true, `${s}: Greece sees the Greek shops`);
+    // Greece is open since 14 Dec 2026 (L320): a view of its own (with Cyprus where the same shops deliver to both).
+    assert.ok(['gr', 'gr-cy'].includes(viewFor(config[s], 'GR', NOW).group), `${s}: Greece sees the Greek shops in its own view`);
   }
 });
 

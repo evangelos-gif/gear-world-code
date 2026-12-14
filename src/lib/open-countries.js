@@ -7,7 +7,7 @@
 //
 // OPEN_COUNTRIES is the list the sites use, written here by hand: a country that meets the rule on the Group page is
 // added only with the update of all the sites (tools/sites-update-all.ps1, «ΕΓΚΡΙΝΩ ALL UPDATES»), never by itself.
-// Today the UK and Poland. Belgium waits: Pneus.be has 92% of what delivers there (14 Nov 2026).
+// Today the UK, Poland, Greece and Cyprus. Belgium waits: Pneus.be has 92% of what delivers there (14 Nov 2026).
 // Poland (owner, 15 Nov 2026, lessons L157: "we can get round the rule, since it has so many different products and
 // categories, open Poland"): opened before the rule, with AliExpress PL (about 28,000 different products in over 40
 // categories, Polish names, prices in zloty). A retailer that delivers ONLY to open countries other than the UK
@@ -21,7 +21,12 @@
 //   - Since 15 Nov 2026 (owner, lessons L165) "all" leaves out the shops that ship only to the US (seen only by visitors
 //     from the US), and a feed in another language (deliversTo.languages) is seen only in the countries that speak it.
 //     The Group counts such a feed only in those countries (src/lib/delivery.js shownCountries).
-export const OPEN_COUNTRIES = ['GB', 'PL'];
+// Greece and Cyprus (owner, 14 Dec 2026, lessons L320: "a country with 1,700,000 products closed?"): the Group page's
+// numbers that night (countryState, 23:20): Greece 1,739,778 products, 235 retailers, the biggest (VidaXL) 14.7%;
+// Cyprus 360,395, 102 retailers, Spartoo 46.2%. Both meet the rule. A visitor from Greece or Cyprus sees only what
+// delivers there (no more AliExpress UK, Joybuy or Case Luggage, which deliver only to the UK); a site with no retailer
+// for them gives the all view with the bar, as Poland (L157); the Greek-only retailers leave the all view (L157).
+export const OPEN_COUNTRIES = ['GB', 'PL', 'GR', 'CY'];
 
 export const OPEN_RULE = { products: 30000, retailers: 4, share: 0.5 };
 

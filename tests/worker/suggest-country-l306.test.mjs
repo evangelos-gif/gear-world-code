@@ -15,22 +15,35 @@ const covers = (site, retailer, cc) => {
   return list.includes(cc) || list.includes('WORLD') || (list.includes('EU') && ['GR', 'CY', 'FR', 'DE', 'IE', 'NL', 'BE'].includes(cc));
 };
 
-test('L306: a visitor from Greece gets suggestions only from retailers that deliver to Greece', () => {
+test('L306: a visitor of the all view gets suggestions only from retailers that deliver to their country', () => {
+  // Greece was the case of L306; since 14 Dec 2026 it is open (L320) and its whole view has only what delivers there
+  // (next test). Ireland is in the all view: the same rule.
   for (const site of [hgw, kgw]) {
-    const view = viewFor(site, 'GR');
+    const view = viewFor(site, 'IE');
     assert.equal(view.everyRetailer, true, `${site.code}: the all view (every retailer, with badges)`);
     const s = suggestionView(site, view);
     assert.notEqual(s, view);
     assert.equal(s.everyRetailer, false);
-    assert.match(s.group, /-s-gr$/);
+    assert.match(s.group, /-s-ie$/);
     const row = r => ({ retailer: r, last_seen_at: '2099-01-01' });
-    // A UK-only retailer (not in the site's list, so the default: the UK) is left out; one that ships to Greece stays.
+    // A UK-only retailer (not in the site's list, so the default: the UK) is left out; one that ships to Ireland stays.
     assert.equal(hiddenReason(s, row('Homespace Direct')), 'country');
-    const greek = Object.keys(site.deliversTo.retailers || {}).find(r => covers(site, r, 'GR'));
-    assert.ok(greek, `${site.code} has a retailer that ships to Greece`);
-    assert.equal(hiddenReason(s, row(greek)), '', greek);
+    const irish = Object.keys(site.deliversTo.retailers || {}).find(r => covers(site, r, 'IE') && !hiddenReason(view, row(r)));
+    assert.ok(irish, `${site.code} has a retailer that ships to Ireland`);
+    assert.equal(hiddenReason(s, row(irish)), '', irish);
     // Nothing the visitor's own view hides comes back.
     for (const r of view.hidden || []) assert.notEqual(hiddenReason(s, row(r)), '', r);
+  }
+});
+
+test('L306, L320: Greece is open: the page and its suggestions show only what delivers to Greece', () => {
+  for (const site of [hgw, kgw]) {
+    const view = viewFor(site, 'GR');
+    assert.equal(view.everyRetailer, false, `${site.code}: a view of its own`);
+    assert.equal(suggestionView(site, view), view, `${site.code}: the suggestions are the view itself`);
+    const row = r => ({ retailer: r, last_seen_at: '2099-01-01' });
+    assert.equal(hiddenReason(view, row('Homespace Direct')), 'country', 'a UK-only retailer: never');
+    assert.ok(view.only.length > 0 && view.only.every(r => covers(site, r, 'GR') || (site.deliversTo.languages || {})[r] === 'el'), `${site.code}: ${view.only.join(', ')}`);
   }
 });
 

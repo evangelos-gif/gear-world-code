@@ -10,7 +10,7 @@ const site = name => import(`../../sites/${name}/site.config.js`).then(m => m.de
 const c = (name, cat) => ali.classify({ name, feedCategory: cat });
 
 test('L157: Poland is open; AliExpress PL is seen only in the Poland view, never in the UK or the all view', async () => {
-  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL']);
+  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL', 'GR', 'CY']);
   for (const s of ['wgw', 'mgw', 'kgw', 'hgw', 'ggw', 'cgw']) {
     const cfg = await site(s);
     assert.deepEqual(cfg.deliversTo.retailers['AliExpress PL'], ['PL'], s);

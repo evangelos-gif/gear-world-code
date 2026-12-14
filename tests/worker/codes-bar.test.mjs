@@ -31,7 +31,9 @@ const EUROPE = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR'
   'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'IS', 'LI', 'NO', 'CH', 'GB'];
 // The countries with a view of their own since L151 (14 Nov 2026): the open countries (today the UK) and the US.
 // Poland has a view of its own since 15 Nov 2026 (L157): only what delivers there, so no UK codes.
-const OWN_VIEW = ['GB', 'PL', 'US'];
+// Greece and Cyprus have a view of their own since 14 Dec 2026 (L320): only what delivers there, so no UK codes; the
+// Greek view of WGW has iQueens GR's QNSFLASH10 (L290); Pets Gear World has no retailer for Cyprus: the all view (L157).
+const OWN_VIEW = ['GB', 'PL', 'GR', 'CY', 'US'];
 const VIEWS = [...[...EUROPE, 'US'].map(c => [c, c, '']), ['CA', 'CA', ''], ['unknown', '', ''], ['Googlebot', 'DE', GOOGLEBOT],
   ['Googlebot US', 'US', GOOGLEBOT]];
 // Who sees the bar. The codes of CGW, AGW and BGW are of retailers that deliver to the UK only (Tooled Up, My Tool
@@ -43,9 +45,10 @@ const VIEWS = [...[...EUROPE, 'US'].map(c => [c, c, '']), ['CA', 'CA', ''], ['un
 //   The US view (L141: CGW GRABO, GGW Click and Grow, HGW Kincmo, AlorAir, Mosaic Weighted Blankets, KGW Dream Pairs,
 //   Kaiya Baby, Diecast Models Wholesale; AGW since Priority A, L234: Rexing) has none of them: no bar.
 const seeing = (except = []) => Object.fromEntries(VIEWS.map(([name]) => [name, !except.includes(name)]));
-const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seeing(['US', 'PL']), GGW: seeing(['US', 'PL']), HGW: seeing(['US', 'PL']), KGW: seeing(['US', 'PL']),
-  WGW: seeing(['US', 'PL']), TGW: seeing(['US', 'PL']), PGW: seeing(['US', 'PL']), MGW: seeing(['US', 'PL']), SGW: seeing(['US', 'PL']),
-  ZGW: seeing(['US', 'PL']) };
+const OWN = ['US', 'PL', 'GR', 'CY'];
+const SHOWN = { CGW: seeing(OWN), AGW: seeing(OWN), BGW: seeing(OWN), GGW: seeing(OWN), HGW: seeing(OWN), KGW: seeing(OWN),
+  WGW: seeing(['US', 'PL', 'CY']), TGW: seeing(OWN), PGW: seeing(OWN), MGW: seeing(OWN), SGW: seeing(OWN),
+  ZGW: seeing(['US', 'PL', 'GR']) };
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -71,7 +74,9 @@ const SHOWN = { CGW: seeing(['US', 'PL']), AGW: seeing(['US', 'PL']), BGW: seein
 // Wave E (1 Dec 2026, L259): AGW 10 with pneucity.com PT in Portuguese, GGW 9 with Rasendoktor DE (Germany apart from Austria).
 // CGW 9 and GGW 10 since wave G (3 Dec 2026, L267): Vevor FR, in French, for France only, gives each a French view.
 // AGW 11 since wave J3 (L288, 11 Dec 2026): ATP Autoteile DE gives Germany a German view of its own.
-const GROUPS = { CGW: 9, AGW: 11, BGW: 10, GGW: 10, HGW: 10, KGW: 10, WGW: 8, TGW: 10, PGW: 10, MGW: 10, SGW: 12, ZGW: 10 };
+// CGW 10, HGW 11 and PGW 11 since 14 Dec 2026 (L320): Greece and Cyprus are open, each a view of its own where a
+// retailer delivers there (in one group where the same ones deliver to both: CGW, GGW, PGW).
+const GROUPS = { CGW: 10, AGW: 11, BGW: 10, GGW: 10, HGW: 11, KGW: 10, WGW: 8, TGW: 10, PGW: 11, MGW: 10, SGW: 12, ZGW: 10 };
 // SGW 12 since wave J (9 Dec 2026, L288): Austria (Gigasport, German) and Finland (FitBalance, Trainershop, Finnish).
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
@@ -88,7 +93,8 @@ const WORDS = {
 const NO_CODES = ['VGW'];
 // A view with one code more than the UK view (L290, 9 Dec 2026): iQueens GR QNSFLASH10, a Linkwise shop of Greece only,
 // in the Greek view of WGW.
-const WORDS_IN = { WGW: { GR: ['{0} active codes and offers', '4'] } };
+// Since L320 the Greek view has only what delivers to Greece: that code alone.
+const WORDS_IN = { WGW: { GR: ['1 active code', ''] } };
 
 // All 13 site configs, by code, with their folder.
 async function allSites() {
@@ -154,7 +160,7 @@ test('L115, L151: every view group of the sites with codes: the UK view and the 
     if (code !== 'SGW') assert.notEqual(all, home, `${code}: the all view is a copy of its own (the UK view hides some retailers)`);
     for (const g of list) {
       const codes = activePromos(site, Date.now(), viewFor(site, g === all ? 'CA' : g.countries[0])).length;
-      const has = g === home || g === all || Boolean(g.language);
+      const has = g === home || g === all || Boolean(g.language) || (code === 'WGW' && g.countries.includes('GR'));
       assert.equal(codes > 0, has, `${code} ${g.id}: ${codes} codes`);
       for (const c of g.countries) assert.equal(want[c], has, `${code} ${g.id} ${c}: expected ${has ? 'the bar' : 'no bar'}`);
     }

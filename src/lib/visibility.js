@@ -140,7 +140,9 @@ export function localOnlyRetailers(site) {
 // «Σάβ 5/12 ~11:50 · 4 →», L280). HGW and TGW stay at 10 until then: a first (cold) page in a new country's copy is a
 // full D1 render, and on those two big databases that is where the 503s come from. Checked by the tests of every wave.
 export const VIEW_GROUP_LIMIT = 20;
-const VIEW_GROUP_HOLD = Object.freeze({ hgw: 10, tgw: 10 });
+// HGW 11 since 14 Dec 2026 (owner's decision to open Greece and Cyprus, L320): Greece takes the place of its Greek
+// language view, Cyprus is the one more copy (3 retailers deliver there); TGW stays at its 10 with both.
+const VIEW_GROUP_HOLD = Object.freeze({ hgw: 11, tgw: 10 });
 export function viewGroupLimit(code) {
   return VIEW_GROUP_HOLD[String(code || '').toLowerCase()] || VIEW_GROUP_LIMIT;
 }

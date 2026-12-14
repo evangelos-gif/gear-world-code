@@ -54,6 +54,10 @@ test('a listing of a site: the products of such a shop go to the end of the page
   // The view the Hub asks for (?deliver_to=GR&badges=1) lists every product, whatever it delivers (a Greek shop is hidden
   // in the UK view, so it is not a test of the order there).
   const ask = '/api/products?limit=6&deliver_to=GR&badges=1';
+  // Greece is open since 14 Dec 2026 (L320): its view has only what delivers there, so the seed's products are given a
+  // retailer that delivers to Greece and whose photos load first.
+  const greek = Object.keys(hgw.deliversTo.retailers).find(r => (hgw.deliversTo.retailers[r] || []).includes('GR') && !PHOTOS_BLOCKED.includes(r));
+  env.DB.sql.prepare('UPDATE products SET retailer = ?').run(greek);
   const before = (await (await call(ask, env)).json());
   const ids = before.products.map(p => Number(p.id));
   assert.equal(ids.length, 6);

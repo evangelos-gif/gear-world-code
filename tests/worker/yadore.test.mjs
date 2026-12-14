@@ -397,6 +397,8 @@ test('L235: with our own products on the page the box goes above our list, apart
   const api = yadoreApi(fullAnswer);
   const DB = tgwDb();
   DB.sql.exec("UPDATE products SET last_seen_at = '2026-12-03 09:00:00'");
+  // Greece is open since 14 Dec 2026 (L320): the Greek page lists only what delivers there (Ugreen EU: the EU).
+  DB.sql.exec("UPDATE products SET retailer = 'Ugreen EU'");
   const env = { DB, YADORE_API_KEY: KEY, YADORE_FETCH: api, FX_FETCH: async () => { throw new Error('offline'); } };
   const path = '/category/laptops-computing/';
   const gr = (await get(tgw, env, path)).text;
@@ -626,9 +628,11 @@ test('L235: the click endpoint alone (no page): a store taken off the list since
 test('L235 review: on CGW and PGW Greece shares the "all" copy with Cyprus and France: the Greek copy stays apart, and no address can name it', async () => {
   const { cacheKeyUrl, viewFor } = await import('../../src/lib/visibility.js');
   const pgw = config.pgw;
+  // Since 14 Dec 2026 (L320) Greece and Cyprus are open: on PGW one copy for both (the same retailers deliver there).
   assert.equal(viewFor(pgw, 'GR', DAY).group, viewFor(pgw, 'CY', DAY).group, 'the same view group');
+  assert.equal(viewFor(pgw, 'GR', DAY).group, 'gr-cy');
   assert.equal(cacheKeyUrl('https://gaminggearworld.com/category/x/?gw-view=gb&gw-extra=yd-gr&gw-stale=1&page=1', viewFor(pgw, 'CY', DAY)),
-    'https://gaminggearworld.com/category/x/?page=1&gw-view=all', 'the visitor\'s own gw-* values are dropped');
+    'https://gaminggearworld.com/category/x/?page=1&gw-view=gr-cy', 'the visitor\'s own gw-* values are dropped');
   N = 0;
   const store = new Map();
   const before = globalThis.caches;
@@ -638,6 +642,7 @@ test('L235 review: on CGW and PGW Greece shares the "all" copy with Cyprus and F
   } };
   try {
     const DB = memD1(readdirSync('sites/pgw/migrations').sort().map(f => read(`sites/pgw/migrations/${f}`)).join('\n'), read('tests/fixtures/pgw-seed.sql'));
+    DB.sql.exec("UPDATE products SET retailer = 'MonsGeek'"); // Greece and Cyprus open (L320): a retailer that delivers to both
     const env = { DB, YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer), FX_FETCH: async () => { throw new Error('offline'); } };
     const path = '/category/controllers/';
     // Cyprus first, with a made-up address of the Greek copy: it gets its own page, without the box...
@@ -659,6 +664,7 @@ test('L235 review: page 2 of a category with our own products never shows the bo
   const cols = 'stable_key, awin_advertiser_id, awin_product_id, merchant_product_id, retailer, category_slug, subcategory, brand, product_name, product_slug, description, price, was_price, currency, in_stock, item_condition, image_url, affiliate_url, merchant_category, gtin, mpn, specs_json, first_seen_at, last_seen_at';
   for (let n = 1; n <= 3; n++) DB.sql.exec(`INSERT INTO products (${cols}) SELECT stable_key || '-c${n}', awin_advertiser_id, awin_product_id || 'c${n}', merchant_product_id, retailer, category_slug, subcategory, brand, product_name || ' ${n}', product_slug || '-${n}', description, price, was_price, currency, in_stock, item_condition, image_url, affiliate_url, merchant_category, '', mpn, specs_json, first_seen_at, last_seen_at FROM products WHERE category_slug = 'laptops-computing' AND stable_key NOT LIKE '%-c%'`);
   DB.sql.exec("UPDATE products SET last_seen_at = '2026-12-03 09:00:00'");
+  DB.sql.exec("UPDATE products SET retailer = 'Ugreen EU'"); // Greece open (L320): what delivers there
   const env = { DB, YADORE_API_KEY: KEY, YADORE_FETCH: api, FX_FETCH: async () => { throw new Error('offline'); } };
   const p2 = await get(tgw, env, '/category/laptops-computing/?page=2');
   assert.equal(p2.res.status, 200, 'there is a page 2');

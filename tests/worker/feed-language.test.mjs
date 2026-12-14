@@ -153,9 +153,10 @@ test('L165: a feed in another language: only the countries that speak it, never 
   assert.equal(v('PL').group, 'all');
   assert.equal(shows('PL', 'De Mix'), false);
   assert.equal(shows('GR', 'Ie Shop'), true, 'the Irish shop in English: the all view');
-  // The groups: gb, all (Poland too here), us, and one per set of countries with feeds in their language.
+  // The groups: gb, all (Poland, Greece and Cyprus too here: open, but no retailer of the demo delivers there, L157,
+  // L320), us, and one per set of countries with feeds in their language.
   const groups = countryGroups(demo);
-  assert.deepEqual(groups.list.map(g => [g.id, g.countries.join(',')]), [['gb', 'GB'], ['all', 'PL'], ['us', 'US'],
+  assert.deepEqual(groups.list.map(g => [g.id, g.countries.join(',')]), [['gb', 'GB'], ['all', 'PL,GR,CY'], ['us', 'US'],
     ['lang-be-fr-lu', 'BE,FR,LU'], ['lang-ca', 'CA'], ['lang-ch', 'CH'], ['lang-de', 'DE'], ['lang-it', 'IT']]);
   assert.ok(!groups.byCountry.has('FR'), 'not a view of its own for the Hub (hubViewFor)');
   assert.notEqual(cacheKeyUrl('https://demo.example/', v('FR')), cacheKeyUrl('https://demo.example/', v('GR')));
@@ -165,7 +166,7 @@ test('L165: a feed in another language: only the countries that speak it, never 
   // Gear World Hub (/api/products?deliver_to=, the views of before L151): only what delivers there, by the same rule.
   assert.deepEqual(hubViewFor(demo, 'FR', NOW).only, ['Fr EU', 'Fr World']);
   assert.deepEqual(hubViewFor(demo, 'DE', NOW).only, ['De Mix', 'De UK']);
-  assert.equal(hubViewFor(demo, 'GR', NOW).group, 'gb', 'Greece: nobody delivers there, the UK view as before');
+  assert.equal(hubViewFor(demo, 'GR', NOW).group, 'all', 'Greece (open since L320): nobody delivers there, the all view as on the site (L157)');
   // The Group's country pages (browseView, L160): what that country sees, the same rule.
   assert.deepEqual(browseView(demo, 'FR', NOW).only, ['Fr EU', 'Fr World']);
   assert.deepEqual(browseView(demo, 'AT', NOW).only, [], 'nobody for Austria');
@@ -205,7 +206,7 @@ test('L165: the hidden reason of a feed in another language is "language", not "
 });
 
 test('L165: the shops that ship only to the US are seen only from the US (owner: "Only in the USA")', () => {
-  assert.deepEqual(LOCAL_ONLY_COUNTRIES, ['PL', 'US']);
+  assert.deepEqual(LOCAL_ONLY_COUNTRIES, ['PL', 'GR', 'CY', 'US']);
   let count = 0;
   for (const s of SITES) {
     const cfg = config[s];
