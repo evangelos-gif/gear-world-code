@@ -387,6 +387,57 @@ const hubCore = {
             clearTimeout(timeout);
           }
         });
+        // GWH-GREEK-CATEGORIES (L317): a Greek search that names a category of HUB_CATEGORY_INTENTS asks that site for
+        // the category too; those products come first. Not with exact=1 and not when the gift finder leaves the site out.
+        const intent = exact ? null : matchCategoryIntent(baseQuery);
+        const intentSite = intent ? sites.find(site => site.key === intent.site) : null;
+        const intentRows = [];
+        if (intent && intentSite) {
+          const urls = categoryIntentUrls(intent, intentSite.base, { deliverTo, max: siteMax, min: siteMin, limit: 8 });
+          const answers = await Promise.all(urls.map(async address => {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 4500);
+            try {
+              const response = await fetch(address, { headers: { Accept: "application/json", "User-Agent": HUB_USER_AGENT }, signal: controller.signal });
+              if (!response.ok) return [];
+              const data = await response.json();
+              return Array.isArray(data.products) ? data.products : [];
+            } catch (_) {
+              return [];
+            } finally {
+              clearTimeout(timeout);
+            }
+          }));
+          const taken = new Set();
+          for (const product of answers.flat()) {
+            if (intentRows.length >= 8) break;
+            if (product.id === null || product.id === undefined || taken.has(String(product.id))) continue;
+            taken.add(String(product.id));
+            intentRows.push({
+              id: product.id,
+              product_id: product.id,
+              site: intentSite.key,
+              site_name: intentSite.name,
+              site_url: intentSite.base,
+              product_name: product.product_name || "",
+              brand: product.brand || "",
+              retailer: product.retailer || "",
+              category: product.site_category || "",
+              subcategory: product.subcategory || "",
+              merchant_category: product.merchant_category || "",
+              price: product.price,
+              currency: product.currency || null,
+              stock_status: product.stock_status || "",
+              image_url: product.image_url || "",
+              delivers_to: deliveryCodes(product.delivers_to),
+              country_code: country,
+              delivery_status: "UNKNOWN",
+              product_url: intentLink(intentSite.base, intent, product.id),
+              ...hubCardLinks(intentSite.base, product),
+              intent: intent.id
+            });
+          }
+        }
         // GW_MULTILINGUAL_ASCII_FALLBACK_V2: Retry zero-result ASCII query once.
         // Only retry after ALL specialist requests have succeeded with zero products.
         // Never silently replace a matching brand, model or existing English result.
@@ -467,6 +518,13 @@ const hubCore = {
             siteCounts[site.key]++;
           }
         });
+        // GWH-GREEK-CATEGORIES (L317): the category's own products first, each once; the site's count includes them.
+        if (intentRows.length) {
+          const first = new Set(intentRows.map(row => `${row.site}:${String(row.id)}`));
+          const rest = results.filter(row => !first.has(`${row.site}:${String(row.id)}`));
+          siteCounts[intentSite.key] = rest.filter(row => row.site === intentSite.key).length + intentRows.length;
+          results.splice(0, results.length, ...intentRows, ...rest);
+        }
         // GWH DELIVERY REGISTRY V3 LOOKUP V1 â€” read-only, fail-closed to UNKNOWN.
         // This is retailer-level delivery policy, NOT product/postcode-level eligibility.
         if (country && results.length) {
@@ -508,7 +566,12 @@ const hubCore = {
         }
         // GWH-RANKING-V3 (lessons L177): the order of the results, see rankHubResults below. A fault in the ordering
         // never breaks the search: the answer keeps the order of the sites.
-        try { rankHubResults(results, searchQuery, understood && understood.site); } catch (error) { console.error("Gear World Hub ranking failed:", error); }
+        try {
+          // L317: the category's products stay first, in the site's order; the ranking orders the usual results after them.
+          const rest = results.slice(intentRows.length);
+          rankHubResults(rest, searchQuery, understood && understood.site);
+          results.splice(intentRows.length, rest.length, ...rest);
+        } catch (error) { console.error("Gear World Hub ranking failed:", error); }
         // GWH-PHOTOS-BLOCKED (L303): the products of shops whose photos never load go after the others; the gift finder
         // (photos=1) leaves them out.
         const shown = url.searchParams.get("photos") === "1" ? results.filter(r => !photosBlocked(r.retailer)) : photosLast(results);
@@ -521,7 +584,9 @@ const hubCore = {
           ...(worldList.length || priced ? { filters: { worlds: sites.map(site => site.key), max_price: maxPrice, min_price: minPrice } } : {}),
           // Idea 9 (L180): what was understood, when it is not the words as typed; the page shows it with
           // "search exactly for ..." (exact=1). search: the words sent to the sites (in English when translated).
-          ...(understood ? { understood: { ...understood, search: searchQuery } } : {})
+          ...(understood ? { understood: { ...understood, search: searchQuery } } : {}),
+          // L317: the category of the site that was asked first (only when it gave products).
+          ...(intentRows.length ? { category_intent: { id: intent.id, site: intent.site, count: intentRows.length } } : {})
         // private (lessons L107): the results depend on the visitor's country, so no shared cache may keep them.
         }, { headers: { "Cache-Control": "private, max-age=60" } });
       } catch (error) {
@@ -1458,6 +1523,76 @@ function rankAccessoryShelf(subcategory, words, nameOrder, alts, nameIsItem) {
 // (a push of 100; 20 for its other products), and the other Gear Worlds stay below: a push, never a filter. A Gear World
 // for another person goes down a little ("running shoes for my son": women's and men's shoes after the others).
 const RANK_OTHER_PERSON = new Map(Object.entries({ kgw: ["wgw", "mgw"], wgw: ["mgw", "kgw"], mgw: ["wgw", "kgw"] }));
+// GWH-GREEK-CATEGORIES (L317; the owner's decision of 14 Dec 2026 ~21:50, chat 1's check of gearworld.gr/api/search):
+// general Greek words of a category found nothing of its products. «λάστιχα αυτοκινήτου» and «χειμερινά ελαστικά» gave 0,
+// «ελαστικά» only clothes with "elastic" laces, «αξεσουάρ αυτοκινήτου» 26 products and none from Car Gear World, whose
+// Greek tyres and accessories (Elastiko GR, Elastika-Online GR, SavelTrade GR) are named only by brand and model. The
+// search reads names, and its English second try runs only when nothing at all is found. Now a Greek search whose words
+// name a category of this list also asks that site for the category itself (/api/products ?category= &sub= &search=, the
+// visitor's deliver_to without badges=1: the Hub view of the country, so in Greece only retailers that deliver there,
+// lessons L151), and those products come FIRST; the usual search follows. Only Greek words: English searches do not
+// change. Add a category: one more entry. phrases: folded Greek (no accents, small letters, ς as σ), * = any ending;
+// one phrase is enough. asks: what to ask the site, in order, each sharing the 8 places of the site. First entry wins.
+export const HUB_CATEGORY_INTENTS = Object.freeze([
+  { id: "car-winter-tyres", site: "agw", phrases: ["χειμεριν* ελαστικ*", "χειμεριν* λαστιχ*", "ελαστικ* χιονι*", "λαστιχ* χιονι*", "ελαστικ* για χιονι*"],
+    asks: [{ category: "tyres-wheels", search: "winter" }, { category: "tyres-wheels", search: "alpin" }] },
+  { id: "car-tyres", site: "agw", phrases: ["ελαστικ* αυτοκινητ*", "λαστιχ* αυτοκινητ*", "ελαστικ* για αυτοκινητ*", "λαστιχ* για αυτοκινητ*",
+      "ελαστικ* αμαξι*", "λαστιχ* αμαξι*", "ελαστικ* για αμαξι*", "λαστιχ* για αμαξι*", "ελαστικ* για το αυτοκινητ*", "λαστιχ* για το αυτοκινητ*",
+      "ελαστικ* για το αμαξι*", "λαστιχ* για το αμαξι*", "ζαντολαστιχ*", "ελαστικ* 4 εποχων", "λαστιχ* 4 εποχων",
+      "ελαστικ* τεσσαρων εποχων", "καλοκαιριν* ελαστικ*", "καλοκαιριν* λαστιχ*"],
+    asks: [{ category: "tyres-wheels", sub: "tyres" }] },
+  { id: "car-wipers", site: "agw", phrases: ["υαλοκαθαριστηρ*", "μπρατσ* υαλοκαθαριστηρ*", "λαστιχακι* υαλοκαθαριστηρ*"],
+    asks: [{ search: "υαλοκαθαριστήρες" }, { search: "υαλοκαθαριστήρας" }] },
+  { id: "car-accessories", site: "agw", phrases: ["αξεσουαρ αυτοκινητ*", "αξεσουαρ για αυτοκινητ*", "αξεσουαρ αμαξι*", "αξεσουαρ για αμαξι*", "αξεσουαρ οχηματ*"],
+    asks: [{ category: "interior-comfort" }, { category: "car-electronics" }, { category: "car-care-detailing" }] }
+]);
+export function foldGreekQuery(text) {
+  return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ")
+    .replace(/[^0-9a-zα-ω]+/g, " ").replace(/\s+/g, " ").trim();
+}
+const intentPhrase = phrase => new RegExp("(^|\\s)" + foldGreekQuery(phrase.replace(/\*/g, " STAR ")).split(" ").filter(Boolean)
+  .map(w => w === "star" ? null : w).reduce((out, w) => {
+    if (w === null) { if (out.length) out[out.length - 1] += "[0-9a-zα-ω]*"; return out; }
+    out.push(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); return out;
+  }, []).join("\\s+") + "(?=\\s|$)");
+const INTENT_PATTERNS = HUB_CATEGORY_INTENTS.map(intent => ({ intent, patterns: intent.phrases.map(intentPhrase) }));
+// The category a Greek search names, or null (English, or no phrase of the list).
+export function matchCategoryIntent(query) {
+  const raw = String(query || "");
+  if (!/[\u0370-\u03ff\u1f00-\u1fff]/.test(raw)) return null;
+  const folded = foldGreekQuery(raw);
+  for (const { intent, patterns } of INTENT_PATTERNS) if (patterns.some(re => re.test(folded))) return intent;
+  return null;
+}
+// The fallback link of a card (the cards open page_url, the product's own page, L282): the category page of the site,
+// or its search for the entry's words, with the product highlighted, as the usual search links.
+export function intentLink(siteBase, intent, id) {
+  const cat = intent.asks.find(a => a.category);
+  const words = intent.asks.find(a => a.search);
+  const u = new URL(cat ? `/category/${cat.category}/` : "/", siteBase);
+  if (!cat && words) u.searchParams.set("search", words.search);
+  u.searchParams.set("highlight", String(id));
+  return u.toString();
+}
+// The site's addresses for one entry: /api/products of the category (and sub, search), for the visitor's country.
+export function categoryIntentUrls(intent, siteBase, { deliverTo = "", max = null, min = null, limit = 8 } = {}) {
+  const per = Math.max(3, Math.ceil(limit / intent.asks.length));
+  return intent.asks.map(ask => {
+    const u = new URL("/api/products", siteBase);
+    if (ask.category) u.searchParams.set("category", ask.category);
+    if (ask.sub) u.searchParams.set("sub", ask.sub);
+    if (ask.search) u.searchParams.set("search", ask.search);
+    u.searchParams.set("page", "1");
+    u.searchParams.set("limit", String(per));
+    // No badges=1: the Hub view of the country (L151), so in Greece only the retailers that deliver there.
+    if (deliverTo) u.searchParams.set("deliver_to", deliverTo);
+    if (max !== null) u.searchParams.set("max", String(max));
+    if (min !== null) u.searchParams.set("min", String(min));
+    u.searchParams.set("translate", "0");
+    return u.toString();
+  });
+}
+
 export function rankHubResults(results, query, prefer = null) {
   const q = rankWords(query).join(" ");
   const rawWords = rankWords(query);
