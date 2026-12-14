@@ -251,6 +251,7 @@ export const GR_TEXTS = {
   "We could not read this file. Please use a JPG or PNG photo.": "Δεν μπορέσαμε να διαβάσουμε αυτό το αρχείο. Χρησιμοποιήστε φωτογραφία JPG ή PNG.",
   "We could not see a product in this photo. Try a closer photo of just the product.": "Δεν είδαμε προϊόν σε αυτή τη φωτογραφία. Δοκιμάστε μια πιο κοντινή φωτογραφία μόνο του προϊόντος.",
   "We couldn't load product results. Please try again.": "Δεν ήταν δυνατή η φόρτωση των αποτελεσμάτων. Δοκιμάστε ξανά.",
+  "We show retailers that deliver to Greece first. Always check delivery before you buy.": "Σας δείχνουμε πρώτα καταστήματα που στέλνουν στην Ελλάδα. Ελέγξτε πάντα την αποστολή πριν αγοράσετε.",
   "We use optional Google cookies for analytics and to see which of our ads bring visitors to Gear World Hub. They are set only if you allow them.": "Χρησιμοποιούμε προαιρετικά cookies της Google για στατιστικά και για να βλέπουμε ποιες διαφημίσεις μας φέρνουν επισκέπτες στο Gear World. Μπαίνουν μόνο αν το επιτρέψετε.",
   "We're adding retailers for your country. Most retailers below deliver to the UK only. Check delivery before you buy.": "Προσθέτουμε καταστήματα για τη χώρα σας. Τα περισσότερα καταστήματα πιο κάτω παραδίδουν μόνο στο Ηνωμένο Βασίλειο. Ελέγξτε την αποστολή πριν αγοράσετε.",
   "WEEKLY DEALS": "ΕΒΔΟΜΑΔΙΑΙΕΣ ΠΡΟΣΦΟΡΕΣ",
