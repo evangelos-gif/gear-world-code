@@ -914,7 +914,8 @@ export function createWorker(site) {
       }
       db.useLayout(site);
       // Counts, filters and the census kept for a while in this data centre's cache (lessons L159); never in the tests.
-      db.useMemo(memoAllowed(env) ? edgeMemo(site.domain, caches.default) : null);
+      // Behind it, the copy shared by every data centre in the site's own D1 (gw_memo, L315).
+      db.useMemo(memoAllowed(env) ? edgeMemo(site.domain, caches.default, { db: env.DB }) : null);
       useSiteAssets(site);
       // Sites with prices in more than one currency (CGW: Reidl and Vevor NL in euros) show "≈ £…" next to them,
       // from the same shared rates as /api/fx. No rates: the price shows in its own currency only.

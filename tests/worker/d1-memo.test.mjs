@@ -12,7 +12,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import * as db from '../../src/db.js';
 import { viewFor, homeView, visibleSql } from '../../src/lib/visibility.js';
-import { edgeMemo, memoKeyUrl, MEMO_VERSION, SWR_SECONDS, LEASE_SECONDS, KEEP_SECONDS } from '../../src/lib/memo.js';
+import { edgeMemo, memoKeyUrl, memoPath, sharedQuestion, MEMO_VERSION, SWR_SECONDS, LEASE_SECONDS, KEEP_SECONDS, SHARED_MAX_CHARS } from '../../src/lib/memo.js';
 import { TEST_DAY } from './test-clock.mjs';
 
 const read = f => readFileSync(f, 'utf8');
@@ -298,4 +298,108 @@ test('two sites in one cache, and a busy D1: each site keeps its own numbers; an
       db.useMemo(null);
     }
   }
+});
+
+// ---- L315 (P1, owner's approval of 14 Dec 2026): the copy shared by every data centre, in the site's own D1 ----
+// The table of the migration (the same statement on the 13 sites), and a D1 with first() and run() like the Worker's.
+function sharedD1(withTable = true) {
+  const sql = new DatabaseSync(':memory:');
+  if (withTable) sql.exec(read('sites/agw/migrations/0006_gw_memo.sql'));
+  const log = [];
+  const stmt = (text, args = []) => ({
+    bind: (...a) => stmt(text, a),
+    first: async () => { log.push(text); const r = sql.prepare(text).get(...args); return r ? { ...r } : null; },
+    run: async () => { log.push(text); const r = sql.prepare(text).run(...args); return { meta: { changes: Number(r.changes) } }; }
+  });
+  return { sql, log, prepare: text => stmt(text) };
+}
+
+test('L315: a data centre without a copy reads ONE row of gw_memo (another data centre\'s), and only one request in the world reads the products again', async () => {
+  let t = NOW;
+  const d1 = sharedD1();
+  const london = memCache();
+  const athens = memCache();
+  const a = edgeMemo('cargearworld.com', london, { now: () => t, db: d1 });
+  const b = edgeMemo('cargearworld.com', athens, { now: () => t, db: d1 });
+  let reads = 0;
+  let value = 'v1';
+  const compute = async () => { reads++; return { rows: [{ c: 'tyres', n: 3 }], v: value }; };
+  const args = { cutoff: '2026-11-14', layout: 'agw' };
+  assert.deepEqual(await a('census', args, 3600, compute), { rows: [{ c: 'tyres', n: 3 }], v: 'v1' });
+  assert.equal(reads, 1);
+  const row = d1.sql.prepare('SELECT key, value, at, lease FROM gw_memo').all();
+  assert.equal(row.length, 1);
+  assert.equal(row[0].key, await memoPath('census', args), 'the key: the question without the domain (one database per site)');
+  assert.equal(row[0].at, NOW);
+  // Another data centre: the row, not the products.
+  t = NOW + 10 * 60 * 1000;
+  value = 'v2';
+  assert.deepEqual(await b('census', args, 3600, compute), { rows: [{ c: 'tyres', n: 3 }], v: 'v1' });
+  assert.equal(reads, 1, 'the second data centre read one row, not the products');
+  assert.equal(athens.store.size, 1, 'and keeps it in its own cache');
+  d1.log.length = 0;
+  assert.deepEqual(await b('census', args, 3600, compute), { rows: [{ c: 'tyres', n: 3 }], v: 'v1' });
+  assert.equal(d1.log.length, 0, 'then its own cache: not even the row');
+  // After the hour: the first data centre to ask takes the lease of the row and reads the products; another data centre
+  // at the same moment keeps the row's copy.
+  t = NOW + HOUR + 60 * 1000;
+  let release;
+  const slow = async () => { reads++; await new Promise(res => { release = res; }); return { rows: [], v: value }; };
+  const first = a('census', args, 3600, slow);
+  await new Promise(res => setTimeout(res, 20));
+  const third = edgeMemo('cargearworld.com', memCache(), { now: () => t, db: d1 });
+  assert.deepEqual(await third('census', args, 3600, compute), { rows: [{ c: 'tyres', n: 3 }], v: 'v1' }, 'the lease is taken: the copy');
+  assert.equal(reads, 2, 'one request in the world reads the products again');
+  release();
+  assert.deepEqual(await first, { rows: [], v: 'v2' });
+  assert.equal(d1.sql.prepare('SELECT lease FROM gw_memo').get().lease, 0, 'the lease ends with the new copy');
+  t += 60 * 1000;
+  assert.deepEqual(await edgeMemo('cargearworld.com', memCache(), { now: () => t, db: d1 })('census', args, 3600, compute), { rows: [], v: 'v2' });
+  assert.equal(reads, 2, 'everyone gets the new copy from the row');
+  // A busy D1 while the row is old: the row's copy (up to a day), like the data centre's copy.
+  t += 2 * HOUR;
+  const busy = async () => { reads++; throw new Error('D1 DB is overloaded. Too many resources consumed within a 10 second window.'); };
+  assert.deepEqual(await edgeMemo('cargearworld.com', memCache(), { now: () => t, db: d1 })('census', args, 3600, busy), { rows: [], v: 'v2' });
+});
+
+test('L315: only the heavy questions share (never a search, never the price history); too big stays per data centre; no table = as before', async () => {
+  assert.equal(sharedQuestion('census', { cutoff: '' }), true);
+  for (const n of ['catcounts', 'stats', 'collections', 'home', 'subcats', 'facets']) assert.equal(sharedQuestion(n, { view: null }), true, n);
+  assert.equal(sharedQuestion('count', { sql: 'p.is_active = 1 AND p.category_slug = ?', binds: ['tyres'] }), true);
+  assert.equal(sharedQuestion('count', { sql: '+p.is_active = 1 AND p.id IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ?)', binds: ['wiper'] }), false, 'a search');
+  assert.equal(sharedQuestion('price-history', { code: 'agw' }), false);
+  let t = NOW;
+  const d1 = sharedD1();
+  const big = 'x'.repeat(SHARED_MAX_CHARS + 10);
+  assert.equal(await edgeMemo('technologygearworld.com', memCache(), { now: () => t, db: d1 })('stats', { a: 1 }, 3600, async () => big), big);
+  assert.equal(d1.sql.prepare('SELECT COUNT(*) AS n FROM gw_memo').get().n, 0, 'too big: not in the table');
+  const searchArgs = { sql: '+p.is_active = 1 AND p.id IN (SELECT rowid FROM products_fts WHERE products_fts MATCH ?)', binds: ['x'] };
+  await edgeMemo('technologygearworld.com', memCache(), { now: () => t, db: d1 })('count', searchArgs, 3600, async () => ({ n: 1 }));
+  assert.equal(d1.sql.prepare('SELECT COUNT(*) AS n FROM gw_memo').get().n, 0, 'a search: not in the table');
+  // A database without the table (before tools/memo-table.ps1): the numbers as before; after the first "no such table"
+  // this copy of the Worker does not ask again.
+  const none = sharedD1(false);
+  const memo = edgeMemo('petsgearworld.com', memCache(), { now: () => t, db: none });
+  let reads = 0;
+  assert.deepEqual(await memo('census', { c: 1 }, 3600, async () => { reads++; return 5; }), 5);
+  assert.deepEqual(await memo('catcounts', { c: 2 }, 3600, async () => { reads++; return 6; }), 6);
+  assert.equal(reads, 2);
+  assert.equal(none.log.filter(x => /gw_memo/.test(x)).length, 1, 'one try, then never again in this copy of the Worker');
+  // Without a database (the price history, the tests): as before.
+  assert.equal(await edgeMemo('petsgearworld.com', memCache(), { now: () => t })('census', { c: 3 }, 3600, async () => 7), 7);
+});
+
+test('L315: the 13 sites have the same gw_memo migration, ASCII, one statement; the Worker passes its D1 to the memo', () => {
+  const stmt = 'CREATE TABLE IF NOT EXISTS gw_memo (key TEXT PRIMARY KEY, value TEXT NOT NULL, at INTEGER NOT NULL, lease INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;';
+  const files = [];
+  for (const code of ['cgw', 'mgw', 'wgw', 'kgw', 'hgw', 'ggw', 'tgw', 'agw', 'vgw', 'sgw', 'bgw', 'pgw', 'zgw']) {
+    const f = readdirSync(`sites/${code}/migrations`).filter(x => /_gw_memo\.sql$/.test(x));
+    assert.equal(f.length, 1, code);
+    const text = read(`sites/${code}/migrations/${f[0]}`);
+    assert.ok(/^[\x09\x0a\x0d\x20-\x7e]*$/.test(text), `${code}: ASCII`);
+    assert.deepEqual(text.split('\n').filter(l => l.trim() && !l.startsWith('--')), [stmt], code);
+    files.push(f[0]);
+  }
+  assert.match(read('src/engine.js'), /edgeMemo\(site\.domain, caches\.default, \{ db: env\.DB \}\)/);
+  assert.match(read('tools/memo-table.ps1'), new RegExp(stmt.replace(/[()]/g, '\\$&')));
 });

@@ -14,6 +14,15 @@
 //     visitor of that moment to D1 together;
 //   - stale-if-busy: while D1 is busy (overloaded, an import), a copy up to KEEP_SECONDS old is used instead of failing;
 //     any other error still reaches the caller (src/db.js noIndexRetry() needs it).
+//
+// 14 Dec 2026 (owner «ΕΓΚΡΙΝΩ P1 ΠΙΝΑΚΑΣ GW_MEMO 13 SITES», lessons L315): one copy per data centre still meant ~170
+// readings of the census a day per site (D1 query insights 7-12 Dec: the census, the counts and the filters of the categories
+// ~1.7 billion rows a day of the ~3.5). Behind the cache of the data centre there is now the site's own small table
+// gw_memo in its D1 (sites/<site>/migrations/*_gw_memo.sql, made by tools/memo-table.ps1): a data centre without a fresh
+// copy reads ONE row there (the copy another data centre made), and only when that row is old does ONE request in the
+// whole world read the products again (a lease in the row, LEASE_SECONDS). Only the questions that read many rows share
+// (SHARED_NAMES, never a search: its count is small since L313 and its words would fill the table). Without the table
+// (before the tool ran, or a failure of D1 there) everything works as before: per data centre.
 import { isDbBusy, STALE_SECONDS } from './http.js';
 
 export const MEMO_VERSION = 'l159-2';
@@ -37,16 +46,58 @@ export function memoAllowed(env) {
 // The address a question is kept under: the site's own domain (one site never reads another's numbers), the question's
 // name and a hash of everything its answer depends on (args), and the version of the stored shape.
 export async function memoKeyUrl(domain, name, args) {
-  return `https://${domain}/__gw-memo/${name}/${await hashOf(JSON.stringify(args))}?v=${MEMO_VERSION}`;
+  return `https://${domain}/${await memoPath(name, args)}`;
+}
+// The same key without the domain: the key of the row in the site's own gw_memo (one database per site).
+export async function memoPath(name, args) {
+  return `__gw-memo/${name}/${await hashOf(JSON.stringify(args))}?v=${MEMO_VERSION}`;
+}
+
+// ---- The shared copy in the site's own D1 (L315) ----
+export const MEMO_TABLE = 'gw_memo';
+export const SHARED_NAMES = Object.freeze(['census', 'catcounts', 'stats', 'collections', 'home', 'subcats', 'facets', 'count']);
+export const SHARED_MAX_CHARS = 900000; // a bigger answer stays per data centre (D1 keeps rows up to 2 MB)
+export const SHARED_KEEP_DAYS = 2; // rows older than this are deleted now and then (CLEAN_EVERY of the writes)
+export const CLEAN_EVERY = 500;
+// A question that shares: one of SHARED_NAMES, without search words (a search's count reads only its matches, L313).
+export function sharedQuestion(name, args) {
+  if (!SHARED_NAMES.includes(name)) return false;
+  let text = '';
+  try { text = JSON.stringify(args) || ''; } catch { return false; }
+  return !/products_fts|"search"\s*:\s*"[^"]/.test(text);
+}
+const NO_TABLE = new Set(); // per copy of the Worker: the databases (sites) without the table, so no error on every page
+const noTable = err => /no such table:\s*gw_memo/i.test(String((err && err.message) || err || ''));
+async function readShared(db, key) {
+  const r = await db.prepare('SELECT value, at, lease FROM gw_memo WHERE key = ?').bind(key).first();
+  if (!r || !Number.isFinite(Number(r.at))) return null;
+  let value;
+  try { value = JSON.parse(r.value); } catch { return null; }
+  return { at: Number(r.at), lease: Number(r.lease) || 0, value };
+}
+// The lease of the row: one request in the world reads the products again; the others keep the row's copy.
+async function leaseShared(db, key, t) {
+  const r = await db.prepare('UPDATE gw_memo SET lease = ? WHERE key = ? AND lease <= ?').bind(t + LEASE_SECONDS * 1000, key, t).run();
+  return Number((r && r.meta && r.meta.changes) || 0) > 0;
+}
+async function writeShared(db, key, at, value, t) {
+  const text = JSON.stringify(value);
+  if (typeof text !== 'string' || text.length > SHARED_MAX_CHARS) return false;
+  await db.prepare('INSERT INTO gw_memo (key, value, at, lease) VALUES (?, ?, ?, 0) ON CONFLICT(key) DO UPDATE SET value = excluded.value, at = excluded.at, lease = 0')
+    .bind(key, text, at).run();
+  if (Math.floor(Math.random() * CLEAN_EVERY) === 0) await db.prepare('DELETE FROM gw_memo WHERE at < ?').bind(t - SHARED_KEEP_DAYS * 86400 * 1000).run();
+  return true;
 }
 
 // A stored copy: { at: <ms when read from D1>, lease: <ms until which a request is reading it again>, value }.
 const usable = x => (x && typeof x === 'object' && Number.isFinite(x.at) && Object.prototype.hasOwnProperty.call(x, 'value') ? x : null);
 
 // cache: a Cache (caches.default in the Worker; tests pass their own). domain: the site's domain.
-// opts.now: the clock (tests); Date.now otherwise.
+// opts.now: the clock (tests); Date.now otherwise. opts.db: the site's D1 (the shared copy, L315); without it, per data
+// centre only, as before.
 export function edgeMemo(domain, cache, opts = {}) {
   const now = typeof opts.now === 'function' ? opts.now : () => Date.now();
+  const db = opts.db && typeof opts.db.prepare === 'function' ? opts.db : null;
   async function keep(key, entry, seconds) {
     try {
       await cache.put(key, new Response(JSON.stringify(entry), {
@@ -74,14 +125,42 @@ export function edgeMemo(domain, cache, opts = {}) {
         await keep(key, { at: old.at, lease: t + LEASE_SECONDS * 1000, value: old.value }, keepFor - age / 1000);
       }
     }
+    // The shared copy (L315): one row of gw_memo. A failure there never fails the page: per data centre, as before.
+    const share = Boolean(db) && !NO_TABLE.has(domain) && sharedQuestion(name, args);
+    let skey = null;
+    let row = null;
+    if (share) {
+      try {
+        skey = await memoPath(name, args);
+        row = await readShared(db, skey);
+        if (row) {
+          const rage = t - row.at;
+          const copy = { at: row.at, lease: 0, value: row.value };
+          if (rage < fresh * 1000) {
+            if (key) await keep(key, copy, keepFor - rage / 1000);
+            return row.value;
+          }
+          // Old: ONE request in the world takes the lease and reads the products; the others keep the row's copy.
+          if (!(await leaseShared(db, skey, t)) && rage < (fresh + SWR_SECONDS) * 1000) return row.value;
+        }
+      } catch (err) {
+        if (noTable(err)) NO_TABLE.add(domain);
+        skey = null;
+      }
+    }
     let value;
     try {
       value = await compute();
     } catch (err) {
       if (old && isDbBusy(err) && t - old.at < keepFor * 1000) return old.value;
+      if (row && isDbBusy(err) && t - row.at < keepFor * 1000) return row.value;
       throw err;
     }
-    if (key) await keep(key, { at: now(), lease: 0, value }, keepFor);
+    const at = now();
+    if (key) await keep(key, { at, lease: 0, value }, keepFor);
+    if (skey) {
+      try { await writeShared(db, skey, at, value, t); } catch (err) { if (noTable(err)) NO_TABLE.add(domain); }
+    }
     return value;
   };
 }

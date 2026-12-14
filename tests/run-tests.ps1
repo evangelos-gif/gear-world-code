@@ -7259,6 +7259,123 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 21c. memo-table.ps1 (P1 of the D1 reads, lessons L315: the table gw_memo on the 13 sites) with a fake wrangler (Windows only).
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'memo-table.ps1 (fake wrangler)'
+    $mTool = Join-Path (Join-Path $repo 'tools') 'memo-table.ps1'
+    $mState = Join-Path $work 'memo-state'
+    $mBin = Join-Path $work 'memo-bin'
+    $mWork = Join-Path $work 'memo-work'
+    $mOut = Join-Path $work 'memo-reports'
+    New-Item -ItemType Directory -Path $mState, $mBin -Force | Out-Null
+    $mBookmark = '00000085-0000024c-00004c6d-' + [guid]::NewGuid().ToString('N')
+    $mNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'echo %* | findstr /L /C:"time-travel info" >nul && goto ttinfo',
+        'echo %* | findstr /L /C:"sqlite_master" >nul && goto tables',
+        'echo %* | findstr /L /C:"COUNT(*)" >nul && goto count',
+        'echo %* | findstr /L /C:"gw-memo-drop" >nul && goto drop',
+        'echo %* | findstr /L /C:"--file" >nul && goto create',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':ttinfo',
+        'if exist "%GW_FAKE_STATE%\ttfail.flag" goto ttfail',
+        ('echo The current bookmark is ' + $mBookmark),
+        'exit /b 0',
+        ':ttfail',
+        'echo X [ERROR] A request to the Cloudflare API failed. [code: 7500]',
+        'exit /b 1',
+        ':tables',
+        'if exist "%GW_FAKE_STATE%\%5.tbl" echo [{"results":[{"name":"gw_memo"}],"success":true}]',
+        'if not exist "%GW_FAKE_STATE%\%5.tbl" echo [{"results":[],"success":true}]',
+        'exit /b 0',
+        ':count',
+        'echo [{"results":[{"n":0}],"success":true}]',
+        'exit /b 0',
+        ':create',
+        'if exist "%GW_FAKE_STATE%\createfail.flag" goto createfail',
+        'echo made> "%GW_FAKE_STATE%\%5.tbl"',
+        'echo Executed 1 command.',
+        'exit /b 0',
+        ':createfail',
+        'echo X [ERROR] A request to the Cloudflare API failed. Something else. [code: 10021]',
+        'exit /b 1',
+        ':drop',
+        'del "%GW_FAKE_STATE%\%5.tbl" >nul 2>&1',
+        'echo Executed 1 command.',
+        'exit /b 0'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $mBin 'npx.cmd'), $mNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    $oldPath = $env:PATH
+    $env:PATH = $mBin + ';' + $oldPath
+    $env:GW_FAKE_STATE = $mState
+    $mCalls = Join-Path $mState 'calls.log'
+    function Run-M([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $mTool, '-WorkDir', $mWork, '-OutDir', $mOut, '-SkipInstall', '-NoClipboard') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function MText([string]$p) { if (Test-Path -LiteralPath $p) { return [System.IO.File]::ReadAllText($p) } else { return '' } }
+    function MCount([string]$pattern) { return ([regex]::Matches((MText $mCalls), $pattern)).Count }
+    function MLast([string]$filter) {
+        $f = @(Get-ChildItem -LiteralPath $mOut -Filter $filter -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName)
+    }
+    function MFlag([string]$n, [bool]$on) { $f = Join-Path $mState ($n + '.flag'); if ($on) { Write-Utf8 $f 'x' } else { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } }
+    $mTables = { @(Get-ChildItem -LiteralPath $mState -Filter '*.tbl' -ErrorAction SilentlyContinue).Count }
+    try {
+        # check: reads only
+        Check ((Run-M @('-Step', 'check')) -eq 0) 'memo-table check: exit 0'
+        $r = MLast 'MEMO_TABLE_CHECK_*.txt'
+        Check ($r.Contains('Με τον πίνακα: 0 από 13') -and ([regex]::Matches($r, 'δεν υπάρχει ακόμα')).Count -eq 13 -and $r.Contains('ΕΓΚΡΙΝΩ P1 ΠΙΝΑΚΑΣ GW_MEMO 13 SITES')) 'memo-table check: 13 databases without the table, the phrase named'
+        Check ((MCount '--file') -eq 0 -and (MCount 'time-travel') -eq 0) 'memo-table check: nothing executed, no restore point'
+        Check ((Run-M @('-Step', 'check', '-Apply')) -eq 2) 'memo-table check with -Apply: wrong use, exit 2'
+        # nothing changes without -Apply or with the wrong phrase
+        Check ((Run-M @('-Step', 'apply')) -eq 0 -and (MCount '--file') -eq 0) 'memo-table apply without -Apply: nothing changes'
+        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ P1 ΣΒΗΣΙΜΟ GW_MEMO 13 SITES')) -eq 1 -and (MCount '--file') -eq 0) 'memo-table apply with the wrong phrase: exit 1, nothing changes'
+        Check (-not (Test-Path -LiteralPath (Join-Path $mWork 'backups'))) 'memo-table apply with the wrong phrase: no backup folder either'
+        # backup first: no restore point, no change
+        MFlag 'ttfail' $true
+        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ P1 ΠΙΝΑΚΑΣ GW_MEMO 13 SITES')) -eq 11 -and (MCount '--file') -eq 0 -and (& $mTables) -eq 0) 'memo-table apply: no restore point, exit 11 and no table made'
+        MFlag 'ttfail' $false
+        # the phrase: 13 restore points first, then the 13 tables
+        Remove-Item -LiteralPath $mCalls -Force
+        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'egkrino p1 pinakas gw_memo 13 sites')) -eq 0) 'memo-table apply with the phrase: exit 0'
+        $c = MText $mCalls
+        Check ((MCount 'time-travel info') -eq 13 -and (MCount '--file') -eq 13 -and $c.LastIndexOf('time-travel info') -lt $c.IndexOf('--file') -and (& $mTables) -eq 13) 'memo-table apply: 13 restore points before any change, then the 13 tables'
+        Check ((MCount '_gw_memo\.sql') -eq 13 -and (MCount '0004_gw_memo\.sql') -eq 6 -and (MCount '0006_gw_memo\.sql') -eq 7) 'memo-table apply: each site the statement of its own migration file'
+        $r = MLast 'MEMO_TABLE_APPLY_*.txt'
+        Check ($r.Contains('Αποτέλεσμα: ΕΤΟΙΜΟ') -and ([regex]::Matches($r, 'ο πίνακας υπάρχει \(άδειος\): ΕΝΤΑΞΕΙ')).Count -eq 13) 'memo-table apply: the report says each table is there'
+        $bk = @(Get-ChildItem -LiteralPath (Join-Path $mWork 'backups') -Directory -Filter 'apply-*' | Sort-Object Name | Select-Object -Last 1)
+        $note = ''
+        if ($bk.Count -eq 1) { $note = MText (Join-Path $bk[0].FullName 'rollback.txt') }
+        Check (([regex]::Matches($note, 'd1 time-travel restore [a-z\-]+ --bookmark=' + [regex]::Escape($mBookmark))).Count -eq 13 -and $note.Contains('-Step remove -Apply')) 'memo-table apply: the rollback note has the 13 restore commands and the way to remove the table'
+        # again: there already, nothing asked or changed
+        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ P1 ΠΙΝΑΚΑΣ GW_MEMO 13 SITES')) -eq 0 -and (MCount '--file') -eq 13) 'memo-table apply again: already on the 13, nothing changes'
+        Check ((MLast 'MEMO_TABLE_APPLY_*.txt').Contains('υπάρχει ήδη και στις 13')) 'memo-table apply again: the report says so'
+        # a failing change stops there and says what is done
+        Remove-Item -LiteralPath (Join-Path $mState 'car-gear-world.tbl') -Force
+        MFlag 'createfail' $true
+        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ P1 ΠΙΝΑΚΑΣ GW_MEMO 13 SITES')) -eq 12) 'memo-table apply: a failing change, exit 12'
+        Check ((MLast 'MEMO_TABLE_APPLY_*.txt').Contains('AGW: ΠΡΟΒΛΗΜΑ')) 'memo-table apply: the failing site is named'
+        MFlag 'createfail' $false
+        Check ((Run-M @('-Step', 'apply', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ P1 ΠΙΝΑΚΑΣ GW_MEMO 13 SITES')) -eq 0 -and (& $mTables) -eq 13) 'memo-table apply: the missing one after the failure'
+        # remove: its own phrase, restore points first, then the 13 tables go
+        Check ((Run-M @('-Step', 'remove', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ P1 ΠΙΝΑΚΑΣ GW_MEMO 13 SITES')) -eq 1 -and (& $mTables) -eq 13) 'memo-table remove with the apply phrase: exit 1, nothing removed'
+        Check ((Run-M @('-Step', 'remove', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ P1 ΣΒΗΣΙΜΟ GW_MEMO 13 SITES')) -eq 0 -and (& $mTables) -eq 0 -and (MCount 'gw-memo-drop') -eq 13) 'memo-table remove with its phrase: the 13 tables go'
+        # never anything but the table: no products, no other table, no ids in the reports
+        $allCalls = MText $mCalls
+        Check (-not ($allCalls -match '(?i)products|INSERT|UPDATE |DELETE ')) 'memo-table: never the products or another statement on the command line'
+        $allReports = (@(Get-ChildItem -LiteralPath $mOut -Filter 'MEMO_TABLE_*.txt') | ForEach-Object { MText $_.FullName }) -join "`n"
+        Check (-not ($allReports -match '\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b')) 'memo-table: no id in any report'
+    } finally {
+        $env:PATH = $oldPath
+        Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+    }
+}
+
 # 26. bol-remove.ps1 (bol.com off every site at once, lessons L204) with a fake wrangler (Windows only: runs .cmd files).
 # Its own folders and names (bolrm-*, Rm*): section 17c (the bol.com refresh) has br-* and BR*, and PowerShell names ignore case.
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
