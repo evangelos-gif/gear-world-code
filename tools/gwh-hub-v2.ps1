@@ -282,6 +282,9 @@
   again, the D1 and the sites do not change), then it tries https://gearworld.gr/ up to 24 times, 20 seconds apart.
   Phrases of this release, in this order: ΕΓΚΡΙΝΩ HUB GR PREVIEW, ΕΓΚΡΙΝΩ HUB GR LIVE, ΕΓΚΡΙΝΩ HUB GR DOMAIN,
   ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW (one paste: gw-chain -Job gearworld-gr, one phrase ΕΓΚΡΙΝΩ GEARWORLD.GR LIVE).
+  gearworld.gr without the English gift guides (lessons L323, GR · Manager 15/12/2026): the Greek home page has no link
+  to /guides/ or /christmas-delivery/, one Greek line in their place; gearworld.gr/guides/... and /christmas-delivery/
+  send to the Greek home page #gifts (302). The preview and the live step check both; gearworldhub.com does not change.
   Report: <home>\gear-world-reports\GWH_HUB_V2_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
@@ -336,7 +339,7 @@ $Bad = 'Magenta'
 
 # What each file of the change does, in the words of the report.
 $About = @{
-    'worker.js' = 'L312: τίτλος του gearworld.gr «Gear World – Σύγκριση τιμών για ό,τι ψάχνετε» · L293: το gearworld.gr, η ελληνική σελίδα του Gear World από τον ίδιο Worker - ελληνικά από τον server για όλους (και για τη Google), χώρα Ελλάδα για αναζήτηση, «Picked from», μπάρα Mega Stores και μπάρα χώρας, canonical gearworld.gr, μόνο «Gear World», δικό του robots.txt και sitemap.xml, το www.gearworld.gr και το gearworldhub.com/gr/ στέλνουν στο gearworld.gr · L305: στο gearworld.gr κάθε ελληνική σελίδα (αρχική, «Σχετικά», «Η λίστα μου», πολιτικές, επικοινωνία) βγαίνει ελληνική από τον server: κείμενα, κουμπιά, ετικέτες, τίτλος, περιγραφή, το μενού γλώσσας στα Ελληνικά, το ελληνικό σήμα Google Play και η ελληνική προεπισκόπηση για Viber/Facebook (og:*, εικόνα og-gr.jpg)· το gearworldhub.com μένει όπως είναι'
+    'worker.js' = 'L323: στο gearworld.gr χωρίς τους 5 αγγλικούς οδηγούς δώρων και το /christmas-delivery/: μία ελληνική γραμμή χωρίς link στη θέση τους, και τα /guides/... και /christmas-delivery/ του gearworld.gr πάνε στην ελληνική αρχική #gifts (302)· το gearworldhub.com δεν αλλάζει · L312: τίτλος του gearworld.gr «Gear World – Σύγκριση τιμών για ό,τι ψάχνετε» · L293: το gearworld.gr, η ελληνική σελίδα του Gear World από τον ίδιο Worker - ελληνικά από τον server για όλους (και για τη Google), χώρα Ελλάδα για αναζήτηση, «Picked from», μπάρα Mega Stores και μπάρα χώρας, canonical gearworld.gr, μόνο «Gear World», δικό του robots.txt και sitemap.xml, το www.gearworld.gr και το gearworldhub.com/gr/ στέλνουν στο gearworld.gr · L305: στο gearworld.gr κάθε ελληνική σελίδα (αρχική, «Σχετικά», «Η λίστα μου», πολιτικές, επικοινωνία) βγαίνει ελληνική από τον server: κείμενα, κουμπιά, ετικέτες, τίτλος, περιγραφή, το μενού γλώσσας στα Ελληνικά, το ελληνικό σήμα Google Play και η ελληνική προεπισκόπηση για Viber/Facebook (og:*, εικόνα og-gr.jpg)· το gearworldhub.com μένει όπως είναι'
     'photo-search.js' = 'κρατά το μοντέλο της μετάφρασης της αναζήτησης (ίδιο με της φωτογραφίας) και διαβάζει την απάντησή του σε κάθε μορφή (L173)· η αναζήτηση με φωτογραφία δεν αλλάζει'
     'security.js'           = 'νέο αρχείο: έλεγχος Turnstile, ημερήσια όρια του δικτύου (εγγραφές, μεταφράσεις), headers (L106)'
     'mailerlite.js'         = 'η φόρμα του Hub θέλει το token του Turnstile· ημερήσιο όριο εγγραφών για όλο το δίκτυο, μικρό δικό της για την εφαρμογή (L106) · L255: οι εγγραφές με γλώσσα pl-PL (από το Hub και από τα sites) κρατούν pl-PL αντί για en-GB'
@@ -351,7 +354,7 @@ $About = @{
     'gr-texts.js'           = 'νέο αρχείο (L305): τα ελληνικά κείμενα του gearworld.gr από τον server (φτιάχνεται από το tools/gwh-gr-texts.mjs με τα ελληνικά που έχουν ήδη τα scripts του Hub και τα νομικά κείμενα el-GR)· έτσι η Google, η Bing, ο έλεγχος του Microsoft Ads, το Viber και το Facebook βλέπουν ελληνικά, όχι αγγλικά'
     'gr-pages.js'           = 'νέο αρχείο (L302): οι ελληνικές σελίδες του gearworld.gr για τη Google, «Είδες στο βίντεο;» (/video/) και «Δώρο για τη γιορτή του …» (/dora/<όνομα>/), με τα προϊόντα που διάλεξε η GR, ζωντανά από τα sites (?ids=), μόνο όσα στέλνουν στην Ελλάδα, σε €, με «τιμή ελέγχου»· κάθε κάρτα ανοίγει τη σελίδα του προϊόντος στα ελληνικά, ποτέ /out/ ή /go/· στον χάρτη του gearworld.gr'
     'poster-scan.js'        = 'η μέτρηση των αφισών (ίδια με αυτή που μπήκε με το POSTER STATS)'
-    'public/index.html' = 'L312: τίτλος «Gear World Hub – Compare Prices Across Every Gear World» και περιγραφή με σύγκριση τιμών · L293: η αρχική λέει και τις δύο διευθύνσεις (hreflang el-GR = gearworld.gr, en-GB και x-default = gearworldhub.com) · νέα ?v= για translations.js και hub-look.js · L305: προεπισκόπηση για Viber, Facebook, WhatsApp και X (og:* και twitter:*, εικόνα og-hub.jpg)'
+    'public/index.html' = 'L323: νέα ?v= για το hub-v2.js · L312: τίτλος «Gear World Hub – Compare Prices Across Every Gear World» και περιγραφή με σύγκριση τιμών · L293: η αρχική λέει και τις δύο διευθύνσεις (hreflang el-GR = gearworld.gr, en-GB και x-default = gearworldhub.com) · νέα ?v= για translations.js και hub-look.js · L305: προεπισκόπηση για Viber, Facebook, WhatsApp και X (og:* και twitter:*, εικόνα og-hub.jpg)'
     'public/legal/i18n/el-GR.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα el-GR για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/de-DE.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα de-DE για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
     'public/legal/i18n/fr-FR.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα fr-FR για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου)'
@@ -371,7 +374,7 @@ $About = @{
     'public/cookies/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
     'public/affiliate-disclosure/index.html' = 'L293: νέα ?v= για το legal.js (gearworld.gr)'
     'public/hub-v2.css'     = 'L282: η μπάρα Mega Stores μικρότερη (46/56/64 px) · στο κινητό το Pets και το Stores μικρά, το ένα δίπλα στο άλλο (όπως οι άλλες κάρτες)· κάτω από 380 px εικόνα 40 px και τίτλος 13 px, ώστε το «Καταστήματα» να χωράει σε μία γραμμή (L166) · L182: η εμφάνιση του μικρού παραθύρου εγγραφής (έως 30% της οθόνης στο κινητό, πάνω από τη μπάρα αναζήτησης) · L192: η εμφάνιση της μπάρας Mega Stores: στο κινητό όσο 2 κάρτες κόσμων δίπλα-δίπλα (72 px ύψος), στον υπολογιστή όσο 7 κάρτες (όλο το πλάτος) και μισό ύψος κάρτας (145 px), οι κάρτες 7 ανά γραμμή (13 κόσμοι + Stores = 2 γραμμές), ύψους 290 px· τα ονόματα κυλούν μόνο με CSS, σταματούν όταν περνά το ποντίκι ή η εστίαση, ακίνητα με «λιγότερη κίνηση»· λογότυπα σε λευκό πλαίσιο, ποτέ τεντωμένα ή κομμένα · L218: η εμφάνιση της γραμμής Google Play (κουμπί 60 px, στο κινητό 54 px, ✕ 44 px)'
-    'public/hub-v2.js' = 'L312: το μπάνερ των Χριστουγέννων «Compare prices, for you or as a gift» με κουμπί προς τα 13 Gear Worlds (οι 5 οδηγοί δώρων μένουν) · L282: η κάρτα του gift finder είναι η νέα κάρτα (hub-look.js), «Codes & campaigns» αντί για «Deals» σε 12 γλώσσες, χωρίς τη γραμμή «Big stores in one place» · το όνομα της καμπάνιας μιας προσφοράς στη γλώσσα του επισκέπτη, όπως στο λεξικό του site της (campaignNames, L176)· η κάρτα «Featured pick» σε 11 γλώσσες (το κατάστημα και το site του αμετάφραστα), και ένα link προς ένα από τα 13 sites παίρνει τη γλώσσα που διάλεξε ο επισκέπτης στο Hub (?lang=) τη στιγμή που πατιέται (L174)· όλα τα άλλα όπως είναι live · L188: τα κείμενα του link Black Friday σε 11 γλώσσες · L192: τα κείμενα της μπάρας Mega Stores σε 11 γλώσσες (megaLine, megaNames· τα ονόματα των καταστημάτων αμετάφραστα) · L218: η γραμμή Google Play: φαίνεται εκτός από iPhone/iPad και αν ο επισκέπτης την έκλεισε, το κουμπί της Google στη γλώσσα του επισκέπτη, κείμενα σε 11 γλώσσες · L222: τα κείμενα της κάρτας «Featured pick» (featured*) έφυγαν · L254: τα κείμενα του link «Christmas delivery» σε 11 γλώσσες (xdLead, xdLink) · L255: όλα τα κείμενα και στα Πολωνικά (12 γλώσσες)· στα Πολωνικά το κουμπί Google Play μένει το αγγλικό, με τις αγγλικές λέξεις του (δεν υπάρχει πολωνικό αρχείο της Google στο play/) · L282 (6/12, ιδέα Α): η εποχή σε μία γραμμή κειμένου κάτω από τα προϊόντα, χωρίς βίντεο· από 25/12 αντίστροφη μέτρηση για την Πρωτοχρονιά (12 γλώσσες) · το κουμπί «See the deals» γίνεται «See codes and campaigns» (12 γλώσσες, όπως στην εφαρμογή, L107) · 7/12: τα 5 κουμπιά των οδηγών δώρων στην κάρτα των Χριστουγέννων (υπολογιστής, 12 γλώσσες)'
+    'public/hub-v2.js' = 'L323: στο gearworld.gr χωρίς τα κουμπιά των οδηγών δώρων στην κάρτα της εποχής (PC) · L312: το μπάνερ των Χριστουγέννων «Compare prices, for you or as a gift» με κουμπί προς τα 13 Gear Worlds (οι 5 οδηγοί δώρων μένουν) · L282: η κάρτα του gift finder είναι η νέα κάρτα (hub-look.js), «Codes & campaigns» αντί για «Deals» σε 12 γλώσσες, χωρίς τη γραμμή «Big stores in one place» · το όνομα της καμπάνιας μιας προσφοράς στη γλώσσα του επισκέπτη, όπως στο λεξικό του site της (campaignNames, L176)· η κάρτα «Featured pick» σε 11 γλώσσες (το κατάστημα και το site του αμετάφραστα), και ένα link προς ένα από τα 13 sites παίρνει τη γλώσσα που διάλεξε ο επισκέπτης στο Hub (?lang=) τη στιγμή που πατιέται (L174)· όλα τα άλλα όπως είναι live · L188: τα κείμενα του link Black Friday σε 11 γλώσσες · L192: τα κείμενα της μπάρας Mega Stores σε 11 γλώσσες (megaLine, megaNames· τα ονόματα των καταστημάτων αμετάφραστα) · L218: η γραμμή Google Play: φαίνεται εκτός από iPhone/iPad και αν ο επισκέπτης την έκλεισε, το κουμπί της Google στη γλώσσα του επισκέπτη, κείμενα σε 11 γλώσσες · L222: τα κείμενα της κάρτας «Featured pick» (featured*) έφυγαν · L254: τα κείμενα του link «Christmas delivery» σε 11 γλώσσες (xdLead, xdLink) · L255: όλα τα κείμενα και στα Πολωνικά (12 γλώσσες)· στα Πολωνικά το κουμπί Google Play μένει το αγγλικό, με τις αγγλικές λέξεις του (δεν υπάρχει πολωνικό αρχείο της Google στο play/) · L282 (6/12, ιδέα Α): η εποχή σε μία γραμμή κειμένου κάτω από τα προϊόντα, χωρίς βίντεο· από 25/12 αντίστροφη μέτρηση για την Πρωτοχρονιά (12 γλώσσες) · το κουμπί «See the deals» γίνεται «See codes and campaigns» (12 γλώσσες, όπως στην εφαρμογή, L107) · 7/12: τα 5 κουμπιά των οδηγών δώρων στην κάρτα των Χριστουγέννων (υπολογιστής, 12 γλώσσες)'
     'public/play/google-play-en.png' = 'νέο αρχείο: το επίσημο κουμπί «Get it on Google Play» της Google (Αγγλικά), όπως το δίνει η Google, χωρίς καμία αλλαγή (L218)'
     'public/play/google-play-el.png' = 'νέο αρχείο: το επίσημο κουμπί «Get it on Google Play» της Google (Ελληνικά), όπως το δίνει η Google, χωρίς καμία αλλαγή (L218)'
     'public/play/google-play-de.png' = 'νέο αρχείο: το επίσημο κουμπί «Get it on Google Play» της Google (Γερμανικά), όπως το δίνει η Google, χωρίς καμία αλλαγή (L218)'
@@ -811,7 +814,22 @@ function Test-GrHome([string]$grHtml) {
     if (-not $grHtml.Contains('<meta property="og:image" content="https://gearworld.gr/og-gr.jpg">')) { $miss += 'προεπισκόπηση og-gr.jpg' }
     if ($grHtml.Contains('>Gift finder<') -or $grHtml.Contains('>Choose a world<') -or $grHtml.Contains('>Show me ideas<')) { $miss += 'αγγλικά κείμενα (L305)' }
     if (-not $grHtml.Contains('<option value="el-GR" selected>')) { $miss += 'μενού γλώσσας' }
+    # L323: no link to the English gift guides or /christmas-delivery/, the Greek line in their place.
+    if ($grHtml.Contains('href="/guides/') -or $grHtml.Contains('href="/christmas-delivery') -or -not $grHtml.Contains('<p class="gwh2-guides gwh2-gr-xmas">Παράδοση πριν από τα Χριστούγεννα:')) { $miss += 'links οδηγών/παράδοσης (L323)' }
     return $miss
+}
+# L323: gearworld.gr/guides/... and /christmas-delivery/ send to the Greek home page #gifts (302); read without following.
+function Test-GrNoGuides([string]$base, [bool]$isLive) {
+    $bad = @()
+    foreach ($p in @('/guides/christmas-gifts-for-him/', '/christmas-delivery/')) {
+        if ($isLive) { $res = Get-Web ($GrUrl + $p + '?gwcheck=' + $stamp) 'GR' '' $true; $want = $GrUrl + '/#gifts' }
+        else { $res = Get-Web ($base + $p + '?gwcheck=' + $stamp) 'GR' 'gr' $true; $want = $base + '/#gifts' }
+        $loc = ''
+        if ($res.headers) { $loc = [string]$res.headers['Location'] }
+        if ($res.status -ne 302 -or $loc -ne $want) { $bad += ('{0} -> {1} {2}' -f $p, $res.status, $loc) }
+    }
+    if ($bad.Count -eq 0) { Say '  gearworld.gr: /guides/... και /christmas-delivery/ πάνε στην ελληνική αρχική #gifts (302, L323): ΕΝΤΑΞΕΙ' $Ok }
+    else { Say ('  gearworld.gr οδηγοί/παράδοση (L323): ΠΡΟΒΛΗΜΑ - {0}' -f ($bad -join '; ')) $Bad }
 }
 function Test-GrEdition([string]$base, [bool]$isLive, [string]$hubHtml) {
     $enc = New-Object System.Text.UTF8Encoding($false)
@@ -827,15 +845,17 @@ function Test-GrEdition([string]$base, [bool]$isLive, [string]$hubHtml) {
         # L305: gearworld.gr itself, as Bing, Microsoft Ads and Viber see it (no scripts): Greek from the server.
         $grLive = Get-Web ($GrUrl + '/?gwcheck=' + $stamp) 'GB'
         $grLiveMiss = @(Test-GrHome $enc.GetString($grLive.bytes))
-        if ($grLive.status -eq 200 -and $grLiveMiss.Count -eq 0) { Say '  https://gearworld.gr/: ελληνικά από τον server (κείμενα, μενού, προεπισκόπηση og-gr.jpg, L305): ΕΝΤΑΞΕΙ' $Ok }
+        if ($grLive.status -eq 200 -and $grLiveMiss.Count -eq 0) { Say '  https://gearworld.gr/: ελληνικά από τον server (κείμενα, μενού, προεπισκόπηση og-gr.jpg, L305), χωρίς links οδηγών (L323): ΕΝΤΑΞΕΙ' $Ok }
         else { Say ('  https://gearworld.gr/: ΠΡΟΒΛΗΜΑ - απάντηση {0}, λείπει/λάθος: {1}' -f $grLive.status, ($grLiveMiss -join ', ')) $Bad }
+        Test-GrNoGuides $base $true
         return
     }
     $gr = Get-Web ($base + '/?gwcheck=' + $stamp) 'GB' 'gr'
     $grHtml = $enc.GetString($gr.bytes)
     $miss = @(Test-GrHome $grHtml)
-    if ($gr.status -eq 200 -and $miss.Count -eq 0) { Say '  Ελληνική σελίδα gearworld.gr στη δοκιμαστική διεύθυνση: ελληνικά από τον server, canonical gearworld.gr, μόνο «Gear World» (L293): ΕΝΤΑΞΕΙ' $Ok }
+    if ($gr.status -eq 200 -and $miss.Count -eq 0) { Say '  Ελληνική σελίδα gearworld.gr στη δοκιμαστική διεύθυνση: ελληνικά από τον server, canonical gearworld.gr, μόνο «Gear World», χωρίς links οδηγών (L293, L323): ΕΝΤΑΞΕΙ' $Ok }
     else { Say ('  Ελληνική σελίδα gearworld.gr: ΠΡΟΒΛΗΜΑ - απάντηση {0}, λείπει/λάθος: {1}' -f $gr.status, ($miss -join ', ')) $Bad }
+    Test-GrNoGuides $base $false
     $sm = Get-Web ($base + '/sitemap.xml?gwcheck=' + $stamp) '' 'gr'
     $smText = $enc.GetString($sm.bytes)
     if ($sm.status -eq 200 -and $smText.Contains('<loc>https://gearworld.gr/</loc>') -and $smText.Contains('<loc>https://gearworld.gr/privacy/</loc>')) { Say '  sitemap.xml του gearworld.gr: ΕΝΤΑΞΕΙ' $Ok }

@@ -158,9 +158,10 @@ test('L293: /about/, the legal pages and /my-list/ are Greek on gearworld.gr, wi
     assert.ok(!/class="lg-brand"[^>]*>Gear <span>World<\/span> Hub/.test(text), p);
     assert.ok(!text.includes('<small>Hub</small>'), p);
   }
-  // English-only pages are served as they are, their canonical on the Hub.
-  const guides = await ask('https://gearworld.gr/guides/');
-  assert.equal(guides.text, readFileSync(`${PUB}/guides/index.html`, 'utf8'));
+  // English-only pages are served as they are, their canonical on the Hub (L323: not the gift guides, see
+  // gwh-gr-no-guides.test.mjs: they send to the Greek home page).
+  const stores = await ask('https://gearworld.gr/stores/');
+  assert.equal(stores.text, readFileSync(`${PUB}/stores/index.html`, 'utf8'));
 });
 
 test('L293: on the test address the Greek page only with X-GW-Edition: gr (or ?gw_edition=gr); never on the live Hub', async () => {

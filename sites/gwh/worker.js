@@ -2083,8 +2083,8 @@ export async function withCountryLanguage(request, response) {
 //   description, eyebrow, heading and lead; the home page of both addresses names the other (hreflang, in index.html);
 // - no email sign-up box on gearworld.gr yet: its Turnstile check knows only the Hub's address (next Hub release);
 // - its own robots.txt and sitemap.xml (gearworldhub.com/sitemap.xml stays with the gwh-sitemap Worker);
-// - every other page (guides, Stores, Black Friday, Christmas delivery) is served as it is, in English, with its canonical
-//   on gearworldhub.com.
+// - every other page (Stores, Black Friday) is served as it is, in English, with its canonical on gearworldhub.com;
+// - the 5 Christmas gift guides (/guides/...) and /christmas-delivery/ are not on gearworld.gr (L323, below).
 // gearworldhub.com/gr and /gr/... send to gearworld.gr. On the test address the Greek page is asked for with the header
 // X-GW-Edition: gr (or ?gw_edition=gr), so the preview step can check it before the domain exists.
 export const GR_HOST = "gearworld.gr";
@@ -2110,12 +2110,32 @@ export function isGrEdition(request) {
   try { if (new URL(request.url).hostname === GR_HOST) return true; } catch (_) { return false; }
   return GR_PREVIEW.has(request);
 }
+// GWH-GR-NO-GUIDES (lessons L323; GR · Manager's decision in the plan, rev 380, 15 Dec 2026, after the GR checker and the
+// checker of 1 found it): the 5 Christmas gift guides and /christmas-delivery/ are English pages with £ prices, and 53 of
+// the 58 guide products do not deliver to Greece; /christmas-delivery/ gave a Greek visitor only Royal Mail's passed date.
+// On gearworld.gr only (gearworldhub.com does not change, for any country): the home page has no link to them, one Greek
+// line without a link stands where the delivery link was, the PC season card has no guide buttons (hub-v2.js), and
+// anyone who opens gearworld.gr/guides/... or gearworld.gr/christmas-delivery/ goes to the Greek home page, at the gift
+// finder (#gifts), with a 302 (temporary: Greek guides may come after the holidays).
+export const GR_NO_ENGLISH_PAGES = /^\/(?:guides|christmas-delivery)(?:\/|$)/i;
+export const GR_XMAS_LINE = "Παράδοση πριν από τα Χριστούγεννα: κάθε κατάστημα γράφει τη δική του ημερομηνία. Ελέγξτε τη στο κατάστημα πριν αγοράσετε.";
+export const GR_GIFTS_HOME = "/#gifts";
+// The guides and the delivery paragraph of the home page (public/index.html) become the one Greek line.
+export function grGiftLinksOut(html) {
+  return String(html).replace(/<p class="gwh2-guides"><span data-gwh2="guidesLead">[\s\S]*?<\/p>\s*<p class="gwh2-guides"><span data-gwh2="xdLead">[\s\S]*?<\/p>/,
+    `<p class="gwh2-guides gwh2-gr-xmas">${GR_XMAS_LINE}</p>`);
+}
 // www.gearworld.gr and http://gearworld.gr -> https://gearworld.gr (its zone has no "Always Use HTTPS");
-// gearworldhub.com/gr and /gr/... -> gearworld.gr/... (301, the rest of the address kept).
+// gearworldhub.com/gr and /gr/... -> gearworld.gr/... (301, the rest of the address kept);
+// L323: gearworld.gr/guides/... and /christmas-delivery/ -> the Greek home page #gifts (302; on the test address its own).
 export function grRedirect(request) {
   let url;
   try { url = new URL(request.url); } catch (_) { return null; }
   if (url.hostname === "www." + GR_HOST || (url.hostname === GR_HOST && url.protocol === "http:")) return Response.redirect(GR_ORIGIN + url.pathname + url.search, 301);
+  if (isGrEdition(request) && (request.method === "GET" || request.method === "HEAD") && GR_NO_ENGLISH_PAGES.test(url.pathname)) {
+    const origin = url.hostname === GR_HOST ? GR_ORIGIN : url.origin;
+    return new Response(null, { status: 302, headers: { Location: origin + GR_GIFTS_HOME, "Cache-Control": "no-store" } });
+  }
   if (url.hostname !== GR_HOST && !isGrEdition(request) && /^\/gr(?:\/|$)/i.test(url.pathname)) {
     const rest = url.pathname.replace(/^\/gr/i, "") || "/";
     return Response.redirect(GR_ORIGIN + rest + url.search, 301);
@@ -2286,6 +2306,8 @@ export async function withGrEdition(request, response) {
     return t.replace(/^<html/i, '<html lang="el-GR" data-country-lang="el-GR" data-gw-edition="gr"');
   });
   text = text.replace(/(<link rel="canonical" href=")https:\/\/gearworldhub\.com(\/[^"]*)(")/i, `$1${GR_ORIGIN}$2$3`);
+  // L323: no English gift guides or /christmas-delivery/ link on the Greek home page, one Greek line instead.
+  if (path === "/" || path === "/index.html") text = grGiftLinksOut(text);
   // L305: every other text of the page in Greek too, from the server (crawlers, link previews and ad checks run no
   // scripts), before the name «Gear World Hub» becomes «Gear World» below (the table has the English with «Hub»).
   text = translateGrHtml(text);

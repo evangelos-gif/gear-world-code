@@ -34,7 +34,7 @@ test('L312: the Christmas banner is "Compare prices, for you or as a gift" and o
   assert.equal(xmas[1], 'Συγκρίνετε τιμές, για εσάς ή για δώρο');
   assert.match(js, /\{ id: "christmas", start: "2026-11-01", end: "2026-12-24", art: "christmas", eyebrow: "xmasEyebrow", title: "xmasTitle", text: "allText", cta: "allCta", href: "#worlds" \}/);
   assert.match(js, /\$\{season\.gifts \|\| season\.worlds\n\s+\? `<a class="gwh2-btn" href="#worlds" data-gwh2-jump="#worlds">\$\{esc\(tx\("allCta"\)\)\}<\/a>`/);
-  assert.match(js, /season\.gifts \? `<nav class="gwh2-strip-guides"/, 'the 5 gift guides stay as one topic');
+  assert.match(js, /season\.gifts(?: && guideButtons\(\))? \? `<nav class="gwh2-strip-guides"/, 'the 5 gift guides stay as one topic');
 });
 
 test('L312: the home page description in 12 languages compares prices', () => {

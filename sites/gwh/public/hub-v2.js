@@ -531,6 +531,10 @@
   // The 5 Christmas gift guides of the Hub (owner, 7 Dec 2026): buttons in the season card on the PC (hidden on the phone).
   const GIFT_GUIDES = [{ slug: "him", key: "guideHim" }, { slug: "her", key: "guideHer" }, { slug: "kids", key: "guideKids" },
     { slug: "diy-lovers", key: "guideDiy" }, { slug: "travellers", key: "guideTravel" }];
+  // L323 (15 Dec 2026): not on gearworld.gr, where the English guides (£, most products not to Greece) are not offered.
+  const guideButtons = () => {
+    try { return document.documentElement.getAttribute("data-gw-edition") !== "gr"; } catch (_) { return true; }
+  };
   function renderCampaigns() {
     const box = document.getElementById("gwh2Campaigns");
     if (!box) return;
@@ -548,7 +552,7 @@
           ${season.gifts || season.worlds
             ? `<a class="gwh2-btn" href="#worlds" data-gwh2-jump="#worlds">${esc(tx("allCta"))}</a>`
             : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
-          ${season.gifts ? `<nav class="gwh2-strip-guides" aria-label="${esc(tx("xmasCta"))}">${GIFT_GUIDES.map(g => `<a class="gwh2-chip" href="/guides/christmas-gifts-for-${g.slug}/">${esc(tx(g.key))}</a>`).join("")}</nav>` : ""}
+          ${season.gifts && guideButtons() ? `<nav class="gwh2-strip-guides" aria-label="${esc(tx("xmasCta"))}">${GIFT_GUIDES.map(g => `<a class="gwh2-chip" href="/guides/christmas-gifts-for-${g.slug}/">${esc(tx(g.key))}</a>`).join("")}</nav>` : ""}
           ${slideNav(list.length)}
         </div>
       </div>`;
