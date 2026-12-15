@@ -26,7 +26,7 @@ import { appBarWanted } from './lib/app.js';
 import { sitemapIndex, sitemapStatic, sitemapProducts, robotsTxt, SITEMAP_CHUNK } from './seo.js';
 import { posterScan } from './lib/poster-scan.js';
 import { guidePage, guidesIndexPage, findGuide, guideProductIds, listedGuides, allGuideProductIds, GUIDES_PATH } from './pages/guides.js';
-import { viewFor, hubViewFor, browseView, homeView, suggestionView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, apiIds, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
+import { viewFor, hubViewFor, browseView, homeView, suggestionView, hiddenReason, needsCheck, cacheKeyUrl, apiProductsKey, apiIds, apiNoProductsFor, needsUkBar, retailerInView, cleanCountry, now as clockNow } from './lib/visibility.js';
 import { deliveryCountries } from './lib/delivery.js';
 import { remindProbe, REMIND_UNTIL, REMIND_URL, REMIND_PATH } from './lib/remind.js';
 import { noAlerts } from './lib/retailer-terms.js';
@@ -465,7 +465,11 @@ export function createWorker(site) {
     // Lessons L263: kept like a page (5 minutes in this data centre, and a copy of a day for when D1 is busy), one copy per
     // set of parameters the answer depends on and per view group, so the Hub, the app and their checks do not reach D1 on
     // every call (on 1 Dec 2026 every call of the Hub's Greek view read 8-10 million rows on WGW and HGW).
-    if (path === '/api/products') return withEdgeCache(request, ctx, () => apiProducts(env, url, request, view), env, apiProductsKey(url, view, isBot(request)));
+    // A country of the Hub with no retailer here (L322): a copy of its own ("none"), never an older copy of the all view.
+    if (path === '/api/products') {
+      const none = url.searchParams.get('badges') === '1' && apiNoProductsFor(site, url.searchParams.get('deliver_to'));
+      return withEdgeCache(request, ctx, () => apiProducts(env, url, request, view), env, apiProductsKey(url, none ? { group: 'none' } : view, isBot(request)));
+    }
     if (path === '/api/admin/clicks') return adminClicks(request, env, url);
 
     // Static assets (public/) are served by Cloudflare before the Worker runs; anything else is a 404.
@@ -714,6 +718,13 @@ export function createWorker(site) {
     }
     const p = readListingParams(url);
     const limit = Math.min(60, Math.max(1, Number.parseInt(url.searchParams.get('limit') || '24', 10) || 24));
+    // The Hub's search for a visitor from an open country (or the US) where no retailer of this site delivers: no
+    // products, never the UK ones (lessons L322; src/lib/visibility.js apiNoProductsFor). No database read.
+    const askedFor = url.searchParams.get('badges') === '1' ? url.searchParams.get('deliver_to') : '';
+    if (askedFor && apiNoProductsFor(site, askedFor)) {
+      return jsonResponse({ ok: true, products: [], no_retailer_for_country: String(askedFor).toUpperCase().slice(0, 2),
+        pagination: { page: 1, limit, total: 0, has_more: false } }, { cache: 'page' });
+    }
     const catParam = url.searchParams.get('category') || '';
     const cat = categories.get(catParam) || site.categories.find(c => c.name === catParam);
     const search = (url.searchParams.get('search') || url.searchParams.get('q') || '').slice(0, 80);

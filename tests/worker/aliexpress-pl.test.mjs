@@ -10,7 +10,7 @@ const site = name => import(`../../sites/${name}/site.config.js`).then(m => m.de
 const c = (name, cat) => ali.classify({ name, feedCategory: cat });
 
 test('L157: Poland is open; AliExpress PL is seen only in the Poland view, never in the UK or the all view', async () => {
-  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL', 'GR', 'CY']);
+  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL', 'GR', 'CY', 'IE', 'NL', 'BE', 'DE', 'AT', 'ES']);
   for (const s of ['wgw', 'mgw', 'kgw', 'hgw', 'ggw', 'cgw']) {
     const cfg = await site(s);
     assert.deepEqual(cfg.deliversTo.retailers['AliExpress PL'], ['PL'], s);
@@ -18,20 +18,20 @@ test('L157: Poland is open; AliExpress PL is seen only in the Poland view, never
     assert.ok(localOnlyRetailers(cfg).includes('AliExpress PL'), s);
     const row = { retailer: 'AliExpress PL', last_seen_at: '2026-11-15 10:00:00' };
     assert.equal(isShown(viewFor(cfg, 'GB', NOW), row), false, `${s}: not in the UK view`);
-    for (const cc of ['DE', 'FR', 'GR', 'IE', '']) assert.equal(isShown(viewFor(cfg, cc, NOW), row), false, `${s} ${cc || 'unknown'}: not in the all view`);
+    for (const cc of ['DE', 'FR', 'GR', 'IE', 'IT', '']) assert.equal(isShown(viewFor(cfg, cc, NOW), row), false, `${s} ${cc || 'unknown'}: not in the all view`);
     assert.equal(isShown(viewFor(cfg, 'US', NOW), row), false, `${s}: not in the US view`);
     assert.equal(isShown(viewFor(cfg, 'PL', NOW), row), true, `${s}: in the Poland view`);
     assert.equal(viewFor(cfg, 'PL', NOW).group, 'pl', s);
     assert.equal(needsUkBar(cfg, 'PL'), false, `${s}: Poland has its own view, no bar`);
     // A UK shop is not in the Poland view; the all view still has every other retailer.
     assert.equal(isShown(viewFor(cfg, 'PL', NOW), { retailer: 'A UK shop', last_seen_at: '2026-11-15 10:00:00' }), false, s);
-    assert.equal(isShown(viewFor(cfg, 'DE', NOW), { retailer: 'A UK shop', last_seen_at: '2026-11-15 10:00:00' }), true, s);
+    assert.equal(isShown(viewFor(cfg, 'IT', NOW), { retailer: 'A UK shop', last_seen_at: '2026-11-15 10:00:00' }), true, s);
   }
   // A shop that delivers to Poland and elsewhere (Invicta Stores) stays in the all view.
   const mgw = await site('mgw');
   assert.ok(!localOnlyRetailers(mgw).includes('Invicta Stores'));
   // A site where nobody delivers to Poland: a visitor from Poland gets the all view (with the bar), not an empty page.
-  const bare = { deliversTo: { default: ['GB'], retailers: { Reidl: ['DE', 'AT'] } } };
+  const bare = { deliversTo: { default: ['GB'], retailers: { Reidl: ['CH'] } } };
   assert.equal(viewFor(bare, 'PL', NOW).group, 'all');
   assert.equal(needsUkBar(bare, 'PL'), true);
   assert.ok(countryGroups(bare).list.every(g => g.id === 'gb' || g.id === 'all'));

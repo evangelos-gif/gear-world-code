@@ -63,7 +63,7 @@ test('L280, L288: with the wave J lines no site passes its view-group limit; TGW
   // TGW takes only shops of a country it already has a view for (J3: INIU, the US), so it stays at its 10 view groups.
   const tgwBefore = countryGroups(withoutWaveA('tgw', config.tgw)).list.length;
   for (const l of WAVE_J.filter(x => x.site === 'tgw')) assert.deepEqual([...l.countries], ['US'], `${l.retailer}: the US view TGW has`);
-  assert.ok(countryGroups(config.tgw).list.length <= 10, 'TGW: at most 10 view groups');
+  assert.ok(countryGroups(config.tgw).list.length <= viewGroupLimit('tgw'), 'TGW: within its view-group limit (13 since L322)');
   assert.ok(tgwBefore >= 1);
   // Sporty gets its first Finnish and Austrian views; Finland sees the two Finnish shops, Austria Gigasport.
   const groups = countryGroups(config.sgw).list.map(g => g.countries.join(','));

@@ -104,10 +104,15 @@ test('L165, L248: a B shop is seen in its countries (in its language where it ha
     const site = await config(e.site);
     const row = { retailer: e.retailer, last_seen_at: `${TEST_DAY} 06:00:00` };
     const id = `${e.site} ${e.retailer}`;
-    assert.deepEqual([...shownCountries(site, e.retailer)].sort(), [...e.countries].sort(), id);
+    // Its countries, + the ones its own delivery page names (L322, src/lib/checked-delivery.js), where its language is spoken.
+    const { CHECKED_DELIVERY } = await import('../../src/lib/checked-delivery.js');
+    const { FEED_LANGUAGES } = await import('../../src/lib/delivery.js');
+    const all = [...new Set([...e.countries, ...(CHECKED_DELIVERY[e.retailer] || [])])];
+    const shown = e.language ? all.filter(c => FEED_LANGUAGES[e.language].includes(c)) : all;
+    assert.deepEqual([...shownCountries(site, e.retailer)].sort(), [...shown].sort(), id);
     assert.equal(isShown(homeView(site, NOW), row), false, `${id}: not in the UK view, the sitemaps or Google`);
-    for (const cc of ['GB', 'US', ...e.countries]) {
-      assert.equal(isShown(viewFor(site, cc, NOW), row), e.countries.includes(cc), `${id} ${cc}`);
+    for (const cc of ['GB', 'US', ...all]) {
+      assert.equal(isShown(viewFor(site, cc, NOW), row), shown.includes(cc), `${id} ${cc}`);
     }
   }
 });

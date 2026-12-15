@@ -1,0 +1,105 @@
+{
+ "_about": "The Group's numbers per country (products that deliver there and are shown there, retailers, the products of the biggest retailer) from the 13 sites' /api/stats of 15 Dec 2026 ~00:10, with the checked delivery countries of src/lib/checked-delivery.js (lessons L322). Written by chat 4 for tests/worker/open-countries-l322.test.mjs; replace it with the numbers of the day at the next update of the open countries.",
+ "countries": {
+  "GB": {
+   "products": 806776,
+   "retailers": 183,
+   "top": 215211
+  },
+  "IE": {
+   "products": 84269,
+   "retailers": 17,
+   "top": 53462
+  },
+  "NL": {
+   "products": 284223,
+   "retailers": 70,
+   "top": 49831
+  },
+  "BE": {
+   "products": 229448,
+   "retailers": 54,
+   "top": 54812
+  },
+  "DE": {
+   "products": 169754,
+   "retailers": 70,
+   "top": 22256
+  },
+  "AT": {
+   "products": 125512,
+   "retailers": 47,
+   "top": 24440
+  },
+  "ES": {
+   "products": 97268,
+   "retailers": 25,
+   "top": 22210
+  },
+  "FR": {
+   "products": 61413,
+   "retailers": 32,
+   "top": 15000
+  },
+  "IT": {
+   "products": 84884,
+   "retailers": 18,
+   "top": 39085
+  },
+  "LU": {
+   "products": 14886,
+   "retailers": 12,
+   "top": 5335
+  },
+  "GR": {
+   "products": 1739778,
+   "retailers": 235,
+   "top": 256058
+  },
+  "CY": {
+   "products": 360395,
+   "retailers": 102,
+   "top": 166511
+  },
+  "PL": {
+   "products": 104321,
+   "retailers": 18,
+   "top": 48842
+  },
+  "DK": {
+   "products": 5472,
+   "retailers": 12,
+   "top": 2248
+  },
+  "CH": {
+   "products": 12821,
+   "retailers": 7,
+   "top": 5335
+  },
+  "PT": {
+   "products": 20337,
+   "retailers": 12,
+   "top": 14817
+  },
+  "SE": {
+   "products": 5472,
+   "retailers": 12,
+   "top": 2248
+  },
+  "FI": {
+   "products": 37984,
+   "retailers": 14,
+   "top": 25419
+  },
+  "CZ": {
+   "products": 9565,
+   "retailers": 12,
+   "top": 4797
+  },
+  "US": {
+   "products": 205425,
+   "retailers": 134,
+   "top": 89457
+  }
+ }
+}

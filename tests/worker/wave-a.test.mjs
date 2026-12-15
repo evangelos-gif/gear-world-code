@@ -8,6 +8,7 @@ import { deliveryConfigProblems, deliveryCountries, shownCountries, feedLanguage
 import { viewFor, countryGroups, isShown, homeView, viewGroupLimit } from '../../src/lib/visibility.js';
 import { WAVE_A, WAVE_A_SITES, LEGACY_SITES, LEGACY_NAME, waveDelivery } from '../../sites/_shared/wave-a.js';
 import { TEST_DAY } from './test-clock.mjs';
+import { CHECKED_DELIVERY } from '../../src/lib/checked-delivery.js';
 
 const NOW = Date.parse(`${TEST_DAY}T12:00:00Z`);
 const config = {};
@@ -65,7 +66,8 @@ test('L234: a Priority A shop is seen only where it delivers (and its feed langu
     const row = { retailer: e.retailer, last_seen_at: `${TEST_DAY} 06:00:00` };
     const where = shownCountries(site, e.retailer);
     assert.ok(where.length > 0, `${id}: seen somewhere`);
-    assert.deepEqual(deliveryCountries(site, e.retailer), [...e.countries], `${id}: the card says where it delivers`);
+    // + the countries its own delivery page names (L322, src/lib/checked-delivery.js).
+    assert.deepEqual(deliveryCountries(site, e.retailer), [...new Set([...e.countries, ...(CHECKED_DELIVERY[e.retailer] || [])])], `${id}: the card says where it delivers`);
     assert.equal(isShown(homeView(site, NOW), row), false, `${id}: the sitemaps, /api/stats of the UK and Google (the UK view)`);
     const usOnly = !e.language && e.countries.every(c => c === 'US');
     for (const cc of VISITORS) {

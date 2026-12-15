@@ -232,23 +232,25 @@ test('L151: the products of the biggest retailer per country (one retailer acros
   assert.equal(two.countries.GB.retailers, 2);
   assert.equal(two.countries.FR.top, 0);
   // The states.
-  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL', 'GR', 'CY']);
+  assert.deepEqual(OPEN_COUNTRIES, ['GB', 'PL', 'GR', 'CY', 'IE', 'NL', 'BE', 'DE', 'AT', 'ES']);
   assert.equal(countryState(site, stats, 'PL').kind, 'open', 'Poland: opened by the owner ahead of the rule (L157)');
   const gb = countryState(site, stats, 'GB');
   assert.equal(gb.kind, 'open');
   assert.equal(gb.short, 'Open');
   assert.equal(gb.missing, '', 'an open country has nothing missing, even below the numbers (the list decides)');
-  const be = countryState(site, stats, 'BE');
-  assert.equal(be.kind, 'all');
-  assert.equal(be.short, 'Shows all with delivery badge');
-  assert.equal(be.missing, 'To open: 28,922 more products, 1 more retailer, one retailer has 93% (max 50%)');
+  // Belgium is open since 15 Dec 2026 (L322): whatever its numbers here, the list decides.
+  assert.equal(countryState(site, stats, 'BE').kind, 'open');
+  const fr = countryState(site, { countries: { FR: { products: 1078, retailers: 3, top: 1000 } } }, 'FR');
+  assert.equal(fr.kind, 'all');
+  assert.equal(fr.short, 'Shows all with delivery badge');
+  assert.equal(fr.missing, 'To open: 78,922 more products, 1 more retailer, one retailer has 93% (max 30%)');
   assert.equal(countryState(site, stats, 'US').kind, 'us');
   assert.equal(countryState(site, stats, 'US').short, 'Own view: what ships to the US');
-  assert.equal(countryState(site, stats, 'CH').missing, 'To open: 29,952 more products, 3 more retailers, one retailer has 100% (max 50%)');
+  assert.equal(countryState(site, stats, 'CH').missing, 'To open: 79,952 more products, 3 more retailers, one retailer has 100% (max 30%)');
   // A country that meets the rule but is not on the list yet: it says so, it does not open by itself.
-  const big = { countries: { DE: { products: 40000, retailers: 5, top: 12000 } } };
-  assert.equal(countryState(site, big, 'DE').missing, 'Meets the rule: can open in a future update of all the sites');
-  assert.equal(countryState(site, big, 'DE').kind, 'all');
+  const big = { countries: { FR: { products: 90000, retailers: 5, top: 12000 } } };
+  assert.equal(countryState(site, big, 'FR').missing, 'Meets the rule: can open in a future update of all the sites');
+  assert.equal(countryState(site, big, 'FR').kind, 'all');
   // On the page: every country of the list with its state, the rule in words, the country page too.
   const page = groupPage(site, stats, 'GB');
   // L155 (owner, 14 Nov 2026): the rule stays in countryState (the Manager's morning check), never on the public page,

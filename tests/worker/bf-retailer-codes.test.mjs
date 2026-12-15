@@ -320,10 +320,11 @@ test('L114, L151: the views of the codes: the CGW US view sees none (no footer l
   // The US has a view of its own since 14 Nov 2026 (L141): GRABO only, so no UK code.
   assert.deepEqual(ids(sites.CGW, 'US'), []);
   // Every country that is not open sees all the products since L151, so the codes too (each card says where its
-  // retailer delivers); until L151 Germany had a view of its own (Reidl, VEVOR, GRABO) without them.
-  for (const cc of ['GB', 'DE', '', 'CA', 'XX']) assert.deepEqual(ids(sites.CGW, cc), [...BF_IDS].sort(), `CGW ${cc || 'unknown'}`);
-  for (const cc of ['GB', 'BE', 'DE']) assert.deepEqual(ids(sites.AGW, cc), ['tooled-up-claimfifty', 'tooled-up-claimsevfy'], `AGW ${cc}`);
-  assert.deepEqual(ids(sites.GGW, 'DE'), [...BF_IDS].sort());
+  // retailer delivers); Germany, open since 15 Dec 2026 (L322), sees only what delivers there, without them.
+  assert.deepEqual(ids(sites.CGW, 'DE'), []);
+  for (const cc of ['GB', 'IT', '', 'CA', 'XX']) assert.deepEqual(ids(sites.CGW, cc), [...BF_IDS].sort(), `CGW ${cc || 'unknown'}`);
+  for (const cc of ['GB', 'FR', 'IT']) assert.deepEqual(ids(sites.AGW, cc), ['tooled-up-claimfifty', 'tooled-up-claimsevfy'], `AGW ${cc}`);
+  assert.deepEqual(ids(sites.GGW, 'IT'), [...BF_IDS].sort());
   // Without a view (tools, tests) every code shows; the sitemap gets the UK view.
   assert.deepEqual(activePromos(sites.CGW, now).filter(p => BF_IDS.includes(p.id)).length, 4);
 
@@ -350,10 +351,10 @@ test('L114, L151: the views of the codes: the CGW US view sees none (no footer l
   assert.equal(usGo.status, 302);
   assert.equal(usGo.headers.get('location'), `https://${cgw.domain}/discount-codes/tooled-up/`);
   assert.equal(logged.DB.rows.length, 0, 'no click recorded');
-  // The UK, the all view (Germany, an unknown country, Canada) and Google's crawler, also from the US (the UK view): the
+  // The UK, the all view (Italy, an unknown country, Canada) and Google's crawler, also from the US (the UK view): the
   // codes, the footer link, /go/ to Awin. In the all view every code card says where its retailer delivers (L151).
   const BOT = { 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' };
-  for (const [cc, headers] of [['GB', {}], ['DE', {}], ['', {}], ['CA', {}], ['DE', BOT], ['US', BOT]]) {
+  for (const [cc, headers] of [['GB', {}], ['IT', {}], ['', {}], ['CA', {}], ['DE', BOT], ['US', BOT]]) {
     const tag = headers['User-Agent'] ? 'Googlebot' : cc || 'unknown';
     const index = await (await get('/discount-codes/', env, cc, headers)).text();
     for (const c of ['CLAIMFIFTY', 'CLAIMSEVFY']) assert.ok(index.includes(`<strong translate="no">${c}</strong>`), `${tag}: ${c}`);
@@ -402,10 +403,10 @@ test('L114, L151: cached pages keep one copy per view group (gb, all, us), so th
     assert.ok((await (await get('/', env, 'FR')).text()).includes(FOOTER_LINK), 'FR');
     assert.equal(viewFor(cgw, 'FR').group, 'lang-fr');
     assert.equal(store.size, 4, 'one more copy, for France');
-    // Germany and Austria (L165: Reidl's feed is in German; L248: Wixx Coatings DE for Germany only): a copy each, with the codes.
-    for (const cc of ['DE', 'AT']) assert.ok((await (await get('/', env, cc)).text()).includes(FOOTER_LINK), cc);
-    assert.equal(viewFor(cgw, 'DE').group, 'lang-de');
-    assert.equal(viewFor(cgw, 'AT').group, 'lang-at');
+    // Germany and Austria (open since 15 Dec 2026, L322: only what delivers there, so no UK codes): a copy each, without.
+    for (const cc of ['DE', 'AT']) assert.ok(!(await (await get('/', env, cc)).text()).includes(FOOTER_LINK), cc);
+    assert.equal(viewFor(cgw, 'DE').group, 'de');
+    assert.equal(viewFor(cgw, 'AT').group, 'at');
     assert.equal(store.size, 6, 'two more copies, for Germany and for Austria');
     assert.ok((await store.get(`https://${cgw.domain}/?gw-view=all`).clone().text()).includes(FOOTER_LINK));
     assert.ok(!(await store.get(`https://${cgw.domain}/?gw-view=${usGroup}`).clone().text()).includes(FOOTER_LINK));

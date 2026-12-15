@@ -131,8 +131,9 @@ test('L165: a feed in another language: only the countries that speak it, never 
   assert.equal(shows('CA', 'Fr EU'), false);
   assert.equal(shows('GB', 'Uk Us'), true);
   assert.equal(shows('GR', 'Uk Us'), true, 'a shop for the UK and the US stays in the all view');
-  // France: both French feeds; Belgium and Luxembourg the same; Switzerland the worldwide French one and the Italian one.
-  for (const cc of ['FR', 'BE', 'LU']) {
+  // France and Luxembourg: both French feeds and the UK shops (the all view, L151); Switzerland the worldwide French one
+  // and the Italian one. Belgium, open since 15 Dec 2026 (L322): the French feeds that deliver there, no UK shop.
+  for (const cc of ['FR', 'LU']) {
     assert.equal(shows(cc, 'Fr EU'), true, cc);
     assert.equal(shows(cc, 'Fr World'), true, cc);
     assert.equal(shows(cc, 'De Mix'), false, `${cc}: not the German feed`);
@@ -140,33 +141,41 @@ test('L165: a feed in another language: only the countries that speak it, never 
     assert.equal(v(cc).everyRetailer, true, cc);
     assert.equal(needsUkBar(demo, cc), true, `${cc}: the bar of the all view`);
   }
-  assert.equal(v('FR').group, v('BE').group, 'one copy for the countries that see the same feeds');
+  assert.equal(v('FR').group, v('LU').group, 'one copy for the countries that see the same feeds');
+  assert.equal(v('BE').group, 'be');
+  assert.equal(shows('BE', 'Fr EU'), true);
+  assert.equal(shows('BE', 'Fr World'), true);
+  assert.equal(shows('BE', 'Someone'), false, 'Belgium (open, L322): no UK shop');
+  assert.equal(needsUkBar(demo, 'BE'), false);
   assert.equal(shows('CH', 'Fr EU'), false, 'Switzerland is not in the EU');
   assert.equal(shows('CH', 'Fr World'), true);
   assert.equal(shows('CH', 'It Shop'), true);
   assert.equal(shows('DE', 'De Mix'), true);
   assert.equal(shows('DE', 'De UK'), true);
+  assert.equal(shows('DE', 'Someone'), false, 'Germany (open, L322): no UK shop');
   assert.equal(shows('IT', 'It Shop'), true);
   assert.equal(shows('AT', 'De Mix'), false, 'Austria speaks German, but De Mix does not deliver there');
   // Poland (open): only what delivers there, and the German feed that also delivers to Poland is not for it; with no
-  // other retailer for Poland, the all view (L157), not an empty page.
-  assert.equal(v('PL').group, 'all');
+  // other retailer for Poland, the all view (L157), not an empty page. Here the all view is the UK view: every shop that
+  // is not in the UK view is local (a feed in another language, the US, Ireland), so the two are one copy.
+  assert.equal(v('PL').group, 'gb');
   assert.equal(shows('PL', 'De Mix'), false);
-  assert.equal(shows('GR', 'Ie Shop'), true, 'the Irish shop in English: the all view');
-  // The groups: gb, all (Poland, Greece and Cyprus too here: open, but no retailer of the demo delivers there, L157,
-  // L320), us, and one per set of countries with feeds in their language.
+  assert.equal(shows('GR', 'Ie Shop'), false, 'the Irish shop: Ireland only (open since L322), never the all view');
+  assert.equal(shows('IE', 'Ie Shop'), true);
+  // The groups: gb (with the open countries no retailer of the demo delivers to, L157), Ireland, Belgium, Germany, the US,
+  // and one per set of countries with feeds in their language.
   const groups = countryGroups(demo);
-  assert.deepEqual(groups.list.map(g => [g.id, g.countries.join(',')]), [['gb', 'GB'], ['all', 'PL,GR,CY'], ['us', 'US'],
-    ['lang-be-fr-lu', 'BE,FR,LU'], ['lang-ca', 'CA'], ['lang-ch', 'CH'], ['lang-de', 'DE'], ['lang-it', 'IT']]);
+  assert.deepEqual(groups.list.map(g => [g.id, g.countries.join(',')]), [['gb', 'GB,PL,GR,CY,NL,AT,ES'], ['ie', 'IE'], ['be', 'BE'],
+    ['de', 'DE'], ['us', 'US'], ['lang-ca', 'CA'], ['lang-ch', 'CH'], ['lang-fr-lu', 'FR,LU'], ['lang-it', 'IT']]);
   assert.ok(!groups.byCountry.has('FR'), 'not a view of its own for the Hub (hubViewFor)');
   assert.notEqual(cacheKeyUrl('https://demo.example/', v('FR')), cacheKeyUrl('https://demo.example/', v('GR')));
-  // The all view leaves out every feed with a language and the US-only shop.
-  assert.deepEqual(groups.all.hidden, ['De Mix', 'De UK', 'Fr EU', 'Fr World', 'It Shop', 'Us Only']);
-  assert.deepEqual(localOnlyRetailers(demo), ['De Mix', 'De UK', 'Fr EU', 'Fr World', 'It Shop', 'Us Only']);
+  // The all view leaves out every feed with a language, the US-only shop and the Ireland-only shop.
+  assert.deepEqual(groups.all.hidden, ['De Mix', 'De UK', 'Fr EU', 'Fr World', 'Ie Shop', 'It Shop', 'Us Only']);
+  assert.deepEqual(localOnlyRetailers(demo), ['De Mix', 'De UK', 'Fr EU', 'Fr World', 'Ie Shop', 'It Shop', 'Us Only']);
   // Gear World Hub (/api/products?deliver_to=, the views of before L151): only what delivers there, by the same rule.
   assert.deepEqual(hubViewFor(demo, 'FR', NOW).only, ['Fr EU', 'Fr World']);
   assert.deepEqual(hubViewFor(demo, 'DE', NOW).only, ['De Mix', 'De UK']);
-  assert.equal(hubViewFor(demo, 'GR', NOW).group, 'all', 'Greece (open since L320): nobody delivers there, the all view as on the site (L157)');
+  assert.equal(hubViewFor(demo, 'GR', NOW).group, 'gb', 'Greece (open since L320): nobody delivers there, the all view (here the UK one) as on the site (L157)');
   // The Group's country pages (browseView, L160): what that country sees, the same rule.
   assert.deepEqual(browseView(demo, 'FR', NOW).only, ['Fr EU', 'Fr World']);
   assert.deepEqual(browseView(demo, 'AT', NOW).only, [], 'nobody for Austria');
@@ -206,7 +215,7 @@ test('L165: the hidden reason of a feed in another language is "language", not "
 });
 
 test('L165: the shops that ship only to the US are seen only from the US (owner: "Only in the USA")', () => {
-  assert.deepEqual(LOCAL_ONLY_COUNTRIES, ['PL', 'GR', 'CY', 'US']);
+  assert.deepEqual(LOCAL_ONLY_COUNTRIES, ['PL', 'GR', 'CY', 'IE', 'NL', 'BE', 'DE', 'AT', 'ES', 'US']);
   let count = 0;
   for (const s of SITES) {
     const cfg = config[s];
