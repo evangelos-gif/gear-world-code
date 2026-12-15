@@ -71,6 +71,7 @@ test('L288: Ventis NL: only the folders that say for whom; the name decides the 
   assert.ok(c('lx Authentic 44 Bead Champ', 'Shoes').reject, '«Shoes» does not say for whom');
   assert.equal(ventis.displayName('Miles Sweatshirt Letterman - Fig'), 'Miles Sweatshirt Letterman');
   assert.ok(ventis.RULES.shop.test('https://www.ventis.com/en/item/1'), 'the shop\'s own pages are on ventis.com');
+  assert.deepEqual(ventis.feedFiles('A').map(f => f.replace(/\\/g, '/')), ['A/AWIN_80046_93349.csv.gz'], 'only the English feed 93349 (L267)');
 });
 
 test('L288: bruno banani DE: «Damen» -> WGW, «Herren» -> MGW; underwear, swimwear and nightwear', () => {
@@ -101,7 +102,7 @@ test('L288: Trek-Expert UK on SGW: the universe picks the sport; workwear, fishi
 
 test('L288: every pair of tools/massive/wave-k1-1215.txt names a rules file that lists that site', async () => {
   const pairs = readFileSync('tools/massive/wave-k1-1215.txt', 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
-  assert.equal(pairs.length, 22, 'J2 (6), earlier rules (6), K1 (10)');
+  assert.equal(pairs.length, 21, 'J2 (6), earlier rules (5), K1 (10)');
   assert.equal(new Set(pairs).size, pairs.length, 'no pair twice');
   for (const p of pairs) {
     const [key, site] = p.split(':');

@@ -8,10 +8,17 @@
 //    column, and «Shoes», «General Clothing», «Bags» and «Clothing Accessories» do not say for whom.
 //  - The card name drops the colour after " - "; its sizes are the options of one card (joinSameName).
 //  - The Netherlands only, English names (sites/_shared/wave-k.js).
+import { join } from 'node:path';
 import { rulesOf, shopOf, noSale, SERVICE, wgwFashion, mgwFashion } from './lib/wave-a.mjs';
 
 export const RULES = rulesOf({ key: 'wk-ventis-nl', advertiserId: 80046, retailer: 'Ventis NL', currency: 'EUR',
   shop: shopOf('ventis.com', 'ventis.eu'), sites: ['wgw', 'mgw'], minPrice: 10, maxPrice: 1500, maxPerSubcategory: 600, joinSameName: true });
+
+// Only the English feed 93349 (the PC keeps all eight: 96398 is a smaller English copy, the others Spanish, Italian and
+// German): one feed per shop and country (L267), so no card comes twice in two languages.
+export function feedFiles(archive) {
+  return [join(archive, 'AWIN_80046_93349.csv.gz')];
+}
 
 export const displayName = name => noSale(String(name || '').replace(/\s+-\s+[^-]+$/, '').replace(/\s+/g, ' ').trim());
 

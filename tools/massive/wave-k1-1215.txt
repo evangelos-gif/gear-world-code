@@ -14,7 +14,7 @@ wj-ouros-us:wgw             # Ouros Jewels US (Awin 123706): lab-diamond jewelle
 # (La Beaute, Linkwise 14178, Greece only, of the J2 list: no rules file lw-14178.mjs yet; outside the K1 countries.)
 # Rules of earlier waves whose shops have a December feed and no product on the sites yet:
 wc-chiko-us:wgw             # Chiko Shoes US (Awin 82497): women's shoes, US only (wave-c.js)
-wc-voogme-us:wgw            # VOOGME US (Awin 87163): women's fashion, US only (wave-c.js)
+# (VOOGME US, Awin 87163, waits: its two English feeds, one last refreshed 31 May 2026, would join old prices.)
 cottsbury:hgw               # Cottsbury (Awin 71217): UK
 cottsbury:wgw
 cottsbury:mgw
