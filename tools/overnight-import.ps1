@@ -120,11 +120,20 @@ function Read-BatchResults([datetime]$since) {
 }
 
 $exe = (Get-Process -Id $PID).Path
+# One command-line argument, quoted the way Windows reads it back (spaces, quotes, trailing backslashes).
+function Quote-Arg([string]$s) {
+    if ($s -eq '') { return '""' }
+    if ($s -notmatch '[\s"]') { return $s }
+    return '"' + (($s -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"'
+}
+# Each tool writes straight into this window (Start-Process -NoNewWindow, nothing piped or captured), so its Greek stays
+# readable. A pipe to Out-Host turned every Greek letter into "?" in Windows PowerShell 5.1 (15 Dec 2026 evening,
+# owner: «Να μην τα ξαναβγάλει έτσι, θέλω να βλέπω τι κάνει», L323). Only the exit code comes back.
 function Run-Tool([string]$name, [string[]]$toolArgs) {
     $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $ToolDir ($name + '.ps1'))) + $toolArgs
-    # Out-Host: the tool's lines go to the screen, not into this function's return value (only the exit code returns).
-    & $exe @a | Out-Host
-    return $LASTEXITCODE
+    $line = (@($a | ForEach-Object { Quote-Arg $_ })) -join ' '
+    $p = Start-Process -FilePath $exe -ArgumentList $line -NoNewWindow -Wait -PassThru
+    return [int]$p.ExitCode
 }
 
 Say ('GEAR WORLD - ΕΙΣΑΓΩΓΗ ΟΛΗ ΤΗ ΝΥΧΤΑ ΜΕ ΜΙΑ ΕΓΚΡΙΣΗ - {0} - {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $(if ($Apply) { 'APPLY' } else { 'ΜΟΝΟ ΣΧΕΔΙΟ (δεν αλλάζει τίποτα)' }))

@@ -8252,6 +8252,9 @@ try {
     $ovText = ''
     if ($ovRep.Count -gt 0) { $ovText = [System.IO.File]::ReadAllText($ovRep[$ovRep.Count - 1].FullName) }
     Check ($ovText.Contains('έξω: wc-chiko-us:wgw') -and $ovText.Contains('έξω: sgw:85619') -and $ovText.Contains('ΕΝΤΑΞΕΙ: 3')) 'overnight import: the report names what was left out and why'
+    # 15 Dec 2026 evening (owner: «θέλω να βλέπω τι κάνει»): a pipe turned the tools' Greek into "?" in Windows PowerShell 5.1.
+    $ovSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'overnight-import.ps1'))
+    Check (($ovSrc -match 'Start-Process -FilePath \$exe -ArgumentList \$line -NoNewWindow -Wait -PassThru') -and -not ($ovSrc -match '\|\s*Out-Host')) 'overnight import: each tool writes straight into the window (Start-Process -NoNewWindow, no pipe), so its Greek stays readable'
 } finally {
     Remove-Item Env:\GW_OV_LOG -ErrorAction SilentlyContinue
     Remove-Item Env:\GW_OV_UPDATE_EXIT -ErrorAction SilentlyContinue
