@@ -37,6 +37,7 @@ import * as fila from '../../tools/import-rules/fila.mjs';
 import * as home from '../../tools/import-rules/homespace.mjs';
 import * as ec from '../../tools/import-rules/extremecomfort.mjs';
 import * as pd from '../../tools/import-rules/pixiedixie.mjs';
+import * as closed from '../../tools/cleanup-rules/closed.mjs';
 import { mkdirSync } from 'node:fs';
 
 test('a card name is the words all its options share, never the first size or colour', () => {
@@ -68,10 +69,13 @@ test('Google-format feeds: the shop\'s own file in the archive (or Downloads), a
     row(4, 'Star Blanket - one size / Star / White', 'star-blanket', 'in_stock', '25.00'),
     row(5, 'Moon Nightdress - 5-6yrs / Moon / White', 'moon-nightdress', 'out_of_stock', '28.00')].join('\n') + '\n');
   const r = await planLegacyImport({ archive, retailer: 'pixiedixie', outDir: join(root, 'plan'), now: new Date('2026-11-12T20:00:00Z') });
-  const cards = r.accepted.kgw.map(p => [p.product_name, p.price, p.subcategory, p.currency]).sort();
-  assert.deepEqual(cards, [['Star Blanket', 25, 'Receiving Blankets', 'GBP'], ['Star Crew Neck Pyjamas', 28, 'Nightwear & Loungewear', 'GBP']]);
+  // 11 Dec 2026 (Awin email, L225): the programme closes on 23 Dec 2026, so the rows are read in the Google layout and then
+  // every one is rejected; the placement of 12 Nov 2026 stays in classifyOpen (test below).
+  assert.equal((r.accepted.kgw || []).length, 0);
+  const closedRows = Object.entries(r.rejected).filter(([k]) => k === 'programme closed (23 Dec 2026: Awin programme closes)').flatMap(([, v]) => v);
+  assert.equal(closedRows.length, 2, 'the two pages in stock (pyjamas in 3 ages, blanket) were read and rejected as closed');
   assert.equal(r.rejected['out of stock in every size'].length, 1);
-  assert.ok(r.accepted.kgw.every(p => /^https:\/\/www\.awin1\.com\/cread\.php\?awinmid=120435&/.test(p.affiliate_url) && !/variant/.test(decodeURIComponent(p.affiliate_url))));
+  assert.deepEqual(closed.CLOSED.find(c => c.retailer === 'Pixie Dixie'), { retailer: 'Pixie Dixie', network: 'Awin 120435', since: '2026-12-23', sites: ['kgw'], why: 'programme closes 23 Dec 2026' });
 });
 
 test('CAT Footwear: one card per boot without the style number; women to WGW, bags to MGW', () => {
@@ -142,8 +146,9 @@ test('Homespace Direct, Extreme Comfort and Pixie Dixie: home textiles and decor
   assert.equal(ec.classify({ name: '8" Deep Coolmax Zipper cover All-foam Mattress', feedCategory: '' }).subcategory, 'Mattress');
   assert.equal(ec.classify({ name: 'Memory Foam Topper without Cover', feedCategory: '' }).subcategory, 'Mattress Topper');
   assert.equal(ec.classify({ name: 'Space Saving Ultimate Storage Black Ottoman Bed', feedCategory: '' }).subcategory, 'Bed Frame');
-  assert.equal(pd.classify({ name: 'Animal Sleepsuit' }).subcategory, 'Baby & Toddler Sleepwear');
-  assert.equal(pd.classify({ name: 'Unicorn Nightdress' }).subcategory, 'Nightwear & Loungewear');
+  assert.equal(pd.classifyOpen({ name: 'Animal Sleepsuit' }).subcategory, 'Baby & Toddler Sleepwear');
+  assert.equal(pd.classifyOpen({ name: 'Unicorn Nightdress' }).subcategory, 'Nightwear & Loungewear');
+  assert.match(pd.classify({ name: 'Animal Sleepsuit' }).reject, /^programme closed/, 'closed from 11 Dec 2026 (closes 23 Dec)');
 });
 
 test('new shops use the subcategory names the sites already have (dry run of 12 Nov 2026, lessons L56)', () => {

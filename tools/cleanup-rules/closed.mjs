@@ -26,7 +26,10 @@ export const CLOSED = [
   { retailer: 'EMC Skin Care GR', network: 'Linkwise 13990', since: '2026-12-09', sites: ['wgw'], why: 'programme paused' },
   { retailer: 'Laura Ashley GR', network: 'Linkwise 12420', since: '2026-12-09', sites: ['hgw'], why: 'programme paused' },
   { retailer: 'DesignPlus GR', network: 'Linkwise 14027', since: '2026-12-09', sites: ['hgw'], why: 'programme paused' },
-  { retailer: 'Aithrio GR', network: 'Linkwise 12125', since: '2026-12-10', sites: ['hgw'], why: 'product feed withdrawn, Linkwise asks to stop promoting' }
+  { retailer: 'Aithrio GR', network: 'Linkwise 12125', since: '2026-12-10', sites: ['hgw'], why: 'product feed withdrawn, Linkwise asks to stop promoting' },
+  // 11 Dec 2026 (Awin email 20:07, Auditor «ΓΙΑ ΤΗ 3» 12 Dec, chat 3): Pixie Dixie closes its programme on 23 Dec 2026 and asks for
+  // every link to go. Its 29 cards on KGW are hidden on Mon 21 Dec (owner's PC, «ΕΓΚΡΙΝΩ CLOSED CLEANUP KGW»): until then clicks pay.
+  { retailer: 'Pixie Dixie', network: 'Awin 120435', since: '2026-12-23', sites: ['kgw'], why: 'programme closes 23 Dec 2026' }
 ];
 
 const quote = s => `'${String(s).replace(/'/g, "''")}'`;

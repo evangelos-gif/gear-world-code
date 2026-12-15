@@ -28,7 +28,13 @@ export function displayName(name) {
   return stripOption(name);
 }
 
-export function classify({ name }) {
+// CLOSED (lessons L225): Awin email of 11 Dec 2026, the programme closes on 23 Dec 2026 and asks for the links to go
+// (chat 3). Every product is rejected from now on, so no refresh or import shows it again; the 29 cards on KGW are hidden
+// by tools/cleanup-rules/closed.mjs on 21 Dec. If it reopens: CLOSED = '' (classifyOpen is the placement of 12 Nov 2026).
+export const CLOSED = '23 Dec 2026: Awin programme closes';
+export function classify(args) { return CLOSED ? { reject: `programme closed (${CLOSED})` } : classifyOpen(args); }
+
+export function classifyOpen({ name }) {
   const n = displayName(name);
   if (!n) return { reject: 'no name' };
   if (/gift ?card|voucher/i.test(n)) return { reject: 'gift card' };

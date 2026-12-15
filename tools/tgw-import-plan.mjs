@@ -12,6 +12,7 @@
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createGunzip } from 'node:zlib';
 import { PassThrough } from 'node:stream';
+import { StringDecoder } from 'node:string_decoder';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as TGW_RULES from '../sites/tgw/category-rules.js';
@@ -171,15 +172,19 @@ function detectDelimiter(headerLine) {
 }
 
 // Streaming CSV reader: handles quotes, doubled quotes, delimiters and line breaks inside quotes.
+// L304 (13 Dec 2026, chat 1's finding, chat 3): a stream of Buffers WITHOUT setEncoding (the peek() generator of
+// tools/linkwise-feed.mjs) was decoded chunk by chunk, so a Greek letter cut between two network chunks became "��"
+// ("Βούρτσα καθ��ρισμού", 2,943 product names of Linkwise shops). One StringDecoder for the whole stream keeps the bytes
+// of a cut letter until the rest arrives; streams with setEncoding (gunzip, files) already come as whole letters.
 export async function* readCsvRecords(stream) {
   let delim = null, field = '', record = [], quoted = false, pendingQuote = false, head = '';
   if (typeof stream.setEncoding === 'function') stream.setEncoding('utf8'); // keeps multi-byte characters whole
-  for await (const chunk of stream) {
-    let text = typeof chunk === 'string' ? chunk : chunk.toString('utf8');
+  const decoder = new StringDecoder('utf8');
+  function* parse(text) {
     if (delim === null) {
       head += text;
       const nl = head.search(/\r?\n/);
-      if (nl < 0 && head.length < 1e6) continue;
+      if (nl < 0 && head.length < 1e6) return;
       delim = detectDelimiter(nl < 0 ? head : head.slice(0, nl));
       text = head.replace(/^﻿/, '');
       head = '';
@@ -207,6 +212,12 @@ export async function* readCsvRecords(stream) {
       field += ch;
     }
   }
+  for await (const chunk of stream) {
+    const text = typeof chunk === 'string' ? chunk : decoder.write(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    yield* parse(text);
+  }
+  const rest = decoder.end();
+  if (rest) yield* parse(rest);
   if (pendingQuote) quoted = false;
   if (field !== '' || record.length) { record.push(field.replace(/\r$/, '')); yield record; }
 }
