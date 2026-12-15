@@ -17,19 +17,19 @@ const covers = (site, retailer, cc) => {
 
 test('L306: a visitor of the all view gets suggestions only from retailers that deliver to their country', () => {
   // Greece was the case of L306; since 14 Dec 2026 it is open (L320) and its whole view has only what delivers there
-  // (next test). Ireland is in the all view: the same rule.
+  // (next test). France is in the all view (Ireland was, until it opened on 15 Dec 2026, L322): the same rule.
   for (const site of [hgw, kgw]) {
-    const view = viewFor(site, 'IE');
+    const view = viewFor(site, 'FR');
     assert.equal(view.everyRetailer, true, `${site.code}: the all view (every retailer, with badges)`);
     const s = suggestionView(site, view);
     assert.notEqual(s, view);
     assert.equal(s.everyRetailer, false);
-    assert.match(s.group, /-s-ie$/);
+    assert.match(s.group, /-s-fr$/);
     const row = r => ({ retailer: r, last_seen_at: '2099-01-01' });
-    // A UK-only retailer (not in the site's list, so the default: the UK) is left out; one that ships to Ireland stays.
+    // A UK-only retailer (not in the site's list, so the default: the UK) is left out; one that ships to France stays.
     assert.equal(hiddenReason(s, row('Homespace Direct')), 'country');
-    const irish = Object.keys(site.deliversTo.retailers || {}).find(r => covers(site, r, 'IE') && !hiddenReason(view, row(r)));
-    assert.ok(irish, `${site.code} has a retailer that ships to Ireland`);
+    const irish = Object.keys(site.deliversTo.retailers || {}).find(r => covers(site, r, 'FR') && !hiddenReason(view, row(r)));
+    assert.ok(irish, `${site.code} has a retailer that ships to France`);
     assert.equal(hiddenReason(s, row(irish)), '', irish);
     // Nothing the visitor's own view hides comes back.
     for (const r of view.hidden || []) assert.notEqual(hiddenReason(s, row(r)), '', r);

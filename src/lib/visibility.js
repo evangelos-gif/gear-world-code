@@ -141,8 +141,12 @@ export function localOnlyRetailers(site) {
 // full D1 render, and on those two big databases that is where the 503s come from. Checked by the tests of every wave.
 export const VIEW_GROUP_LIMIT = 20;
 // HGW 11 since 14 Dec 2026 (owner's decision to open Greece and Cyprus, L320): Greece takes the place of its Greek
-// language view, Cyprus is the one more copy (3 retailers deliver there); TGW stays at its 10 with both.
-const VIEW_GROUP_HOLD = Object.freeze({ hgw: 11, tgw: 10 });
+// language view, Cyprus is the one more copy (3 retailers deliver there); TGW stayed at its 10 with both.
+// 15 Dec 2026 (L322, Ireland, the Netherlands, Belgium, Germany, Austria and Spain open): HGW 14 and TGW 13. The 503s
+// that held them (L280) came from the one primary database; since L285 every GET reads through a D1 session from the
+// nearest read replica, and the read replication of both databases is on («auto», checked 15 Dec 2026). The new copies
+// are made only for visitors from those countries (Google's crawlers count as the UK).
+const VIEW_GROUP_HOLD = Object.freeze({ hgw: 14, tgw: 13 });
 export function viewGroupLimit(code) {
   return VIEW_GROUP_HOLD[String(code || '').toLowerCase()] || VIEW_GROUP_LIMIT;
 }
@@ -270,6 +274,16 @@ export function hubViewFor(site, country, at = now()) {
   const rule = HUB_VIEW_COUNTRIES.includes(cc) ? deliveryRule(site, cc) : null;
   if (!rule) return { ...homeView(site, at), country: cc };
   return { ...v, group: `hub-${cc.toLowerCase()}`, hidden: rule.hidden, only: rule.only, everyRetailer: false };
+}
+
+// Gear World Hub's search with &badges=1 (the Hub, gearworld.gr, the app; lessons L322, "a customer check before every
+// live"): a visitor from an open country other than the UK, or from the US, asks for what delivers there. A site where
+// no retailer is shown to that country answers with no products, never with its all view or its UK view (the site's own
+// pages keep the all view with the bar, L157). The Hub lists the other sites' products, which do deliver there.
+export function apiNoProductsFor(site, country) {
+  const cc = cleanCountry(country);
+  if (!cc || cc === HOME_COUNTRY || (!OPEN_COUNTRIES.includes(cc) && cc !== 'US')) return false;
+  return !deliveryRule(site, cc);
 }
 
 // The suggestions under a product (similar products and the other retailers' offers, lessons L306, Ελεγκτής 12 Dec 2026:

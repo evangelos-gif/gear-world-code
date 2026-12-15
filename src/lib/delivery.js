@@ -9,6 +9,8 @@
 // nearly all of it) and 'WORLD' (worldwide).
 // A site without deliversTo shows nothing (and keeps its old retailer flag, site.retailerCountries).
 
+import { CHECKED_DELIVERY } from './checked-delivery.js';
+
 export const WORLDWIDE = 'WORLD';
 // The European Union, the countries the code 'EU' stands for (src/lib/visibility.js uses the same list).
 export const EU_COUNTRIES = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT',
@@ -39,7 +41,10 @@ export function deliveryCountries(site, retailer) {
   const name = String(retailer || '');
   const list = own(cfg.retailers, name) ? cfg.retailers[name] : cfg.default;
   if (!Array.isArray(list)) return [];
-  const codes = [...new Set(list.map(c => String(c || '').trim().toUpperCase()))];
+  // A shop with a line of its own gets, on top, the countries its delivery page names (lessons L322,
+  // src/lib/checked-delivery.js); the site's default (the UK) never does.
+  const checked = own(cfg.retailers, name) && own(CHECKED_DELIVERY, name) ? CHECKED_DELIVERY[name] : [];
+  const codes = [...new Set([...list, ...checked].map(c => String(c || '').trim().toUpperCase()))];
   if (codes.includes(WORLDWIDE)) return [WORLDWIDE];
   return codes.filter(c => own(COUNTRY_NAMES, c));
 }

@@ -33,7 +33,9 @@ const EUROPE = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR'
 // Poland has a view of its own since 15 Nov 2026 (L157): only what delivers there, so no UK codes.
 // Greece and Cyprus have a view of their own since 14 Dec 2026 (L320): only what delivers there, so no UK codes; the
 // Greek view of WGW has iQueens GR's QNSFLASH10 (L290); Pets Gear World has no retailer for Cyprus: the all view (L157).
-const OWN_VIEW = ['GB', 'PL', 'GR', 'CY', 'US'];
+// Ireland, the Netherlands, Belgium, Germany, Austria and Spain since 15 Dec 2026 (L322): only what delivers there, so no
+// UK codes, except where no retailer of the site delivers there: the all view (or the UK view, when the two are one).
+const OWN_VIEW = ['GB', 'PL', 'GR', 'CY', 'IE', 'NL', 'BE', 'DE', 'AT', 'ES', 'US'];
 const VIEWS = [...[...EUROPE, 'US'].map(c => [c, c, '']), ['CA', 'CA', ''], ['unknown', '', ''], ['Googlebot', 'DE', GOOGLEBOT],
   ['Googlebot US', 'US', GOOGLEBOT]];
 // Who sees the bar. The codes of CGW, AGW and BGW are of retailers that deliver to the UK only (Tooled Up, My Tool
@@ -45,10 +47,13 @@ const VIEWS = [...[...EUROPE, 'US'].map(c => [c, c, '']), ['CA', 'CA', ''], ['un
 //   The US view (L141: CGW GRABO, GGW Click and Grow, HGW Kincmo, AlorAir, Mosaic Weighted Blankets, KGW Dream Pairs,
 //   Kaiya Baby, Diecast Models Wholesale; AGW since Priority A, L234: Rexing) has none of them: no bar.
 const seeing = (except = []) => Object.fromEntries(VIEWS.map(([name]) => [name, !except.includes(name)]));
-const OWN = ['US', 'PL', 'GR', 'CY'];
-const SHOWN = { CGW: seeing(OWN), AGW: seeing(OWN), BGW: seeing(OWN), GGW: seeing(OWN), HGW: seeing(OWN), KGW: seeing(OWN),
-  WGW: seeing(['US', 'PL', 'CY']), TGW: seeing(OWN), PGW: seeing(OWN), MGW: seeing(OWN), SGW: seeing(OWN),
-  ZGW: seeing(['US', 'PL', 'GR']) };
+const NEW_OPEN = ['IE', 'NL', 'BE', 'DE', 'AT', 'ES'];
+const OWN = ['US', 'PL', 'GR', 'CY', ...NEW_OPEN];
+const but = c => OWN.filter(x => x !== c);
+// L322: Spain on GGW, KGW and MGW and Ireland on SGW have no retailer of their own: the all view, with the codes.
+const SHOWN = { CGW: seeing(OWN), AGW: seeing(OWN), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(OWN), KGW: seeing(but('ES')),
+  WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN), PGW: seeing(OWN), MGW: seeing(but('ES')), SGW: seeing(but('IE')),
+  ZGW: seeing(['US', 'PL', 'GR', ...NEW_OPEN]) };
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -76,8 +81,10 @@ const SHOWN = { CGW: seeing(OWN), AGW: seeing(OWN), BGW: seeing(OWN), GGW: seein
 // AGW 11 since wave J3 (L288, 11 Dec 2026): ATP Autoteile DE gives Germany a German view of its own.
 // CGW 10, HGW 11 and PGW 11 since 14 Dec 2026 (L320): Greece and Cyprus are open, each a view of its own where a
 // retailer delivers there (in one group where the same ones deliver to both: CGW, GGW, PGW).
-const GROUPS = { CGW: 10, AGW: 11, BGW: 10, GGW: 10, HGW: 11, KGW: 10, WGW: 9, TGW: 10, PGW: 11, MGW: 10, SGW: 12, ZGW: 10 };
-// WGW 9 since wave K1 (15 Dec 2026, L288): bruno banani DE (German, Germany only) gives Germany a German view of its own.
+const GROUPS = { CGW: 9, AGW: 13, BGW: 11, GGW: 10, HGW: 14, KGW: 11, WGW: 13, TGW: 13, PGW: 13, MGW: 12, SGW: 12, ZGW: 10 };
+// L322 (15 Dec 2026): the six new open countries take the place of their language views and add their own.
+// WGW 13 with wave K1 (15 Dec 2026, L288): Ventis NL (the Netherlands only) and bruno banani DE (Germany only) split
+// NL from BE and DE from AT (limit 20, src/lib/visibility.js).
 // SGW 12 since wave J (9 Dec 2026, L288): Austria (Gigasport, German) and Finland (FitBalance, Trainershop, Finnish).
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
@@ -157,18 +164,19 @@ test('L115, L151: every view group of the sites with codes: the UK view and the 
     const site = runningToday(sites[code].site);
     const { home, all, list } = countryGroups(site);
     assert.equal(list.length, GROUPS[code], `${code}: view groups ${list.map(g => g.id).join(', ')}`);
-    // SGW (codes since 8 Dec 2026): every retailer of its UK view is in the all view too, so the two are one group.
-    if (code !== 'SGW') assert.notEqual(all, home, `${code}: the all view is a copy of its own (the UK view hides some retailers)`);
+    // SGW (codes since 8 Dec 2026), and GGW, KGW, ZGW (L322: their Dutch and German feeds went to their own countries' views): every
+    // retailer of the UK view is in the all view too, so the two are one group.
+    if (!['SGW', 'GGW', 'KGW', 'ZGW'].includes(code)) assert.notEqual(all, home, `${code}: the all view is a copy of its own (the UK view hides some retailers)`);
     for (const g of list) {
       const codes = activePromos(site, Date.now(), viewFor(site, g === all ? 'CA' : g.countries[0])).length;
       const has = g === home || g === all || Boolean(g.language) || (code === 'WGW' && g.countries.includes('GR'));
       assert.equal(codes > 0, has, `${code} ${g.id}: ${codes} codes`);
       for (const c of g.countries) assert.equal(want[c], has, `${code} ${g.id} ${c}: expected ${has ? 'the bar' : 'no bar'}`);
     }
-    // By name: Germany, Belgium, the Netherlands, France, Ireland and Austria are in the all view (L151), or in the all
-    // view plus the feeds in their language (L165), with the codes.
-    const allLike = [all.id, ...list.filter(g => g.language).map(g => g.id)];
-    for (const c of ['DE', 'BE', 'NL', 'FR', 'IE', 'AT', 'CH']) assert.ok(allLike.includes(viewFor(site, c).group) && want[c], `${code} ${c}: the all view, the codes`);
+    // By name: France, Italy, Switzerland and Denmark (not open) are in the all view (L151), or in the all view plus the
+    // feeds in their language (L165), with the codes.
+    const allLike = [all.id, home.id, ...list.filter(g => g.language).map(g => g.id)];
+    for (const c of ['FR', 'IT', 'CH', 'DK']) assert.ok(allLike.includes(viewFor(site, c).group) && want[c], `${code} ${c}: the all view, the codes`);
     // The US (lessons L141): a view of its own where a retailer ships there (CGW GRABO, the US shops of GGW, HGW, KGW, WGW, TGW, PGW).
     const usOwn = ['CGW', 'GGW', 'HGW', 'KGW', 'WGW', 'TGW', 'PGW', 'AGW', 'BGW', 'MGW', 'SGW', 'ZGW'].includes(code);
     assert.equal(viewFor(site, 'US').group !== home.id, usOwn, `${code} US: ${usOwn ? 'a view of its own' : 'the UK view'}`);
@@ -394,12 +402,12 @@ test('L115, L151: cached pages keep the bar in the copy of their own view group 
       // France (L267: Vevor FR in French, for France only): a copy of its own, with the bar.
       assert.ok(barOf((await get(path, env, 'FR')).html), `${path} FR`);
       assert.equal(store.size, size + 2 + own, `${path}: one copy for France`);
-      // Germany and Austria (L165, Reidl in German; L248, Wixx Coatings DE for Germany only): a copy each, with the bar.
-      for (const country of ['DE', 'AT']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country}`);
+      // Germany and Austria (open since 15 Dec 2026, L322: only what delivers there, so no UK codes): a copy each.
+      for (const country of ['DE', 'AT']) assert.ok(!/codes-bar/.test((await get(path, env, country)).html), `${path} ${country}`);
       assert.equal(store.size, size + 4 + own, `${path}: one copy for Germany, one for Austria`);
-      // The Netherlands and Belgium (L204, bol.com in Dutch; L248, two Dutch shops for the Netherlands only): a copy each.
-      for (const country of ['NL', 'BE']) assert.ok(barOf((await get(path, env, country)).html), `${path} ${country}`);
-      assert.equal(store.size, size + 6 + own, `${path}: one copy for the Netherlands, one for Belgium`);
+      // The Netherlands and Belgium (open, L322; on CGW the same shops deliver to both since the delivery check): one copy.
+      for (const country of ['NL', 'BE']) assert.ok(!/codes-bar/.test((await get(path, env, country)).html), `${path} ${country}`);
+      assert.equal(store.size, size + 5 + own, `${path}: one copy for the Netherlands and Belgium`);
       assert.ok(barOf(await store.get(`${key}${sep}gw-view=all`).clone().text()), `${path}: the bar is in the cached all copy`);
       assert.ok(!/codes-bar/.test((await get(path, env, 'US')).html), `${path} US`);
     }

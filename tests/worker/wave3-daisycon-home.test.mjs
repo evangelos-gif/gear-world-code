@@ -97,7 +97,9 @@ test('each rules file: its Daisycon programme, a name legacy-import.ps1 accepts,
     assert.ok(r.RULES.maxPerSubcategory > 0 && r.RULES.maxPerSubcategory <= 400, key);
     assert.deepEqual(hgw.deliversTo.retailers[retailer], [country], key);
     assert.equal(hgw.deliversTo.languages[retailer], lang, key);
-    assert.deepEqual(deliveryCountries(hgw, retailer), [country], key);
+    // + the countries its own delivery page names (L322: Miss Towels and WoodWick NL deliver to Belgium too).
+    const { CHECKED_DELIVERY } = await import('../../src/lib/checked-delivery.js');
+    assert.deepEqual(deliveryCountries(hgw, retailer), [...new Set([country, ...(CHECKED_DELIVERY[retailer] || [])])], key);
   }
   assert.deepEqual(ggw.deliversTo.retailers.Tuinmeubelwereld, ['NL']);
   assert.equal(ggw.deliversTo.languages.Tuinmeubelwereld, 'nl');

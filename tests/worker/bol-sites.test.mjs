@@ -29,8 +29,9 @@ test('L204: the 10 sites of the bol.com rules list bol.com, with its own countri
     assert.deepEqual(deliveryConfigProblems(site), [], s);
     assert.deepEqual(site.deliversTo.retailers[BOL_RETAILER], [...BOL_SITES[s]], `${s}: bol.com delivers to`);
     assert.equal(feedLanguage(site, BOL_RETAILER), 'nl', `${s}: Dutch names`);
-    assert.deepEqual(shownCountries(site, BOL_RETAILER), s === 'hgw' ? ['NL'] : ['NL', 'BE'], `${s}: seen in`);
-    assert.deepEqual(deliveryCountries(site, BOL_RETAILER), s === 'hgw' ? ['NL'] : ['NL', 'BE'], `${s}: the card says`);
+    // HGW too since 15 Dec 2026 (L322: Belgium is open, so it has its own view anyway).
+    assert.deepEqual(shownCountries(site, BOL_RETAILER), ['NL', 'BE'], `${s}: seen in`);
+    assert.deepEqual(deliveryCountries(site, BOL_RETAILER), ['NL', 'BE'], `${s}: the card says`);
   }
   // The other 3 sites (TGW, BGW, PGW) list no bol.com (tools/import-rules/bol-nl.mjs never sends a product there; the
   // removal tool still checks their databases), but carry the same NL/BE-only line (review of 6954a135), so a stray
@@ -56,7 +57,7 @@ test('L204: the UK view and Google never list bol.com; the Netherlands and Belgi
     assert.equal(hiddenReason(gb, row), 'language', `${s} GB: the notice says "another language", not "does not deliver"`);
     assert.equal(isShown(homeView(site, NOW), row), false, `${s}: the sitemaps and /api/stats (the UK view)`);
     assert.equal(isShown(viewFor(site, 'NL', NOW), row), true, `${s} NL`);
-    assert.equal(isShown(viewFor(site, 'BE', NOW), row), s !== 'hgw', `${s} BE`);
+    assert.equal(isShown(viewFor(site, 'BE', NOW), row), true, `${s} BE`);
     for (const cc of ['DE', 'FR', 'GR', 'CY', 'AT', 'LU', 'IE', 'IT', 'ES', 'PL', 'US', 'CA', '', 'XX']) {
       assert.equal(isShown(viewFor(site, cc, NOW), row), false, `${s} ${cc || 'unknown'}: never bol.com`);
     }
@@ -69,7 +70,7 @@ test('L204: the UK view and Google never list bol.com; the Netherlands and Belgi
     for (const g of groups.list) assert.ok((g.hidden || g.only || []).length <= 600, `${s} ${g.id}`);
   }
   // The other sites: a bol.com row (there should be none) would never reach a visitor outside the UK view's own retailers.
-  assert.equal(viewFor(config.hgw, 'BE', NOW).group, 'all', 'HGW: Belgium keeps the all view (no 11th group)');
+  assert.equal(viewFor(config.hgw, 'BE', NOW).group, 'be', 'HGW: Belgium has its own view since L322');
 });
 
 // ---- The pages: AGW (newer layout) and HGW (older layout), with bol.com products in memory ----
@@ -114,7 +115,7 @@ const envOf = d => ({ DB: d, CLICK_LOG: 'off', FX_FETCH: async () => { throw new
 
 for (const [code, make, path, word, countries] of [
   ['agw', agwWithBol, '/category/interior-comfort/', /Automatten rubber set/g, ['NL', 'BE']],
-  ['hgw', hgwWithBol, '/category/home-decor/', /Sierkussen velours groen/g, ['NL']]
+  ['hgw', hgwWithBol, '/category/home-decor/', /Sierkussen velours groen/g, ['NL', 'BE']]
 ]) {
   test(`L204: ${code.toUpperCase()} pages: ${countries.join(' and ')} see bol.com; the UK, Google, Germany, France, Greece and the sitemaps never`, async () => {
     const site = config[code];
