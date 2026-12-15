@@ -1,0 +1,109 @@
+// Wave K1 (chat 3, 15 Dec 2026, lessons L288): the owner's «massive import» of the shops still missing for the UK,
+// Ireland, Belgium, the Netherlands, Germany, Austria and the US. The lines of sites/_shared/wave-k.js stay honest as for
+// wave J (tests/worker/wave-j-list.test.mjs), no site passes its view-group limit (HGW and TGW none new), the new rules
+// place their rows as their comments say, the very big shops stop at 50,000 (owner 15/12), and every pair of
+// tools/massive/wave-k1-1215.txt names a rules file that lists that site.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { countryGroups, viewGroupLimit } from '../../src/lib/visibility.js';
+import { FEED_LANGUAGES } from '../../src/lib/delivery.js';
+import { WAVE_K } from '../../sites/_shared/wave-k.js';
+import { LEGACY_NAME } from '../../sites/_shared/wave-a.js';
+import { classify as sgwClassify } from '../../sites/sgw/category-rules.js';
+import * as sneakin from '../../tools/import-rules/wk-sneakin-uk.mjs';
+import * as ventis from '../../tools/import-rules/wk-ventis-nl.mjs';
+import * as banani from '../../tools/import-rules/wk-brunobanani-de.mjs';
+
+const SITES = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
+const config = {};
+for (const s of SITES) config[s] = (await import(`../../sites/${s}/site.config.js`)).default;
+const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
+const RULES_OF = { 'Ventis NL': ventis.RULES, 'bruno banani DE': banani.RULES };
+
+test('L288: every wave K line has one rules file in euros, a legacy name, and the same countries and language in deliversTo', () => {
+  assert.deepEqual(WAVE_K.map(l => `${l.site} ${l.retailer}`), ['wgw Ventis NL', 'mgw Ventis NL', 'wgw bruno banani DE', 'mgw bruno banani DE']);
+  for (const l of WAVE_K) {
+    const R = RULES_OF[l.retailer];
+    assert.ok(R, `${l.retailer}: a rules file`);
+    assert.equal(R.retailer, l.retailer);
+    assert.equal(R.currency, 'EUR', `${l.retailer}: euros`);
+    assert.ok(R.sites.includes(l.site), `${l.retailer}: its rules list ${l.site}`);
+    assert.match(l.retailer, LEGACY_NAME);
+    assert.ok(!['GB', 'WORLD'].some(c => l.countries.includes(c)), `${l.retailer}: never GB or WORLD`);
+    if (l.language) assert.ok(l.countries.every(cc => FEED_LANGUAGES[l.language].includes(cc)), `${l.retailer}: ${l.language} spoken there`);
+    assert.deepEqual(config[l.site].deliversTo.retailers[l.retailer], [...l.countries]);
+    assert.equal((config[l.site].deliversTo.languages || {})[l.retailer], l.language);
+  }
+  // The UK shops of K1 have no line: the sites' default is GB.
+  for (const s of ['wgw', 'mgw', 'kgw']) assert.equal(config[s].deliversTo.retailers['Sneakin UK'], undefined, `${s}: Sneakin UK has no line`);
+  assert.equal((config.sgw.deliversTo.retailers || {})['Trek-Expert UK'], undefined, 'SGW: Trek-Expert UK has no line');
+});
+
+test('L280, L288: with the wave K lines no site passes its view-group limit; HGW and TGW get no line', () => {
+  for (const s of SITES) assert.ok(countryGroups(config[s]).list.length <= viewGroupLimit(s), `${s}: view groups`);
+  assert.ok(!WAVE_K.some(l => l.site === 'hgw' || l.site === 'tgw'), 'HGW and TGW take no new country');
+});
+
+test('L288: Sneakin UK: «Lifestyle» only, the folder gender picks WGW or MGW, Junior and Baby go to KGW', () => {
+  const c = (name, feedCategory) => sneakin.classify({ name, feedCategory });
+  assert.deepEqual(sneakin.folderOf('Lifestyle > Sneakers > Adulte > Femme'), { universe: 'Lifestyle', kind: 'Sneakers', age: 'Adulte', gender: 'Femme' });
+  assert.equal(c("Women's dress b.young Byxmaze", 'Lifestyle > Robe > Adulte > Femme').site, 'wgw');
+  assert.equal(c('T-shirt Urban Classic basic tall', 'Lifestyle > T-shirt > Adulte > Homme').site, 'mgw');
+  assert.equal(c('Trainers adidas Originals Samba', 'Lifestyle > Sneakers > Adulte > Mixte').site, 'mgw');
+  assert.equal(c('Bra Triumph Amourette', 'Lifestyle > Soutien-gorge > Adulte > Mixte').site, 'wgw');
+  const kid = c('Children\'s trainers Nike Court Borough', 'Lifestyle > Sneakers > Junior > Mixte');
+  assert.equal(kid.site, 'kgw'); assert.equal(kid.siteCategory, 'Shoes');
+  assert.ok(c('Jersey PSG home 2025', 'Lifestyle > Boutique du supporter > Adulte > Homme').reject, 'supporter shirts stay out (L257)');
+  assert.ok(c('Hunting jacket Percussion', 'Chasse > Veste > Adulte > Homme').reject, 'not the fashion universe');
+  assert.ok(c('Glasses frames Ray-Ban RX5154', 'Lifestyle > Lunettes de vue > Adulte > Mixte').reject, 'prescription frames stay out');
+  assert.equal(sneakin.RULES.maxPerSubcategory, 1000, 'about 43,500 of 204,315 products (dry run of 15 Dec 2026), under the 50,000');
+});
+
+test('L288: Ventis NL: only the folders that say for whom; the name decides the kind first', () => {
+  const c = (name, feedCategory) => ventis.classify({ name, feedCategory });
+  const t = c('Vilde T-shirt', "Women's Tops");
+  assert.equal(t.site, 'wgw'); assert.equal(t.subcategory, 'T-Shirts');
+  assert.equal(c('Gessato Navy Blazer', "Men's Outerwear").site, 'mgw');
+  assert.ok(c('lx Authentic 44 Bead Champ', 'Shoes').reject, '«Shoes» does not say for whom');
+  assert.equal(ventis.displayName('Miles Sweatshirt Letterman - Fig'), 'Miles Sweatshirt Letterman');
+  assert.ok(ventis.RULES.shop.test('https://www.ventis.com/en/item/1'), 'the shop\'s own pages are on ventis.com');
+});
+
+test('L288: bruno banani DE: «Damen» -> WGW, «Herren» -> MGW; underwear, swimwear and nightwear', () => {
+  const c = (name, feedCategory) => banani.classify({ name, feedCategory });
+  assert.deepEqual(c('Light Padded Bra Berenice', 'Damen > Unterwäsche > BHs'), { site: 'wgw', siteCategory: 'Clothing', subcategory: 'Underwear', name: 'Light Padded Bra Berenice' });
+  assert.equal(c('Short Infinity', 'Herren  > Unterwäsche > Shorts').site, 'mgw');
+  assert.equal(c('Swim Short Wave', 'Herren  > Bademode > Badeshorts').subcategory, 'Shorts');
+  assert.equal(c('Bikini Top Coast', 'Damen > Bademode > Bikinis').subcategory, 'Clothing');
+  assert.ok(c('Gutschein 50 Euro', 'Damen > Gutscheine').reject);
+});
+
+test('L288: Trek-Expert UK on SGW: the universe picks the sport; workwear, fishing and hunting stay out; at most 50,000', () => {
+  const s = sources('sgw').find(x => x.retailer === 'Trek-Expert UK' && x.approved);
+  assert.ok(s, 'one approved source');
+  assert.equal(s.currency, 'GBP'); assert.equal(s.maxProducts, 50000);
+  assert.equal(sources('sgw').filter(x => x.advertiserId === 85619).length, 1);
+  const slug = (n, cat) => sgwClassify(n, cat, '', s);
+  assert.deepEqual(slug("Women's waterproof jacket Helly Hansen aden", 'Outdoor > Veste imperméable > Adulte > Femme'), { ok: true, slug: 'hiking-climbing-winter' });
+  assert.deepEqual(slug('Running shoes ASICS Gel-Nimbus 26', 'Running > Chaussures de running > Adulte > Homme'), { ok: true, slug: 'running' });
+  assert.deepEqual(slug('Swimming goggles Speedo Futura Biofuse', 'Natation > Lunettes de natation > Adulte > Mixte'), { ok: true, slug: 'water-sports' });
+  // A fashion swimsuit still goes to MGW / WGW (the DENY rules come before the folder).
+  assert.equal(slug('Swimsuit Speedo Endurance', 'Natation > Maillot de bain 1 pièce > Adulte > Femme').ok, false);
+  for (const f of ['Workwear', 'Chasse', 'Pêche du carnassier', 'Airsoft']) assert.ok(s.denyPaths.includes(f), `${f} stays out`);
+  // ATP Autoteile DE (wave J3) also stops at the owner's 50,000 (it had 15,000).
+  const atp = sources('agw').find(x => x.retailer === 'ATP Autoteile DE');
+  assert.equal(atp.maxProducts, 50000);
+});
+
+test('L288: every pair of tools/massive/wave-k1-1215.txt names a rules file that lists that site', async () => {
+  const pairs = readFileSync('tools/massive/wave-k1-1215.txt', 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
+  assert.equal(pairs.length, 19, 'J2 (6), earlier rules (6), K1 (7)');
+  assert.equal(new Set(pairs).size, pairs.length, 'no pair twice');
+  for (const p of pairs) {
+    const [key, site] = p.split(':');
+    assert.ok(existsSync(`tools/import-rules/${key}.mjs`), `${key}: rules file`);
+    const { RULES } = await import(`../../tools/import-rules/${key}.mjs`);
+    assert.ok(RULES.sites.includes(site), `${p}: the rules list ${site}`);
+  }
+});

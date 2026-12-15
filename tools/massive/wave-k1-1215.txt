@@ -1,0 +1,29 @@
+# Wave K1 (chat 3, 15 Dec 2026, lessons L288; owner 15/12 ~00:40: "all of them in one massive import tomorrow", his choices:
+# the ready shops + the UK + Germany, Austria, the Netherlands, Belgium and the US, at most 50,000 per very big shop, no
+# marketplaces). The pairs of the older sites; the newer sites go in the same batch with
+# -Sites 'agw:20228+36028,sgw:20372+86257+114064+118479+118477+85619,zgw:97001,tgw:62773'.
+# The lines outside the UK are live first (sites/_shared/wave-j.js, wave-c.js, wave-k.js) with ALL UPDATES (L165, L194).
+#
+# Wave J2 (rules of 11-12 Dec 2026, import paused on 12 Dec 2026, resumed by the owner on 15 Dec 2026):
+wj-suitableshop-uk:mgw      # Suitableshop (Awin 22961): men's shirts, knitwear, trousers, jackets, suits, ties
+wj-homearthaven-uk:hgw      # Home Art Haven (Awin 74626): canvases, cushions, blankets (1,000 per kind)
+wj-phoria-uk:wgw            # PHORIA (Awin 120429): women's rings, earrings, chains, bracelets
+wj-urbansunglasses-uk:wgw   # Urban Sunglasses (Awin 121462): women's designer sunglasses
+wj-urbansunglasses-uk:mgw   # Urban Sunglasses: men's designer sunglasses
+wj-ouros-us:wgw             # Ouros Jewels US (Awin 123706): lab-diamond jewellery, US only (wave-j.js)
+# (La Beaute, Linkwise 14178, Greece only, of the J2 list: no rules file lw-14178.mjs yet; outside the K1 countries.)
+# Rules of earlier waves whose shops have a December feed and no product on the sites yet:
+wc-chiko-us:wgw             # Chiko Shoes US (Awin 82497): women's shoes, US only (wave-c.js)
+wc-voogme-us:wgw            # VOOGME US (Awin 87163): women's fashion, US only (wave-c.js)
+cottsbury:hgw               # Cottsbury (Awin 71217): UK
+cottsbury:wgw
+cottsbury:mgw
+truthbrush-uk:hgw           # Truthbrush (Awin 19976): bamboo toothbrushes, UK
+# Wave K1, new rules (15 Dec 2026):
+wk-sneakin-uk:wgw           # Sneakin UK (Awin 85621): women's fashion and sneakers (~21,300)
+wk-sneakin-uk:mgw           # Sneakin UK: men's (~17,200)
+wk-sneakin-uk:kgw           # Sneakin UK: kids' (~5,100)
+wk-ventis-nl:wgw            # Ventis NL (Awin 80046): women's streetwear and sneakers, the Netherlands only (wave-k.js)
+wk-ventis-nl:mgw            # Ventis NL: men's
+wk-brunobanani-de:wgw       # bruno banani DE (Awin 23321): women's underwear and swimwear, Germany only (wave-k.js)
+wk-brunobanani-de:mgw       # bruno banani DE: men's

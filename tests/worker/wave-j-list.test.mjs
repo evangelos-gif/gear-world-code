@@ -83,7 +83,8 @@ test('L288, J3: the shops of 9-10 Dec 2026: ATP is all car parts, shop4runners a
   const xt = src('agw', 'XTRONS');
   assert.equal(agwClassify('14″ QHD Touchscreen Headrest Screen | Android | HD Input & Output | HM141ABS', '505766', '', xt).slug, 'car-electronics');
   assert.ok(new RegExp(xt.denyNames.join('|'), 'i').test('Universal | Portable Wireless Bluetooth Headphones'));
-  assert.equal(atp.maxProducts, 15000, 'ATP: 874,095 rows on Awin, at most 15,000 kept');
+  // Wave K1 (owner 15 Dec 2026: at most 50,000 per very big shop in the first pass) raised it from 15,000.
+  assert.equal(atp.maxProducts, 50000, 'ATP: 874,095 rows on Awin, at most 50,000 kept');
   const s4r = src('sgw', 'shop4runners DE');
   assert.equal(sgwClassify('Brooks Ghost 16 Laufschuhe Herren', 'Laufschuhe > Herren', '', s4r).slug, 'running');
   assert.equal(sgwClassify('Maurten Gel 100', 'Ernährung', '', s4r).slug, 'running', 'no word places it: the shop\'s sport');

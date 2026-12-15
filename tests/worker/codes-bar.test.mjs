@@ -76,7 +76,8 @@ const SHOWN = { CGW: seeing(OWN), AGW: seeing(OWN), BGW: seeing(OWN), GGW: seein
 // AGW 11 since wave J3 (L288, 11 Dec 2026): ATP Autoteile DE gives Germany a German view of its own.
 // CGW 10, HGW 11 and PGW 11 since 14 Dec 2026 (L320): Greece and Cyprus are open, each a view of its own where a
 // retailer delivers there (in one group where the same ones deliver to both: CGW, GGW, PGW).
-const GROUPS = { CGW: 10, AGW: 11, BGW: 10, GGW: 10, HGW: 11, KGW: 10, WGW: 8, TGW: 10, PGW: 11, MGW: 10, SGW: 12, ZGW: 10 };
+const GROUPS = { CGW: 10, AGW: 11, BGW: 10, GGW: 10, HGW: 11, KGW: 10, WGW: 9, TGW: 10, PGW: 11, MGW: 10, SGW: 12, ZGW: 10 };
+// WGW 9 since wave K1 (15 Dec 2026, L288): bruno banani DE (German, Germany only) gives Germany a German view of its own.
 // SGW 12 since wave J (9 Dec 2026, L288): Austria (Gigasport, German) and Finland (FitBalance, Trainershop, Finnish).
 // What the bar says in the UK view while the codes of the config run (promos/promos.js, 10 Nov 2026).
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
