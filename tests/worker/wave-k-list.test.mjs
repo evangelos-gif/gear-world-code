@@ -60,7 +60,7 @@ test('L288: Sneakin UK: «Lifestyle» only, the folder gender picks WGW or MGW, 
   assert.ok(c('Jersey PSG home 2025', 'Lifestyle > Boutique du supporter > Adulte > Homme').reject, 'supporter shirts stay out (L257)');
   assert.ok(c('Hunting jacket Percussion', 'Chasse > Veste > Adulte > Homme').reject, 'not the fashion universe');
   assert.ok(c('Glasses frames Ray-Ban RX5154', 'Lifestyle > Lunettes de vue > Adulte > Mixte').reject, 'prescription frames stay out');
-  assert.equal(sneakin.RULES.maxPerSubcategory, 1000, 'about 43,500 of 204,315 products (dry run of 15 Dec 2026), under the 50,000');
+  assert.equal(sneakin.RULES.maxPerSubcategory, 2500, 'about 90,200 of 204,315 products (dry run of 15 Dec 2026, the overnight import)');
 });
 
 test('L288: Ventis NL: only the folders that say for whom; the name decides the kind first', () => {
@@ -95,9 +95,12 @@ test('L288: Trek-Expert UK on SGW: the universe picks the sport; workwear, fishi
   // A fashion swimsuit still goes to MGW / WGW (the DENY rules come before the folder).
   assert.equal(slug('Swimsuit Speedo Endurance', 'Natation > Maillot de bain 1 pièce > Adulte > Femme').ok, false);
   for (const f of ['Workwear', 'Chasse', 'Pêche du carnassier', 'Airsoft']) assert.ok(s.denyPaths.includes(f), `${f} stays out`);
-  // ATP Autoteile DE (wave J3) also stops at the owner's 50,000 (it had 15,000).
+  // ATP Autoteile DE (wave J3): at most 100,000 for the overnight import (owner 15/12; it had 15,000, then 50,000).
   const atp = sources('agw').find(x => x.retailer === 'ATP Autoteile DE');
-  assert.equal(atp.maxProducts, 50000);
+  assert.equal(atp.maxProducts, 100000);
+  // The 13 Tradeinn shops (Daisycon, pounds, the UK only): at most 50,000 each (they had 6,000, TechInn 12,000).
+  const inns = { bgw: [20600], sgw: [20601, 20603, 20606, 20607, 20608, 20614, 20615, 20617, 20618, 20619, 20620], tgw: [20616] };
+  for (const [site, ids] of Object.entries(inns)) for (const id of ids) assert.equal(sources(site).find(x => x.advertiserId === id && x.network === 'daisycon').maxProducts, 50000, `${site} ${id}`);
 });
 
 test('L288: every pair of tools/massive/wave-k1-1215.txt names a rules file that lists that site', async () => {

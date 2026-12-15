@@ -70,5 +70,6 @@ test('L207 phase 1 sources: the Daisycon UK shops on BGW and SGW, each with its 
     }
   }
   const tradeinn = src('sgw').filter(x => [20603, 20618, 20619].includes(x.advertiserId));
-  assert.ok(tradeinn.every(x => x.maxProducts === 6000 && x.sportShop && x.defaultSlug), 'the Tradeinn shops keep at most 6,000, as their sister shops (L170)');
+  // Wave K1 overnight (owner 15 Dec 2026: «βάλε περισσότερα προϊόντα»): at most 50,000 each, as their sister shops (L170 had 6,000).
+  assert.ok(tradeinn.every(x => x.maxProducts === 50000 && x.sportShop && x.defaultSlug), 'the Tradeinn shops keep at most 50,000, as their sister shops (L170, wave K1)');
 });

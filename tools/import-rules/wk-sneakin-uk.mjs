@@ -9,12 +9,13 @@
 //  - Adulte + Femme -> WGW; Adulte + Homme or Mixte -> MGW (a bra, a dress or a skirt of «Mixte» goes to WGW);
 //    Junior and Baby -> KGW.
 //  - The card name keeps the shop's English name; its sizes are the options of one card (joinSameName).
-//  - At most 1,000 per subcategory, which keeps the shop near the 50,000 the owner set for the first pass.
+//  - At most 2,500 per subcategory: about 90,000 of the 204,315 products (owner 15/12: «βάλε περισσότερα προϊόντα να
+//    γίνει overnight», up from 1,000 and the first pass's 50,000).
 //    A UK shop: no delivery line.
 import { rulesOf, shopOf, noSale, SERVICE, wgwFashion, mgwFashion } from './lib/wave-a.mjs';
 
 export const RULES = rulesOf({ key: 'wk-sneakin-uk', advertiserId: 85621, retailer: 'Sneakin UK', currency: 'GBP',
-  shop: shopOf('sneakin.co.uk'), sites: ['wgw', 'mgw', 'kgw'], minPrice: 5, maxPrice: 1500, maxPerSubcategory: 1000, joinSameName: true });
+  shop: shopOf('sneakin.co.uk'), sites: ['wgw', 'mgw', 'kgw'], minPrice: 5, maxPrice: 1500, maxPerSubcategory: 2500, joinSameName: true });
 
 export const displayName = name => noSale(String(name || '').replace(/\s+/g, ' ').trim());
 
