@@ -8195,6 +8195,68 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# L323 (owner, 15 Dec 2026: «Με μια φράση, δεν μπορώ να είμαι στο PC waiting»): tools/overnight-import.ps1 runs ALL UPDATES,
+# the downloads, the dry run and the import with ONE phrase, and imports only what passed the dry run with a fresh feed.
+Write-Host 'Overnight import with one approval (L323)'
+$ovDir = Join-Path $work 'overnight'
+$ovTools = Join-Path $ovDir 'tools'
+$ovOut = Join-Path $ovDir 'out'
+$ovArch = Join-Path $ovDir 'arch'
+foreach ($d in @($ovTools, $ovOut, $ovArch)) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
+Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') 'overnight-import.ps1') -Destination $ovTools
+$ovFake = @'
+param([string]$Step, [switch]$Apply, [string]$Approve, [string]$OutDir, [switch]$NoClipboard, [string]$Advertiser, [string]$Program,
+      [string]$Country, [string]$Currency, [string]$Pairs, [string]$Sites, [int]$FreshHours, [switch]$PaidPlan)
+$name = [System.IO.Path]::GetFileNameWithoutExtension($MyInvocation.MyCommand.Path)
+Add-Content -LiteralPath $env:GW_OV_LOG -Value ('{0} apply={1} approve={2} pairs={3} sites={4} paid={5}' -f $name, $Apply, $Approve, $Pairs, $Sites, $PaidPlan)
+if ($name -eq 'sites-update-all' -and $env:GW_OV_UPDATE_EXIT) { exit ([int]$env:GW_OV_UPDATE_EXIT) }
+if ($name -eq 'legacy-import-batch') {
+    $lines = @('IMPORT BATCH')
+    if ($Pairs -like 'file:*') { $lines += '  wk-sneakin-uk -> WGW: exit 0'; $lines += '  wc-chiko-us -> WGW: exit 3' }
+    elseif ($Pairs -ne 'none') { foreach ($p in ($Pairs -split ',')) { $q = $p -split ':'; $lines += ('  {0} -> {1}: exit 0' -f $q[0], $q[1].ToUpper()) } }
+    foreach ($s in ($Sites -split ',')) { if ($s) { $q = $s -split ':'; $lines += ('  {0} ({1}): exit 0' -f $q[0].ToUpper(), ($q[1] -replace '\+', ',')) } }
+    [System.IO.File]::WriteAllLines((Join-Path $OutDir ('IMPORT_BATCH_' + [guid]::NewGuid().ToString('N') + '.txt')), $lines)
+}
+exit 0
+'@
+foreach ($t in @('sites-update-all', 'awin-feed-download', 'daisycon-feed-download', 'legacy-import-batch')) {
+    [System.IO.File]::WriteAllText((Join-Path $ovTools ($t + '.ps1')), $ovFake, (New-Object System.Text.UTF8Encoding($true)))
+}
+# A fresh feed for AGW 20228 and SGW 20607; none for SGW 85619 (it must stay out, L236).
+foreach ($f in @('AWIN_20228_63867.csv.gz', 'DAISYCON_20607.csv.gz')) { [System.IO.File]::WriteAllText((Join-Path $ovArch $f), 'x') }
+$ovExe = (Get-Process -Id $PID).Path
+$env:GW_OV_LOG = Join-Path $ovDir 'calls.log'
+function Run-OV([string[]]$extra) {
+    if (Test-Path -LiteralPath $env:GW_OV_LOG) { Remove-Item -LiteralPath $env:GW_OV_LOG -Force }
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $ovTools 'overnight-import.ps1'), '-Advertiser', '20228,85621', '-Daisycon', '20607',
+        '-Pairs', 'file:tools/massive/wave-k1-1215.txt', '-Sites', 'agw:20228,sgw:20607+85619', '-PaidPlan', '-Archive', $ovArch, '-OutDir', $ovOut, '-NoClipboard') + $extra
+    & $ovExe @a | Out-Null
+    return $LASTEXITCODE
+}
+function OV-Calls { if (Test-Path -LiteralPath $env:GW_OV_LOG) { return [System.IO.File]::ReadAllText($env:GW_OV_LOG) } else { return '' } }
+try {
+    Check ((Run-OV @()) -eq 0 -and (OV-Calls) -eq '') 'overnight import without -Apply: the plan only, no tool runs'
+    Check ((Run-OV @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ALL IMPORTS')) -eq 1 -and (OV-Calls) -eq '') 'overnight import: another phrase changes nothing'
+    $env:GW_OV_UPDATE_EXIT = '13'
+    $code = Run-OV @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ ALL IMPORTS')
+    $c = OV-Calls
+    Check ($code -eq 12 -and $c.Contains('sites-update-all apply=True approve=EGKRINO ALL UPDATES') -and -not $c.Contains('legacy-import-batch') -and -not $c.Contains('feed-download')) 'overnight import: ALL UPDATES not OK -> no download, no import'
+    Remove-Item Env:\GW_OV_UPDATE_EXIT -ErrorAction SilentlyContinue
+    $code = Run-OV @('-Apply', '-Approve', 'EGKRINO ALL UPDATES ΚΑΙ ALL IMPORTS')
+    $c = OV-Calls
+    Check ($code -eq 0) 'overnight import with the phrase: exit 0'
+    Check ($c.Contains('awin-feed-download apply=True approve=EGKRINO FEED DOWNLOAD') -and $c.Contains('daisycon-feed-download apply=True approve=EGKRINO DAISYCON FEED DOWNLOAD')) 'overnight import: both downloads with their own phrase'
+    Check ($c.Contains('legacy-import-batch apply=False approve= pairs=file:tools/massive/wave-k1-1215.txt sites=agw:20228,sgw:20607,sgw:85619')) 'overnight import: the dry run first, one entry per new-engine shop'
+    Check ($c.Contains('legacy-import-batch apply=True approve=EGKRINO ALL IMPORTS pairs=wk-sneakin-uk:wgw sites=agw:20228,sgw:20607 paid=True')) 'overnight import: only what passed the dry run with a fresh feed is imported (Chiko exit 3 and SGW 85619 without a fresh feed stay out)'
+    $ovRep = @(Get-ChildItem -LiteralPath $ovOut -Filter 'OVERNIGHT_IMPORT_*.txt' | Sort-Object LastWriteTime)
+    $ovText = ''
+    if ($ovRep.Count -gt 0) { $ovText = [System.IO.File]::ReadAllText($ovRep[$ovRep.Count - 1].FullName) }
+    Check ($ovText.Contains('έξω: wc-chiko-us:wgw') -and $ovText.Contains('έξω: sgw:85619') -and $ovText.Contains('ΕΝΤΑΞΕΙ: 3')) 'overnight import: the report names what was left out and why'
+} finally {
+    Remove-Item Env:\GW_OV_LOG -ErrorAction SilentlyContinue
+    Remove-Item Env:\GW_OV_UPDATE_EXIT -ErrorAction SilentlyContinue
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
