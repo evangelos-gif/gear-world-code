@@ -27,3 +27,6 @@ wk-ventis-nl:wgw            # Ventis NL (Awin 80046): women's streetwear and sne
 wk-ventis-nl:mgw            # Ventis NL: men's
 wk-brunobanani-de:wgw       # bruno banani DE (Awin 23321): women's underwear and swimwear, Germany only (wave-k.js)
 wk-brunobanani-de:mgw       # bruno banani DE: men's
+wk-lights4living-uk:hgw     # Lights 4 Living (Awin 5723): ceiling, wall, pendant, table and floor lights (~5,800)
+wk-richardhaworth-uk:hgw    # Richard Haworth (Awin 22438): table, bed and bath linen (~220)
+wk-bailandstone-uk:wgw      # Bail and Stone (Awin 131964): gold and diamond rings, earrings, necklaces (~1,900 in stock)

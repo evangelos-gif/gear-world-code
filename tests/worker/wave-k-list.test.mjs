@@ -14,6 +14,9 @@ import { classify as sgwClassify } from '../../sites/sgw/category-rules.js';
 import * as sneakin from '../../tools/import-rules/wk-sneakin-uk.mjs';
 import * as ventis from '../../tools/import-rules/wk-ventis-nl.mjs';
 import * as banani from '../../tools/import-rules/wk-brunobanani-de.mjs';
+import * as lights from '../../tools/import-rules/wk-lights4living-uk.mjs';
+import * as haworth from '../../tools/import-rules/wk-richardhaworth-uk.mjs';
+import * as bail from '../../tools/import-rules/wk-bailandstone-uk.mjs';
 
 const SITES = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
 const config = {};
@@ -98,7 +101,7 @@ test('L288: Trek-Expert UK on SGW: the universe picks the sport; workwear, fishi
 
 test('L288: every pair of tools/massive/wave-k1-1215.txt names a rules file that lists that site', async () => {
   const pairs = readFileSync('tools/massive/wave-k1-1215.txt', 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
-  assert.equal(pairs.length, 19, 'J2 (6), earlier rules (6), K1 (7)');
+  assert.equal(pairs.length, 22, 'J2 (6), earlier rules (6), K1 (10)');
   assert.equal(new Set(pairs).size, pairs.length, 'no pair twice');
   for (const p of pairs) {
     const [key, site] = p.split(':');
@@ -106,4 +109,14 @@ test('L288: every pair of tools/massive/wave-k1-1215.txt names a rules file that
     const { RULES } = await import(`../../tools/import-rules/${key}.mjs`);
     assert.ok(RULES.sites.includes(site), `${p}: the rules list ${site}`);
   }
+});
+
+test('L288: the small UK shops of K1: lights, linen and jewellery, each where its name says', () => {
+  assert.equal(lights.classify({ name: 'Endon BOYER-5AB 5 Light Antique Brass Semi Flush Ceiling Light' }).site, 'hgw');
+  assert.ok(lights.classify({ name: 'Varilight 2 Gang Brushed Steel Rocker Switch' }).reject, 'a switch is not a light');
+  const runner = haworth.classify({ name: 'Linen Bed Runner', feedCategory: 'Soft Furnishings > Bed Runners' });
+  assert.equal(runner.siteCategory, 'Home Decor'); assert.equal(runner.subcategory, 'Throw');
+  assert.deepEqual(bail.classify({ name: 'Diamond Stud Earrings in 18ct White Gold' }), { site: 'wgw', siteCategory: "Women's Jewellery", subcategory: 'Earrings', name: 'Diamond Stud Earrings in 18ct White Gold' });
+  assert.ok(bail.classify({ name: 'Jewellery Gift Box' }).reject, 'only rings, earrings, necklaces and bracelets');
+  for (const R of [lights.RULES, haworth.RULES, bail.RULES]) { assert.equal(R.currency, 'GBP'); assert.match(R.retailer, LEGACY_NAME); }
 });
