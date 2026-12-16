@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { retailerKey, retailerMarket } from '../src/lib/yadore.js';
 
 export const CODES = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
-export const MARKETS = ['gr', 'uk', 'cy'];
+export const MARKETS = ['gr', 'uk', 'cy', 'ie'];
 
 export function ownTable(root = new URL('..', import.meta.url)) {
   const table = {};

@@ -287,7 +287,7 @@ export async function imageCheck(fetchFn, url) {
 }
 // «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ» (owner, 3 Dec 2026, L269): Greece, the UK and Cyprus, each with its own market (a visitor in
 // Cyprus sees only the cy market, never gr).
-export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ'], ['CY', 'cy', 'Κύπρος']];
+export const CHECK_MARKETS = [['GR', 'gr', 'Ελλάδα'], ['GB', 'uk', 'ΗΒ'], ['CY', 'cy', 'Κύπρος'], ['IE', 'ie', 'Ιρλανδία']];
 // The words of a market on a site (Cyprus uses the Greek words: src/lib/yadore.js WORDS_OF_MARKET).
 const wordsOf = (market, code) => (YADORE_WORDS[WORDS_OF_MARKET[market] || market] || {})[code] || {};
 // Categories checked per site and market, and one product page (the first product of the first category).

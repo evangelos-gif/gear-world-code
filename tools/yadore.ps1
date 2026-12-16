@@ -32,7 +32,8 @@
                  word, no store that is never allowed). Never a /out/ or /out/y/ link.
   -Step report   READ-ONLY. Clicks and sales per store (Conversion API) and per day (Report API) from -From to -To
                  (default 2 Dec 2026 to two days ago): the 300-click rule and the 1% conversion target.
-  -Market gr|uk|cy  the Yadore market of -Step plan and -Step report (default gr). uk: the owner's decision of 30 Nov 2026;
+  -Market gr|uk|cy|ie  the Yadore market of -Step plan and -Step report (default gr); ie: Ireland, with the English
+                 words (owner's «ΕΓΚΡΙΝΩ YADORE ΙΡΛΑΝΔΙΑ», 16 Dec 2026, L326). uk: the owner's decision of 30 Nov 2026;
                  cy: Cyprus (3 Dec 2026), its plan asks the Greek and the English words
                  ("Greece, Cyprus and the UK at the start"): the plan reads the UK stores for the English words of the same
                  categories (src/lib/yadore-words.js), marks with * a store that is already our own retailer on that site
@@ -65,7 +66,7 @@ $ErrorActionPreference = 'Stop'
 # -Market: only the markets of the owner's decisions (gr; uk from 30 Nov 2026). Checked here, before anything runs, so
 # that another one stops with exit 2 (a ValidateSet error of powershell -File does not always give a non-zero code).
 $Market = ([string]$Market).Trim().ToLowerInvariant()
-if (@('gr', 'uk', 'cy') -notcontains $Market) { Write-Host ('-Market: μόνο gr, uk ή cy, όχι «{0}». Δεν έτρεξε τίποτα.' -f $Market) -ForegroundColor Red; exit 2 }
+if (@('gr', 'uk', 'cy', 'ie') -notcontains $Market) { Write-Host ('-Market: μόνο gr, uk, cy ή ie, όχι «{0}». Δεν έτρεξε τίποτα.' -f $Market) -ForegroundColor Red; exit 2 }
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $repo = Split-Path -Parent $PSScriptRoot
 $Phrases = @{ keys = 'ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ'; off = 'ΕΓΚΡΙΝΩ YADORE OFF'; pause = 'ΕΓΚΡΙΝΩ YADORE ΠΑΥΣΗ' }

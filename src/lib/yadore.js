@@ -42,7 +42,11 @@ export const YADORE_NAME = 'Yadore';
 export const YADORE_MARKETS = Object.freeze({
   GR: Object.freeze({ market: 'gr', from: '2026-12-02T18:00:00Z' }),
   GB: Object.freeze({ market: 'uk', from: '2026-12-04T17:00:00Z' }),
-  CY: Object.freeze({ market: 'cy', from: '2026-12-04T17:00:00Z' })
+  CY: Object.freeze({ market: 'cy', from: '2026-12-04T17:00:00Z' }),
+  // «ΕΓΚΡΙΝΩ YADORE ΙΡΛΑΝΔΙΑ» (owner, 16 Dec 2026, lessons L326): Ireland as its own market (ie, open on our account, the
+  // read-only plan of that day), with the English words of the UK; from the weekend update (never before Sat 19 Dec 2026
+  // 10:00 UTC, even in an earlier version). The Irish view opened on 15 Dec 2026 (L322) with few retailers of its own.
+  IE: Object.freeze({ market: 'ie', from: '2026-12-19T10:00:00Z' })
 });
 // The first moment of any market: nothing of Yadore runs before it.
 export const YADORE_FROM = Math.min(...Object.values(YADORE_MARKETS).map(m => Date.parse(m.from)));
@@ -112,7 +116,7 @@ export function capsFor(at) {
 // ('*') on every one of the 13 sites, except the never stores below, a store paused with YADORE_PAUSE, and a store that
 // is our own retailer on that site (YADORE_EXCLUDE: Autodoc GR on Car comes through Linkwise there).
 export const ALL_STORES = '*';
-export const YADORE_STORES = Object.freeze({ gr: ALL_STORES, uk: ALL_STORES, cy: ALL_STORES });
+export const YADORE_STORES = Object.freeze({ gr: ALL_STORES, uk: ALL_STORES, cy: ALL_STORES, ie: ALL_STORES });
 export const YADORE_EXCLUDE = Object.freeze({
   gr: Object.freeze({ agw: Object.freeze(['autodoc.gr']) })
 });
@@ -232,8 +236,8 @@ export function yadoreMarket(site, env, cat, country, at, { anyCategory = false 
 }
 
 // The words Yadore searches for a category (src/lib/yadore-words.js), at most 2. Cyprus (cy) searches with the Greek
-// words: its stores write in Greek (L269).
-export const WORDS_OF_MARKET = Object.freeze({ cy: 'gr' });
+// words: its stores write in Greek (L269). Ireland (ie, L326) the English words of the UK.
+export const WORDS_OF_MARKET = Object.freeze({ cy: 'gr', ie: 'uk' });
 export function categoryWords(site, cat, market) {
   const bySite = (YADORE_WORDS[WORDS_OF_MARKET[market] || market] || {})[String((site && site.code) || '').toLowerCase()] || {};
   const words = bySite[cat && cat.slug] || [];
