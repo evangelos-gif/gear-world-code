@@ -5,14 +5,18 @@
 
 .DESCRIPTION
   Without -Apply: READ-ONLY. Shows the five steps and the checks that replace the owner at the PC. Changes nothing.
-  With -Apply: the same plan, then ONE phrase: ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ ALL IMPORTS. Each step then runs with its own
+  With -Apply: the same plan, then ONE phrase: ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ ALL IMPORTS (with -NoUpdates: ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ
+  ALL IMPORTS). Each step then runs with its own
   tool, which keeps its own backup or restore point and its own report; this script gives each tool its phrase, as
   sites-update-all.ps1 does for the site tools and legacy-import-batch.ps1 for the import tools.
     1. sites-update-all.ps1 -Step apply: the 13 sites and the Group from this version (it refuses a version that lacks
        the live one, L156). If it does not end with exit 0, NOTHING is imported: the delivery lines of the shops outside
-       the UK must be live first (L165, L194).
+       the UK must be live first (L165, L194). -NoUpdates leaves this step out, for a night whose shops already have
+       their lines live and whose version changes no site (the sites must already run a version with these shops).
     2. awin-feed-download.ps1 for -Advertiser (fresh Awin feeds).
-    3. daisycon-feed-download.ps1 for -Daisycon, -Country GB -Currency GBP (fresh Daisycon feeds).
+    3. daisycon-feed-download.ps1 for -Daisycon, -Currency GBP (fresh Daisycon feeds, the UK one in pounds), saved as
+       DAISYCON_<programme>.csv.gz, the name the sites' sources.json read. Not -Country: that adds "_GB" to the name, and
+       on 15 Dec 2026 the 13 Tradeinn shops were left out because their sources still pointed at the older files (L323).
     4. legacy-import-batch.ps1 WITHOUT -Apply: the dry run of -Pairs and -Sites (each new-engine shop on its own, so one
        shop's problem leaves out only that shop).
     5. legacy-import-batch.ps1 -Apply: only the pairs and shops whose dry run ended with exit 0 and, for the new-engine
@@ -24,6 +28,8 @@
 param(
     [string]$Advertiser = '',
     [string]$Daisycon = '',
+    [string]$DaisyconCurrency = 'GBP',
+    [switch]$NoUpdates,
     [string]$Pairs = 'none',
     [string]$Sites = '',
     [int]$FreshHours = 30,
@@ -38,6 +44,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Phrase = 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ ALL IMPORTS'
+# Without the site update the phrase says what is left: the downloads and the imports.
+if ($NoUpdates) { $Phrase = 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS' }
 if (-not $OutDir) { $OutDir = Join-Path $HOME 'gear-world-reports' }
 if (-not $ToolDir) { $ToolDir = $PSScriptRoot }
 if (-not $Archive) { $Archive = Join-Path (Join-Path $HOME 'Downloads') 'GW_AWIN_BULK_ARCHIVE' }
@@ -139,9 +147,10 @@ function Run-Tool([string]$name, [string[]]$toolArgs) {
 Say ('GEAR WORLD - ΕΙΣΑΓΩΓΗ ΟΛΗ ΤΗ ΝΥΧΤΑ ΜΕ ΜΙΑ ΕΓΚΡΙΣΗ - {0} - {1}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm'), $(if ($Apply) { 'APPLY' } else { 'ΜΟΝΟ ΣΧΕΔΙΟ (δεν αλλάζει τίποτα)' }))
 Say ''
 Say 'Τα βήματα, ένα-ένα, με αυτή τη σειρά:'
-Say '  1. ALL UPDATES: τα 13 sites και η Group από αυτή την έκδοση (σταματά μόνο του αν λείπει κάτι live, L156).'
+if ($NoUpdates) { Say '  1. ALL UPDATES: ΟΧΙ απόψε (-NoUpdates): τα sites έχουν ήδη ό,τι χρειάζονται αυτά τα καταστήματα.' }
+else { Say '  1. ALL UPDATES: τα 13 sites και η Group από αυτή την έκδοση (σταματά μόνο του αν λείπει κάτι live, L156).' }
 Say ('  2. Λήψη feeds Awin: {0} καταστήματα ({1}).' -f $awinIds.Count, ($awinIds -join ', '))
-Say ('  3. Λήψη feeds Daisycon (GB, GBP): {0} προγράμματα ({1}).' -f $daisyIds.Count, ($daisyIds -join ', '))
+Say ('  3. Λήψη feeds Daisycon ({0}): {1} προγράμματα ({2}).' -f $DaisyconCurrency, $daisyIds.Count, ($daisyIds -join ', '))
 Say ('  4. Δοκιμή (μόνο ανάγνωση) της εισαγωγής: ζεύγη {0}, καταστήματα νέας μηχανής {1}.' -f $Pairs, $siteEntries.Count)
 Say ('  5. Εισαγωγή μόνο όσων πέρασαν τη δοκιμή, με feed των τελευταίων {0} ωρών. Το καθένα παίρνει πρώτα το δικό του σημείο επαναφοράς.' -f $FreshHours)
 Say ''
@@ -176,9 +185,14 @@ Say ('Έγκριση: ΕΝΤΑΞΕΙ ({0}). Μπορείς να φύγεις α�
 
 # 1. ALL UPDATES
 Say ''
-Say ('===== 1/5 ALL UPDATES ({0}) =====' -f (Get-Date -Format 'HH:mm')) 'Cyan'
-$c1 = Run-Tool 'sites-update-all' @('-Step', 'apply', '-Apply', '-Approve', 'EGKRINO ALL UPDATES', '-OutDir', $OutDir, '-NoClipboard')
-Say ('ALL UPDATES: exit {0}' -f $c1)
+$c1 = 0
+if ($NoUpdates) {
+    Say ('===== 1/5 ALL UPDATES: όχι απόψε (-NoUpdates) ({0}) =====' -f (Get-Date -Format 'HH:mm')) 'Cyan'
+} else {
+    Say ('===== 1/5 ALL UPDATES ({0}) =====' -f (Get-Date -Format 'HH:mm')) 'Cyan'
+    $c1 = Run-Tool 'sites-update-all' @('-Step', 'apply', '-Apply', '-Approve', 'EGKRINO ALL UPDATES', '-OutDir', $OutDir, '-NoClipboard')
+    Say ('ALL UPDATES: exit {0}' -f $c1)
+}
 if ($c1 -ne 0) {
     Say 'ΠΡΟΒΛΗΜΑ: το ALL UPDATES δεν τελείωσε ΕΝΤΑΞΕΙ. Σταμάτησα: ΚΑΜΙΑ λήψη, ΚΑΜΙΑ εισαγωγή. Η αναφορά SITES_UPDATE_ALL_APPLY_* λέει γιατί.' 'Magenta'
     Finish 12
@@ -198,7 +212,7 @@ $c3 = 0
 if ($daisyIds.Count -gt 0) {
     Say ''
     Say ('===== 3/5 Λήψη feeds Daisycon ({0}) =====' -f (Get-Date -Format 'HH:mm')) 'Cyan'
-    $c3 = Run-Tool 'daisycon-feed-download' @('-Program', ($daisyIds -join ','), '-Country', 'GB', '-Currency', 'GBP', '-Apply', '-Approve', 'EGKRINO DAISYCON FEED DOWNLOAD', '-OutDir', $OutDir, '-NoClipboard')
+    $c3 = Run-Tool 'daisycon-feed-download' @('-Program', ($daisyIds -join ','), '-Currency', $DaisyconCurrency, '-Apply', '-Approve', 'EGKRINO DAISYCON FEED DOWNLOAD', '-OutDir', $OutDir, '-NoClipboard')
     Say ('Λήψη Daisycon: exit {0}' -f $c3)
 }
 

@@ -8208,7 +8208,7 @@ $ovFake = @'
 param([string]$Step, [switch]$Apply, [string]$Approve, [string]$OutDir, [switch]$NoClipboard, [string]$Advertiser, [string]$Program,
       [string]$Country, [string]$Currency, [string]$Pairs, [string]$Sites, [int]$FreshHours, [switch]$PaidPlan)
 $name = [System.IO.Path]::GetFileNameWithoutExtension($MyInvocation.MyCommand.Path)
-Add-Content -LiteralPath $env:GW_OV_LOG -Value ('{0} apply={1} approve={2} pairs={3} sites={4} paid={5}' -f $name, $Apply, $Approve, $Pairs, $Sites, $PaidPlan)
+Add-Content -LiteralPath $env:GW_OV_LOG -Value ('{0} apply={1} approve={2} pairs={3} sites={4} paid={5} country={6} currency={7}' -f $name, $Apply, $Approve, $Pairs, $Sites, $PaidPlan, $Country, $Currency)
 if ($name -eq 'sites-update-all' -and $env:GW_OV_UPDATE_EXIT) { exit ([int]$env:GW_OV_UPDATE_EXIT) }
 if ($name -eq 'legacy-import-batch') {
     $lines = @('IMPORT BATCH')
@@ -8252,6 +8252,18 @@ try {
     $ovText = ''
     if ($ovRep.Count -gt 0) { $ovText = [System.IO.File]::ReadAllText($ovRep[$ovRep.Count - 1].FullName) }
     Check ($ovText.Contains('έξω: wc-chiko-us:wgw') -and $ovText.Contains('έξω: sgw:85619') -and $ovText.Contains('ΕΝΤΑΞΕΙ: 3')) 'overnight import: the report names what was left out and why'
+    # 16 Dec 2026 (L323): the Daisycon feeds come as DAISYCON_<programme>.csv.gz (no -Country, which adds "_GB" to the name
+    # while the sites' sources read the name without it), and -NoUpdates leaves out ALL UPDATES with its own phrase.
+    Check ($c.Contains('daisycon-feed-download apply=True approve=EGKRINO DAISYCON FEED DOWNLOAD') -and $c.Contains('country= currency=GBP')) 'overnight import: Daisycon in pounds without -Country, so the file keeps the name the sites read'
+    Check ((Run-OV @('-NoUpdates', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ ALL IMPORTS')) -eq 1 -and (OV-Calls) -eq '') 'overnight import -NoUpdates: the ALL UPDATES phrase is not its phrase'
+    $code = Run-OV @('-NoUpdates', '-Apply', '-Approve', 'EGKRINO ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')
+    $c = OV-Calls
+    Check ($code -eq 0 -and -not $c.Contains('sites-update-all') -and $c.Contains('legacy-import-batch apply=True')) 'overnight import -NoUpdates: no ALL UPDATES, the downloads and the import run'
+    # 16 Dec 2026 (L323): ATP Autoteile DE stopped at SQL file 172 of 251 on "File could not be uploaded ... InternalError".
+    foreach ($ovSite in @('agw', 'bgw', 'sgw', 'tgw', 'vgw', 'pgw', 'zgw')) {
+        $ovT = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($ovSite + '-cloudflare.ps1')))
+        Check ($ovT.Contains("code: 7429|DB is overloaded|exceeded its CPU time limit|File could not be uploaded|InternalError|ServiceUnavailable") -and $ovT.Contains('$network = $busy -or')) ('{0}-cloudflare: a busy or failed Cloudflare upload is tried again (UPSERT, safe)' -f $ovSite)
+    }
     # 15 Dec 2026 evening (owner: «θέλω να βλέπω τι κάνει»): a pipe turned the tools' Greek into "?" in Windows PowerShell 5.1.
     $ovSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'overnight-import.ps1'))
     Check (($ovSrc -match 'Start-Process -FilePath \$exe -ArgumentList \$line -NoNewWindow -Wait -PassThru') -and -not ($ovSrc -match '\|\s*Out-Host')) 'overnight import: each tool writes straight into the window (Start-Process -NoNewWindow, no pipe), so its Greek stays readable'
