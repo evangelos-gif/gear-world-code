@@ -6,7 +6,8 @@
 // PC's DPAPI file); it is never printed or written. Output: one line of JSON (the line starting with '{'), with the
 // report lines in Greek for the owner.
 //   node tools/yadore-api.mjs test                         one call (/v2/markets): does the key work, which markets
-//   node tools/yadore-api.mjs plan [--market gr]           the stores of the market and, for every category word of the
+//   node tools/yadore-api.mjs plan [--market gr] [--traffic a.gr,b.com]
+//                                                          the stores of the market and, for every category word of the
 //                                                          13 sites (src/lib/yadore-words.js), how many offers would show
 //                                                          and from which stores; a proposed list of a few stores
 //   node tools/yadore-api.mjs report --from D --to D [--market gr]
@@ -75,7 +76,7 @@ export async function testKey(fetchFn, key) {
 const pad = (s, n) => (String(s) + ' '.repeat(n)).slice(0, Math.max(n, String(s).length));
 
 // The stores of the market and what our category words would show. wait: milliseconds between calls (gentle on the API).
-export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 250 } = {}) {
+export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 250, traffic = null } = {}) {
   const lines = [];
   const t = await testKey(fetchFn, key);
   if (!t.ok) return { ok: false, error: t.error, lines: t.lines };
@@ -141,6 +142,19 @@ export async function plan(fetchFn, key, { market = 'gr', sites = null, wait = 2
   for (const code of codes) {
     const own = storesOf(market, code);
     lines.push(`  ${code}: ${own.length ? own.join(', ') : 'κανένα (χωρίς πλαίσιο)'}`);
+  }
+  // L324 (chat 1, 16 Dec 2026: the Greek stores with the most Yadore clicks go on social; does Yadore allow it?): the
+  // traffic types of the stores named with -Stores, as /v2/merchant writes them (type:permission), and the social one.
+  if (Array.isArray(traffic) && traffic.length) {
+    lines.push('', `Τύποι κίνησης στο Yadore (trafficTypes του /v2/merchant) για τα καταστήματα που ζητήθηκαν, αγορά ${market}:`);
+    for (const want of traffic) {
+      const k = storeKey(want);
+      if (!k) continue;
+      const s = byStore.get(k) || [...byStore.values()].find(x => storeKey(x.name).split(/[ .]/)[0] === k.split(/[ .]/)[0]);
+      if (!s) { lines.push(`  ${pad(k, 28)} δεν βρέθηκε σε αυτή την αγορά`); continue; }
+      const social = ((s.traffic || '').match(/\bsocial[a-z_]*:(\S+)/i) || [])[1] || '';
+      lines.push(`  ${pad(storeKey(s.name), 28)} ${s.traffic || '(χωρίς τύπους)'} → social: ${social || 'δεν αναφέρεται'}`);
+    }
   }
   lines.push('', `Πρόταση: ${suggest.length} καταστήματα με τις περισσότερες κατηγορίες μας (ποτέ τα 5 της Linkwise, Amazon, Aliexpress, Panora, ονόματα με λέξη L107):`);
   for (const s of suggest) lines.push(`  ${pad(storeKey(s.name), 32)} κατηγορίες ${pad(s.categories.size, 3)} προϊόντα στις λέξεις ${pad(s.hits, 4)} στο Yadore ${s.offers || '?'}${s.traffic ? ` · ${s.traffic}` : ''}`);
@@ -382,7 +396,8 @@ async function main(argv) {
   if (cmd === 'site-check') out = await siteCheck(fetch, { sites: arg(argv, 'sites') ? arg(argv, 'sites').split(',') : null, root: arg(argv, 'root', '.') });
   else if (!key) out = { ok: false, error: 'nokey', lines: ['Δεν βρέθηκε κλειδί (GW_YADORE_KEY).'] };
   else if (cmd === 'test') out = await testKey(fetch, key);
-  else if (cmd === 'plan') out = await plan(fetch, key, { market: arg(argv, 'market', 'gr'), sites: arg(argv, 'sites') ? arg(argv, 'sites').split(',') : null });
+  else if (cmd === 'plan') out = await plan(fetch, key, { market: arg(argv, 'market', 'gr'), sites: arg(argv, 'sites') ? arg(argv, 'sites').split(',') : null,
+    traffic: arg(argv, 'traffic') ? arg(argv, 'traffic').split(',').map(x => x.trim()).filter(Boolean) : null });
   else if (cmd === 'report') out = await report(fetch, key, { market: arg(argv, 'market', 'gr'), from: arg(argv, 'from'), to: arg(argv, 'to') });
   else out = { ok: false, error: 'usage', lines: ['Χρήση: test | plan | report --from ΕΕΕΕ-ΜΜ-ΗΗ --to ΕΕΕΕ-ΜΜ-ΗΗ'] };
   // The key never leaves: any copy of it in an answer (an echo of the API) is masked.

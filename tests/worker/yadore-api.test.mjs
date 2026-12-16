@@ -267,3 +267,29 @@ test('L269 helper (4 Dec 2026, no box from Cyprus): the Cyprus plan asks the Gre
   assert.match(text, /tgw\/audio\s+1\s+\(el 0 · en 1\) \[ακουστικά bluetooth \| bluetooth headphones\]/);
   assert.match(text, /Κύπρος: προϊόντα με ελληνικές λέξεις \d+, με αγγλικές \d+\./);
 });
+
+test('L324 helper (chat 1, 16 Dec 2026: may the Greek stores with the most Yadore clicks go on social?): -Stores with the plan prints their traffic types, social included', async t => {
+  useYadoreStores({ gr: [] });
+  t.after(() => useYadoreStores(null));
+  const merchants = [
+    { name: 'intersport.gr', offerCount: 900, trafficTypes: [{ type: 'seo', permission: 'allowed' }, { type: 'social', permission: 'not_allowed' }] },
+    { name: 'drele.com', offerCount: 50, trafficTypes: [{ type: 'seo', permission: 'allowed' }, { type: 'social', permission: 'allowed' }] },
+    { name: 'gemimarket.gr', offerCount: 10, trafficTypes: [{ type: 'seo', permission: 'allowed' }] }
+  ];
+  const api = fakeApi({
+    '/v2/markets': { markets: [{ id: 'gr' }] },
+    '/v2/merchant': { total: merchants.length, merchants },
+    '/v2/offer': () => ({ offers: [offer('drele.com', 1)] })
+  });
+  const r = await plan(api, KEY, { market: 'gr', sites: ['tgw'], wait: 0, traffic: ['https://www.intersport.gr/', 'Drele.com', 'gemimarket.gr', 'nowhere.gr'] });
+  assert.equal(r.ok, true);
+  const text = r.lines.join('\n');
+  assert.match(text, /intersport\.gr\s+seo:allowed social:not_allowed → social: not_allowed/);
+  assert.match(text, /drele\.com\s+seo:allowed social:allowed → social: allowed/);
+  assert.match(text, /gemimarket\.gr\s+seo:allowed → social: δεν αναφέρεται/);
+  assert.match(text, /nowhere\.gr\s+δεν βρέθηκε σε αυτή την αγορά/);
+  assert.ok(!text.includes(KEY));
+  // Without -Stores the plan is as before.
+  const before = await plan(api, KEY, { market: 'gr', sites: ['tgw'], wait: 0 });
+  assert.ok(!before.lines.join('\n').includes('trafficTypes του /v2/merchant'));
+});

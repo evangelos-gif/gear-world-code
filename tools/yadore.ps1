@@ -12,6 +12,8 @@
                  work, which markets are open, the stores of the Greek market, and for every category word of the 13
                  sites (src/lib/yadore-words.js) how many offers the box would show and from which stores, with a
                  proposed list of a few stores (never the 5 big Linkwise stores, Amazon, Aliexpress, Panora). No click.
+                 With -Stores 'intersport.gr, drele.com' (L324): also the traffic types Yadore gives for those stores
+                 (trafficTypes, social included).
   -Step keys     CHANGES CLOUDFLARE (Worker secrets only), one approval: ΕΓΚΡΙΝΩ YADORE ΚΛΕΙΔΙ. The key of this PC
                  (tested with one call first) goes to the 13 live Workers as YADORE_API_KEY through wrangler's input
                  (never a command line, a file or the report). Before: the names of each Worker's secrets and its
@@ -360,6 +362,8 @@ if ($Step -eq 'plan' -or $Step -eq 'report') {
         Say 'Διαβάζω τα καταστήματα και δοκιμάζω τις λέξεις των κατηγοριών (περίπου 200 κλήσεις, 1-3 λεπτά, κανένα κλικ)...'
         $na = @('plan', '--market', $Market)
         if ($siteList.Count -gt 0) { $na += @('--sites', ($siteList -join ',')) }
+        # L324: -Stores with -Step plan: the traffic types (trafficTypes) Yadore gives for those stores, social included.
+        if ($Stores) { $na += @('--traffic', (($Stores -replace '\s*,\s*', ',').Trim())) }
         $R = Invoke-YadoreApi $na $k.key
     } else {
         if (-not $From) { $From = '2026-12-02' }
