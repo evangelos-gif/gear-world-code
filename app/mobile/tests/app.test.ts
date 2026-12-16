@@ -110,7 +110,7 @@ test('search: Hub results become products with an /out/ link on the same site', 
   assert.equal(r.products.length, 1);
   const p = r.products[0];
   assert.equal(p.key, 'CGW:111401');
-  assert.equal(p.outUrl, 'https://constructiongearworld.com/out/111401');
+  assert.equal(p.outUrl, 'https://constructiongearworld.com/out/111401?via=app');
   assert.equal(p.inStock, true);
   assert.equal(p.price, 75.99);
   assert.deepEqual(r.counts, { CGW: 1 });
@@ -135,7 +135,7 @@ test('safety helpers', () => {
   assert.equal(safeBase('localhost'), null);
   assert.equal(safeHttps('http://x.com'), null);
   assert.equal(safeHttps('https://x.com/a?b=1'), 'https://x.com/a?b=1');
-  assert.equal(outUrl('https://a.com', '12/3'), 'https://a.com/out/12%2F3');
+  assert.equal(outUrl('https://a.com', '12/3'), 'https://a.com/out/12%2F3?via=app', 'L327: the app mark');
   assert.equal(isValidEmail('a@b.co'), true);
   assert.equal(isValidEmail('nope'), false);
   assert.equal(formatPrice(75.99, 'GBP', 'en-GB'), '£75.99');
@@ -1250,7 +1250,7 @@ test('picks: the Hub\'s picks become product cards; away before the Hub has them
   assert.deepEqual(p.products.map(x => x.key), ['TGW:1', 'TGW:2', 'CGW:3'], 'no picture, no price, a repeat or Amazon: left out');
   assert.deepEqual(p.worlds, ['TGW', 'CGW']);
   assert.equal(p.products[0].checked, '2026-12-05', 'the Hub\'s checked_at is the check day');
-  assert.equal(p.products[0].outUrl, 'https://tgw.example.com/out/1', 'the retailer opens through the site, as every card');
+  assert.equal(p.products[0].outUrl, 'https://tgw.example.com/out/1?via=app', 'the retailer opens through the site, as every card');
   assert.deepEqual(parsePicks(data, 'GB').worlds, ['TGW', 'CGW']);
   assert.deepEqual(parsePicks(data, 'GR').products, [], 'another delivery country: not shown');
   assert.deepEqual(parsePicks({ ok: true, country_code: 'GB', results: [row('tgw', 1), row('tgw', 2)] }).products, [], 'one world: not shown');

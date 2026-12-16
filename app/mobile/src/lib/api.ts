@@ -73,8 +73,11 @@ export function safeHttps(url: unknown): string | null {
   return /^https:\/\/[a-z0-9.-]+(?::\d+)?(?:[/?#][^\s]*)?$/i.test(s) ? s : null;
 }
 
+// ?via=app (lessons L327, owner 16 Dec 2026): the site sends a click with this mark straight to the retailer when it
+// comes from a phone in GB, IE, GR, CY or PL, without the Cloudflare check and the "You are going to" page that a link
+// with no page of ours gets. Never more than this mark in the address.
 export function outUrl(base: string, id: string | number): string {
-  return `${base}/out/${encodeURIComponent(String(id))}`;
+  return `${base}/out/${encodeURIComponent(String(id))}?via=app`;
 }
 
 const num = (v: unknown): number | null => {
