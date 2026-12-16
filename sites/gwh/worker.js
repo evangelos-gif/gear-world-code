@@ -392,21 +392,28 @@ const hubCore = {
         const intent = exact ? null : matchCategoryIntent(baseQuery);
         const intentSite = intent ? sites.find(site => site.key === intent.site) : null;
         const intentRows = [];
+        // GWH-SEARCH-RETRY (L325, the checker 15-16 Dec 2026): «χειμερινά ελαστικά» on gearworld.gr gave 4 products in 5 s
+        // instead of 8, with partial: false, while an import of chat 3 kept Car Gear World busy: the category ask timed out
+        // after 4.5 s and its products were dropped without a word. Now an ask that fails is asked once more (3 s), and one
+        // that still fails makes the answer partial, with the site in failed_sites, unless the usual search filled its 8.
+        let intentFailed = false;
         if (intent && intentSite) {
           const urls = categoryIntentUrls(intent, intentSite.base, { deliverTo, max: siteMax, min: siteMin, limit: 8 });
-          const answers = await Promise.all(urls.map(async address => {
+          const askIntent = async (address, ms) => {
             const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 4500);
+            const timeout = setTimeout(() => controller.abort(), ms);
             try {
               const response = await fetch(address, { headers: { Accept: "application/json", "User-Agent": HUB_USER_AGENT }, signal: controller.signal });
-              if (!response.ok) return [];
+              if (!response.ok) throw new Error(`${intentSite.key} returned ${response.status}`);
               const data = await response.json();
               return Array.isArray(data.products) ? data.products : [];
-            } catch (_) {
-              return [];
             } finally {
               clearTimeout(timeout);
             }
+          };
+          const answers = await Promise.all(urls.map(async address => {
+            try { return await askIntent(address, 4500); } catch (_) { /* once more below */ }
+            try { return await askIntent(address, 3000); } catch (_) { intentFailed = true; return []; }
           }));
           const taken = new Set();
           for (const product of answers.flat()) {
@@ -469,11 +476,14 @@ const hubCore = {
         const siteCounts = Object.fromEntries(sites.map(site => [site.key, 0]));
         // L318: the products found with the words as typed (Greek first), then those of the translation.
         const nativeRows = new Set();
+        // L325: the sites that one pass did not reach (the Greek words or their translation).
+        const missedPass = new Set();
         const passes = nativeSettled && nativeSettled !== settled
           ? [[nativeSettled, baseQuery, true], [settled, searchQuery, false]]
           : [[settled, searchQuery, Boolean(nativeSettled)]];
         passes.forEach(([outcomes, term, native]) => outcomes.forEach((outcome, index) => {
           if (outcome.status !== "fulfilled") {
+            missedPass.add(index);
             // A site is a failure only when no pass reached it.
             if (passes.every(([other]) => other[index] && other[index].status !== "fulfilled") && !failures.includes(sites[index].key)) failures.push(sites[index].key);
             return;
@@ -537,6 +547,13 @@ const hubCore = {
           siteCounts[intentSite.key] = rest.filter(row => row.site === intentSite.key).length + intentRows.length;
           results.splice(0, results.length, ...intentRows, ...rest);
         }
+        // L325: a site that one pass (or the category ask) did not reach and that has fewer than its 8 is a failure too:
+        // the answer says partial: true instead of showing less without a word.
+        for (const index of missedPass) {
+          const key = sites[index] && sites[index].key;
+          if (key && siteCounts[key] < 8 && !failures.includes(key)) failures.push(key);
+        }
+        if (intentFailed && intentSite && siteCounts[intentSite.key] < 8 && !failures.includes(intentSite.key)) failures.push(intentSite.key);
         // GWH DELIVERY REGISTRY V3 LOOKUP V1 â€” read-only, fail-closed to UNKNOWN.
         // This is retailer-level delivery policy, NOT product/postcode-level eligibility.
         if (country && results.length) {
