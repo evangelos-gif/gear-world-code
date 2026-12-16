@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createWorker } from '../../src/engine.js';
-import { fromOurPages, NETWORK_HOSTS } from '../../src/lib/click-gate.js';
+import { fromOurPages, fromOurApp, BUYER_COUNTRIES, NETWORK_HOSTS } from '../../src/lib/click-gate.js';
 import { continueHref } from '../../src/pages/continue.js';
 import { GEAR_WORLD_DOMAINS } from '../../src/lib/ads.js';
 import tgw from '../../sites/tgw/site.config.js';
@@ -170,4 +170,81 @@ test('L291: the two texts of the page are in the 143 dictionaries; the deploy ch
   for (const s of ['cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'wgw']) {
     assert.match(readFileSync(`tools/${s}-engine.ps1`, 'utf8'), /\$req\.Referer = \$base \+ '\/'/, s);
   }
+});
+
+// Lessons L327 (owner, 16 Dec 2026): the Gear World app opens /out/<id>?via=app in the phone's browser, with no page of
+// ours. Such a click goes on at once only with the marker, a phone browser and a buyer country of the Cloudflare rule.
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36';
+const appReq = (ua, country) => {
+  const r = new Request('https://technologygearworld.com/out/1?via=app', { headers: { 'User-Agent': ua } });
+  if (country !== undefined) Object.defineProperty(r, 'cf', { value: { country } });
+  return r;
+};
+
+test('L327: the app marker counts only with a phone browser in GB, IE, GR, CY or PL', () => {
+  assert.deepEqual([...BUYER_COUNTRIES], ['GB', 'IE', 'GR', 'CY', 'PL'], 'the same list as the Cloudflare rule (L299)');
+  const app = new URL('https://technologygearworld.com/out/1?via=app');
+  for (const c of BUYER_COUNTRIES) {
+    assert.equal(fromOurApp(appReq(IPHONE, c), app), true, `iPhone ${c}`);
+    assert.equal(fromOurApp(appReq(ANDROID, c), app), true, `Android ${c}`);
+  }
+  assert.equal(fromOurApp(appReq(IPHONE, 'gr'), app), true, 'the country in any case');
+  // Never the marker alone.
+  for (const c of ['US', 'RU', 'BR', 'DE', 'NL', 'XX', 'T1', '']) assert.equal(fromOurApp(appReq(IPHONE, c), app), false, `country ${c}`);
+  assert.equal(fromOurApp(appReq(IPHONE), app), false, 'no country');
+  assert.equal(fromOurApp(appReq(WINDOWS, 'GB'), app), false, 'a computer');
+  assert.equal(fromOurApp(appReq('', 'GB'), app), false, 'no user agent');
+  // The marker exactly once, exactly "app".
+  for (const q of ['', '?via=App', '?via=apps', '?via=', '?via=app&via=app', '?utm_source=app', '?xvia=app'])
+    assert.equal(fromOurApp(appReq(IPHONE, 'GB'), new URL(`https://technologygearworld.com/out/1${q}`)), false, q || 'no marker');
+  assert.equal(fromOurApp(appReq(IPHONE, 'GB'), new URL('https://technologygearworld.com/out/1?utm_source=gearworld&via=app')), true, 'with a campaign too');
+  // fromOurPages is unchanged by the marker.
+  assert.equal(fromOurPages(appReq(IPHONE, 'GB'), app), false);
+});
+
+test('L327: /out/?via=app from a phone in a buyer country goes to the retailer at once and is recorded as "(app)"', async () => {
+  const DB = tgwDb();
+  const env = { DB, FX_FETCH };
+  const id = DB.sql.prepare('SELECT id FROM products WHERE is_active = 1 ORDER BY id LIMIT 1').get().id;
+  // GB: the fixture's retailers deliver to the UK (GR and CY are checked above; there a retailer that does not deliver
+  // sends the click to the product page first, lessons L107).
+  for (const [ua, country] of [[IPHONE, 'GB'], [ANDROID, 'GB'], [IPHONE, 'gb']]) {
+    const r = await open(`/out/${id}?via=app`, env, { 'User-Agent': ua }, 'GET', country);
+    assert.equal(r.status, 302, country);
+    const loc = new URL(r.headers.get('location'));
+    assert.equal(loc.hostname, 'www.awin1.com', country);
+    assert.equal(loc.searchParams.get('clickref'), `tgw-${id}`);
+  }
+  assert.equal(clicks(DB), 3);
+  const rows = DB.sql.prepare('SELECT page_path, country_code FROM affiliate_clicks ORDER BY id').all();
+  assert.deepEqual(rows.map(r => r.page_path), ['(app)', '(app)', '(app)']);
+  assert.deepEqual(rows.map(r => r.country_code), ['GB', 'GB', 'GB']);
+  // A press from our own page with the marker keeps the page, as before.
+  await open(`/out/${id}?via=app`, env, { 'Sec-Fetch-Site': 'same-origin', Referer: `https://${tgw.domain}/category/laptops-computing/` });
+  assert.equal(DB.sql.prepare('SELECT page_path FROM affiliate_clicks ORDER BY id DESC LIMIT 1').get().page_path, '/category/laptops-computing/');
+});
+
+test('L327: the marker without a phone or outside the buyer countries still gets the "You are going to" page, nothing recorded', async () => {
+  const DB = tgwDb();
+  const env = { DB, FX_FETCH };
+  const id = DB.sql.prepare('SELECT id FROM products WHERE is_active = 1 ORDER BY id LIMIT 1').get().id;
+  // A computer in the UK: the page, with the button without the marker.
+  const pc = await open(`/out/${id}?via=app`, env, { 'User-Agent': WINDOWS }, 'GET', 'GB');
+  assert.equal(pc.status, 200);
+  assert.equal(pc.headers.get('location'), null);
+  const html = await pc.text();
+  assert.match(html, /data-i18n="You are going to \{0\}"/);
+  assert.ok(html.includes(`href="/out/${id}" rel="sponsored nofollow noopener"`), 'the button without the marker');
+  // A phone outside the buyer countries: never the retailer (the page, or the product page when the retailer does not
+  // deliver there, L107).
+  for (const [ua, country] of [[IPHONE, 'US'], [IPHONE, 'RU'], [ANDROID, 'DE'], [ANDROID, 'BR']]) {
+    const r = await open(`/out/${id}?via=app`, env, { 'User-Agent': ua }, 'GET', country);
+    const loc = r.headers.get('location');
+    assert.ok(r.status === 200 || (r.status === 302 && new URL(loc).hostname === tgw.domain), `${country}: ${r.status} ${loc}`);
+  }
+  // No marker: the page, as L291.
+  assert.equal((await open(`/out/${id}`, env, { 'User-Agent': ANDROID }, 'GET', 'GB')).status, 200);
+  assert.equal(clicks(DB), 0);
+  // /go/ is not opened by the app: unchanged.
 });

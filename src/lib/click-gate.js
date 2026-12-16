@@ -31,3 +31,27 @@ export function fromOurPages(request, url) {
   if (url && host === bare(url.hostname)) return true;
   return NETWORK.has(host);
 }
+
+// Lessons L327 (owner, 16 Dec 2026, testing the Gear World app on his phone: search, the app's product page, the
+// Cloudflare check, the "You are going to GS Workwear" page, then the retailer; "why would anyone do this and not go to
+// Google and make one click"). The app opens /out/<id> in the phone's browser, which sends no page of ours, so every app
+// click got the Cloudflare check and the "You are going to" page. The app now opens /out/<id>?via=app, and such a click
+// goes on at once, like one from our pages, only when ALL of these hold: the marker, a phone browser (user agent with
+// "Mobile" or "Android", as the Cloudflare rule "Human check - out links") and a buyer country of that rule (L299:
+// GB, IE, GR, CY, PL). Never the marker alone (L299: bots copy whatever is in a link or a header): a computer, another
+// country, or no marker still gets the "You are going to" page, so the scripts of L291 (no page of ours, many
+// countries) are stopped as before. Not a lock, the same strength as the website's own rule.
+export const APP_MARK = Object.freeze({ param: 'via', value: 'app' });
+export const BUYER_COUNTRIES = Object.freeze(['GB', 'IE', 'GR', 'CY', 'PL']);
+const BUYERS = new Set(BUYER_COUNTRIES);
+const PHONE = /Mobile|Android/;
+
+// true when a click is the Gear World app's on a phone in a buyer country (see above).
+export function fromOurApp(request, url) {
+  if (!request || !request.headers || !url || !url.searchParams) return false;
+  const marks = url.searchParams.getAll(APP_MARK.param);
+  if (marks.length !== 1 || marks[0] !== APP_MARK.value) return false;
+  if (!PHONE.test(String(request.headers.get('user-agent') || ''))) return false;
+  const country = String((request.cf && request.cf.country) || '').toUpperCase();
+  return BUYERS.has(country);
+}

@@ -17,7 +17,7 @@ import { offersIndexPage, retailerOffersPage, OFFERS_PATH } from './pages/offers
 import { findPromo, promoViewSite } from './lib/promos.js';
 import { campaignRefs } from './lib/ads.js';
 import { withNetworkSubId, linkwiseDeepLink } from './lib/network-subids.js';
-import { fromOurPages } from './lib/click-gate.js';
+import { fromOurPages, fromOurApp } from './lib/click-gate.js';
 import { continuePage, continueHref } from './pages/continue.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
 import { useSiteAssets, useRates, ukBarHtml, browseBarHtml, appBarHtml } from './pages/layout.js';
@@ -539,7 +539,9 @@ export function createWorker(site) {
       return redirect(new URL(productPath({ ...product, product_slug: db.productSlugOf(product) }), url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
     }
     // Not from a page of ours (L291): the person presses the button first; a script that opens the address does not.
-    if (!fromOurPages(request, url)) {
+    // The Gear World app on a phone in a buyer country (L327, ?via=app) goes on at once, like a click from our pages.
+    const fromApp = !fromOurPages(request, url) && fromOurApp(request, url);
+    if (!fromOurPages(request, url) && !fromApp) {
       return continueResponse(request, pageSite, url, {
         retailer: product.retailer, name: product.product_name, checked: product.last_seen_at,
         back: { href: productPath({ ...product, product_slug: db.productSlugOf(product) }), key: 'Back to the product page' }
@@ -559,6 +561,8 @@ export function createWorker(site) {
         const ref = new URL(request.headers.get('referer') || '');
         if (ref.hostname === url.hostname) pagePath = ref.pathname.slice(0, 300);
       } catch { /* no referer */ }
+      // A click from the app (L327) has no page of ours: "(app)", so the reports can tell app clicks apart.
+      if (fromApp && !pagePath) pagePath = '(app)';
       const row = {
         product_id: product.id,
         awin_advertiser_id: product.awin_advertiser_id,
