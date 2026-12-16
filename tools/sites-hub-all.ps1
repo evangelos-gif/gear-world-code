@@ -12,6 +12,9 @@
                    through tools/gw-run.ps1 -Ref <HubRef> -Tool gwh-hub-all: preview, live -AfterPreview, remove-preview
                    (the test Worker is always deleted), with all the Hub's own checks (live baseline L156, gift-guide
                    prices, Stores, Mega Stores). The Hub goes after the sites: it reads their answers (lessons L107).
+  -KeepGoing    (owner, 16 Dec 2026, lessons L328: "if something goes wrong, go on to the next step"): the sites run
+                with -KeepGoing too, and the Hub runs even when a site failed (the Hub reads each site's answers, whatever
+                its version). Exit 12 when anything failed; the report says what.
   The Hub's code lives on its own branch, so it comes from its own version; both versions are named in the plan before
   the phrase. Without -Apply nothing changes. One report (SITES_HUB_ALL_*) with the end of both reports, on the clipboard.
   Exit: 0 ready, 1 no phrase, 2 no valid -HubRef, 8 a tool missing, 12 a part stopped (the report says which and why).
@@ -25,6 +28,7 @@ param(
     [string]$OutDir = '',
     [string]$ToolDir = '',
     [string]$ChatName = '4 · Sites & Κώδικας',
+    [switch]$KeepGoing,
     [switch]$NoClipboard
 )
 
@@ -113,15 +117,25 @@ $exe = (Get-Process -Id $PID).Path
 Say ''
 Say '===== 1. Τα 13 sites και η Group =====' 'Cyan'
 $started = Get-Date
-& $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step apply -Apply -Approve 'EGKRINO ALL UPDATES' -OutDir $OutDir -NoClipboard
+$sitesFailed = $false
+if ($KeepGoing) {
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step apply -Apply -Approve 'EGKRINO ALL UPDATES' -OutDir $OutDir -NoClipboard -KeepGoing
+} else {
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step apply -Apply -Approve 'EGKRINO ALL UPDATES' -OutDir $OutDir -NoClipboard
+}
 $code = $LASTEXITCODE
 Say-ReportEnd 'SITES_UPDATE_ALL_APPLY_*.txt' $started 40
-if ($code -ne 0) {
+if ($code -ne 0 -and $KeepGoing) {
+    # L328: the Hub still goes; the report above says, for each site step that failed, where it stopped.
+    $sitesFailed = $true
+    Say ''
+    Say ('Στα sites κάτι δεν πήγε καλά (κωδικός {0}, δες πάνω). Συνεχίζω με το Hub (-KeepGoing).' -f $code) 'Magenta'
+} elseif ($code -ne 0) {
     Say ''
     Say ('ΣΤΑΜΑΤΗΣΕ στα sites (κωδικός {0}). Το Hub ΔΕΝ έτρεξε. Στείλε αυτή την αναφορά στο Claude «{1}».' -f $code, $ChatName) 'Magenta'
     Finish 12
 }
-Say '   Sites και Group: ΕΝΤΑΞΕΙ' 'Cyan'
+if (-not $sitesFailed) { Say '   Sites και Group: ΕΝΤΑΞΕΙ' 'Cyan' }
 
 Say ''
 Say '===== 2. Το Hub =====' 'Cyan'
@@ -129,6 +143,12 @@ $started = Get-Date
 & $exe -NoProfile -ExecutionPolicy Bypass -File $runner -Ref $HubRef -Tool 'gwh-hub-all' -NoNotify -Step apply -Apply -Approve 'EGKRINO HUB ALL' -OutDir $OutDir -NoClipboard
 $code = $LASTEXITCODE
 Say-ReportEnd 'GWH_HUB_ALL_APPLY_*.txt' $started 60
+if ($code -ne 0 -and $KeepGoing) {
+    Say ''
+    Say ('ΠΡΟΒΛΗΜΑ στο Hub (κωδικός {0}): το τέλος της αναφοράς του (πιο πάνω) λέει πού σταμάτησε.' -f $code) 'Magenta'
+    Say ('Αποτέλεσμα: ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ ({0}). Στείλε αυτή την αναφορά στο Claude «{1}».' -f $(if ($sitesFailed) { 'sites και Hub' } else { 'Hub' }), $ChatName) 'Magenta'
+    Finish 12
+}
 if ($code -ne 0) {
     Say ''
     Say ('ΣΤΑΜΑΤΗΣΕ στο Hub (κωδικός {0}). Τα sites και η Group ανέβηκαν κανονικά. Στείλε αυτή την αναφορά στο Claude «{1}».' -f $code, $ChatName) 'Magenta'
@@ -136,5 +156,9 @@ if ($code -ne 0) {
 }
 Say '   Hub: ΕΝΤΑΞΕΙ' 'Cyan'
 Say ''
+if ($sitesFailed) {
+    Say ('Αποτέλεσμα: ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ - το Hub ανέβηκε, κάποια sites όχι (δες πάνω). Στείλε αυτή την αναφορά στο Claude «{0}».' -f $ChatName) 'Magenta'
+    Finish 12
+}
 Say 'Αποτέλεσμα: ΕΤΟΙΜΟ - τα 13 sites, η Group και το Hub ανέβηκαν.' 'Cyan'
 Finish 0

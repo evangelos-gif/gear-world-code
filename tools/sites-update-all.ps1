@@ -11,6 +11,11 @@
                 remove-preview, TGW, VGW, SGW, PGW, ZGW update, then the Group page (the Group adds up the 13 sites'
                 numbers, so it goes last, lessons L130). A test address (*-preview Worker) never stays behind.
                 If one step fails, nothing after it runs and the report says which sites were already updated.
+  -KeepGoing    (owner, 16 Dec 2026, lessons L328: "if something goes wrong, go on to the next step, do not stop until
+                it ends"): a failing step is written down and the next one runs; the report ends with what was done and
+                what failed (exit 12 when anything failed). The version check below then does not stop everything:
+                each site tool checks its own live version again and refuses only its own site (exit 13), so a site
+                never loses live work. The remove-preview after a failed update still runs.
   Only "update" and "remove-preview" steps are run: never a database, import, domain or switch step.
   First, read-only (lessons L156): every site and the Group must have their live version inside this one (GET
   https://<site>/api/version, then GitHub). If one would lose live work, nothing is deployed (exit 13).
@@ -23,6 +28,7 @@ param(
     [string]$Approve = '',
     [string]$OutDir = '',
     [string]$ToolDir = '',
+    [switch]$KeepGoing,
     [switch]$NoClipboard
 )
 
@@ -131,12 +137,16 @@ Say 'Έλεγχος έκδοσης (L156): έχει η νέα έκδοση μέ�
 $guardDomains = @($Steps | Where-Object { $_.step -eq 'update' } | ForEach-Object { $Domains[$_.code] })
 $guard = Test-GwLiveGuard $guardDomains (Get-GwCommit (Split-Path -Parent $PSScriptRoot))
 foreach ($line in $guard.lines) { if ($line -match 'ΣΤΟΠ') { Say $line 'Magenta' } else { Say $line } }
-if (-not $guard.ok) {
+if (-not $guard.ok -and $KeepGoing -and $Step -eq 'apply' -and $Apply) {
+    # L328: one site that would lose live work (or does not answer) does not stop the others; its own tool refuses it.
+    Say ''
+    Say 'ΠΡΟΣΟΧΗ: ο έλεγχος έκδοσης δεν πέρασε σε όλα (δες ΣΤΟΠ πάνω). Συνεχίζω (-KeepGoing): κάθε site ελέγχει ξανά μόνο του και ΔΕΝ ανεβαίνει αν θα έσβηνε δουλειά που είναι live.' 'Yellow'
+} elseif (-not $guard.ok) {
     Say ''
     Say 'ΣΤΑΜΑΤΗΣΑ ΧΩΡΙΣ ΑΛΛΑΓΕΣ: δεν ανέβηκε κανένα site. Στείλε αυτή την αναφορά στη συζήτηση με το Claude που έδωσε την εντολή: χρειάζεται μια έκδοση που έχει μέσα και τη live.' 'Magenta'
     Finish 13
 }
-Say 'Έλεγχος έκδοσης: ΕΝΤΑΞΕΙ σε όλα.' 'Cyan'
+if ($guard.ok) { Say 'Έλεγχος έκδοσης: ΕΝΤΑΞΕΙ σε όλα.' 'Cyan' }
 
 if ($Step -eq 'check' -or -not $Apply) {
     Say ''
@@ -150,6 +160,8 @@ Say 'Έγκριση: ΕΝΤΑΞΕΙ. Ξεκινάω, ένα-ένα.' 'Cyan'
 
 $exe = (Get-Process -Id $PID).Path
 $done = New-Object System.Collections.Generic.List[string]
+$failed = New-Object System.Collections.Generic.List[string]
+if ($KeepGoing) { Say 'Με -KeepGoing: αν ένα βήμα αποτύχει, το γράφω και συνεχίζω με το επόμενο (L328).' 'Cyan' }
 $n = 0
 foreach ($s in $Steps) {
     $n++
@@ -161,6 +173,17 @@ foreach ($s in $Steps) {
     $started = Get-Date
     & $exe @a
     $code = $LASTEXITCODE
+    if ($code -ne 0 -and $KeepGoing) {
+        Say ''
+        Say ('ΠΡΟΒΛΗΜΑ στο {0} (κωδικός {1}). Το γράφω και συνεχίζω με το επόμενο βήμα (L328).' -f $label, $code) 'Magenta'
+        $rep = @(Get-ChildItem -LiteralPath $OutDir -File -ErrorAction SilentlyContinue | Where-Object { $_.LastWriteTime -ge $started.AddSeconds(-1) -and $_.Name -notlike 'SITES_UPDATE_ALL_*' } | Sort-Object LastWriteTime | Select-Object -Last 1)
+        if ($rep.Count -eq 1) {
+            Say ('Το τέλος της αναφοράς του ({0}):' -f $rep[0].Name)
+            foreach ($line in @([System.IO.File]::ReadAllLines($rep[0].FullName) | Select-Object -Last 15)) { Say ('     ' + $line) }
+        }
+        $failed.Add(('{0} (κωδικός {1})' -f $label, $code))
+        continue
+    }
     if ($code -ne 0) {
         Say ''
         Say ('ΠΡΟΒΛΗΜΑ στο {0} (κωδικός {1}). Σταμάτησα εδώ: τα επόμενα βήματα ΔΕΝ έτρεξαν.' -f $label, $code) 'Magenta'
@@ -177,6 +200,13 @@ foreach ($s in $Steps) {
     Say ('   {0}: ΕΝΤΑΞΕΙ' -f $label) 'Cyan'
 }
 Say ''
+if ($failed.Count -gt 0) {
+    Say ('Έγιναν {0} από τα {1} βήματα: {2}' -f $done.Count, $Steps.Count, $(if ($done.Count) { $done -join ', ' } else { 'κανένα' }))
+    Say ('ΔΕΝ έγιναν ({0}): {1}' -f $failed.Count, ($failed -join ', ')) 'Magenta'
+    Say 'Για κάθε βήμα που δεν έγινε, το τέλος της αναφοράς του (πιο πάνω) λέει πού σταμάτησε και πώς γίνεται επαναφορά. Στείλε αυτή την αναφορά στη συζήτηση με το Claude που έδωσε την εντολή.'
+    Say 'Αποτέλεσμα: ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ' 'Magenta'
+    Finish 12
+}
 Say ('Έγιναν και τα {0} βήματα: {1}' -f $done.Count, ($done -join ', '))
 Say 'Αποτέλεσμα: ΕΤΟΙΜΟ' 'Cyan'
 Finish 0

@@ -6872,8 +6872,9 @@ $shDir = Join-Path $shw 'tools'
 $shOut = Join-Path $shw 'out'
 $shLog = Join-Path $shw 'log.txt'
 $shRef = ('ab' * 20)
-$shFakeBatch = "param([string]`$Step = 'check', [switch]`$Apply, [string]`$Approve = '', [string]`$OutDir = '', [switch]`$NoClipboard)`r`n" +
-    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value ('batch|' + `$Step + '|' + `$Approve + '|' + `$Apply.IsPresent + '|' + `$NoClipboard.IsPresent) -Encoding UTF8`r`n" +
+$shFakeBatch = "param([string]`$Step = 'check', [switch]`$Apply, [string]`$Approve = '', [string]`$OutDir = '', [switch]`$NoClipboard, [switch]`$KeepGoing)`r`n" +
+    "`$kg = ''`r`nif (`$KeepGoing) { `$kg = '|keep' }`r`n" +
+    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value ('batch|' + `$Step + '|' + `$Approve + '|' + `$Apply.IsPresent + '|' + `$NoClipboard.IsPresent + `$kg) -Encoding UTF8`r`n" +
     "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
     "Set-Content -LiteralPath (Join-Path `$OutDir ('SITES_UPDATE_ALL_APPLY_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value 'fake sites report' -Encoding UTF8`r`n" +
     "if (`$env:GW_FAKE_FAIL -eq 'batch') { exit 12 }`r`nexit 0`r`n"
@@ -6917,6 +6918,28 @@ $shRep = @(Get-ChildItem -LiteralPath $shOut -Filter 'SITES_HUB_ALL_APPLY_*.txt'
 $shText = ''
 if ($shRep.Count -eq 1) { $shText = [System.IO.File]::ReadAllText($shRep[0].FullName) }
 Check ($LASTEXITCODE -eq 12 -and (& $shLines).Count -eq 2 -and $shText.Contains('ΣΤΑΜΑΤΗΣΕ στο Hub')) 'L321: a Hub that stops: the report says so (exit 12)'
+# L328 (owner, 16 Dec 2026): -KeepGoing - the sites get -KeepGoing too, and the Hub runs even when a site failed.
+$shLast = { $r = @(Get-ChildItem -LiteralPath $shOut -Filter 'SITES_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1); if ($r.Count -eq 1) { [System.IO.File]::ReadAllText($r[0].FullName) } else { '' } }
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'batch'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+$shCode = $LASTEXITCODE
+$shRuns = @(& $shLines)
+$shText = & $shLast
+Check ($shCode -eq 12 -and $shRuns.Count -eq 2 -and $shRuns[0] -eq 'batch|apply|EGKRINO ALL UPDATES|True|True|keep' -and $shRuns[1].StartsWith('run|' + $shRef + '|gwh-hub-all|')) 'L328: -KeepGoing: sites with -KeepGoing, a site failure does not stop the Hub (exit 12)'
+Check ($shText.Contains('Συνεχίζω με το Hub') -and $shText.Contains('ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ') -and $shText.Contains('fake hub report')) 'L328: -KeepGoing: the report says the sites failed, the Hub ran, the end'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'hub'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+$shCode = $LASTEXITCODE
+$shText = & $shLast
+Check ($shCode -eq 12 -and (& $shLines).Count -eq 2 -and $shText.Contains('ΠΡΟΒΛΗΜΑ στο Hub') -and $shText.Contains('ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ')) 'L328: -KeepGoing: a Hub that fails: exit 12, the report says so'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+$shCode = $LASTEXITCODE
+$shText = & $shLast
+Check ($shCode -eq 0 -and (& $shLines).Count -eq 2 -and $shText.Contains('ΕΤΟΙΜΟ') -and -not $shText.Contains('ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ')) 'L328: -KeepGoing with nothing failing: ready (exit 0)'
 $env:GW_FAKE_FAIL = ''
 $env:GW_FAKE_LOG = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -OutDir $shOut -NoClipboard | Out-Null
@@ -6986,6 +7009,39 @@ $bRep = @(Get-ChildItem -LiteralPath $bOut -Filter 'SITES_UPDATE_ALL_APPLY_*.txt
 $bText = ''
 if ($bRep.Count -eq 1) { $bText = [System.IO.File]::ReadAllText($bRep[0].FullName) }
 Check ($bText.Contains('ΠΡΟΒΛΗΜΑ στο AGW update') -and $bText.Contains('CGW update, CGW remove-preview, GGW update') -and $bText.Contains('KGW remove-preview')) 'L131: the report says where it stopped and which 8 steps already ran'
+# L328 (owner, 16 Dec 2026: "if something goes wrong, go on to the next step"): -KeepGoing writes the failure down and
+# runs every other step; exit 12 at the end, the report lists what was done and what was not.
+Remove-Item -LiteralPath $bLog -Force -ErrorAction SilentlyContinue
+& $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step apply -Apply -KeepGoing -ToolDir $fakeDir -OutDir $bOut -NoClipboard -Approve 'EGKRINO ALL UPDATES' | Out-Null
+$kgCode = $LASTEXITCODE
+$runs = & $bLines
+Check ($kgCode -eq 12 -and $runs.Count -eq 20 -and $runs[19].StartsWith('group-site|update')) ('L328: -KeepGoing: a failing step does not stop the others, all 20 ran, exit 12; ran ' + $runs.Count + ' exit ' + $kgCode)
+$bRep = @(Get-ChildItem -LiteralPath $bOut -Filter 'SITES_UPDATE_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$bText = ''
+if ($bRep.Count -eq 1) { $bText = [System.IO.File]::ReadAllText($bRep[0].FullName) }
+Check ($bText.Contains('Το γράφω και συνεχίζω') -and $bText.Contains('ΔΕΝ έγιναν (1): AGW update (κωδικός 3)') -and $bText.Contains('Έγιναν 19 από τα 20') -and $bText.Contains('ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ')) 'L328: -KeepGoing: the report lists the 19 done and the 1 that failed'
+$env:GW_FAKE_FAIL = 'cgw-engine update'
+Remove-Item -LiteralPath $bLog -Force -ErrorAction SilentlyContinue
+& $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step apply -Apply -KeepGoing -ToolDir $fakeDir -OutDir $bOut -NoClipboard -Approve 'EGKRINO ALL UPDATES' | Out-Null
+$runs = & $bLines
+Check ($LASTEXITCODE -eq 12 -and $runs.Count -eq 20 -and $runs[1].StartsWith('cgw-engine|remove-preview')) 'L328: -KeepGoing: after a failed update its remove-preview still runs (no test Worker left)'
+# A version check that does not pass: with -KeepGoing the batch goes on (each real site tool checks itself and refuses
+# only its own site, exit 13); without it nothing runs, as L156. The read-only check still says ΣΤΟΠ (13).
+$env:GW_FAKE_FAIL = ''
+$env:GW_GUARD_TEST_LIVE = ('*=none;gearworldgroup.com=' + ('cd' * 20))
+$env:GW_GUARD_TEST_COMPARE = 'diverged'
+Remove-Item -LiteralPath $bLog -Force -ErrorAction SilentlyContinue
+& $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step apply -Apply -KeepGoing -ToolDir $fakeDir -OutDir $bOut -NoClipboard -Approve 'EGKRINO ALL UPDATES' | Out-Null
+$kgCode = $LASTEXITCODE
+$bRep = @(Get-ChildItem -LiteralPath $bOut -Filter 'SITES_UPDATE_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$bText = ''
+if ($bRep.Count -eq 1) { $bText = [System.IO.File]::ReadAllText($bRep[0].FullName) }
+Check ($kgCode -eq 0 -and (& $bLines).Count -eq 20 -and $bText.Contains('gearworldgroup.com: ΣΤΟΠ') -and $bText.Contains('Συνεχίζω (-KeepGoing)')) 'L328: -KeepGoing: a failed version check is shown and the steps go on (each site tool checks itself)'
+Remove-Item -LiteralPath $bLog -Force -ErrorAction SilentlyContinue
+& $exe -NoProfile -ExecutionPolicy Bypass -File $batch -Step check -KeepGoing -ToolDir $fakeDir -OutDir $bOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 13 -and (& $bLines).Count -eq 0) 'L328: the read-only check with -KeepGoing still stops at the version check (13)'
+$env:GW_GUARD_TEST_LIVE = '*=none'
+$env:GW_GUARD_TEST_COMPARE = 'ahead'
 $env:GW_FAKE_FAIL = ''
 $env:GW_FAKE_LOG = ''
 Remove-Item -LiteralPath (Join-Path $fakeDir 'zgw-cloudflare.ps1') -Force
