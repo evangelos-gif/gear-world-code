@@ -21,6 +21,9 @@
 //   until     optional end moment on the last day (ISO time in UTC), when the retailer's code ends before midnight UK time
 //             (lessons L290: iQueens GR ends 16 Dec 2026 22:00 Greek time = 20:00 UK)
 //   source    where it came from, for checking later
+//   countries optional: the visitor countries (2-letter codes) whose view shows the code, when its retailer delivers to
+//             more countries than the code is for (lessons L324: NORMA24 DE's codes are for Germany, the shop also
+//             delivers to Austria)
 
 export const AWIN_PUBLISHER_ID = 3057233;
 
@@ -153,6 +156,47 @@ const IQUEENS_GR = { retailer: 'iQueens GR', slug: 'iqueens', network: 'linkwise
   url: 'https://www.iqueens.gr/',
   source: 'Linkwise email "New coupon & New banners (iQueens, The Brands Store)", received 9 Dec 2026 (offers tracker #62; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 9/12: 62», 9 Dec 2026)' };
 
+// The offers the owner approved on 15 and 16 Dec 2026 (lessons L324; plan, chat 1 blocks «ΠΡΟΣΦΟΡΕΣ 15/12» and
+// «ΠΡΟΣΦΟΡΕΣ 16/12»; chat 4 read the emails, Gmail read-only, 16 Dec 2026). Each shows only where its retailer is in the
+// visitor's view, as its products do: AutoPartsToys US the US view of AGW, VO and MojoFun the UK view, Notino, iQueens
+// and TOBROS the Greek view, NORMA24 DE the German view. Not here: #22 TENWAYS (an EU code, while SGW has only the UK
+// shop's products, delivering to the UK) and #79 NORMA24 AFM_VSK_Dez26 (a code for delivery from €75: the code cards
+// have no wording for it yet in the sites' 12 languages; next update). No bar.
+const OFFERS_1512 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 15/12: 54,66,72,76,77,78,79», 15 Dec 2026';
+const OFFERS_1612 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 16/12: 22,88,89», 16 Dec 2026';
+// AutoPartsToys (Car Gear World, the US shop: 15,000 products, USD), Awin email of 7 Dec 2026: "Coupon Code: CHRISTMAS5 ·
+// Starts: 12/6/26 11:14 PM. Ends: 12/27/26 11:12 PM (Eastern Time Zone)" = 28 Dec 2026 04:12 UTC (`until`).
+const AUTOPARTSTOYS = { retailer: 'AutoPartsToys US', slug: 'autopartstoys', awinMid: 90763, currency: 'USD', sites: ['AGW'],
+  url: 'https://www.autopartstoys.com/',
+  source: `Awin email "AutoPartsToys (90763): Christmas Special Affiliate Offer - 5% discount", received 7 Dec 2026 (offers #54; ${OFFERS_1512})` };
+// VO (Women's Gear World: 318 products, UK; none on KGW), Awin email of 10 Dec 2026: "15% off storewide · Discount code:
+// SALE15 · Starts: 26th December 2026, 00:00 GMT · Ends: 3rd January 2027, 23:59 GMT". It starts by itself on 26 Dec.
+const VO = { retailer: 'VO', slug: 'vo', awinMid: 20371, currency: 'GBP', sites: ['WGW'],
+  url: 'https://vo.clothing/',
+  source: `Awin email "VO (20371): Coming Soon: Boxing Day Sale - 15% Off", received 10 Dec 2026 (offers #66; ${OFFERS_1512})` };
+// Notino GR (Linkwise 14094; WGW and MGW, Greek view only), Linkwise email of 14 Dec 2026: "CHRISTMAS · -15% on orders
+// over €10 · until 20/12/2026 22:00" (in Greek in the email) (Greek time, 20:00 UTC). Its terms keep Hermès, Dior and Guerlain out of affiliate
+// promotion: the code cards name no brand and sit on the codes pages, never beside a product.
+const NOTINO_GR = { retailer: 'Notino GR', slug: 'notino', network: 'linkwise', linkwiseProgramme: 14094, currency: 'EUR', sites: ['WGW', 'MGW'],
+  url: 'https://www.notino.gr/',
+  source: `Linkwise email "New offers, New coupons etc (attica The Department Store, Celestino, ΑΒ Βασιλόπουλος, Notino, iQueens, Zoniou)", received 14 Dec 2026 (offers #72; ${OFFERS_1512})` };
+// NORMA24 DE (Home Gear World: 3,694 products, EUR; delivers to Germany and Austria), Awin email of 14 Dec 2026:
+// "10 € ab 150 € MBW auf das gesamte Sortiment · Gutscheincode: AFM_10_Dez26" and "25 € ab 320 € MBW · AFM_25_Dez26",
+// both "Endet: 31.12.26 23:59 (Europa/Paris)" = 22:59 UTC. For Germany (the plan): `countries`.
+const NORMA24 = { retailer: 'NORMA24 DE', slug: 'norma24', awinMid: 30917, currency: 'EUR', sites: ['HGW'], countries: ['DE'],
+  url: 'https://www.norma24.de/',
+  source: `Awin email "Norma24 DE (30917): NORMA24 Top-Angebote der Woche!", received 14 Dec 2026 (offers #77, #78; ${OFFERS_1512})` };
+// MojoFun (Kids' Gear World: 364 products, UK), Awin email of 15 Dec 2026: "MOJO15 - 15% off your first order · Valid to
+// 31/3/2027 · Can not be used in conjunction with any other offer".
+const MOJOFUN = { retailer: 'MojoFun', slug: 'mojofun', awinMid: 58751, currency: 'GBP', sites: ['KGW'],
+  url: 'https://mojofun.co.uk/',
+  source: `Awin email "MojoFun (58751): Mojo Fun; Perfect Stocking Fillers for Kids" (an emoji left out), received 15 Dec 2026 (offers #88; ${OFFERS_1612})` };
+// TOBROS GR (Linkwise 13700; MGW, Greek view only), Linkwise email of 15 Dec 2026: "XMAS20 · -20% on selected products ·
+// until 22/12/2026 22:00" (Greek time, 20:00 UTC). Weird Fish UK has a code with the same letters: the ids differ.
+const TOBROS_GR = { retailer: 'TOBROS GR', slug: 'tobros', network: 'linkwise', linkwiseProgramme: 13700, currency: 'EUR', sites: ['MGW'],
+  url: 'https://tobros.gr/',
+  source: `Linkwise email "New offer, New coupons etc (Celestino, Modivo, TOBROS)", received 15 Dec 2026 (offers #89; ${OFFERS_1612})` };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -216,7 +260,26 @@ export const PROMOS = [
     start: '2026-12-11', end: '2026-12-25' },
   // iQueens GR (L290): Linkwise, Greek view of WGW only, until 16 Dec 2026 20:00 UK (22:00 in Greece), no bar.
   { ...IQUEENS_GR, id: 'iqueens-qnsflash10', kind: 'code', campaign: '', code: 'QNSFLASH10', pct: 10, minSpend: 0, on: 'selected products',
-    start: '2026-12-09', end: '2026-12-16', until: '2026-12-16T20:00:00Z' }
+    start: '2026-12-09', end: '2026-12-16', until: '2026-12-16T20:00:00Z' },
+  // The codes of 15 and 16 Dec 2026 (OFFERS_1512, OFFERS_1612, lessons L324), no bar.
+  { ...AUTOPARTSTOYS, id: 'autopartstoys-christmas5', kind: 'code', campaign: 'Christmas', code: 'CHRISTMAS5', pct: 5, minSpend: 0,
+    start: '2026-12-07', end: '2026-12-28', until: '2026-12-28T04:12:00Z' },
+  { ...VO, id: 'vo-sale15', kind: 'code', campaign: 'Boxing Day', code: 'SALE15', pct: 15, minSpend: 0,
+    start: '2026-12-26', end: '2027-01-03' },
+  { ...NOTINO_GR, id: 'notino-christmas', kind: 'code', campaign: 'Christmas', code: 'CHRISTMAS', pct: 15, minSpend: 10,
+    start: '2026-12-14', end: '2026-12-20', until: '2026-12-20T20:00:00Z' },
+  // iQueens GR (L290): its new code replaces QNSFLASH10, extra 10% on everything, until 21 Dec 2026 22:00 in Greece.
+  { ...IQUEENS_GR, id: 'iqueens-10qnsoff', kind: 'code', campaign: '', code: '10QNSOFF', pct: 10, minSpend: 0,
+    start: '2026-12-14', end: '2026-12-21', until: '2026-12-21T20:00:00Z',
+    source: `Linkwise email "New offers, New coupons etc (attica The Department Store, Celestino, ΑΒ Βασιλόπουλος, Notino, iQueens, Zoniou)", received 14 Dec 2026 (offers #76; ${OFFERS_1512})` },
+  { ...NORMA24, id: 'norma24-afm10', kind: 'code', campaign: '', code: 'AFM_10_Dez26', off: 10, minSpend: 150,
+    start: '2026-12-14', end: '2026-12-31', until: '2026-12-31T22:59:00Z' },
+  { ...NORMA24, id: 'norma24-afm25', kind: 'code', campaign: '', code: 'AFM_25_Dez26', off: 25, minSpend: 320,
+    start: '2026-12-14', end: '2026-12-31', until: '2026-12-31T22:59:00Z' },
+  { ...MOJOFUN, id: 'mojofun-mojo15', kind: 'code', campaign: 'Christmas', code: 'MOJO15', pct: 15, minSpend: 0, on: 'your first order',
+    start: '2026-12-15', end: '2027-03-31' },
+  { ...TOBROS_GR, id: 'tobros-xmas20', kind: 'code', campaign: 'Christmas', code: 'XMAS20', pct: 20, minSpend: 0, on: 'selected products',
+    start: '2026-12-15', end: '2026-12-22', until: '2026-12-22T20:00:00Z' }
 ];
 
 export function promosFor(siteCode) {

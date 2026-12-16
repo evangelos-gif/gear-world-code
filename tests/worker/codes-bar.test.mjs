@@ -51,9 +51,14 @@ const NEW_OPEN = ['IE', 'NL', 'BE', 'DE', 'AT', 'ES'];
 const OWN = ['US', 'PL', 'GR', 'CY', ...NEW_OPEN];
 const but = c => OWN.filter(x => x !== c);
 // L322: Spain on GGW, KGW and MGW and Ireland on SGW have no retailer of their own: the all view, with the codes.
-const SHOWN = { CGW: seeing(OWN), AGW: seeing(OWN), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(OWN), KGW: seeing(but('ES')),
-  WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN), PGW: seeing(OWN), MGW: seeing(but('ES')), SGW: seeing(but('IE')),
-  ZGW: seeing(['US', 'PL', 'GR', ...NEW_OPEN]) };
+// L324 (16 Dec 2026): codes of a shop of one of those countries, in that country's view only: AGW the US (AutoPartsToys US
+// CHRISTMAS5), HGW Germany (NORMA24 DE, not Austria: `countries`), MGW Greece (Notino GR, TOBROS GR), WGW Greece (Notino GR
+// and iQueens GR).
+const SHOWN = { CGW: seeing(OWN), AGW: seeing(but('US')), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(but('DE')), KGW: seeing(but('ES')),
+  WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN), PGW: seeing(OWN), MGW: seeing(OWN.filter(c => !['ES', 'GR'].includes(c))),
+  SGW: seeing(but('IE')), ZGW: seeing(['US', 'PL', 'GR', ...NEW_OPEN]) };
+// The views of their own with codes of their own (L324): [site, country].
+const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR']];
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -90,10 +95,11 @@ const GROUPS = { CGW: 9, AGW: 13, BGW: 11, GGW: 10, HGW: 14, KGW: 11, WGW: 13, T
 // BGW 6 since 19 Nov 2026: Tooled Up's 2 and iHoverboard's 4 (BF8%, 12%H1Q4, 15%iK1S, F7Ultra100, lessons L196).
 const WORDS = {
   CGW: ['{0} active codes', '6'], GGW: ['{0} active codes', '5'], AGW: ['{0} active codes', '3'], BGW: ['{0} active codes', '6'],
-  HGW: ['{0} active codes and offers', '6'], KGW: ['{0} active codes and offers', '4'], WGW: ['{0} active codes and offers', '3'],
+  HGW: ['{0} active codes and offers', '6'], KGW: ['{0} active codes and offers', '5'], WGW: ['{0} active codes and offers', '4'],
   TGW: ['{0} active offers', '3'], PGW: ['{0} active offers', '2'], MGW: ['{0} active codes', '2'], SGW: ['1 active code', ''],
   ZGW: ['{0} active codes', '3']
 };
+// 16 Dec 2026 (L324): KGW 5 with MojoFun MOJO15, WGW 4 with VO SALE15 (from Boxing Day; the copies here run today).
 // 11 Dec 2026 (owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 11/12: 63,64»): ZGW 3 with Petlibro UK PLAFF18 and PLAFF20 (until 25 Dec).
 // 8 Dec 2026 (owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 8/12»): HGW 6 with Ecovacs ROBOT5, MGW 2 with Jowissa 1212, SGW 1 (Olight 10TORCH),
 // ZGW 1 (Omlet JOLLY10).
@@ -102,7 +108,10 @@ const NO_CODES = ['VGW'];
 // A view with one code more than the UK view (L290, 9 Dec 2026): iQueens GR QNSFLASH10, a Linkwise shop of Greece only,
 // in the Greek view of WGW.
 // Since L320 the Greek view has only what delivers to Greece: that code alone.
-const WORDS_IN = { WGW: { GR: ['1 active code', ''] } };
+// Since L324 (16 Dec 2026) WGW's Greek view has 3 (QNSFLASH10, Notino GR CHRISTMAS, iQueens GR 10QNSOFF), MGW's 2 (Notino GR,
+// TOBROS GR), HGW's German view 2 (NORMA24 DE) and AGW's US view 1 (AutoPartsToys US).
+const WORDS_IN = { WGW: { GR: ['{0} active codes', '3'] }, MGW: { GR: ['{0} active codes', '2'] }, HGW: { DE: ['{0} active codes', '2'] },
+  AGW: { US: ['1 active code', ''] } };
 
 // All 13 site configs, by code, with their folder.
 async function allSites() {
@@ -169,7 +178,7 @@ test('L115, L151: every view group of the sites with codes: the UK view and the 
     if (!['SGW', 'GGW', 'KGW', 'ZGW'].includes(code)) assert.notEqual(all, home, `${code}: the all view is a copy of its own (the UK view hides some retailers)`);
     for (const g of list) {
       const codes = activePromos(site, Date.now(), viewFor(site, g === all ? 'CA' : g.countries[0])).length;
-      const has = g === home || g === all || Boolean(g.language) || (code === 'WGW' && g.countries.includes('GR'));
+      const has = g === home || g === all || Boolean(g.language) || OWN_CODES.some(([s, c]) => s === code && g.countries.includes(c));
       assert.equal(codes > 0, has, `${code} ${g.id}: ${codes} codes`);
       for (const c of g.countries) assert.equal(want[c], has, `${code} ${g.id} ${c}: expected ${has ? 'the bar' : 'no bar'}`);
     }
@@ -180,7 +189,8 @@ test('L115, L151: every view group of the sites with codes: the UK view and the 
     // The US (lessons L141): a view of its own where a retailer ships there (CGW GRABO, the US shops of GGW, HGW, KGW, WGW, TGW, PGW).
     const usOwn = ['CGW', 'GGW', 'HGW', 'KGW', 'WGW', 'TGW', 'PGW', 'AGW', 'BGW', 'MGW', 'SGW', 'ZGW'].includes(code);
     assert.equal(viewFor(site, 'US').group !== home.id, usOwn, `${code} US: ${usOwn ? 'a view of its own' : 'the UK view'}`);
-    assert.equal(want.US, !usOwn, `${code} US: ${usOwn ? 'no codes' : 'the codes of the UK view'}`);
+    const usCodes = OWN_CODES.some(([s, c]) => s === code && c === 'US');
+    assert.equal(want.US, !usOwn || usCodes, `${code} US: ${usCodes ? 'its own codes' : usOwn ? 'no codes' : 'the codes of the UK view'}`);
   }
 });
 
@@ -236,7 +246,7 @@ test('L115: no bar on the sites without codes, nor on a site whose codes have en
 
 test('L115: the bar sits between the masthead row and the menu: one plain link that works without JavaScript (snapshot)', async () => {
   const sites = await allSites();
-  for (const [code, key, n] of [['CGW', '{0} active codes', '6'], ['HGW', '{0} active codes and offers', '6'], ['WGW', '{0} active codes and offers', '3']]) {
+  for (const [code, key, n] of [['CGW', '{0} active codes', '6'], ['HGW', '{0} active codes and offers', '6'], ['WGW', '{0} active codes and offers', '4']]) {
     const site = runningToday(sites[code].site);
     const { html } = await visitor(site)('/about/', { DB: memoryDb(), CLICK_LOG: 'off', FX_FETCH }, 'GB');
     const v = encodeURIComponent(site.assetVersion);

@@ -22,6 +22,7 @@ param(
     [string]$Since = '',
     [string]$OutDir = '',
     [int]$TimeoutSec = 60,
+    [int]$PauseMs = 1500,
     [string]$ChatName = '4 · Sites & Κώδικας',
     [switch]$NoClipboard
 )
@@ -116,11 +117,25 @@ foreach ($cc in @($Countries.Split(',') | ForEach-Object { $_.Trim().ToUpperInva
     $ccBad = 0
     $ccTotal = 0
     foreach ($q in $Searches[$cc]) {
-        try {
-            $d = Read-Search $hostName $q $cc
-        } catch {
+        # L324: a pause between searches, and up to 2 more tries 20 seconds apart when the Hub answers 429 (its rate limit,
+        # 15 Dec 2026: 4 searches were not read on the first run).
+        Start-Sleep -Milliseconds $PauseMs
+        $d = $null
+        $err = ''
+        for ($try = 1; $try -le 3; $try++) {
+            try {
+                $d = Read-Search $hostName $q $cc
+                $err = ''
+                break
+            } catch {
+                $err = $_.Exception.Message
+                if ($err -match '429' -and $try -lt 3) { Start-Sleep -Seconds 20; continue }
+                break
+            }
+        }
+        if ($null -eq $d) {
             $unread++
-            Say ('  {0} «{1}»: δεν διαβάστηκε ({2})' -f $cc, $q, $_.Exception.Message) 'Yellow'
+            Say ('  {0} «{1}»: δεν διαβάστηκε ({2})' -f $cc, $q, $err) 'Yellow'
             continue
         }
         $rows = @($d.results)

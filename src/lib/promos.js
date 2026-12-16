@@ -36,6 +36,9 @@ export function activePromos(site, now = Date.now(), view = site && site.promoVi
     .filter(p => !p.until || (Number.isFinite(Date.parse(p.until)) && now < Date.parse(p.until)))
     .filter(complete)
     .filter(p => retailerInView(view, p.retailer))
+    // A code for some countries only (lessons L324: NORMA24 DE delivers to Germany and Austria, its codes are for
+    // Germany): shown only in the view of one of them. Without a view (tests, tools) every code shows, as above.
+    .filter(p => !Array.isArray(p.countries) || !view || !view.country || p.countries.includes(view.country))
     .sort((a, b) => ((KIND_ORDER[a.kind] ?? 2) - (KIND_ORDER[b.kind] ?? 2)) || (Number(a.minSpend) || 0) - (Number(b.minSpend) || 0));
 }
 

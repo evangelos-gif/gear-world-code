@@ -48,7 +48,10 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     'Ecovacs UK': /^https:\/\/www\.ecovacs\.com\/uk\//, 'Olight UK': /^https:\/\/uk\.olight\.com\//, 'Jowissa UK': /^https:\/\/www\.jowissa\.com\//,
     Omlet: /^https:\/\/www\.omlet\.co\.uk\//, 'Petlibro UK': /^https:\/\/uk\.petlibro\.com\//,
     // 9 Dec 2026 (L290): a Linkwise programme, its Greek home page.
-    'iQueens GR': /^https:\/\/www\.iqueens\.gr\// };
+    'iQueens GR': /^https:\/\/www\.iqueens\.gr\//,
+    // 16 Dec 2026 (L324): the shops' own home pages (the emails gave none), as the products' retailer names say.
+    'AutoPartsToys US': /^https:\/\/www\.autopartstoys\.com\//, VO: /^https:\/\/vo\.clothing\//, 'Notino GR': /^https:\/\/www\.notino\.gr\//,
+    'NORMA24 DE': /^https:\/\/www\.norma24\.de\//, MojoFun: /^https:\/\/mojofun\.co\.uk\//, 'TOBROS GR': /^https:\/\/tobros\.gr\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);

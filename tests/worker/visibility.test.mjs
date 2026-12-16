@@ -719,7 +719,9 @@ test('the dictionaries of the 13 sites have every new text (lessons L24, L107), 
 const CRAWLERS = ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'AdsBot-Google (+http://www.google.com/adsbot.html)',
   'Mozilla/5.0 (Linux; Android 10) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36 (compatible; AdsBot-Google-Mobile; +http://www.google.com/mobile/adsbot.html)',
   'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)', 'Mozilla/5.0 (X11; Linux x86_64; Storebot-Google/1.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Safari/537.36',
-  'Mediapartners-Google', 'Mozilla/5.0 (compatible; GoogleOther)'];
+  'Mediapartners-Google', 'Mozilla/5.0 (compatible; GoogleOther)',
+  // L324 (16 Dec 2026): Bing's crawlers the same way.
+  'Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)', 'Mozilla/5.0 (compatible; adidxbot/2.0; +http://www.bing.com/bingbot.htm)'];
 test('Google crawlers get the UK view (even from a Belgian address) and no bar; a fake crawler name gains nothing', async () => {
   const d = carShop();
   const env = envOf(d);
@@ -734,7 +736,7 @@ test('Google crawlers get the UK view (even from a Belgian address) and no bar; 
   const spoof = await (await getAgw('/', env, 'US', { 'User-Agent': 'Googlebot' })).text();
   assert.ok(!/Tyreco|Pneus\.be/.test(spoof) && !spoof.includes('class="country-bar"'));
   // Another crawler (or a person) from Belgium: the Belgian view.
-  assert.ok(tyres(await (await getAgw('/category/tyres-wheels/', env, 'BE', { 'User-Agent': 'Mozilla/5.0 (compatible; bingbot/2.0)' })).text()) > 0);
+  assert.ok(tyres(await (await getAgw('/category/tyres-wheels/', env, 'BE', { 'User-Agent': 'Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)' })).text()) > 0);
 });
 
 // ---- The US view (owner, 14 Nov 2026, lessons L141) ----
@@ -838,7 +840,7 @@ test('L158: GearWorldQA-bot with X-GW-QA-Country gets that country\'s view (page
     // Nobody else: a browser, another bot, a name that only contains it, or a code that is not a country.
     const us = await page('US');
     for (const [headers, what] of [[{ [QA_COUNTRY_HEADER]: 'GB' }, 'a browser with the header'],
-      [{ 'User-Agent': 'Mozilla/5.0 (compatible; bingbot/2.0)', [QA_COUNTRY_HEADER]: 'GB' }, 'another bot'],
+      [{ 'User-Agent': 'Mozilla/5.0 (compatible; YandexBot/3.0; +http://yandex.com/bots)', [QA_COUNTRY_HEADER]: 'GB' }, 'another bot'],
       [{ 'User-Agent': `Mozilla/5.0 ${QA}`, [QA_COUNTRY_HEADER]: 'GB' }, 'a name that only contains GearWorldQA-bot'],
       [{ 'User-Agent': QA, [QA_COUNTRY_HEADER]: 'GBR' }, 'GBR'], [{ 'User-Agent': QA, [QA_COUNTRY_HEADER]: 'XX' }, 'XX'],
       [{ 'User-Agent': QA, [QA_COUNTRY_HEADER]: '' }, 'an empty header'], [{ 'User-Agent': QA, 'X-GW-Country': 'GB' }, 'another header']]) {

@@ -71,8 +71,10 @@ const PER_PAGE = 24;
 // Worker (localhost, the checks) may set the day with the variable GW_TODAY=YYYY-MM-DD, never the live domain.
 // Google's crawlers (Search, Ads, Merchant Center, URL inspection) count as UK visitors: the UK view, the one the
 // sitemaps list, and no "adding retailers for your country" bar. A user agent that only claims to be one of them gets
-// the same UK view as anyone, so it gains nothing.
-export const GOOGLE_CRAWLER = /\b(Googlebot|AdsBot-Google(-Mobile)?|Google-InspectionTool|Storebot-Google|Mediapartners-Google|GoogleOther)\b/i;
+// the same UK view as anyone, so it gains nothing. Bing's crawlers (Search, Microsoft Ads, previews) count the same
+// way (lessons L324, the Checker 16 Dec 2026: from the US Bingbot got "does not deliver to your country" and noindex on
+// pages that Google sees in the UK view).
+export const GOOGLE_CRAWLER = /\b(Googlebot|AdsBot-Google(-Mobile)?|Google-InspectionTool|Storebot-Google|Mediapartners-Google|GoogleOther|bingbot|adidxbot|BingPreview)\b/i;
 // A local test Worker (wrangler dev on localhost, the checks) gets a made-up request.cf from Miniflare, with country
 // "US": it counts as an unknown country (since L151 the all view with its bar), not as the US view of lessons L141.
 // Only ?deliver_to= of /api/products and the crawler rule apply there.

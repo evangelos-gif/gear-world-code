@@ -31,7 +31,8 @@ test('L290: QNSFLASH10 is what the Linkwise email of 9 Dec 2026 says, on WGW onl
   // The programme and the shop are the ones of the import (the retailer name is the products' one, the view finds it by it).
   assert.ok(PROGRAMMES.some(p => p.id === IQ.linkwiseProgramme && p.name === 'iQueens' && p.site === 'wgw'));
   assert.deepEqual(LINKWISE_GR.retailers[IQ.retailer], ['GR'], 'iQueens GR delivers to Greece only');
-  assert.deepEqual(promosFor('WGW').filter(p => p.network === 'linkwise').map(p => p.id), ['iqueens-qnsflash10']);
+  // Since 16 Dec 2026 (L324) Notino GR's CHRISTMAS and iQueens GR's 10QNSOFF too.
+  assert.deepEqual(promosFor('WGW').filter(p => p.network === 'linkwise').map(p => p.id), ['iqueens-qnsflash10', 'notino-christmas', 'iqueens-10qnsoff']);
   for (const code of ['AGW', 'BGW', 'CGW', 'GGW', 'HGW', 'KGW', 'MGW', 'PGW', 'SGW', 'TGW', 'VGW', 'ZGW']) assert.ok(!promosFor(code).some(p => p.id === IQ.id), code);
   // Our Linkwise code is never written in promos.js (lessons L226): /go/ takes it from the products' own links.
   assert.ok(!/\bCD\d{3,}\b|go\.linkwi\.se/.test(readFileSync('promos/promos.js', 'utf8')));

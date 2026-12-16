@@ -43,6 +43,9 @@ export function buildDeals(promos, domains) {
     // A sale goes out with its campaign name only, never a percentage or a saving (lessons L107).
     if (p.kind !== 'code' && p.kind !== 'sale') continue;
     if (p.kind === 'code' ? !(Number(p.off) > 0) : (!p.campaign || p.upTo !== undefined || p.extraOff !== undefined)) continue;
+    // A code for some countries only (lessons L324: NORMA24 DE's, for Germany) stays on its site, in those countries' view:
+    // the Hub's deals are the same for every visitor.
+    if (Array.isArray(p.countries)) continue;
     const sites = (p.sites || []).filter(code => domains[code]);
     if (!sites.length) continue;
     const deal = {
