@@ -63,6 +63,11 @@ export function marketOf(country, at) {
 export const YADORE_SHOWN = 24; // offers in the box of a category page
 export const YADORE_SHOWN_PRODUCT = 12; // offers in the box of a product page
 export const YADORE_PER_STORE = 4; // offers of one store in the box
+// L324 (chat 1, 16 Dec 2026; Yadore's email of the same morning: the Greek stores with the most clicks): their offers come
+// first in the box of the Greek market, each with its usual limits, and then the others in Yadore's order. A store that
+// is our own retailer on a site stays out there as always (Notino on Women's and Men's, Autodoc on Car, ownStores and
+// YADORE_EXCLUDE): our own link pays more. nextdigitalkey.com (digital game keys) is not on the list.
+export const YADORE_FIRST = Object.freeze({ gr: Object.freeze(['intersport.gr', 'notino.gr', 'drele.com', 'autodoc.gr', 'gemimarket.gr']) });
 export const YADORE_ASK = 100; // offers asked from Yadore per word (the API allows 1-100: the most)
 export const YADORE_CACHE_SECONDS = 3600; // one answer of Yadore kept per data centre
 export const YADORE_TIMEOUT_MS = 2500; // a slow Yadore never holds the page
@@ -400,11 +405,17 @@ export function dedupe(offers, own = []) {
 
 // Picks the offers of the box: Yadore's order (relevance for the words), the words taken in turn, at most 2 per store,
 // at most 8, and no store whose clicks of the day are used up (nor any when the site's are).
-export function pickOffers(lists, counts, cap, shown = YADORE_SHOWN) {
+export function pickOffers(lists, counts, cap, shown = YADORE_SHOWN, first = []) {
   if (!cap || counts.total >= cap.site) return [];
   const merged = [];
   const longest = Math.max(0, ...lists.map(l => l.length));
   for (let i = 0; i < longest; i++) for (const l of lists) if (l[i]) merged.push(l[i]);
+  // L324: the stores of YADORE_FIRST before the others; within each part the order stays (a stable sort).
+  if (first && first.length) {
+    const lead = new Set(first.map(storeKey));
+    const rank = o => (lead.has(storeKey(o.store)) ? 0 : 1);
+    merged.sort((a, b) => rank(a) - rank(b));
+  }
   const perStore = new Map();
   const out = [];
   for (const o of merged) {
@@ -582,7 +593,7 @@ export async function yadoreBox(env, ctx, { site, cat, market, own, at, origin, 
   } catch (err) { console.warn('yadore clicks', err && err.message); return null; }
   const shown = product ? YADORE_SHOWN_PRODUCT : YADORE_SHOWN;
   const allowed = new Set(dedupe([...yLists, ...kLists].flat(), own));
-  const ys = ycap ? pickOffers(yLists.map(l => l.filter(o => allowed.has(o))), counts, ycap, shown) : [];
+  const ys = ycap ? pickOffers(yLists.map(l => l.filter(o => allowed.has(o))), counts, ycap, shown, YADORE_FIRST[market] || []) : [];
   const ks = kcap ? pickOffers(kLists.map(l => l.filter(o => allowed.has(o))), kcounts, kcap, shown) : [];
   // The two networks in turn; one store at most YADORE_PER_STORE times in the whole box (its name in either network).
   const picked = [];

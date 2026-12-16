@@ -1104,3 +1104,23 @@ test('L314: the box never shows adult stores or titles, and on Kids and Pets onl
   const src = readFileSync('src/lib/yadore.js', 'utf8');
   assert.equal((src.match(/offerFitsSite\(o, siteCode\(site\)\)/g) || []).length, 2);
 });
+
+test('L324 (chat 1, 16 Dec 2026): the Greek stores with the most Yadore clicks come first in the Greek box, with their usual limits; other markets as before', async () => {
+  const { pickOffers: pick, YADORE_FIRST, YADORE_PER_STORE: per } = await import('../../src/lib/yadore.js');
+  assert.deepEqual([...YADORE_FIRST.gr], ['intersport.gr', 'notino.gr', 'drele.com', 'autodoc.gr', 'gemimarket.gr']);
+  assert.ok(!YADORE_FIRST.gr.includes('nextdigitalkey.com'), 'digital game keys: never');
+  assert.equal(YADORE_FIRST.uk, undefined);
+  const mk = (s, n) => Array.from({ length: n }, (_, i) => ({ store: s, title: `${s} ${i}` }));
+  const cap = { site: 20, store: 20 };
+  const none = { total: 0, byStore: new Map() };
+  const lists = [[...mk('a.gr', 3), ...mk('www.Intersport.gr', 6)], [...mk('b.gr', 3), ...mk('drele.com', 2)]];
+  const picked = pick(lists, none, cap, 24, YADORE_FIRST.gr);
+  // The words in turn, then the two stores first: Intersport (4 at most) and Drele (its 2), then the others.
+  assert.deepEqual(picked.slice(0, 6).map(o => storeKeyOf(o.store)), ['intersport.gr', 'drele.com', 'intersport.gr', 'drele.com', 'intersport.gr', 'intersport.gr']);
+  assert.equal(picked.filter(o => /intersport/i.test(o.store)).length, per, 'its usual limit');
+  assert.ok(picked.findIndex(o => o.store === 'a.gr') > picked.findLastIndex(o => /intersport|drele/i.test(o.store)), 'the others after them');
+  assert.deepEqual(picked.filter(o => o.store === 'a.gr').map(o => o.title), ['a.gr 0', 'a.gr 1', 'a.gr 2'], 'in their own order');
+  // Without the list (the UK, Cyprus, Kelkoo): Yadore's order, the words in turn, as before.
+  assert.deepEqual(pick(lists, none, cap).slice(0, 2).map(o => o.title), ['a.gr 0', 'b.gr 0']);
+});
+const storeKeyOf = s => String(s).toLowerCase().replace(/^www\./, '');
