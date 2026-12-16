@@ -66,7 +66,7 @@ export const YADORE_PER_STORE = 4; // offers of one store in the box
 // L324 (chat 1, 16 Dec 2026; Yadore's email of the same morning: the Greek stores with the most clicks): their offers come
 // first in the box of the Greek market, each with its usual limits, and then the others in Yadore's order. A store that
 // is our own retailer on a site stays out there as always (Notino on Women's and Men's, Autodoc on Car, ownStores and
-// YADORE_EXCLUDE): our own link pays more. nextdigitalkey.com (digital game keys) is not on the list.
+// YADORE_EXCLUDE): our own link pays more. nextdigitalkey.com (digital game keys) is never in the box (NEVER_LABELS).
 export const YADORE_FIRST = Object.freeze({ gr: Object.freeze(['intersport.gr', 'notino.gr', 'drele.com', 'autodoc.gr', 'gemimarket.gr']) });
 export const YADORE_ASK = 100; // offers asked from Yadore per word (the API allows 1-100: the most)
 export const YADORE_CACHE_SECONDS = 3600; // one answer of Yadore kept per data centre
@@ -132,7 +132,9 @@ export function storesOf(market, code) {
   return [...new Set(lists.flat().map(storeKey))].sort();
 }
 // Never, whatever the lists say: the 5 big Linkwise stores, Amazon, and Aliexpress and Panora (only for Mega Stores).
-const NEVER_LABELS = ['public', 'sephora', 'e-shop', 'eshop', 'ab', 'abvasilopoulos', 'ab-vasilopoulos', 'kotsovolos', 'amazon', 'aliexpress', 'panora'];
+// L324 (chat 1, 16 Dec 2026): nextdigitalkey.com sells digital game keys, outside our rules (the Greek market's 6th store).
+const NEVER_LABELS = ['public', 'sephora', 'e-shop', 'eshop', 'ab', 'abvasilopoulos', 'ab-vasilopoulos', 'kotsovolos', 'amazon', 'aliexpress', 'panora',
+  'nextdigitalkey'];
 // Adult shops never either (the sites are for everyone, Kids and Pets too): lovesexshop.gr came in the plan of 26 Nov 2026.
 // 14 Dec 2026 (chat 2's check of 13 Dec, lessons L314): bondara.co.uk (an adult store: its adult board games showed in the
 // box of Kids' toys and Gaming's games) and the other big adult stores of the UK, and uk.voghion.com ("designer" belts

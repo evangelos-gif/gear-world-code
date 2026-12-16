@@ -1109,6 +1109,7 @@ test('L324 (chat 1, 16 Dec 2026): the Greek stores with the most Yadore clicks c
   const { pickOffers: pick, YADORE_FIRST, YADORE_PER_STORE: per } = await import('../../src/lib/yadore.js');
   assert.deepEqual([...YADORE_FIRST.gr], ['intersport.gr', 'notino.gr', 'drele.com', 'autodoc.gr', 'gemimarket.gr']);
   assert.ok(!YADORE_FIRST.gr.includes('nextdigitalkey.com'), 'digital game keys: never');
+  assert.ok(neverStore('nextdigitalkey.com') && neverStore('www.NextDigitalKey.com') && !neverStore('intersport.gr'), 'never in the box (the plan of 16 Dec 2026: the 6th Greek store)');
   assert.equal(YADORE_FIRST.uk, undefined);
   const mk = (s, n) => Array.from({ length: n }, (_, i) => ({ store: s, title: `${s} ${i}` }));
   const cap = { site: 20, store: 20 };
