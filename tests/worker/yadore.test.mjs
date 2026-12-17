@@ -114,7 +114,7 @@ const box = text => {
 };
 
 test('L269 (owner, 3 Dec 2026, «ΕΓΚΡΙΝΩ YADORE ΠΑΝΤΟΥ»): every store of each market (gr, uk, cy), and ONE ceiling a day for the network, raised step by step', () => {
-  assert.deepEqual({ ...YADORE_STORES }, { gr: ALL_STORES, uk: ALL_STORES, cy: ALL_STORES });
+  assert.deepEqual({ ...YADORE_STORES }, { gr: ALL_STORES, uk: ALL_STORES, cy: ALL_STORES, ie: ALL_STORES }); // ie: L326
   assert.equal(new Date(YADORE_FROM).toISOString(), '2026-12-02T18:00:00.000Z', 'Wed 2 Dec 2026 18:00 UK time');
   assert.equal(YADORE_SITE_COUNT, 13);
   const steps = YADORE_DAILY.map(c => ({ ...c }));
@@ -230,7 +230,7 @@ test('L235/L269: the market: the key, the day, a Yadore market of ours (GR; the 
 test('L269: words for EVERY category of the 13 sites, in Greek (gr, and Cyprus), at most 2, none with an L107 word', () => {
   const sites = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
   assert.deepEqual(Object.keys(YADORE_WORDS.gr).sort(), sites);
-  assert.deepEqual({ ...WORDS_OF_MARKET }, { cy: 'gr' });
+  assert.deepEqual({ ...WORDS_OF_MARKET }, { cy: 'gr', ie: 'uk' }); // ie: L326, the English words
   for (const s of sites) {
     const site = config[s];
     assert.deepEqual(Object.keys(YADORE_WORDS.gr[s]).sort(), site.categories.map(c => c.slug).sort(), s);
@@ -256,8 +256,9 @@ test('L269: the UK words are the same categories in English; the three markets a
   assert.deepEqual(Object.fromEntries(Object.entries(YADORE_MARKETS).map(([k, v]) => [k, { ...v }])), {
     GR: { market: 'gr', from: '2026-12-02T18:00:00Z' },
     GB: { market: 'uk', from: '2026-12-04T17:00:00Z' },
-    CY: { market: 'cy', from: '2026-12-04T17:00:00Z' }
-  }, 'the UK and Cyprus with the ALL UPDATES of Fri 4 Dec 17:30 (owner, 3 Dec 2026)');
+    CY: { market: 'cy', from: '2026-12-04T17:00:00Z' },
+    IE: { market: 'ie', from: '2026-12-19T10:00:00Z' }
+  }, 'the UK and Cyprus with the ALL UPDATES of Fri 4 Dec 17:30 (owner, 3 Dec 2026); Ireland from Sat 19 Dec 2026 (L326)');
 });
 
 test('L235: links are signed with a key made from the API key and the site, carry only a Yadore address, and fail when changed', async () => {
@@ -1125,3 +1126,26 @@ test('L324 (chat 1, 16 Dec 2026): the Greek stores with the most Yadore clicks c
   assert.deepEqual(pick(lists, none, cap).slice(0, 2).map(o => o.title), ['a.gr 0', 'b.gr 0']);
 });
 const storeKeyOf = s => String(s).toLowerCase().replace(/^www\./, '');
+
+test('L326 («ΕΓΚΡΙΝΩ YADORE ΙΡΛΑΝΔΙΑ», owner, 16 Dec 2026): Ireland is its own market with the English words, not before Sat 19 Dec 2026 10:00 UTC; our Irish retailers stay out of its box', async () => {
+  const y = await import('../../src/lib/yadore.js');
+  // The live lists (other tests set their own).
+  y.useYadoreStores(null);
+  y.useYadoreOwn(null);
+  assert.equal(y.marketOf('IE', Date.parse('2026-12-19T09:59:00Z')), '', 'not before the weekend update');
+  assert.equal(y.marketOf('IE', Date.parse('2026-12-19T10:00:00Z')), 'ie');
+  assert.equal(y.marketOf('GB', Date.parse('2026-12-20T10:00:00Z')), 'uk', 'the UK as before');
+  assert.equal(y.marketOf('NL', Date.parse('2026-12-20T10:00:00Z')), '', 'no other new market');
+  const sgw = (await import('../../sites/sgw/site.config.js')).default;
+  const cat = sgw.categories[0];
+  assert.deepEqual(y.categoryWords(sgw, cat, 'ie'), y.categoryWords(sgw, cat, 'uk'));
+  assert.ok(y.categoryWords(sgw, cat, 'ie').length >= 1);
+  // Our own retailers of Ireland (sources.json, names ending in IE): never in the Irish box of their site.
+  const tgw = (await import('../../sites/tgw/site.config.js')).default;
+  assert.equal(y.storeAllowed({}, 'ie', 'backtotheoffice.ie', 'tgw'), false);
+  assert.equal(y.storeAllowed({}, 'ie', 'harveynorman.ie', 'tgw'), true);
+  assert.equal(y.storeAllowed({}, 'ie', 'nextdigitalkey.com', 'tgw'), false, 'the never stores in Ireland too');
+  assert.equal(y.placementId(tgw, 'ie', tgw.categories[0]).startsWith('tgw-ie-'), true);
+  // The Greek order (YADORE_FIRST) is for Greece only.
+  assert.equal(y.YADORE_FIRST.ie, undefined);
+});

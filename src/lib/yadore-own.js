@@ -25,5 +25,11 @@ export const YADORE_OWN = Object.freeze({
     wgw: Object.freeze(['100percentpure', 'angelbarocco', 'backtotheoffice', 'bazta', 'coes', 'cronjager', 'joybuy', 'opulensiperfumeslattafasapilanfar', 'philipjonesjewellery', 'plusshop', 'stanray', 'viaductclothing', 'watchenclave', 'watchwatch']),
     zgw: Object.freeze(['aliexpress', 'alzoo', 'aquaticsshop', 'bazta', 'bol', 'bonneetfilou', 'coes', 'crownandpaw', 'ecokind', 'joybuy', 'meowant', 'miscota', 'omlet', 'petlibro', 'petscalmdown', 'plusshop', 'radiofence', 'redgorilla', 'vevor'])
   }),
-  cy: Object.freeze({})
+  cy: Object.freeze({}),
+  ie: Object.freeze({
+    agw: Object.freeze(['eiretyres']),
+    pgw: Object.freeze(['backtotheoffice']),
+    tgw: Object.freeze(['backtotheoffice', 'paradigit']),
+    zgw: Object.freeze(['miscota'])
+  })
 });

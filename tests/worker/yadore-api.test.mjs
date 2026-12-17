@@ -162,12 +162,12 @@ test('L235 helper: the live check reads the box as the site writes it, and every
 });
 
 test('L269 helper: the live check asks 3 categories and one product page per site from Greece, the UK and Cyprus with the QA header, never /out/, and finds a box of the wrong market or our own store', async t => {
-  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] }, cy: { tgw: ['kappa.com.cy'] } });
+  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] }, cy: { tgw: ['kappa.com.cy'] }, ie: { tgw: ['lambda.ie'] } });
   t.after(() => useYadoreStores(null));
   const seen = [];
   const card = store => ({ title: 'T', store, price: 10, currency: 'EUR', image: 'https://i.example/x.jpg', href: `/out/y/${'a'.repeat(40)}.${'b'.repeat(32)}` });
   const page = (market, store) => `<html><head><meta name="robots" content="noindex,follow"></head><body><a href="/product/some-thing-12/">x</a>${htmlText(yadoreSection(tgw, { market, checked: '2026-12-03', offers: [card(store)] }))}</body></html>`;
-  const answer = cc => cc === 'GR' ? page('gr', 'alpha.gr') : cc === 'GB' ? page('uk', 'zeta.co.uk') : cc === 'CY' ? page('cy', 'kappa.com.cy') : '<html></html>';
+  const answer = cc => cc === 'GR' ? page('gr', 'alpha.gr') : cc === 'GB' ? page('uk', 'zeta.co.uk') : cc === 'CY' ? page('cy', 'kappa.com.cy') : cc === 'IE' ? page('ie', 'lambda.ie') : '<html></html>';
   const fetchFn = async (url, init) => {
     const cc = init.headers['X-GW-QA-Country'];
     seen.push({ url, cc, ua: init.headers['User-Agent'] });
@@ -176,10 +176,11 @@ test('L269 helper: the live check asks 3 categories and one product page per sit
   };
   const r = await siteCheck(fetchFn, { sites: ['tgw'], wait: 0 });
   assert.equal(r.ok, true, r.lines.join('\n'));
-  assert.equal(r.pages, 3 * (3 + 1), '3 markets x (3 categories + 1 product page)');
+  // L326 (16 Dec 2026): Ireland too.
+  assert.equal(r.pages, 4 * (3 + 1), '4 markets x (3 categories + 1 product page)');
   assert.equal(r.shown, r.pages);
   assert.ok(seen.filter(s => !s.url.startsWith('https://i.example/')).every(s => s.ua === QA_UA && !/\/out\//.test(s.url)));
-  for (const cc of ['GR', 'GB', 'CY']) assert.equal(seen.filter(s => s.cc === cc && /\/product\/some-thing-12\/$/.test(s.url)).length, 1, `${cc}: one product page`);
+  for (const cc of ['GR', 'GB', 'CY', 'IE']) assert.equal(seen.filter(s => s.cc === cc && /\/product\/some-thing-12\/$/.test(s.url)).length, 1, `${cc}: one product page`);
   // A Greek box in Cyprus, or a Greek store in the UK box: problems.
   const greekInCyprus = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : answer(init.headers['X-GW-QA-Country'] === 'CY' ? 'GR' : init.headers['X-GW-QA-Country'])), { sites: ['tgw'], wait: 0 });
   assert.equal(greekInCyprus.ok, false);
@@ -192,7 +193,7 @@ test('L269 helper: the live check asks 3 categories and one product page per sit
   const own = await siteCheck(async (url, init) => new Response(url.endsWith('/api/version') ? '{}' : init.headers['X-GW-QA-Country'] === 'GR' ? page('gr', 'vour.gr') : answer(init.headers['X-GW-QA-Country'])), { sites: ['tgw'], wait: 0 });
   assert.equal(own.ok, false);
   assert.match(own.lines.join('\n'), /δικό μας κατάστημα σε αυτό το site: vour\.gr/);  // 5 Dec 2026: TGW's Greek pages came from the spare copy (X-GW-Stale, the database busy): said, not read as a good box.
-  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] }, cy: { tgw: ['kappa.com.cy'] } });
+  useYadoreStores({ gr: { tgw: ['alpha.gr'] }, uk: { tgw: ['zeta.co.uk'] }, cy: { tgw: ['kappa.com.cy'] }, ie: { tgw: ['lambda.ie'] } });
   const old = await siteCheck(async (url, init) => url.endsWith('/api/version') ? new Response('{}')
     : new Response(answer(init.headers['X-GW-QA-Country']), init.headers['X-GW-QA-Country'] === 'GR' ? { headers: { 'X-GW-Stale': '1' } } : {}), { sites: ['tgw'], wait: 0 });
   assert.match(old.lines.join('\n'), /🟡 ΠΡΟΣΟΧΗ παλιό αντίγραφο/);
