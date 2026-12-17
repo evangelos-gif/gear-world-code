@@ -886,18 +886,19 @@
 
   // ---------- Gear World app (lessons L218, L332) ----------
   // The engine adds the badges under the hero buttons of the home page for a visitor from a country of the app: the
-  // App Store one (data-app-store) and/or the Google Play one (data-app-badge). Here, at once (before the dictionary loads,
-  // so a closed row never shows and moves the page): no Google Play badge on an iPad that asks for desktop pages (it says
-  // "Macintosh", and a Mac has no touch screen), and no row there when the App Store badge is not in it; no row after a
-  // close (remembered in this browser); each store's own badge file in the visitor's language (data-langs; the language
-  // they will get, wantedLanguage); and the close button.
+  // App Store one (data-app-store) and/or the Google Play one (data-app-badge). Since L332 (owner, 17 Dec 2026: "the two
+  // links permanent, so nobody can remove them") the row has no close button and always shows; a close remembered from
+  // before is cleared. Here, at once (before the dictionary loads): no Google Play badge on an iPad that asks for desktop
+  // pages (it says "Macintosh", and a Mac has no touch screen), and no row there when the App Store badge is not in it;
+  // each store's own badge file in the visitor's language (data-langs; the language they will get, wantedLanguage).
   function setupAppBar() {
+    try { window.localStorage.removeItem(STORE + '-app-bar'); } catch (e) { /* private mode: nothing kept */ }
     var bar = document.querySelector('[data-app-bar]');
     if (!bar) return;
     var ipad = /Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1;
     var apple = bar.querySelector('[data-app-store]');
     var img = bar.querySelector('[data-app-badge]');
-    if (read('app-bar', '') === 'closed' || (ipad && !apple)) {
+    if (ipad && !apple) {
       if (bar.parentNode) bar.parentNode.removeChild(bar);
       return;
     }
@@ -908,13 +909,6 @@
     };
     if (!ipad) swap(img, /google-play-[a-z]+\.png/, 'google-play-' + base + '.png');
     swap(apple, /app-store-[a-z]+\.svg/, 'app-store-' + base + '.svg');
-    var close = bar.querySelector('[data-app-close]');
-    if (!close) return;
-    close.hidden = false;
-    close.addEventListener('click', function () {
-      write('app-bar', 'closed');
-      if (bar.parentNode) bar.parentNode.removeChild(bar);
-    });
   }
 
   // ---------- Christmas strip (owner, 7 Dec 2026, lessons L284) ----------

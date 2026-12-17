@@ -351,7 +351,7 @@ test('L276: the box note for both networks and the new texts of the about, money
   for (const p of ['/about/', '/how-we-make-money/', '/privacy/', '/cookies/']) for (const k of translatableTexts(String(infoPage(tgw, p)))) texts.add(k);
   for (const k of NEW) { assert.ok(texts.has(k), k); keys.add(k); }
   assert.match(String(infoPage(tgw, '/privacy/')), /<a href="https:\/\/www\.kelkoo\.co\.uk\/company-pages\/privacy-policy\/">Kelkoo privacy policy<\/a>/);
-  assert.match(read('src/pages/info.js'), /const UPDATED = '(5 December 2026';\nconst UPDATED_ISO = '2026-12-05|11 December 2026';\nconst UPDATED_ISO = '2026-12-11)';/, 'the legal pages carry the day Kelkoo goes live (or a later change: the weekly email form, live 11 Dec 2026)');
+  assert.match(read('src/pages/info.js'), /const UPDATED = '(5 December 2026';\nconst UPDATED_ISO = '2026-12-05|11 December 2026';\nconst UPDATED_ISO = '2026-12-11|19 December 2026';\nconst UPDATED_ISO = '2026-12-19)';/, 'the legal pages carry the day Kelkoo goes live (or a later change: the weekly email form, live 11 Dec 2026)');
   let files = 0;
   for (const s of SITES.filter(x => x !== 'group' && x !== 'ogw')) {
     assert.match(config[s].assetVersion, new RegExp(`^(2026-12-05-${s}-kelkoo|2026-12-11-${s}-allupd|2026-12-12-${s}-disc|2026-12-17-${s}-appstore)-\\d+$`), `${s}: browsers load the new dictionaries (L31; -allupd- 11 Dec 2026: words + price history)`);

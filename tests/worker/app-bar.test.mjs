@@ -76,12 +76,12 @@ test('L218, L332: the row: the badges in English (the site script swaps the lang
     assert.ok(row.includes(`<a class="app-badge app-badge-play" href="${appPlayUrl(site.code).replace(/&/g, '&amp;')}" target="_blank" rel="noopener" aria-label="Get it on Google Play">`), `${s}: the link`);
     assert.ok(row.includes(`<img src="/assets/app/google-play-en.png?v=${v}" data-app-badge data-langs="el de it es fr nl pl pt ro ru" alt="" width="646" height="250" decoding="async">`), `${s}: the English badge, versioned (L31)`);
     assert.ok(row.includes('<span class="app-name" translate="no">Gear World app</span> <span class="app-words">Search every Gear World from your phone.</span>'), `${s}: the words`);
-    assert.ok(row.includes('<button type="button" class="app-close" data-app-close aria-label="Close" hidden>'), `${s}: the close button waits for the script`);
+    assert.ok(!row.includes('<button') && !row.includes('app-close'), `${s}: no close button (L332: the links stay, owner 17 Dec 2026)`);
     assert.ok(!/style=|<script|on[a-z]+="/i.test(row), `${s}: CSP: no inline style, script or handler`);
     assert.ok(!/\bshop|\bcart\b|\bsale\b|\bdeals?\b|\bofficial\b|\bpartner|lowest price|% off|\bsave\b/i.test(row), `${s}: no L107 word`);
     // Every text of the row is in every dictionary (L24), and the site script can find it.
     const keys = [...translatableTexts(`<body>${row}</body>`)].sort();
-    assert.deepEqual(keys, ['Close', 'Get it on Google Play', 'Search every Gear World from your phone.'], s);
+    assert.deepEqual(keys, ['Get it on Google Play', 'Search every Gear World from your phone.'], s);
     // Both badges (a computer in Greece): Apple's first, with the Greek App Store in the link.
     const both = appBarHtml(site, { apple: true, play: true }, 'GR');
     assert.match(both, /^<div class="app-bar" data-app-bar>/, s);
@@ -92,7 +92,7 @@ test('L218, L332: the row: the badges in English (the site script swaps the lang
     assert.ok(apple.includes('href="https://apps.apple.com/gb/app/gear-world/id6826229215"') && !apple.includes('google-play') && apple.startsWith('<div class="app-bar" data-app-bar>'), `${s}: an iPhone in the UK`);
     assert.equal(appBarHtml(site, { apple: false, play: false }, 'DE'), '', `${s}: no badge, no row`);
     const bothKeys = [...translatableTexts(`<body>${both}</body>`)].sort();
-    assert.deepEqual(bothKeys, ['Close', 'Download on the App Store', 'Get it on Google Play', 'Search every Gear World from your phone.'], s);
+    assert.deepEqual(bothKeys, ['Download on the App Store', 'Get it on Google Play', 'Search every Gear World from your phone.'], s);
     keys.push('Download on the App Store');
     for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
       const dict = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
@@ -101,7 +101,7 @@ test('L218, L332: the row: the badges in English (the site script swaps the lang
         // So does Apple's (Apple has no Albanian badge).
         if (f === 'sq-AL.json' && (k === 'Get it on Google Play' || k === 'Download on the App Store')) { assert.equal(dict[k], k, `${s}/${f}: the English badge's words`); continue; }
         assert.ok(dict[k] && dict[k] !== k, `${s}/${f}: ${k}`);
-        if (k !== 'Close') assert.match(dict[k], /Google Play|Gear World|App Store/, `${s}/${f}: ${k} keeps the name`);
+        assert.match(dict[k], /Google Play|Gear World|App Store/, `${s}/${f}: ${k} keeps the name`);
       }
     }
   }
@@ -239,42 +239,40 @@ function appScript({ lang = 'en-GB', stored = {}, ua = ANDROID, touch = 5, withB
   assert.ok(start > 0 && part.length < 2000, 'found in site.js');
   const removed = [];
   const dropped = [];
-  const listeners = {};
-  const close = { hidden: true, addEventListener: (type, fn) => { listeners[type] = fn; } };
-  const bar = { parentNode: { removeChild: b => removed.push(b) }, removeChild: c => dropped.push(c), querySelector: q => (q === '[data-app-badge]' ? (play ? img : null) : q === '[data-app-store]' ? (apple ? store : null) : q === '[data-app-close]' ? close : null) };
+  const bar = { parentNode: { removeChild: b => removed.push(b) }, removeChild: c => dropped.push(c), querySelector: q => (q === '[data-app-badge]' ? (play ? img : null) : q === '[data-app-store]' ? (apple ? store : null) : null) };
   const link = { parentNode: bar, name: 'google-play-link' };
   const img = { src: '/assets/app/google-play-en.png?v=1', parentNode: link, getAttribute: n => (n === 'src' ? img.src : n === 'data-langs' ? APP_BADGE_LANGS.join(' ') : null) };
   const store = { src: '/assets/app/app-store-en.svg?v=1', getAttribute: n => (n === 'src' ? store.src : n === 'data-langs' ? APP_BADGE_LANGS.join(' ') : null) };
-  const saved = new Map(Object.entries(stored));
+  const saved = new Map(Object.entries(stored).map(([k, v]) => [`gw-${k}`, v]));
   const ctx = {
+    STORE: 'gw',
+    window: { localStorage: { removeItem: k => saved.delete(k) } },
     wantedLanguage: () => lang,
     navigator: { userAgent: ua, maxTouchPoints: touch },
-    document: { querySelector: q => (q === '[data-app-bar]' && withBar ? bar : null) },
-    read: (k, fallback) => (saved.has(k) ? saved.get(k) : fallback),
-    write: (k, v) => saved.set(k, v)
+    document: { querySelector: q => (q === '[data-app-bar]' && withBar ? bar : null) }
   };
   vm.runInNewContext(`${part}\nsetupAppBar();`, ctx);
-  return { img, apple: store, close, removed, dropped, store: saved, click: () => listeners.click && listeners.click() };
+  return { img, apple: store, removed, dropped, store: saved };
 }
 
-test('L218: the site script: the badge in the visitor\'s language, the close button remembered, no badge on an iPad', () => {
+test('L218, L332: the site script: the badges in the visitor\'s language, no close (the links stay), no Google Play on an iPad', () => {
   assert.equal(appScript({ lang: 'el-GR' }).img.src, '/assets/app/google-play-el.png?v=1');
   assert.equal(appScript({ lang: 'pt-PT' }).img.src, '/assets/app/google-play-pt.png?v=1');
   assert.equal(appScript({ lang: 'pl-PL' }).img.src, '/assets/app/google-play-pl.png?v=1');
   assert.equal(appScript({ lang: 'sq-AL' }).img.src, '/assets/app/google-play-en.png?v=1', 'Albanian: English');
   assert.equal(appScript({ lang: 'en-GB' }).img.src, '/assets/app/google-play-en.png?v=1');
   const shown = appScript();
-  assert.equal(shown.close.hidden, false, 'the close button shows with the script');
-  assert.equal(shown.removed.length, 0);
-  shown.click();
-  assert.equal(shown.removed.length, 1, 'closed');
-  assert.equal(shown.store.get('app-bar'), 'closed', 'remembered');
-  assert.equal(appScript({ stored: { 'app-bar': 'closed' } }).removed.length, 1, 'closed before: gone');
+  assert.equal(shown.removed.length + shown.dropped.length, 0, 'shown as it came');
+  // L332 (owner, 17 Dec 2026: "the two links permanent, so nobody can remove them"): a close remembered from before is
+  // cleared and the row shows.
+  const before = appScript({ stored: { 'app-bar': 'closed' } });
+  assert.equal(before.removed.length, 0, 'closed before: shown again');
+  assert.equal(before.store.has('gw-app-bar'), false, 'the old close is cleared from the browser');
   const ipad = appScript({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15', touch: 5 });
-  assert.equal(ipad.removed.length, 1, 'an iPad that asks for desktop pages: gone');
+  assert.equal(ipad.removed.length, 1, 'an iPad that asks for desktop pages, Google Play only: no row');
   assert.equal(appScript({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', touch: 0 }).removed.length, 0, 'a Mac: shown');
   assert.doesNotThrow(() => appScript({ withBar: false }), 'a page without the row');
-  // L332: Apple's badge in the visitor's language too, and on an iPad that asks for desktop pages only Google Play goes.
+  // Apple's badge in the visitor's language too, and on an iPad that asks for desktop pages only Google Play goes.
   const both = appScript({ lang: 'el-GR', apple: true, ua: DESKTOP, touch: 0 });
   assert.equal(both.apple.src, '/assets/app/app-store-el.svg?v=1');
   assert.equal(both.img.src, '/assets/app/google-play-el.png?v=1');
@@ -284,12 +282,11 @@ test('L218: the site script: the badge in the visitor\'s language, the close but
   assert.equal(ipadBoth.removed.length, 0, 'an iPad with the App Store badge: the row stays');
   assert.deepEqual(ipadBoth.dropped.map(x => x.name), ['google-play-link'], 'but without Google Play');
   assert.equal(ipadBoth.apple.src, '/assets/app/app-store-el.svg?v=1');
-  assert.equal(ipadBoth.close.hidden, false);
   const iphone = appScript({ apple: true, play: false, ua: IPHONE, touch: 5 });
   assert.equal(iphone.removed.length + iphone.dropped.length, 0, 'an iPhone: the App Store row as it came');
-  assert.equal(appScript({ apple: true, stored: { 'app-bar': 'closed' } }).removed.length, 1, 'closed before: gone, App Store too');
   const js = read('sites/tgw/public/assets/site.js');
-  assert.match(js, /\n {2}setupAppBar\(\);\n {2}setupGallery\(\);\n\n {2}\/\/ Language first/, 'at once, before the dictionary loads: a closed row never shows (review P3)');
+  assert.ok(!/data-app-close|app-close/.test(js), 'no close button in the script');
+  assert.match(js, /\n {2}setupAppBar\(\);\n {2}setupGallery\(\);\n\n {2}\/\/ Language first/, 'at once, before the dictionary loads (review P3)');
   assert.ok(!/loadLanguage\(\)\.then\(function \(\) \{[^}]*setupAppBar/.test(js), 'not again after the language');
   for (const s of SITES) assert.equal(read(`sites/${s}/public/assets/site.js`), js, `${s}: the same site.js`);
 });
@@ -298,25 +295,20 @@ test('L218: the stylesheet of every site has the row, after the hero buttons on 
   for (const s of SITES) {
     const css = read(`sites/${s}/public/assets/site.css`);
     assert.match(css, /\.app-bar \{ display: flex;/, s);
-    assert.match(css, /\.app-close \{[^}]*width: 44px; height: 44px;/, `${s}: a 44 px close button`);
-    assert.match(css, /\.app-close\[hidden\] \{ display: none; \}/, s);
+    assert.ok(!css.includes('.app-close'), `${s}: no close button any more (L332)`);
     assert.match(css, /\.app-bar \.app-badge-apple img \{ height: 40px; \}/, `${s}: Apple's badge 40 px, also on a phone (L332)`);
     const phone = css.slice(css.indexOf('@media (max-width: 699px)'));
     assert.match(phone, /\.hero-actions \{ order: 2;[\s\S]*?\.app-bar \{ order: 2; gap: 10px 12px;/, `${s}: on a phone, right after the buttons, with Google's clear space (a quarter of the badge)`);
   }
 });
 
-test('L218: the cookies page of every site names the browser storage of a closed app row, in every dictionary', async () => {
+test('L218, L332: the cookies page no longer names a closed app row (there is no close button), with a new date', async () => {
   const { infoPage } = await import('../../src/pages/info.js');
   const K = "If you close the Gear World app row on the home page, your browser's local storage remembers it, so the row does not come back. This is not a cookie and is not sent to us.";
-  assert.match(read('src/pages/info.js'), /const UPDATED = '(23 November 2026';\nconst UPDATED_ISO = '2026-11-23|2 December 2026';\nconst UPDATED_ISO = '2026-12-02|5 December 2026';\nconst UPDATED_ISO = '2026-12-05|11 December 2026';\nconst UPDATED_ISO = '2026-12-11)';/, 'a new date on the legal pages (then L235, the Yadore box)');
+  assert.match(read('src/pages/info.js'), /const UPDATED = '19 December 2026';\nconst UPDATED_ISO = '2026-12-19';/, 'the day the change goes live (Sat 19 Dec 2026 ALL UPDATES)');
   for (const s of SITES) {
-    const html = infoPage(config[s], '/cookies/');
-    assert.ok(String(html).includes(`<p>${K.replace(/'/g, '&#39;')}</p>`) || String(html).includes(`<p>${K}</p>`), `${s}: the line`);
-    for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
-      const dict = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
-      assert.ok(dict[K] && dict[K] !== K && dict[K].includes('Gear World'), `${s}/${f}`);
-    }
+    const html = String(infoPage(config[s], '/cookies/'));
+    assert.ok(!html.includes('If you close the Gear World app row') && !html.includes(K.replace(/'/g, '&#39;')), `${s}: the line is gone`);
   }
   const tool = read('tools/layout-check.mjs');
   assert.match(tool, /appBarHtml\(\{ code, assetVersion: v \}\)/, 'tools/layout-check.mjs measures the first screen with the app row too');

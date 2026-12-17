@@ -925,7 +925,7 @@ test('the UK bar is added after the page cache: one cached copy for GB and US, n
     assert.equal(reads() - r1, 0, 'the US visit is a cache hit: no D1 read');
     assert.equal(store.size, 1, 'no copy of its own for the bar');
     // L218: a UK visitor also gets the app row under the hero buttons, added like the bar (never in the cached copy).
-    const APP_ROW = /<div class="app-bar" data-app-bar>[\s\S]*?<\/button>\n  <\/div>/;
+    const APP_ROW = /<div class="app-bar" data-app-bar>[\s\S]*?\n  <\/div>/;
     assert.ok(APP_ROW.test(gbHtml), 'GB: the app row');
     assert.ok(!cachedHtml.includes('data-app-bar'), 'the cached copy has no app row');
     assert.equal(gbHtml.replace(APP_ROW, ''), cachedHtml, 'GB gets the cached copy plus the app row');
