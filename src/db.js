@@ -440,6 +440,32 @@ function censusFor(rows, view) {
   }
   return out;
 }
+// Lessons L329 (17 Dec 2026): a view that shows only a few retailers (an "only" list: the Greek, US, German... views) on
+// a site where they are a small part of the active rows. Sporty after the Tradeinn import: 660,881 active rows, the 15
+// Greek shops 34,096. The newest cards of the Greek home page walked idx_products_active_seen (newest first) through
+// 459,667 rows, nearly all Tradeinn, to find 11 Greek ones: 50 s of D1, which answers one question at a time, so every
+// visitor (the UK too) got "busy" (503) or waited 20-40 s. Such a view reads its rows through idx_products_retailer
+// (is_active, retailer), with a plain `p.retailer IN (...)` term that the index can use (the view's own term has a `+`
+// in front, which keeps indexes off it): 371 ms and 139,000 rows for the same 11 cards. The same for "Below RRP", the
+// category and search lists and /api/products. Only when the view's rows are at most FEW_SHARE of the site's active rows
+// and at most FEW_ROWS (the census says so), so a view with most of the rows keeps its walk; the new layout only (the
+// older one reads through its own view, LAYOUT.fastFrom). '' when it does not apply.
+export const FEW_SHARE = 0.25;
+export const FEW_ROWS = 120000;
+export const FEW_INDEX = ' INDEXED BY idx_products_retailer';
+export function fewOnly(view, rows) {
+  if (LAYOUT.legacy || !view || !Array.isArray(view.only) || !view.only.length) return '';
+  const shown = new Set(view.only);
+  let total = 0;
+  let mine = 0;
+  for (const x of rows || []) {
+    const n = Number(x.n) || 0;
+    total += n;
+    if (shown.has(x.r)) mine += n;
+  }
+  if (!total || mine > FEW_SHARE * total || mine > FEW_ROWS) return '';
+  return ` AND p.retailer IN (${view.only.map(sqlText).join(', ')})`;
+}
 // Text in SQLite's own order (BINARY: by bytes, which for these names is the order of their characters).
 const binary = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -721,6 +747,10 @@ function countFast(db, filters, f) {
       from = `${LAYOUT.fastFrom(plain ? ' INDEXED BY idx_products_old_cover' : '')} p`;
       if (!LAYOUT.groupById) key = 'p.group_key';
       if (filters && filters.search) where = where.replace(/^p\.is_active = 1/, '+p.is_active = 1');
+    } else if (filters && !filters.search) {
+      // L329: a view of a few retailers is counted from their rows only (the same number).
+      const few = fewOnly(filters.view, await census(db, filters.view && filters.view.cutoff));
+      if (few) { from = `${LAYOUT.from} p${FEW_INDEX}`; where = `${f.sql}${few}`; }
     }
     const r = await db.prepare(`SELECT ${LAYOUT.group ? `COUNT(DISTINCT ${key})` : 'COUNT(*)'} AS n, COUNT(*) AS rows
       FROM ${from} WHERE ${where}`).bind(...f.binds).first();
@@ -787,6 +817,17 @@ async function listFast(db, filters, f, sortName, order, page, perPage, offset) 
     if (walked) return out(walked);
     const rows = await db.prepare(cardSql(f.sql, order, 'LIMIT ? OFFSET ?')).bind(...f.binds, perPage, offset).all();
     return out(rows.results);
+  }
+  // L329: a view of a few retailers reads only their rows, whatever the list (category, search, every product).
+  // Not with search words: there the search index finds the rows first (L313).
+  const few = filters.search ? '' : fewOnly(filters.view, await census(db, filters.view && filters.view.cutoff));
+  if (few) {
+    const where = f.sql.replace(/^\s*p\.is_active = 1\b/, `p.is_active = 1${few}`);
+    const sql = where === f.sql ? `${f.sql}${few}` : where;
+    const stmt = LAYOUT.group
+      ? cardStatement(db, true, sql, f.binds, order, 'LIMIT ? OFFSET ?', [perPage, offset], FEW_INDEX)
+      : db.prepare(`SELECT ${CARD_COLUMNS} FROM products p${FEW_INDEX} WHERE ${sql} ORDER BY ${order} LIMIT ? OFFSET ?`).bind(...f.binds, perPage, offset);
+    return out((await stmt.all()).results);
   }
   const hint = ` INDEXED BY ${SORT_INDEX[sortName]}`;
   if (walk <= 2 * counted.rows) {
@@ -1276,7 +1317,9 @@ export async function homeData(db, categorySlugs, opts = {}) {
 // newest cards walking idx_products_active_seen, each until its 11 cards. The same answer as homeData() reading every row.
 async function homeFast(db, categorySlugs, opts, v, fresh) {
   const view = opts.view || null;
-  const rows = censusFor(await census(db, view && view.cutoff), view);
+  const all = await census(db, view && view.cutoff);
+  const rows = censusFor(all, view);
+  const few = fewOnly(view, all);
   const byCat = {};
   const byRetailer = new Map();
   let lastUpdated = '';
@@ -1292,11 +1335,13 @@ async function homeFast(db, categorySlugs, opts, v, fresh) {
   // The newest: the new layout's (is_active, first_seen_at) index; on the older layout the L51 index (is_active, created_at),
   // created_at being its first_seen_at (lessons L193).
   const newestIndex = LAYOUT.legacy ? ' INDEXED BY idx_products_active_created' : ' INDEXED BY idx_products_active_seen';
-  const list = [card(`p.is_active = 1 AND p.in_stock = 1${andVis(v)}`, v.binds, 'p.first_seen_at DESC, p.id DESC', newestIndex)];
+  const list = [few
+    ? card(`p.is_active = 1${few} AND p.in_stock = 1${andVis(v)}`, v.binds, 'p.first_seen_at DESC, p.id DESC', FEW_INDEX)
+    : card(`p.is_active = 1 AND p.in_stock = 1${andVis(v)}`, v.binds, 'p.first_seen_at DESC, p.id DESC', newestIndex)];
   if (hasRrp()) {
-    list.push(card(`p.is_active = 1 AND p.in_stock = 1 AND p.was_price > p.price
+    list.push(card(`p.is_active = 1${few} AND p.in_stock = 1 AND p.was_price > p.price
       AND (p.was_price - p.price) / p.was_price BETWEEN 0.05 AND 0.9${andVis(v)}${fresh.sql}`, [...v.binds, ...fresh.binds],
-    '(p.was_price - p.price) / p.was_price DESC, p.id ASC', ' INDEXED BY idx_products_deals'));
+    '(p.was_price - p.price) / p.was_price DESC, p.id ASC', few ? FEW_INDEX : ' INDEXED BY idx_products_deals'));
   }
   const [newest, deals] = await db.batch(list);
   const totalProducts = Object.values(byCat).reduce((a, b) => a + b, 0);
