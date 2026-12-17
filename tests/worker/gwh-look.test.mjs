@@ -116,7 +116,7 @@ test('L282: theme.js in <head> before the styles, light for everyone (owner 6/12
   // L293 (10/12/2026): hub-look.js changed again (the title of My list on gearworld.gr).
   assert.ok(HOME.includes('/hub-look.js?v=20261210-gr1') && LIST.includes('/hub-look.js?v=20261210-gr1'), 'new ?v= for the changed hub-look.js (L31)');
   assert.ok(head.indexOf('/theme.js?v=') < head.indexOf('/hub-v2.css?v='), 'before the styles: a light page never flashes dark');
-  assert.ok(head.indexOf('/hub-v2.css?v=20261207-look1') < head.indexOf('/hub-look.css?v=20261209-pc1'), 'hub-look.css after hub-v2.css');
+  assert.ok(head.indexOf('/hub-v2.css?v=20261217-app2') < head.indexOf('/hub-look.css?v=20261209-pc1'), 'hub-look.css after hub-v2.css');
   const run = (stored) => {
     const attrs = {};
     const meta = { content: '#08111f', setAttribute(k, v) { this[k] = v; } };
@@ -158,7 +158,7 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   const lookJs = read('hub-look.js');
   assert.match(lookJs, /const PICKS_PER_PAGE = 4;/);
   assert.ok(!/setInterval|setTimeout\([^)]*picks\.page/.test(lookJs), 'the products turn only with the arrows (L35)');
-  assert.ok(HOME.indexOf('/hub-look.js?v=20261210-gr1') < HOME.indexOf('/hub-v2.js?v=20261215-gr1'), 'the card is ready before the gift finder and ?q= run');
+  assert.ok(HOME.indexOf('/hub-look.js?v=20261210-gr1') < HOME.indexOf('/hub-v2.js?v=20261217-app2'), 'the card is ready before the gift finder and ?q= run');
   assert.ok(!/href="[^"]*\/(go|out)\//.test(HOME), 'no /go/ or /out/ link');
   const js = read('hub-v2.js');
   const nav = JSON.parse(js.match(/\n\s+navDeals: (\[[^\n]+\]),/)[1]);

@@ -63,6 +63,7 @@ export const GR_TEXTS = {
   "Discount codes from retailers listed on Gear World, each with its end date.": "Κωδικοί έκπτωσης από καταστήματα που εμφανίζονται στο Gear World, ο καθένας με ημερομηνία λήξης.",
   "Discover, search and move between specialist Gear World sites from one central place.": "Ανακαλύψτε, αναζητήστε και μετακινηθείτε μεταξύ εξειδικευμένων Gear World sites από ένα κεντρικό σημείο.",
   "DIY & car fan": "Μάστορα & οδηγό",
+  "Download on the App Store": "Λήψη στο App Store",
   "Drill": "Δράπανο",
   "Dumbbells": "Αλτήρες",
   "Email address": "Διεύθυνση email",

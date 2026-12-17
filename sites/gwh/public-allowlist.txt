@@ -96,6 +96,17 @@ play/google-play-pt.png
 play/google-play-nl.png
 play/google-play-ro.png
 play/google-play-ru.png
+play/app-store-en.svg
+play/app-store-el.svg
+play/app-store-de.svg
+play/app-store-fr.svg
+play/app-store-it.svg
+play/app-store-es.svg
+play/app-store-pt.svg
+play/app-store-nl.svg
+play/app-store-pl.svg
+play/app-store-ro.svg
+play/app-store-ru.svg
 theme.js
 hub-look.js
 hub-look.css

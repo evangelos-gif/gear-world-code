@@ -86,6 +86,8 @@
     // The Gear World app on Google Play (lessons L218): its line, the badge link (Google's own words in each language; Albanian shows the English badge, so its words) and the close button.
     appLine: ["Search every Gear World from your phone.", "Αναζητήστε σε κάθε Gear World από το κινητό σας.", "Durchsuchen Sie jede Gear World mit Ihrem Handy.", "Cherchez dans chaque Gear World depuis votre téléphone.", "Cerca in ogni Gear World dal tuo telefono.", "Busca en todos los Gear World desde tu móvil.", "Pesquise em todos os Gear World a partir do seu telemóvel.", "Zoek in elke Gear World vanaf je telefoon.", "Kërko në çdo Gear World nga telefoni yt.", "Căutați în fiecare Gear World de pe telefon.", "Ищите во всех Gear World прямо с телефона.", "Przeszukuj wszystkie Gear Worlds z telefonu."],
     appBadge: ["Get it on Google Play", "Αποκτήστε το στο Google Play", "Jetzt bei Google Play", "Disponible sur Google Play", "Disponibile su Google Play", "Disponible en Google Play", "Obter no Google Play", "Ontdek het op Google Play", "Get it on Google Play", "Descarcă de pe Google Play", "Скачать из Google Play", "Get it on Google Play"],
+    // The App Store badge link (L332): the words of Apple's own badge in each language; Albanian shows the English badge.
+    appStore: ["Download on the App Store", "Λήψη στο App Store", "Laden im App Store", "Télécharger dans l’App Store", "Scarica su App Store", "Consíguelo en el App Store", "Descarregar na App Store", "Download in de App Store", "Download on the App Store", "Descărcați de pe App Store", "Загрузите в App Store", "Pobierz w App Store"],
     appClose: ["Close", "Κλείσιμο", "Schließen", "Fermer", "Chiudi", "Cerrar", "Fechar", "Sluiten", "Mbyll", "Închide", "Закрыть", "Zamknij"],
     megaNames: ["Stores: {name}.", "Καταστήματα: {name}.", "Händler: {name}.", "Enseignes : {name}.", "Negozi: {name}.", "Tiendas: {name}.", "Lojas: {name}.", "Winkels: {name}.", "Dyqanet: {name}.", "Magazine: {name}.", "Магазины: {name}.", "Sklepy: {name}."],
     dealsTitle: ["Retailer codes and campaigns", "Κωδικοί και καμπάνιες καταστημάτων", "Codes und Aktionen der Händler", "Codes et campagnes des marchands", "Codici e campagne dei venditori", "Códigos y campañas de los vendedores", "Códigos e campanhas dos vendedores", "Codes en acties van verkopers", "Kode dhe fushata të shitësve", "Coduri și campanii ale comercianților", "Коды и акции продавцов", "Kody i kampanie sprzedawców"],
@@ -145,7 +147,7 @@
 
   // Texts that are the same word as in English on purpose (a name, or the same word in that language).
   const SAME_AS_ENGLISH = {
-    dockPhoto: ["fr-FR"], ideaPerfume: ["es-ES", "pt-PT"], ideaLamp: ["nl-NL"], pause: ["de-DE", "fr-FR"], appBadge: ["sq-AL", "pl-PL"],
+    dockPhoto: ["fr-FR"], ideaPerfume: ["es-ES", "pt-PT"], ideaLamp: ["nl-NL"], pause: ["de-DE", "fr-FR"], appBadge: ["sq-AL", "pl-PL"], appStore: ["sq-AL"],
     seasonHalloween: ["el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "pl-PL"],
     seasonBlackFriday: ["el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "pl-PL"]
   };
@@ -823,28 +825,36 @@
     if (box) { box.hidden = true; box.innerHTML = ""; }
   }
 
-  // ---------- the Gear World app on Google Play (owner, 22 Nov 2026, lessons L218)
-  // The row is in the page, hidden. The Worker takes it out for a visitor from a country where the app is not on Google
-  // Play (worker.js GWH-APP-COUNTRY); here it shows, unless this is an iPhone or iPad (no App Store version yet; an iPad
-  // that asks for desktop pages says "Macintosh" and has a touch screen) or the visitor closed it before. The badge is
-  // Google's own file in the page's language; Albanian keeps English (Google's Albanian file still has the old logo), and
-  // Polish keeps English too until a Polish file is in play/ (L255): its text stays "Get it on Google Play" with it.
+  // ---------- the Gear World app on the App Store (L332) and Google Play (owner, 22 Nov 2026, lessons L218)
+  // The row is in the page, hidden. The Worker takes it out for a visitor from a country of neither store, and the App
+  // Store badge for a country of Google Play only (worker.js GWH-APP-COUNTRY); here it shows unless the visitor closed it
+  // before, without the Google Play badge on an iPhone or iPad (an iPad that asks for desktop pages says "Macintosh" and
+  // has a touch screen) and without the App Store badge on Android; with no badge left, no row. Each badge is its store's
+  // own file in the page's language; Albanian keeps English for both, and Polish keeps English for Google Play until a
+  // Polish file of Google's is in play/ (L255): its text stays "Get it on Google Play" with it.
   const APP_BADGES = ["el", "de", "fr", "it", "es", "pt", "nl", "ro", "ru"];
+  const APP_STORE_BADGES = ["el", "de", "fr", "it", "es", "pt", "nl", "pl", "ro", "ru"];
   const appleMobile = () => {
     const ua = String(navigator.userAgent || "");
     return /\b(iPhone|iPad|iPod)\b/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   };
+  const androidPhone = () => /\bAndroid\b/.test(String(navigator.userAgent || ""));
   const appClosed = () => { try { return localStorage.getItem("gwh2-app-closed") === "1"; } catch (_) { return false; } };
   function appBadge() {
-    const img = document.querySelector("[data-gwh2-badge]");
-    if (!img) return;
     const base = locale().split("-")[0];
-    img.src = img.getAttribute("src").replace(/google-play-[a-z]+\.png/, `google-play-${APP_BADGES.includes(base) ? base : "en"}.png`);
+    const img = document.querySelector("[data-gwh2-badge]");
+    if (img) img.src = img.getAttribute("src").replace(/google-play-[a-z]+\.png/, `google-play-${APP_BADGES.includes(base) ? base : "en"}.png`);
+    const apple = document.querySelector("[data-gwh2-store]");
+    if (apple) apple.src = apple.getAttribute("src").replace(/app-store-[a-z]+\.svg/, `app-store-${APP_STORE_BADGES.includes(base) ? base : "en"}.svg`);
   }
   function setupApp() {
     const row = document.getElementById("gwh2App");
     if (!row) return;
-    if (appleMobile() || appClosed()) { row.remove(); return; }
+    if (appClosed()) { row.remove(); return; }
+    const drop = (sel, when) => { const el = row.querySelector(sel); if (el && when && el.parentNode) el.parentNode.remove(); };
+    drop("[data-gwh2-badge]", appleMobile());
+    drop("[data-gwh2-store]", androidPhone());
+    if (!row.querySelector("[data-gwh2-badge]") && !row.querySelector("[data-gwh2-store]")) { row.remove(); return; }
     row.hidden = false;
     const close = document.getElementById("gwh2AppClose");
     if (close) close.addEventListener("click", () => {

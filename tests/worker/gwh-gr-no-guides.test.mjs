@@ -115,7 +115,7 @@ test('L323: grGiftLinksOut replaces exactly the two paragraphs; the PC season ca
   const js = readFileSync(`${PUB}/hub-v2.js`, 'utf8');
   assert.match(js, /const guideButtons = \(\) => \{\n\s+try \{ return document\.documentElement\.getAttribute\("data-gw-edition"\) !== "gr"; \} catch \(_\) \{ return true; \}/);
   assert.match(js, /\$\{season\.gifts && guideButtons\(\) \? `<nav class="gwh2-strip-guides"/);
-  assert.match(file, /<script src="\/hub-v2\.js\?v=20261215-gr1" defer><\/script>/, 'a new ?v= so browsers take the new hub-v2.js');
+  assert.match(file, /<script src="\/hub-v2\.js\?v=(20261215-gr1|20261217-app2)" defer><\/script>/, 'a new ?v= so browsers take the new hub-v2.js');
 });
 
 test('L323: the deploy checks: gwh-hub-v2.ps1 checks the Greek home page has no guide links and the 302s', () => {

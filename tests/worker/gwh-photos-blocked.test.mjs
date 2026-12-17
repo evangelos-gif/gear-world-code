@@ -42,7 +42,7 @@ test('«Είδες στο βίντεο» and the name-day pages: never a product
 test('the gift finder asks with photos=1; the search keeps those shops, after the others', async () => {
   const js = readFileSync('sites/gwh/public/hub-v2.js', 'utf8');
   assert.match(js, /new URLSearchParams\(\{ q: idea\[1\], worlds: idea\[2\]\.join\(","\), photos: "1" \}\)/);
-  assert.match(readFileSync('sites/gwh/public/index.html', 'utf8'), /<script src="\/hub-v2\.js\?v=20261215-gr1" defer><\/script>/);
+  assert.match(readFileSync('sites/gwh/public/index.html', 'utf8'), /<script src="\/hub-v2\.js\?v=(20261215-gr1|20261217-app2)" defer><\/script>/);
   const src = readFileSync('sites/gwh/worker.js', 'utf8');
   assert.match(src, /url\.searchParams\.get\("photos"\) === "1" \? results\.filter\(r => !photosBlocked\(r\.retailer\)\) : photosLast\(results\)/);
   assert.match(src, /const PICKS_VERSION = "3";/);

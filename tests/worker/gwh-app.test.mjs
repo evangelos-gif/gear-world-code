@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
-import { APP_COUNTRIES, APP_START, APP_END, withoutAppRow, withAppCountry, QA_COUNTRY_HEADER } from '../../sites/gwh/worker.js';
+import { APP_COUNTRIES, APP_STORE_COUNTRIES, APP_START, APP_END, APP_STORE_START, APP_STORE_END, withoutAppRow, withoutAppStore, withAppStoreCountry, withAppCountry, QA_COUNTRY_HEADER } from '../../sites/gwh/worker.js';
 
 const PUB = 'sites/gwh/public';
 const read = rel => readFileSync(`${PUB}/${rel}`, 'utf8');
@@ -17,6 +17,10 @@ const WORKER = readFileSync('sites/gwh/worker.js', 'utf8');
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
 const QA = 'GearWorldQA-bot/1.0 (+read-only check)';
 const FILES = ['en', 'el', 'de', 'fr', 'it', 'es', 'pt', 'nl', 'ro', 'ru'];
+const STORE_FILES = ['en', 'el', 'de', 'fr', 'it', 'es', 'pt', 'nl', 'pl', 'ro', 'ru'];
+const STORE_LINK = 'https://apps.apple.com/gb/app/gear-world/id6826229215';
+const DESKTOP = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 const LINK = 'https://play.google.com/store/apps/details?id=com.gearworldhub.app&amp;utm_source=gearworld-hub&amp;utm_medium=site&amp;utm_campaign=app_bar';
 const L107 = /\bshop|\bcart\b|\bsale\b|\bdeals?\b|\bofficial\b|\bpartner|lowest price|% off|\bsave\b/i;
 
@@ -47,14 +51,23 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   const body = row.replace(/<!--[\s\S]*?-->/g, '');
   assert.ok(!/style=|<script|\son[a-z]+="/i.test(body), 'CSP: no inline style, script or handler');
   assert.ok(!L107.test(body.replace(/<[^>]+>/g, ' ')), 'no L107 word');
-  assert.equal((body.match(/<a /g) || []).length, 1, 'one link');
+  assert.equal((body.match(/<a /g) || []).length, 2, 'two links: the App Store and Google Play (L332)');
+  assert.ok(row.includes(`${APP_STORE_START}<a class="gwh2-app-badge gwh2-app-apple" href="${STORE_LINK}" target="_blank" rel="noopener" data-gwh2-aria="appStore" aria-label="Download on the App Store"><img src="/play/app-store-en.svg?v=20261217-app2" data-gwh2-store alt="" width="120" height="40" decoding="async"></a>${APP_STORE_END}`), 'Apple\'s English badge to the UK App Store, versioned (L31, L332)');
+  assert.ok(row.indexOf('gwh2-app-apple') < row.indexOf('play.google.com'), 'App Store first (Apple\'s rule)');
   assert.ok(!/\/(out|go)\//.test(body), 'not a product link');
-  assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-app1|20261207-look1)">/);
-  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1|20261211-ph1|20261213-eur1|20261215-gr1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
+  assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-app1|20261207-look1|20261217-app2)">/);
+  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1|20261211-ph1|20261213-eur1|20261215-gr1|20261217-app2)" defer><\/script>/); // L222: a later version (the Featured pick gone)
 });
 
 test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, described by the Hub tool', () => {
-  assert.deepEqual(readdirSync(`${PUB}/play`).sort(), FILES.map(l => `google-play-${l}.png`).sort());
+  assert.deepEqual(readdirSync(`${PUB}/play`).sort(), [...FILES.map(l => `google-play-${l}.png`), ...STORE_FILES.map(l => `app-store-${l}.svg`)].sort());
+  // Apple's own black badges (L332), unchanged SVG files from Apple's marketing tools: nothing active in them.
+  for (const l of STORE_FILES) {
+    const svg = read(`play/app-store-${l}.svg`);
+    assert.match(svg, /^<svg [^>]*viewBox="0 0 (119\.66407|126\.50751) 40"/, `${l}: Apple's badge`);
+    assert.match(svg, /<title>Download_on_the_App_Store_Badge_[A-Z-]+_RGB_blk_[0-9A-Z_]+<\/title>/, `${l}: the black badge`);
+    assert.ok(!/<script|href=|on[a-z]+=|<foreignObject|url\(/i.test(svg), `${l}: nothing active`);
+  }
   for (const l of FILES) {
     const b = readFileSync(`${PUB}/play/google-play-${l}.png`);
     assert.equal(b.subarray(1, 4).toString(), 'PNG', l);
@@ -68,6 +81,11 @@ test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, desc
     assert.ok(allow.includes(`play/google-play-${l}.png`), `allowlist: ${l} (L04)`);
     assert.ok(tool.includes(`'public/play/google-play-${l}.png' = `), `the tool's plan describes ${l}`);
   }
+  for (const l of STORE_FILES) {
+    assert.ok(allow.includes(`play/app-store-${l}.svg`), `allowlist: App Store ${l} (L04)`);
+    assert.ok(tool.includes(`'public/play/app-store-${l}.svg' = `), `the tool's plan describes App Store ${l}`);
+  }
+  assert.ok(tool.includes("$storeGr = $grHtml.Contains('https://apps.apple.com/gr/app/gear-world/id6826229215')") && tool.includes("$storeUs = $usHtml.Contains('apps.apple.com')"), 'the tool checks the App Store badge from the UK, Greece and the US');
   assert.ok(tool.includes("$appDe = $deHtml.Contains('id=\"gwh2App\"')") && tool.includes("$appUs = $usHtml.Contains('id=\"gwh2App\"')"), 'the tool checks the row from the UK, Greece, the US and Germany');
 });
 
@@ -79,7 +97,7 @@ function hub() {
 
 test('L218: the texts of the row in the 11 languages of the Hub (the badge text is Google\'s own in each language)', () => {
   const h = hub();
-  for (const key of ['appLine', 'appBadge', 'appClose']) {
+  for (const key of ['appLine', 'appBadge', 'appStore', 'appClose']) {
     const list = h.strings[key];
     assert.equal(list.length, h.locales.length, key);
     assert.ok(list.every(s => s.trim()), key);
@@ -88,7 +106,11 @@ test('L218: the texts of the row in the 11 languages of the Hub (the badge text 
     const english = ['sq-AL', 'pl-PL'].map(l => h.locales.indexOf(l));
     assert.ok(english.every(i => i > 0));
     if (key === 'appBadge') for (const i of english) assert.equal(list[i], list[0], `${h.locales[i]}: the English badge's words`);
-    assert.equal(new Set(list.slice(1).filter((s, i) => !(key === 'appBadge' && english.includes(i + 1)))).has(list[0]), false, `${key}: translated`);
+    // Apple has a Polish badge, not an Albanian one (L332).
+    const sq = h.locales.indexOf('sq-AL');
+    if (key === 'appStore') assert.equal(list[sq], list[0], 'sq-AL: the English App Store badge\'s words');
+    const same = i => (key === 'appBadge' && english.includes(i)) || (key === 'appStore' && i === sq);
+    assert.equal(new Set(list.slice(1).filter((s, i) => !same(i + 1))).has(list[0]), false, `${key}: translated`);
     assert.ok(list.every(s => !L107.test(s)), `${key}: no L107 word`);
   }
   assert.equal(h.strings.appLine[0], 'Search every Gear World from your phone.');
@@ -97,46 +119,65 @@ test('L218: the texts of the row in the 11 languages of the Hub (the badge text 
   assert.ok(h.strings.appBadge.every(s => s.includes('Google Play')));
   assert.equal(h.strings.appBadge[h.locales.indexOf('el-GR')], 'Αποκτήστε το στο Google Play');
   assert.equal(h.strings.appClose[0], 'Close');
+  assert.ok(h.strings.appStore.every(s => s.includes('App Store')), 'the name stays');
+  assert.deepEqual(JSON.parse(JSON.stringify(h.locales.map((l, i) => [l, h.strings.appStore[i]]))), [['en-GB', 'Download on the App Store'], ['el-GR', 'Λήψη στο App Store'], ['de-DE', 'Laden im App Store'], ['fr-FR', 'Télécharger dans l’App Store'], ['it-IT', 'Scarica su App Store'], ['es-ES', 'Consíguelo en el App Store'], ['pt-PT', 'Descarregar na App Store'], ['nl-NL', 'Download in de App Store'], ['sq-AL', 'Download on the App Store'], ['ro-RO', 'Descărcați de pe App Store'], ['ru-RU', 'Загрузите в App Store'], ['pl-PL', 'Pobierz w App Store']], 'the words of Apple\'s badge in each language (label in name)');
+  assert.deepEqual([...h.sameAsEnglish.appStore], ['sq-AL']);
 });
 
 // The part of hub-v2.js that shows the row, run alone with a small page.
-function appPart({ lang = 'en-GB', ua = ANDROID, touch = 5, closed = false, withRow = true } = {}) {
+function appPart({ lang = 'en-GB', ua = ANDROID, touch = 5, closed = false, withRow = true, apple = true, play = true } = {}) {
   const js = read('hub-v2.js');
   const start = js.indexOf('  const APP_BADGES = ');
   const end = js.indexOf('\n  function renderAll()', start);
   assert.ok(start > 0 && end > start, 'found in hub-v2.js');
   const removed = [];
   let onClose = null;
-  const img = { src: '/play/google-play-en.png?v=20261123-app1', getAttribute: n => (n === 'src' ? img.src : null) };
-  const row = { hidden: true, remove: () => removed.push('row') };
+  const links = { play, apple };
+  const img = { src: '/play/google-play-en.png?v=20261123-app1', parentNode: { remove: () => { links.play = false; removed.push('play'); } }, getAttribute: n => (n === 'src' ? img.src : null) };
+  const store = { src: '/play/app-store-en.svg?v=20261217-app2', parentNode: { remove: () => { links.apple = false; removed.push('apple'); } }, getAttribute: n => (n === 'src' ? store.src : null) };
+  const pick = q => (q === '[data-gwh2-badge]' ? (links.play ? img : null) : q === '[data-gwh2-store]' ? (links.apple ? store : null) : null);
+  const row = { hidden: true, remove: () => removed.push('row'), querySelector: pick };
   const close = { addEventListener: (type, fn) => { if (type === 'click') onClose = fn; } };
-  const store = new Map(closed ? [['gwh2-app-closed', '1']] : []);
+  const saved = new Map(closed ? [['gwh2-app-closed', '1']] : []);
   const ctx = {
     navigator: { userAgent: ua, maxTouchPoints: touch },
-    localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) },
+    localStorage: { getItem: k => (saved.has(k) ? saved.get(k) : null), setItem: (k, v) => saved.set(k, v) },
     locale: () => lang,
     document: {
       getElementById: id => (id === 'gwh2App' && withRow ? row : id === 'gwh2AppClose' ? close : null),
-      querySelector: q => (q === '[data-gwh2-badge]' ? img : null)
+      querySelector: pick
     }
   };
   vm.runInNewContext(`${js.slice(start, end)}\nthis.setupApp = setupApp; this.appBadge = appBadge;`, ctx);
   ctx.setupApp();
   ctx.appBadge();
-  return { row, img, removed, store, close: () => onClose && onClose() };
+  return { row, img, apple: store, removed, store: saved, close: () => onClose && onClose() };
 }
 
-test('L218: hub-v2.js shows the row (not on an iPhone or iPad, not after a close) and the badge in the page\'s language', () => {
+test('L218, L332: hub-v2.js shows the row (no Google Play on an iPhone or iPad, no App Store on Android, not after a close) and the badges in the page\'s language', () => {
   const shown = appPart();
   assert.equal(shown.row.hidden, false, 'shown');
   assert.equal(shown.img.src, '/play/google-play-en.png?v=20261123-app1');
   shown.close();
-  assert.deepEqual(shown.removed, ['row'], 'closed');
+  assert.deepEqual(shown.removed, ['apple', 'row'], 'Android: no App Store badge; then closed');
   assert.equal(shown.store.get('gwh2-app-closed'), '1', 'remembered');
   assert.deepEqual(appPart({ closed: true }).removed, ['row'], 'closed before: gone');
-  for (const ua of ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)', 'Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X)']) assert.deepEqual(appPart({ ua }).removed, ['row'], ua);
-  assert.deepEqual(appPart({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', touch: 5 }).removed, ['row'], 'an iPad asking for desktop pages');
-  assert.equal(appPart({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', touch: 0 }).row.hidden, false, 'a Mac');
+  for (const ua of [IPHONE, 'Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X)']) {
+    const r = appPart({ ua });
+    assert.deepEqual(r.removed, ['play'], `${ua}: the App Store badge, no Google Play`);
+    assert.equal(r.row.hidden, false, ua);
+    assert.deepEqual(appPart({ ua, apple: false }).removed, ['play', 'row'], `${ua}: no App Store badge (the Worker took it out): no row, as before`);
+  }
+  const ipad = appPart({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', touch: 5 });
+  assert.deepEqual(ipad.removed, ['play'], 'an iPad asking for desktop pages: App Store only');
+  const mac = appPart({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', touch: 0, lang: 'el-GR' });
+  assert.equal(mac.row.hidden, false, 'a Mac');
+  assert.deepEqual(mac.removed, [], 'a computer: both badges');
+  assert.equal(mac.apple.src, '/play/app-store-el.svg?v=20261217-app2', 'Apple\'s Greek badge');
+  assert.equal(appPart({ ua: DESKTOP, lang: 'pl-PL' }).apple.src, '/play/app-store-pl.svg?v=20261217-app2', 'Apple has a Polish badge');
+  assert.equal(appPart({ ua: DESKTOP, lang: 'pl-PL' }).img.src, '/play/google-play-en.png?v=20261123-app1', 'Google: no Polish file (L255)');
+  assert.equal(appPart({ ua: DESKTOP, lang: 'sq-AL' }).apple.src, '/play/app-store-en.svg?v=20261217-app2', 'Albanian: English');
+  assert.deepEqual(appPart({ apple: false }).removed, [], 'Android in Cyprus, Poland or the US: Google Play only');
   assert.equal(appPart({ lang: 'el-GR' }).img.src, '/play/google-play-el.png?v=20261123-app1');
   assert.equal(appPart({ lang: 'pt-PT' }).img.src, '/play/google-play-pt.png?v=20261123-app1');
   assert.equal(appPart({ lang: 'sq-AL' }).img.src, '/play/google-play-en.png?v=20261123-app1', 'Albanian: English (Google\'s Albanian file has the old logo)');
@@ -146,18 +187,34 @@ test('L218: hub-v2.js shows the row (not on an iPhone or iPad, not after a close
   assert.match(js, /setupApp\(\);\n {4}renderAll\(\);/);
 });
 
-test('L218: the Worker keeps the row for the UK, Greece, Cyprus, Poland and the US (the UK page is the file) and takes it out elsewhere', async () => {
+test('L218, L332: the Worker keeps the row for the UK, Greece, Cyprus, Poland and the US (the UK page is the file), the App Store badge for the UK and Greece only, and takes the row out elsewhere', async () => {
   assert.deepEqual(APP_COUNTRIES, ['GB', 'GR', 'CY', 'PL', 'US']);
-  for (const cc of ['GB', 'GR', 'CY', 'PL', 'US']) {
-    const p = page();
-    assert.equal(await withAppCountry(req('/', { cc }), p), p, `${cc}: untouched`);
+  assert.deepEqual(APP_STORE_COUNTRIES, ['GB', 'GR']);
+  const uk = page();
+  assert.equal(await withAppCountry(req('/', { cc: 'GB' }), uk), uk, 'GB: untouched (the file)');
+  const gr = await withAppCountry(req('/', { cc: 'GR' }), page());
+  const grText = await gr.text();
+  assert.equal(grText, HOME.replace(STORE_LINK, 'https://apps.apple.com/gr/app/gear-world/id6826229215'), 'GR: the file with the Greek App Store in the link');
+  assert.equal(gr.headers.get('Cache-Control'), 'private, max-age=60');
+  for (const cc of ['CY', 'PL', 'US']) {
+    const text = await (await withAppCountry(req('/', { cc }), page())).text();
+    assert.equal(text, withoutAppStore(HOME), `${cc}: the row without the App Store badge`);
+    assert.ok(text.includes('id="gwh2App"') && text.includes('play.google.com') && !text.includes('apps.apple.com') && !text.includes('GWH-APPSTORE'), cc);
   }
+  for (const ua of [IPHONE]) {
+    const t = await (await withAppCountry(req('/', { cc: 'GR', ua }), page())).text();
+    assert.ok(t.includes('apps.apple.com/gr/'), 'an iPhone in Greece: the Greek App Store (hub-v2.js takes Google Play out)');
+  }
+  const storeCut = withoutAppStore(HOME);
+  assert.equal(storeCut, HOME.slice(0, HOME.lastIndexOf('\n', HOME.indexOf(APP_STORE_START)) + 1) + HOME.slice(HOME.indexOf(APP_STORE_END) + APP_STORE_END.length + 1), 'the badge\'s own line only');
+  assert.equal(withoutAppStore('<p>x</p>'), '<p>x</p>');
+  assert.equal(withAppStoreCountry('<a href="https://apps.apple.com/gb/app/x">', 'GR'), '<a href="https://apps.apple.com/gb/app/x">', 'only between the markers');
   const g = page();
   assert.equal(await withAppCountry(req('/', { cc: 'DE', ua: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' }), g), g, 'Google counts as the UK');
   const local = page();
   assert.equal(await withAppCountry(req('/'), local), local, 'no country at all: the UK page');
   const qaGr = page();
-  assert.equal(await withAppCountry(req('/', { cc: 'DE', ua: QA, headers: { [QA_COUNTRY_HEADER]: 'GR' } }), qaGr), qaGr, 'the QA check as Greece');
+  assert.ok((await (await withAppCountry(req('/', { cc: 'DE', ua: QA, headers: { [QA_COUNTRY_HEADER]: 'GR' } }), qaGr)).text()).includes('apps.apple.com/gr/'), 'the QA check as Greece');
   for (const [cc, opts] of [['DE', {}], ['FR', {}], ['IE', {}], ['CA', {}], ['XX', { cc: 'T1' }], ['QA DE', { cc: 'GB', ua: QA, headers: { [QA_COUNTRY_HEADER]: 'DE' } }]]) {
     const res = await withAppCountry(req('/', { cc, ...opts }), page());
     const text = await res.text();

@@ -28,7 +28,7 @@
   <meta name="twitter:title" content="Gear World Hub – Compare Prices Across Every Gear World">
   <meta name="twitter:description" content="Search and compare prices across every Gear World: workwear and tools, tech, home and garden, fashion, kids, travel, car, sport and more. Gift ideas too.">
   <meta name="twitter:image" content="https://gearworldhub.com/og-hub.jpg">
-  <link rel="stylesheet" href="/hub-v2.css?v=20261207-look1">
+  <link rel="stylesheet" href="/hub-v2.css?v=20261217-app2">
   <link rel="stylesheet" href="/hub-look.css?v=20261209-pc1">
 </head>
 
@@ -178,12 +178,15 @@
             <div class="gwh2-chips" id="gwh2Popular"></div>
           </div>
 
-          <!-- GWH-APP-START The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218): Google's own badge (never
-               redrawn) under the search. Hidden in the file: hub-v2.js shows it unless this is an iPhone or iPad (no App
-               Store version yet) or the visitor closed it. The Worker takes it out for a visitor from a country where the
-               app is not on Google Play (worker.js GWH-APP-COUNTRY), so the UK page stays the file itself. -->
+          <!-- GWH-APP-START The Gear World app on the App Store (L332, iPhone, UK and Greece) and Google Play (owner,
+               22 Nov 2026, lessons L218): the stores' own badges (never redrawn) under the search, App Store first (Apple's
+               rule). Hidden in the file: hub-v2.js shows it unless the visitor closed it, without Google Play on an iPhone
+               or iPad and without the App Store on Android. The Worker takes the row out for a visitor from a country of
+               neither store, the App Store badge for a country of Google Play only, and gives Greece the Greek App Store
+               link (worker.js GWH-APP-COUNTRY), so the UK page stays the file itself. -->
           <div class="gwh2-app" id="gwh2App" hidden>
             <p class="gwh2-app-text"><span class="gwh2-app-name" translate="no">Gear World app</span> <span data-gwh2="appLine">Search every Gear World from your phone.</span></p>
+            <!-- GWH-APPSTORE-START --><a class="gwh2-app-badge gwh2-app-apple" href="https://apps.apple.com/gb/app/gear-world/id6826229215" target="_blank" rel="noopener" data-gwh2-aria="appStore" aria-label="Download on the App Store"><img src="/play/app-store-en.svg?v=20261217-app2" data-gwh2-store alt="" width="120" height="40" decoding="async"></a><!-- GWH-APPSTORE-END -->
             <a class="gwh2-app-badge" href="https://play.google.com/store/apps/details?id=com.gearworldhub.app&amp;utm_source=gearworld-hub&amp;utm_medium=site&amp;utm_campaign=app_bar" target="_blank" rel="noopener" data-gwh2-aria="appBadge" aria-label="Get it on Google Play"><img src="/play/google-play-en.png?v=20261123-app1" data-gwh2-badge alt="" width="646" height="250" decoding="async"></a>
             <button type="button" class="gwh2-app-close" id="gwh2AppClose" data-gwh2-aria="appClose" aria-label="Close"><span aria-hidden="true">&times;</span></button>
           </div>
@@ -570,6 +573,6 @@
 <script src="/gear-world-voice-v2.js" defer></script>
 <script src="/gear-world-camera.js?v=20261207-look1" defer></script>
 <script src="/hub-look.js?v=20261210-gr1" defer></script>
-<script src="/hub-v2.js?v=20261215-gr1" defer></script>
+<script src="/hub-v2.js?v=20261217-app2" defer></script>
 </body>
 </html>
