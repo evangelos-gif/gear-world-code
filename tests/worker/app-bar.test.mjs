@@ -305,7 +305,7 @@ test('L218: the stylesheet of every site has the row, after the hero buttons on 
 test('L218, L332: the cookies page no longer names a closed app row (there is no close button), with a new date', async () => {
   const { infoPage } = await import('../../src/pages/info.js');
   const K = "If you close the Gear World app row on the home page, your browser's local storage remembers it, so the row does not come back. This is not a cookie and is not sent to us.";
-  assert.match(read('src/pages/info.js'), /const UPDATED = '19 December 2026';\nconst UPDATED_ISO = '2026-12-19';/, 'the day the change goes live (Sat 19 Dec 2026 ALL UPDATES)');
+  assert.match(read('src/pages/info.js'), /const UPDATED = '17 December 2026';\nconst UPDATED_ISO = '2026-12-17';/, 'the day the change went live (the ALL UPDATES of 17 Dec 2026 evening)');
   for (const s of SITES) {
     const html = String(infoPage(config[s], '/cookies/'));
     assert.ok(!html.includes('If you close the Gear World app row') && !html.includes(K.replace(/'/g, '&#39;')), `${s}: the line is gone`);
