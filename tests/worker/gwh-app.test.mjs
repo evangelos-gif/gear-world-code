@@ -246,12 +246,12 @@ test('L218, L332: the Worker keeps the row for the UK, Greece, Cyprus, Poland an
 test('L218, L332: the cookies page no longer names gwh2-app-closed (no close button) and has a new date; the legal script asks for the new dictionaries', () => {
   const c = read('cookies/index.html');
   assert.ok(!c.includes('gwh2-app-closed'), 'the row is gone');
-  assert.match(c, /<p class="lg-updated">Last updated: 19 December 2026<\/p>/, 'the day the change goes live (Sat 19 Dec 2026)');
+  assert.match(c, /<p class="lg-updated">Last updated: 17 December 2026<\/p>/, 'the day the change went live (17 Dec 2026 evening)');
   for (const f of readdirSync(`${PUB}/legal/i18n`)) {
     const d = JSON.parse(read(`legal/i18n/${f}`));
-    assert.match(d['Last updated: 19 December 2026'], /19/, f);
+    assert.match(d['Last updated: 17 December 2026'], /17/, f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "20261217-app2";/);
-  for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) assert.ok(read(`${p}/index.html`).includes('/legal/legal.js?v=20261217-app2'), p);
+  assert.match(read('legal/legal.js'), /var VERSION = "20261217-app3";/);
+  for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) assert.ok(read(`${p}/index.html`).includes('/legal/legal.js?v=20261217-app3'), p);
   assert.ok(read('hub-v2.js').includes('localStorage.removeItem("gwh2-app-closed")'), 'an old close is cleared');
 });
