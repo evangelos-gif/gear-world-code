@@ -21,6 +21,7 @@
 //   until     optional end moment on the last day (ISO time in UTC), when the retailer's code ends before midnight UK time
 //             (lessons L290: iQueens GR ends 16 Dec 2026 22:00 Greek time = 20:00 UK)
 //   source    where it came from, for checking later
+//   freeDelivery optional (a code only): the retailer's delivery charge waived from minSpend, no amount (lessons L330)
 //   countries optional: the visitor countries (2-letter codes) whose view shows the code, when its retailer delivers to
 //             more countries than the code is for (lessons L324: NORMA24 DE's codes are for Germany, the shop also
 //             delivers to Austria)
@@ -197,6 +198,29 @@ const TOBROS_GR = { retailer: 'TOBROS GR', slug: 'tobros', network: 'linkwise', 
   url: 'https://tobros.gr/',
   source: `Linkwise email "New offer, New coupons etc (Celestino, Modivo, TOBROS)", received 15 Dec 2026 (offers #89; ${OFFERS_1612})` };
 
+// The offers the owner approved on 17 Dec 2026 (lessons L330; plan, chat 3 block «Πέμ 17/12 ~16:20 (3) · ΓΙΑ ΤΗ 4:
+// ΠΡΟΣΦΟΡΕΣ 17/12»; chat 4 read the emails, Gmail read-only), and #79 of 15 Dec (NORMA24's waived delivery charge, waiting for its
+// wording until now). Each shows only where its retailer is in the visitor's view: ESR DE in the views of Germany,
+// Austria, Belgium, Spain and the Netherlands (where it delivers), Bonne et Filou and Dream Pairs the US view. No bar.
+// Not here: #108 Dream Pairs BLC177 (not approved: its boots are not on KGW).
+const OFFERS_1712 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 17/12: 105,106,107», 17 Dec 2026';
+// ESR DE (Technology Gear World: 3,109 products, EUR), Awin email of 16 Dec 2026: "ESR Christmas Sale | December 16 - 28 ·
+// 20% OFF Sitewide with code MRCH20".
+const ESR_DE = { retailer: 'ESR DE', slug: 'esr', awinMid: 128639, currency: 'EUR', sites: ['TGW'],
+  url: 'https://eu.esrtech.com/',
+  source: `Awin email "ESR (EU) (128639): Boost Your Christmas Sales with ESR!", received 16 Dec 2026 (offers #105; ${OFFERS_1712})` };
+// Bonne et Filou (Pets Gear World: 17 products, USD, the US), Awin email of 16 Dec 2026: "Code XMAS26: 20% off orders of
+// $60+ through December 27".
+const BONNE_ET_FILOU = { retailer: 'Bonne et Filou', slug: 'bonne-et-filou', awinMid: 59397, currency: 'USD', sites: ['ZGW'],
+  url: 'https://bonneetfilou.com/',
+  source: `Awin email "Bonne et Filou (59397): Last minute gifts for dog lovers" (an emoji left out), received 16 Dec 2026 (offers #106; ${OFFERS_1712})` };
+// Dream Pairs (Kids' Gear World: 313 products, USD, the US), Awin email of 16 Dec 2026: "43% OFF Kids' Adjustable
+// Drawstring Winter Snow Boots · USE CODE AT CHECKOUT BLC008 · Offers end December 30, 2026". One product: its name as
+// KGW lists it (id 15286, $37.99 on 17 Dec 2026), written beside the code.
+const DREAM_PAIRS = { retailer: 'Dream Pairs', slug: 'dream-pairs', awinMid: 76022, currency: 'USD', sites: ['KGW'],
+  url: 'https://www.dreampairs.com/products/kids-adjustable-drawstring-winter-snow-boots-kkumsb2503',
+  source: `Awin email "Dream Pairs (76022): Kids Snow Boots 45% OFF Code" (an emoji left out), received 16 Dec 2026 (offers #107; ${OFFERS_1712})` };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -279,7 +303,18 @@ export const PROMOS = [
   { ...MOJOFUN, id: 'mojofun-mojo15', kind: 'code', campaign: 'Christmas', code: 'MOJO15', pct: 15, minSpend: 0, on: 'your first order',
     start: '2026-12-15', end: '2027-03-31' },
   { ...TOBROS_GR, id: 'tobros-xmas20', kind: 'code', campaign: 'Christmas', code: 'XMAS20', pct: 20, minSpend: 0, on: 'selected products',
-    start: '2026-12-15', end: '2026-12-22', until: '2026-12-22T20:00:00Z' }
+    start: '2026-12-15', end: '2026-12-22', until: '2026-12-22T20:00:00Z' },
+  // #79 (OFFERS_1512): NORMA24 DE's delivery charge waived from €75, Germany only like its other two codes (L324, L330).
+  { ...NORMA24, id: 'norma24-afm-vsk', kind: 'code', campaign: '', code: 'AFM_VSK_Dez26', freeDelivery: true, minSpend: 75,
+    start: '2026-12-14', end: '2026-12-31', until: '2026-12-31T22:59:00Z',
+    source: `Awin email "Norma24 DE (30917): NORMA24 Top-Angebote der Woche!", received 14 Dec 2026 (offers #79; ${OFFERS_1512})` },
+  // The codes of 17 Dec 2026 (OFFERS_1712, lessons L330), no bar.
+  { ...ESR_DE, id: 'esr-mrch20', kind: 'code', campaign: 'Christmas', code: 'MRCH20', pct: 20, minSpend: 0,
+    start: '2026-12-16', end: '2026-12-28' },
+  { ...BONNE_ET_FILOU, id: 'bonne-et-filou-xmas26', kind: 'code', campaign: 'Christmas', code: 'XMAS26', pct: 20, minSpend: 60,
+    start: '2026-12-16', end: '2026-12-27' },
+  { ...DREAM_PAIRS, id: 'dream-pairs-blc008', kind: 'code', campaign: '', code: 'BLC008', pct: 43, minSpend: 0,
+    on: 'Kids Adjustable Drawstring Winter Snow Boots', start: '2026-12-16', end: '2026-12-30' }
 ];
 
 export function promosFor(siteCode) {

@@ -54,11 +54,14 @@ const but = c => OWN.filter(x => x !== c);
 // L324 (16 Dec 2026): codes of a shop of one of those countries, in that country's view only: AGW the US (AutoPartsToys US
 // CHRISTMAS5), HGW Germany (NORMA24 DE, not Austria: `countries`), MGW Greece (Notino GR, TOBROS GR), WGW Greece (Notino GR
 // and iQueens GR).
-const SHOWN = { CGW: seeing(OWN), AGW: seeing(but('US')), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(but('DE')), KGW: seeing(but('ES')),
-  WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN), PGW: seeing(OWN), MGW: seeing(OWN.filter(c => !['ES', 'GR'].includes(c))),
-  SGW: seeing(but('IE')), ZGW: seeing(['US', 'PL', 'GR', ...NEW_OPEN]) };
-// The views of their own with codes of their own (L324): [site, country].
-const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR']];
+// L330 (17 Dec 2026): TGW in Germany, Austria, Belgium, Spain and the Netherlands (ESR DE MRCH20, where it delivers), ZGW
+// and KGW in the US (Bonne et Filou XMAS26, Dream Pairs BLC008).
+const ESR = ['DE', 'AT', 'BE', 'ES', 'NL'];
+const SHOWN = { CGW: seeing(OWN), AGW: seeing(but('US')), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(but('DE')),
+  KGW: seeing(OWN.filter(c => !['ES', 'US'].includes(c))), WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN.filter(c => !ESR.includes(c))),
+  PGW: seeing(OWN), MGW: seeing(OWN.filter(c => !['ES', 'GR'].includes(c))), SGW: seeing(but('IE')), ZGW: seeing(['PL', 'GR', ...NEW_OPEN]) };
+// The views of their own with codes of their own (L324, L330): [site, country].
+const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR'], ...ESR.map(c => ['TGW', c]), ['ZGW', 'US'], ['KGW', 'US']];
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -110,8 +113,9 @@ const NO_CODES = ['VGW'];
 // Since L320 the Greek view has only what delivers to Greece: that code alone.
 // Since L324 (16 Dec 2026) WGW's Greek view has 3 (QNSFLASH10, Notino GR CHRISTMAS, iQueens GR 10QNSOFF), MGW's 2 (Notino GR,
 // TOBROS GR), HGW's German view 2 (NORMA24 DE) and AGW's US view 1 (AutoPartsToys US).
-const WORDS_IN = { WGW: { GR: ['{0} active codes', '3'] }, MGW: { GR: ['{0} active codes', '2'] }, HGW: { DE: ['{0} active codes', '2'] },
-  AGW: { US: ['1 active code', ''] } };
+const WORDS_IN = { WGW: { GR: ['{0} active codes', '3'] }, MGW: { GR: ['{0} active codes', '2'] }, HGW: { DE: ['{0} active codes', '3'] },
+  AGW: { US: ['1 active code', ''] }, TGW: Object.fromEntries(ESR.map(c => [c, ['1 active code', '']])), ZGW: { US: ['1 active code', ''] },
+  KGW: { US: ['1 active code', ''] } };
 
 // All 13 site configs, by code, with their folder.
 async function allSites() {

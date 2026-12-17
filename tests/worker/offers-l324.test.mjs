@@ -4,7 +4,7 @@
 // check pauses between searches and tries again on 429.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { PROMOS } from '../../promos/promos.js';
 import { activePromos } from '../../src/lib/promos.js';
@@ -37,9 +37,8 @@ test('L324: the approved codes are in promos.js exactly as the emails give them,
     assert.match(p.source, /ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1[56]\/12/, id);
     assert.match(p.url, /^https:\/\//);
   }
-  // Not here: #22 TENWAYS (EU code, UK shop on SGW) and #79 NORMA24's delivery code (no wording yet).
+  // Not here: #22 TENWAYS (EU code, UK shop on SGW). #79 NORMA24's delivery code came on 17 Dec 2026 (L330, its own test).
   assert.ok(!PROMOS.some(p => p.code === 'TENAFF30'));
-  assert.ok(!PROMOS.some(p => p.code === 'AFM_VSK_Dez26'));
   // No Linkwise code of ours in the repo (L226): the Linkwise offers have a landing page and the programme id only.
   for (const id of ['notino-christmas', 'iqueens-10qnsoff', 'tobros-xmas20']) {
     const p = PROMOS.find(x => x.id === id);
@@ -113,4 +112,41 @@ test('L324: the country check pauses between searches and tries a 429 again, twi
   assert.match(ps, /Start-Sleep -Milliseconds \$PauseMs/);
   assert.match(ps, /if \(\$err -match '429' -and \$try -lt 3\) \{ Start-Sleep -Seconds 20; continue \}/);
   assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L324 |'));
+});
+
+test('L330 («ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 17/12: 105,106,107» and #79): ESR DE in its 5 countries, Bonne et Filou and Dream Pairs in the US, NORMA24 with its delivery charge waived in Germany, each with its wording', async () => {
+  const want = {
+    'esr-mrch20': { sites: ['TGW'], retailer: 'ESR DE', code: 'MRCH20', pct: 20, minSpend: 0, start: '2026-12-16', end: '2026-12-28', awinMid: 128639 },
+    'bonne-et-filou-xmas26': { sites: ['ZGW'], retailer: 'Bonne et Filou', code: 'XMAS26', pct: 20, minSpend: 60, currency: 'USD', start: '2026-12-16', end: '2026-12-27', awinMid: 59397 },
+    'dream-pairs-blc008': { sites: ['KGW'], retailer: 'Dream Pairs', code: 'BLC008', pct: 43, on: 'Kids Adjustable Drawstring Winter Snow Boots', start: '2026-12-16', end: '2026-12-30', awinMid: 76022 },
+    'norma24-afm-vsk': { sites: ['HGW'], code: 'AFM_VSK_Dez26', freeDelivery: true, minSpend: 75, countries: ['DE'], until: '2026-12-31T22:59:00Z' }
+  };
+  for (const [id, w] of Object.entries(want)) {
+    const p = PROMOS.find(x => x.id === id);
+    assert.ok(p, id);
+    for (const [k, v] of Object.entries(w)) assert.deepEqual(p[k], v, `${id} ${k}`);
+    assert.ok(!p.bar, `${id}: no bar`);
+    assert.match(p.source, /ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 1[57]\/12/, id);
+  }
+  assert.ok(!PROMOS.some(p => p.code === 'BLC177'), '#108 was not approved');
+  const tgw = await site('tgw'), zgw = await site('zgw'), kgw = await site('kgw'), hgw = await site('hgw');
+  const dec20 = at('2026-12-20T12:00:00Z');
+  for (const cc of ['DE', 'AT', 'BE', 'ES', 'NL']) assert.ok(codesIn(tgw, cc, dec20).includes('esr-mrch20'), `TGW ${cc}`);
+  for (const cc of ['GB', 'GR', 'US', 'FR']) assert.ok(!codesIn(tgw, cc, dec20).includes('esr-mrch20'), `TGW ${cc}: not there`);
+  assert.ok(codesIn(zgw, 'US', dec20).includes('bonne-et-filou-xmas26') && !codesIn(zgw, 'GB', dec20).includes('bonne-et-filou-xmas26'));
+  assert.ok(codesIn(kgw, 'US', dec20).includes('dream-pairs-blc008') && !codesIn(kgw, 'GB', dec20).includes('dream-pairs-blc008'));
+  assert.ok(codesIn(hgw, 'DE', dec20).includes('norma24-afm-vsk') && !codesIn(hgw, 'AT', dec20).includes('norma24-afm-vsk'));
+  assert.ok(!codesIn(tgw, 'DE', at('2026-12-29T09:00:00Z')).includes('esr-mrch20'), 'ESR: gone after 28 Dec');
+  // The wording of the waived delivery charge (never "free delivery", L103), in English and in every language of every site.
+  const offersSrc = readFileSync('src/pages/offers.js', 'utf8');
+  assert.match(offersSrc, /if \(p\.freeDelivery\) return tr\('No delivery charge from the retailer when you spend \{0\}', money\(p\.minSpend, p\.currency\)\);/);
+  for (const code of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']) {
+    const dir = `sites/${code}/public/assets/i18n`;
+    for (const f of readdirSync(dir)) {
+      const words = JSON.parse(readFileSync(`${dir}/${f}`, 'utf8'));
+      const t = words['No delivery charge from the retailer when you spend {0}'];
+      assert.ok(typeof t === 'string' && t.includes('{0}') && !/\b(sale|shop|official|% off)\b/i.test(t), `${code} ${f}: ${t}`);
+    }
+  }
+  assert.equal(JSON.parse(readFileSync('sites/hgw/public/assets/i18n/de-DE.json', 'utf8'))['No delivery charge from the retailer when you spend {0}'], 'Keine Versandkosten beim Händler ab {0} Einkaufswert');
 });

@@ -51,7 +51,9 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     'iQueens GR': /^https:\/\/www\.iqueens\.gr\//,
     // 16 Dec 2026 (L324): the shops' own home pages (the emails gave none), as the products' retailer names say.
     'AutoPartsToys US': /^https:\/\/www\.autopartstoys\.com\//, VO: /^https:\/\/vo\.clothing\//, 'Notino GR': /^https:\/\/www\.notino\.gr\//,
-    'NORMA24 DE': /^https:\/\/www\.norma24\.de\//, MojoFun: /^https:\/\/mojofun\.co\.uk\//, 'TOBROS GR': /^https:\/\/tobros\.gr\// };
+    'NORMA24 DE': /^https:\/\/www\.norma24\.de\//, MojoFun: /^https:\/\/mojofun\.co\.uk\//, 'TOBROS GR': /^https:\/\/tobros\.gr\//,
+    // 17 Dec 2026 (L330).
+    'ESR DE': /^https:\/\/eu\.esrtech\.com\//, 'Bonne et Filou': /^https:\/\/bonneetfilou\.com\//, 'Dream Pairs': /^https:\/\/www\.dreampairs\.com\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);
@@ -62,7 +64,8 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
   }
   assert.equal(new Set(PROMOS.map(p => p.id)).size, PROMOS.length, 'ids are unique');
   // The four Joybuy Halloween codes were removed on 9/11/2026 (lessons L107): no Halloween code in November.
-  assert.deepEqual(promosFor('TGW').filter(p => p.kind === 'code').map(p => p.code), []);
+  // The only TGW code since then: ESR DE's MRCH20 of 17 Dec 2026 (L330, Christmas, approved).
+  assert.deepEqual(promosFor('TGW').filter(p => p.kind === 'code').map(p => p.code), ['MRCH20']);
   assert.ok(!PROMOS.some(p => /halloween/i.test(`${p.id} ${p.code || ''} ${p.campaign}`) || p.bar === '🎃'));
   const joy = PROMOS.find(p => p.id === 'joybuy-joy-day');
   assert.deepEqual([joy.kind, joy.off, joy.minSpend, joy.start, joy.end, joy.sites.join(), joy.code, joy.bar], ['coupon', 15, 99, '2026-10-26', '2026-10-31', 'TGW', undefined, undefined],
