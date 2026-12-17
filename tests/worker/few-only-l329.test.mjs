@@ -140,3 +140,33 @@ test('L329: the UK view (it hides retailers) and a view with most of the rows ke
   assert.deepEqual(plain(await db.listProducts(fast, { category: 'tyres-wheels', view: gb }, { sort: 'newest' })), plain(await db.listProducts(slow, { category: 'tyres-wheels', view: gb }, { sort: 'newest' })));
   assert.ok(!fast.log.some(x => /INDEXED BY idx_products_retailer/.test(x.text)), 'the UK: as before');
 });
+
+// Lessons L331 (17 Dec 2026): the subcategory counts of a category page (TGW laptops-computing in the Greek and German
+// views: 2.2 s + 4.8 s of D1, the page answered 503) read a few-retailer view's own rows through idx_products_retailer too.
+test('L331: subcategory counts of a few-retailer view: the same numbers, through idx_products_retailer; the UK view as before', async () => {
+  db.useLayout(agw);
+  const gr = viewFor(agw, 'GR', NOW);
+  const gb = viewFor(agw, 'GB', NOW);
+  const subs = [{ name: 'Car tyres' }, { name: 'Tools' }, { name: 'Winter', match: ['winter'], exclude: ['drill'] }];
+  for (const seed of [5, 6]) {
+    const { fast, slow } = shop(seed);
+    for (const d of [fast, slow]) d.sql.exec("UPDATE products SET subcategory = CASE id % 3 WHEN 0 THEN 'Car tyres' WHEN 1 THEN 'Tools' ELSE NULL END");
+    for (const cat of CATS) {
+      fast.log.length = 0;
+      const a = plain(await db.subcategoryCounts(fast, cat, subs, gr));
+      assert.deepEqual(a, plain(await db.subcategoryCounts(slow, cat, subs, gr)), `${seed} ${cat}`);
+      assert.ok(Object.values(a).some(n => n > 0), `${cat}: some Greek rows`);
+      const reads = fast.log.filter(x => /COUNT\(\*\) AS n FROM products p/.test(x.text));
+      assert.equal(reads.length, 2, 'the subcategories and the one by name');
+      for (const q of reads) {
+        assert.ok(q.text.includes('INDEXED BY idx_products_retailer') && q.text.includes(' AND p.retailer IN ('), `${cat}: through the retailer index`);
+        const plan = planOf(fast, q);
+        assert.ok(plan.some(d => d.startsWith('SEARCH p USING INDEX idx_products_retailer (is_active=? AND retailer=?)')), plan.join(' | '));
+      }
+      fast.log.length = 0;
+      assert.deepEqual(plain(await db.subcategoryCounts(fast, cat, subs, gb)), plain(await db.subcategoryCounts(slow, cat, subs, gb)), `${seed} ${cat} UK`);
+      assert.ok(!fast.log.some(x => /idx_products_retailer/.test(x.text)), 'the UK view hides retailers: as before');
+    }
+  }
+  assert.match(read('src/db.js'), /Lessons L331/);
+});

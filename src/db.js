@@ -892,15 +892,25 @@ export async function subcategoryCounts(db, category, subs = [], view = null) {
   };
   return memo('subcats', args, COUNT_SECONDS, () => subcategoryRead(db, category, subs, view));
 }
+// Lessons L331 (17 Dec 2026, Ελεγκτής: "laptops on Technology: 503 from Greece and Germany"): the subcategory counts of a
+// category page read every active row of the category from the table (the subcategory and the name are in no index):
+// TGW laptops-computing, 95,545 rows, 2.2 s for the subcategories and 4.8 s for "Mini PCs" (names) in the Greek view, so
+// the page went over its time and never got into the memo. A view with few retailers (L329, fewOnly) reads only its own
+// rows through idx_products_retailer: 43 ms and 129 ms, the same numbers.
 async function subcategoryRead(db, category, subs, view) {
   const c = catWhere(category);
   const v = vis(view);
+  let few = '';
+  if (!LAYOUT.legacy && view && Array.isArray(view.only) && view.only.length && (await fastMode(db))) {
+    try { few = fewOnly(view, await census(db, view.cutoff)); } catch { few = ''; }
+  }
+  const from = few ? `${LAYOUT.from} p${FEW_INDEX} WHERE p.is_active = 1${few}` : `${LAYOUT.from} p WHERE p.is_active = 1`;
   const byName = (subs || []).filter(s => s && s.match && nameMatch({ words: s.match, not: s.exclude }));
-  const list = [db.prepare(`SELECT p.subcategory AS name, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1 AND ${c.sql}
+  const list = [db.prepare(`SELECT p.subcategory AS name, COUNT(*) AS n FROM ${from} AND ${c.sql}
     AND p.subcategory IS NOT NULL${andVis(v)} GROUP BY p.subcategory`).bind(...c.binds, ...v.binds)];
   for (const s of byName) {
     const nm = nameMatch({ words: s.match, not: s.exclude });
-    list.push(db.prepare(`SELECT ? AS name, COUNT(*) AS n FROM ${LAYOUT.from} p WHERE p.is_active = 1 AND ${c.sql} AND ${nm.sql}${andVis(v)}`)
+    list.push(db.prepare(`SELECT ? AS name, COUNT(*) AS n FROM ${from} AND ${c.sql} AND ${nm.sql}${andVis(v)}`)
       .bind(s.name, ...c.binds, ...nm.binds, ...v.binds));
   }
   const res = await db.batch(list);
