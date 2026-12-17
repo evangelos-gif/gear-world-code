@@ -935,9 +935,12 @@ test('the UK bar is added after the page cache: one cached copy for GB and US, n
     assert.ok(usHtml.indexOf('class="country-bar"') < usHtml.indexOf('<header class="masthead">'), 'above the header, never over the offer bar or the menu');
     assert.match(us.headers.get('Cache-Control'), /^private/, 'a shared cache never keeps the copy with the bar');
     assert.match(gb.headers.get('Cache-Control'), /^private/, 'GB: the copy with the app row is the visitor\'s only (L218)');
+    // L332: an iPhone in the UK gets the same copy plus the App Store row (no Google Play), the visitor's only.
     const iphone = await getAgw('/', env, 'GB', { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)' });
-    assert.equal(await iphone.text(), cachedHtml, 'an iPhone in the UK: the cached copy as it is');
-    assert.match(iphone.headers.get('Cache-Control'), /^public/);
+    const iphoneHtml = await iphone.text();
+    assert.ok(APP_ROW.test(iphoneHtml) && iphoneHtml.includes('app-store-en.svg') && !iphoneHtml.includes('google-play-en.png'), 'an iPhone in the UK: the App Store row');
+    assert.equal(iphoneHtml.replace(APP_ROW, ''), cachedHtml, 'an iPhone in the UK: the cached copy plus the App Store row');
+    assert.match(iphone.headers.get('Cache-Control'), /^private/);
     // Unknown country and France (L151): the all view, its own copy, with the bar.
     assert.ok((await (await getAgw('/', env)).text()).includes('class="country-bar"'));
     assert.ok((await (await getAgw('/', env, 'FR')).text()).includes('class="country-bar"'));

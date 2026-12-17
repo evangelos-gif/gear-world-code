@@ -884,25 +884,30 @@
     if (document.readyState === 'complete') start(); else window.addEventListener('load', start);
   }
 
-  // ---------- Gear World app (lessons L218) ----------
-  // The engine adds the Google Play badge under the hero buttons of the home page for a visitor from a country of the
-  // app. Here, at once (before the dictionary loads, so a closed row never shows and moves the page): no badge on an iPad
-  // that asks for desktop pages (it says "Macintosh", and a Mac has no touch screen) or after a close (remembered in this
-  // browser); Google's own badge file in the visitor's language (data-langs; the language they will get, wantedLanguage);
-  // and the close button.
+  // ---------- Gear World app (lessons L218, L332) ----------
+  // The engine adds the badges under the hero buttons of the home page for a visitor from a country of the app: the
+  // App Store one (data-app-store) and/or the Google Play one (data-app-badge). Here, at once (before the dictionary loads,
+  // so a closed row never shows and moves the page): no Google Play badge on an iPad that asks for desktop pages (it says
+  // "Macintosh", and a Mac has no touch screen), and no row there when the App Store badge is not in it; no row after a
+  // close (remembered in this browser); each store's own badge file in the visitor's language (data-langs; the language
+  // they will get, wantedLanguage); and the close button.
   function setupAppBar() {
     var bar = document.querySelector('[data-app-bar]');
     if (!bar) return;
     var ipad = /Macintosh/.test(navigator.userAgent || '') && navigator.maxTouchPoints > 1;
-    if (ipad || read('app-bar', '') === 'closed') {
+    var apple = bar.querySelector('[data-app-store]');
+    var img = bar.querySelector('[data-app-badge]');
+    if (read('app-bar', '') === 'closed' || (ipad && !apple)) {
       if (bar.parentNode) bar.parentNode.removeChild(bar);
       return;
     }
-    var img = bar.querySelector('[data-app-badge]');
+    if (ipad && img && img.parentNode && img.parentNode.parentNode) img.parentNode.parentNode.removeChild(img.parentNode);
     var base = String(wantedLanguage()).split('-')[0];
-    if (img && (img.getAttribute('data-langs') || '').split(' ').indexOf(base) >= 0) {
-      img.src = img.getAttribute('src').replace(/google-play-[a-z]+\.png/, 'google-play-' + base + '.png');
-    }
+    var swap = function (el, re, name) {
+      if (el && (el.getAttribute('data-langs') || '').split(' ').indexOf(base) >= 0) el.src = el.getAttribute('src').replace(re, name);
+    };
+    if (!ipad) swap(img, /google-play-[a-z]+\.png/, 'google-play-' + base + '.png');
+    swap(apple, /app-store-[a-z]+\.svg/, 'app-store-' + base + '.svg');
     var close = bar.querySelector('[data-app-close]');
     if (!close) return;
     close.hidden = false;

@@ -9,7 +9,7 @@ import { OPEN_COUNTRIES, OPEN_RULE, openCheck } from './lib/open-countries.js';
 import { MAP_SIZE, MAP_EUROPE, MAP_SHAPES, MAP_DOTS } from './group-map.js';
 import { CONTINENTS, COUNTRY_CODES } from './group-countries.js';
 import { linkLanguage } from './lib/country-language.js';
-import { APP_BAR_TEXT, APP_BADGE_LABEL, appBarWanted, appPlayUrl } from './lib/app.js';
+import { APP_BAR_TEXT, APP_BADGE_LABEL, APP_STORE_LABEL, appBadges, appPlayUrl, appStoreUrl } from './lib/app.js';
 
 export { CONTINENTS, COUNTRY_CODES };
 
@@ -411,14 +411,22 @@ ${coming(site, cc) ? COMING_TEXT + '.' : ''}</p>
 <p class="yours-links"><a href="${countryPath(cc)}">See ${inName(cc)}</a> <a href="#countries">See other countries</a></p></aside>`;
 }
 
-// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "on the Group and Mega Stores too"): the official
-// English badge in the hero (before the facts, so it is near the top on a phone), only for a visitor from a country of the app and never on an iPhone or iPad (the user agent
-// here, the CSS for an iPad that asks for desktop pages). No close button: this page has no script and stores nothing.
-function appRow(site) {
-  return html`<div class="app-bar">
+// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "on the Group and Mega Stores too") and on the App
+// Store (L332): the official English badges in the hero (before the facts, so they are near the top on a phone), App
+// Store first (Apple's rule), each only for a visitor from a country of that store: no Google Play on an iPhone or iPad
+// (the user agent here, the CSS for an iPad that asks for desktop pages), no App Store on Android. No close button: this
+// page has no script and stores nothing. A row with Google Play only says so (data-play-only), for the CSS.
+function appRow(site, badges, country) {
+  return html`<div class="app-bar"${badges.apple ? '' : raw(' data-play-only')}>
   <p class="app-text"><span class="app-name" translate="no">Gear World app</span> <span class="app-words">${APP_BAR_TEXT}</span></p>
-  <a class="app-badge" href="${appPlayUrl('group')}" target="_blank" rel="noopener" aria-label="${APP_BADGE_LABEL}"><img src="${asset(site, 'app/google-play-en.png')}" alt="" width="646" height="250" decoding="async"></a>
+  ${badges.apple ? html`<a class="app-badge app-badge-apple" href="${appStoreUrl(country)}" target="_blank" rel="noopener" aria-label="${APP_STORE_LABEL}"><img src="${asset(site, 'app/app-store-en.svg')}" alt="" width="120" height="40" decoding="async"></a>` : ''}
+  ${badges.play ? html`<a class="app-badge app-badge-play" href="${appPlayUrl('group')}" target="_blank" rel="noopener" aria-label="${APP_BADGE_LABEL}"><img src="${asset(site, 'app/google-play-en.png')}" alt="" width="646" height="250" decoding="async"></a>` : ''}
 </div>`;
+}
+
+function appBar(site, country, userAgent) {
+  const badges = appBadges(country, userAgent);
+  return badges.apple || badges.play ? appRow(site, badges, country) : '';
 }
 
 export function groupPage(site, stats, country = '', userAgent = '') {
@@ -436,7 +444,7 @@ export function groupPage(site, stats, country = '', userAgent = '') {
   <h1>Independent product search and price-comparison sites</h1>
   <p class="lede">Each product shows the retailer that sells it and where that retailer delivers.</p>
   <p class="lede">${site.name} runs ${site.sites.length} themed price comparison sites and a shared search hub. We list retailers' products from their affiliate product feeds, so shoppers can compare prices in one place and then buy direct from the retailer.</p>
-  ${appBarWanted(country, userAgent) ? appRow(site) : ''}
+  ${appBar(site, country, userAgent)}
   <ul class="facts">${facts.map(f => html`<li>${f}</li>`)}</ul>
   ${hasNumbers(stats) ? yourCountry(site, stats, country) : ''}
 </div></section>

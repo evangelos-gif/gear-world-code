@@ -549,6 +549,9 @@ body.has-compare-bar { padding-bottom: 76px; }
 .app-name { margin-right: 4px; color: var(--gold); font-weight: 700; }
 .app-badge { display: inline-flex; flex: none; border-radius: 10px; }
 .app-badge img { display: block; width: auto; height: 60px; }
+/* Apple's badge has no space of its own around it: 40 px tall is the height of the visible part of Google's 60 px PNG,
+   and Apple's minimum on a screen (L332). It stays 40 px on a phone. */
+.app-bar .app-badge-apple img { height: 40px; }
 .app-close { flex: none; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text); font: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
 .app-close:hover, .app-close:focus-visible { border-color: var(--gold); }
 .app-close[hidden] { display: none; }

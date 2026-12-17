@@ -112,5 +112,7 @@ p { margin: 0 0 1em; }
 .app-name { color: var(--gold); font-weight: 700; }
 .app-badge { display: inline-flex; padding: 0; line-height: 0; }
 .app-badge img { display: block; height: 60px; width: auto; }
+.app-bar .app-badge-apple img { height: 40px; }
 @media (max-width: 699px) { .app-text { flex-basis: 100%; font-size: .95rem; } .app-badge img { height: 54px; } }
-@supports (-webkit-touch-callout: none) { .app-bar { display: none; } }
+/* An iPad that asks for desktop pages (L332): no Google Play badge, and no row without the App Store badge. */
+@supports (-webkit-touch-callout: none) { .app-badge-play, .app-bar[data-play-only] { display: none; } }

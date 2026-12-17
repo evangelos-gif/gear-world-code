@@ -22,7 +22,7 @@ import { continuePage, continueHref } from './pages/continue.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
 import { useSiteAssets, useRates, ukBarHtml, browseBarHtml, appBarHtml } from './pages/layout.js';
 import { xmasStripHtml } from './lib/xmas-strip.js';
-import { appBarWanted } from './lib/app.js';
+import { appBadges } from './lib/app.js';
 import { sitemapIndex, sitemapStatic, sitemapProducts, robotsTxt, SITEMAP_CHUNK } from './seo.js';
 import { posterScan } from './lib/poster-scan.js';
 import { guidePage, guidesIndexPage, findGuide, guideProductIds, listedGuides, allGuideProductIds, GUIDES_PATH } from './pages/guides.js';
@@ -960,11 +960,15 @@ export function createWorker(site) {
       // country with a language of the sites): the page names it, after the page cache. Google's crawlers count as the UK
       // (English, as before).
       if (request.method === 'GET') response = await withCountryLanguage(response, readsEnglish(request) ? '' : countryLanguage(site, requestCountry(request, new URL(request.url)), request.headers.get('accept-language')));
-      // The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218): the badge under the hero buttons of the home
-      // page, for a visitor from a country of the app and not on an iPhone or iPad. Added after the page cache, like the
-      // country bar, so no cached copy carries it. Google's crawlers count as the UK, so they see it too.
-      if (request.method === 'GET' && response.status === 200 && new URL(request.url).pathname === '/' &&
-        appBarWanted(requestCountry(request, new URL(request.url)), request.headers.get('user-agent'))) response = await withAppBar(response, appBarHtml(site));
+      // The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218) and the App Store (L332): the badges under the
+      // hero buttons of the home page, each for a visitor from a country of that store (no Google Play on an iPhone or
+      // iPad, no App Store on Android). Added after the page cache, like the country bar, so no cached copy carries it.
+      // Google's crawlers count as the UK, so they see it too.
+      if (request.method === 'GET' && response.status === 200 && new URL(request.url).pathname === '/') {
+        const appCountry = requestCountry(request, new URL(request.url));
+        const badges = appBadges(appCountry, request.headers.get('user-agent'));
+        if (badges.apple || badges.play) response = await withAppBar(response, appBarHtml(site, badges, appCountry));
+      }
       // The bar for a visitor outside the UK who gets the UK view or the all view (lessons L107, owner's option A; L151):
       // added to the answer after the page cache, never into a cached copy, so it costs no D1 read and no extra cache copy.
       const browsing = browseCountry(request);

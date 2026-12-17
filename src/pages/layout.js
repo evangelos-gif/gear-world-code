@@ -5,7 +5,7 @@ import { promoBarHtml } from './offers.js';
 import { activePromos } from '../lib/promos.js';
 import { deliveryCountries, shownCountries, COUNTRY_NAMES, FLAGS, WORLDWIDE } from '../lib/delivery.js';
 import { GOOGLE_ADS_ID, OUTBOUND_LABEL, GEAR_WORLD_DOMAINS } from '../lib/ads.js';
-import { APP_BAR_TEXT, APP_BADGE_LABEL, APP_BADGE_LANGS, appPlayUrl } from '../lib/app.js';
+import { APP_BAR_TEXT, APP_BADGE_LABEL, APP_BADGE_LANGS, APP_STORE_LABEL, appPlayUrl, appStoreUrl } from '../lib/app.js';
 
 // Files under /assets/ are cached for a year, so every link to them carries ?v=<assetVersion> (lessons L31).
 // Without it, a phone kept an old icons.svg that had no cart icon, and the cart button showed empty (the saved
@@ -302,15 +302,23 @@ export function browseBarHtml(country, path = '/') {
   return toString(html`<div class="country-bar browse-bar" role="note"><p class="wrap country-row">${tr(BROWSE_BAR_TEXT, { text: name, country: cc })} <a href="${back}" rel="nofollow">${tr(BROWSE_BAR_LINK)}</a></p></div>`);
 }
 
-// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218): a row at the top of the home page, right under
-// the hero buttons, so the search box and "Browse by category" keep their place on a phone's first screen (L30). The
-// official badge (Google's own PNG, never redrawn) in English in the HTML; the site script swaps it for the visitor's
-// language (data-langs), shows the close button and remembers a close. Never part of a cached page: the engine adds it
-// to each answer of a visitor from a country of the app (src/lib/app.js, src/engine.js withAppBar).
-export function appBarHtml(site) {
+// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218) and the App Store (L332): a row at the top of the
+// home page, right under the hero buttons, so the search box and "Browse by category" keep their place on a phone's
+// first screen (L30). The official badges (Apple's SVG and Google's PNG, never redrawn), App Store first (Apple's rule),
+// in English in the HTML; the site script swaps each for the visitor's language (data-langs), drops the Google Play badge
+// on an iPad that asks for desktop pages (the whole row when it has no App Store badge, as before), shows the close
+// button and remembers a close. Never part of a cached page:
+// the engine adds it to each answer of a visitor from a country of the app, with the badges of that visitor
+// (src/lib/app.js appBadges, src/engine.js withAppBar). Without badges named (tools/layout-check.mjs): Google Play only.
+export function appBarHtml(site, badges = { apple: false, play: true }, country = '') {
+  const apple = Boolean(badges && badges.apple);
+  const play = Boolean(badges && badges.play);
+  if (!apple && !play) return '';
+  const langs = APP_BADGE_LANGS.join(' ');
   return toString(html`<div class="app-bar" data-app-bar>
     <p class="app-text"><span class="app-name" translate="no">Gear World app</span> <span class="app-words">${APP_BAR_TEXT}</span></p>
-    <a class="app-badge" href="${appPlayUrl(site.code)}" target="_blank" rel="noopener" aria-label="${APP_BADGE_LABEL}"><img src="${asset(site, 'app/google-play-en.png')}" data-app-badge data-langs="${APP_BADGE_LANGS.join(' ')}" alt="" width="646" height="250" decoding="async"></a>
+    ${apple ? html`<a class="app-badge app-badge-apple" href="${appStoreUrl(country)}" target="_blank" rel="noopener" aria-label="${APP_STORE_LABEL}"><img src="${asset(site, 'app/app-store-en.svg')}" data-app-store data-langs="${langs}" alt="" width="120" height="40" decoding="async"></a>` : ''}
+    ${play ? html`<a class="app-badge app-badge-play" href="${appPlayUrl(site.code)}" target="_blank" rel="noopener" aria-label="${APP_BADGE_LABEL}"><img src="${asset(site, 'app/google-play-en.png')}" data-app-badge data-langs="${langs}" alt="" width="646" height="250" decoding="async"></a>` : ''}
     <button type="button" class="app-close" data-app-close aria-label="Close" hidden><span aria-hidden="true">&times;</span></button>
   </div>`);
 }
