@@ -192,7 +192,7 @@ test('L282: /my-list/ is not for Google, opens in the chosen colours and languag
 
 test('L282: the cookies page names gwh-theme and gwh-my-list (11 languages), with the names the scripts use', () => {
   const c = read('cookies/index.html');
-  assert.match(c, /<p class="lg-updated">Last updated: 7 December 2026<\/p>/);
+  assert.match(c, /<p class="lg-updated">Last updated: 19 December 2026<\/p>/); // L332: the cookies page changed again
   for (const name of ['gwh-theme', 'gwh-my-list']) assert.ok(c.includes(`<tr><td data-label="Name"><span><code>${name}</code></span></td><td data-label="Type"><span>Browser storage, necessary</span></td>`), name);
   const theme = 'Remembers whether you chose the dark or the light page colours in Settings';
   const list = 'Keeps the products you saved to “My list” (name, price, retailer, picture and the link to the Gear World page). It stays in your browser and is never sent to us';
@@ -201,9 +201,9 @@ test('L282: the cookies page names gwh-theme and gwh-my-list (11 languages), wit
     const d = JSON.parse(read(`legal/i18n/${f}`));
     assert.ok(d[theme] && d[theme] !== theme, `${f}: page colours`);
     assert.ok(d[list] && /Gear.World/.test(d[list]), `${f}: My list`);
-    assert.ok(d['Last updated: 7 December 2026'] && d['Last updated: 7 December 2026'].includes('2026'), f);
+    assert.ok(d['Last updated: 19 December 2026'] && d['Last updated: 19 December 2026'].includes('2026'), f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "20261207-look1";/);
+  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2)";/);
   assert.ok(read('theme.js').includes('localStorage.getItem("gwh-theme")'));
   assert.ok(read('hub-look.js').includes('const LIST_KEY = "gwh-my-list";'));
 });

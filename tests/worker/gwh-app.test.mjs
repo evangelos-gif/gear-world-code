@@ -47,7 +47,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.ok(row.includes('<span class="gwh2-app-name" translate="no">Gear World app</span> <span data-gwh2="appLine">Search every Gear World from your phone.</span>'));
   assert.ok(row.includes(`<a class="gwh2-app-badge" href="${LINK}" target="_blank" rel="noopener" data-gwh2-aria="appBadge" aria-label="Get it on Google Play">`), 'the app\'s page, with the Hub in utm_source');
   assert.ok(row.includes('<img src="/play/google-play-en.png?v=20261123-app1" data-gwh2-badge alt="" width="646" height="250" decoding="async">'), 'Google\'s English badge, versioned (L31)');
-  assert.ok(row.includes('<button type="button" class="gwh2-app-close" id="gwh2AppClose" data-gwh2-aria="appClose" aria-label="Close">'));
+  assert.ok(!row.includes('<button') && !row.includes('gwh2AppClose'), 'no close button (L332, owner 17 Dec 2026: the two links stay)');
   const body = row.replace(/<!--[\s\S]*?-->/g, '');
   assert.ok(!/style=|<script|\son[a-z]+="/i.test(body), 'CSP: no inline style, script or handler');
   assert.ok(!L107.test(body.replace(/<[^>]+>/g, ' ')), 'no L107 word');
@@ -97,7 +97,8 @@ function hub() {
 
 test('L218: the texts of the row in the 11 languages of the Hub (the badge text is Google\'s own in each language)', () => {
   const h = hub();
-  for (const key of ['appLine', 'appBadge', 'appStore', 'appClose']) {
+  assert.equal(h.strings.appClose, undefined, 'no close button, no text for it (L332)');
+  for (const key of ['appLine', 'appBadge', 'appStore']) {
     const list = h.strings[key];
     assert.equal(list.length, h.locales.length, key);
     assert.ok(list.every(s => s.trim()), key);
@@ -118,7 +119,6 @@ test('L218: the texts of the row in the 11 languages of the Hub (the badge text 
   assert.equal(h.strings.appBadge[0], 'Get it on Google Play');
   assert.ok(h.strings.appBadge.every(s => s.includes('Google Play')));
   assert.equal(h.strings.appBadge[h.locales.indexOf('el-GR')], 'Αποκτήστε το στο Google Play');
-  assert.equal(h.strings.appClose[0], 'Close');
   assert.ok(h.strings.appStore.every(s => s.includes('App Store')), 'the name stays');
   assert.deepEqual(JSON.parse(JSON.stringify(h.locales.map((l, i) => [l, h.strings.appStore[i]]))), [['en-GB', 'Download on the App Store'], ['el-GR', 'Λήψη στο App Store'], ['de-DE', 'Laden im App Store'], ['fr-FR', 'Télécharger dans l’App Store'], ['it-IT', 'Scarica su App Store'], ['es-ES', 'Consíguelo en el App Store'], ['pt-PT', 'Descarregar na App Store'], ['nl-NL', 'Download in de App Store'], ['sq-AL', 'Download on the App Store'], ['ro-RO', 'Descărcați de pe App Store'], ['ru-RU', 'Загрузите в App Store'], ['pl-PL', 'Pobierz w App Store']], 'the words of Apple\'s badge in each language (label in name)');
   assert.deepEqual([...h.sameAsEnglish.appStore], ['sq-AL']);
@@ -131,37 +131,38 @@ function appPart({ lang = 'en-GB', ua = ANDROID, touch = 5, closed = false, with
   const end = js.indexOf('\n  function renderAll()', start);
   assert.ok(start > 0 && end > start, 'found in hub-v2.js');
   const removed = [];
-  let onClose = null;
   const links = { play, apple };
   const img = { src: '/play/google-play-en.png?v=20261123-app1', parentNode: { remove: () => { links.play = false; removed.push('play'); } }, getAttribute: n => (n === 'src' ? img.src : null) };
   const store = { src: '/play/app-store-en.svg?v=20261217-app2', parentNode: { remove: () => { links.apple = false; removed.push('apple'); } }, getAttribute: n => (n === 'src' ? store.src : null) };
   const pick = q => (q === '[data-gwh2-badge]' ? (links.play ? img : null) : q === '[data-gwh2-store]' ? (links.apple ? store : null) : null);
   const row = { hidden: true, remove: () => removed.push('row'), querySelector: pick };
-  const close = { addEventListener: (type, fn) => { if (type === 'click') onClose = fn; } };
   const saved = new Map(closed ? [['gwh2-app-closed', '1']] : []);
   const ctx = {
     navigator: { userAgent: ua, maxTouchPoints: touch },
-    localStorage: { getItem: k => (saved.has(k) ? saved.get(k) : null), setItem: (k, v) => saved.set(k, v) },
+    localStorage: { getItem: k => (saved.has(k) ? saved.get(k) : null), setItem: (k, v) => saved.set(k, v), removeItem: k => saved.delete(k) },
     locale: () => lang,
     document: {
-      getElementById: id => (id === 'gwh2App' && withRow ? row : id === 'gwh2AppClose' ? close : null),
+      getElementById: id => (id === 'gwh2App' && withRow ? row : null),
       querySelector: pick
     }
   };
   vm.runInNewContext(`${js.slice(start, end)}\nthis.setupApp = setupApp; this.appBadge = appBadge;`, ctx);
   ctx.setupApp();
   ctx.appBadge();
-  return { row, img, apple: store, removed, store: saved, close: () => onClose && onClose() };
+  return { row, img, apple: store, removed, store: saved };
 }
 
 test('L218, L332: hub-v2.js shows the row (no Google Play on an iPhone or iPad, no App Store on Android, not after a close) and the badges in the page\'s language', () => {
   const shown = appPart();
   assert.equal(shown.row.hidden, false, 'shown');
   assert.equal(shown.img.src, '/play/google-play-en.png?v=20261123-app1');
-  shown.close();
-  assert.deepEqual(shown.removed, ['apple', 'row'], 'Android: no App Store badge; then closed');
-  assert.equal(shown.store.get('gwh2-app-closed'), '1', 'remembered');
-  assert.deepEqual(appPart({ closed: true }).removed, ['row'], 'closed before: gone');
+  assert.deepEqual(shown.removed, ['apple'], 'Android: no App Store badge');
+  // L332 (owner, 17 Dec 2026: "the two links permanent, so nobody can remove them"): a close from before is cleared.
+  const before = appPart({ closed: true });
+  assert.equal(before.row.hidden, false, 'closed before: shown again');
+  assert.equal(before.store.has('gwh2-app-closed'), false, 'the old close is cleared from the browser');
+  const js0 = read('hub-v2.js');
+  assert.ok(!js0.includes('gwh2AppClose') && !js0.includes('localStorage.setItem("gwh2-app-closed"'), 'no close any more');
   for (const ua of [IPHONE, 'Mozilla/5.0 (iPad; CPU OS 17_6 like Mac OS X)']) {
     const r = appPart({ ua });
     assert.deepEqual(r.removed, ['play'], `${ua}: the App Store badge, no Google Play`);
@@ -242,18 +243,15 @@ test('L218, L332: the Worker keeps the row for the UK, Greece, Cyprus, Poland an
   assert.ok(WORKER.includes('await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx))))'), 'on every answer, after the Mega Stores bar');
 });
 
-test('L218: the cookies page names gwh2-app-closed (11 languages) and a new date; the legal script asks for the new dictionaries', () => {
+test('L218, L332: the cookies page no longer names gwh2-app-closed (no close button) and has a new date; the legal script asks for the new dictionaries', () => {
   const c = read('cookies/index.html');
-  assert.ok(c.includes('<tr><td data-label="Name"><span><code>gwh2-app-closed</code></span></td><td data-label="Type"><span>Browser storage, necessary</span></td><td data-label="What it does"><span>Remembers that you closed the Gear World app row on the home page</span></td><td data-label="How long"><span>Until you clear your browser data</span></td></tr>'));
-  // 23/11/2026 (L218); 24/11/2026 the page changed again (L222: no Sovrn), so the date moved on with the text.
-  // 7/12/2026 (L282): the page colours and My list, a later date again.
-  const date = c.match(/<p class="lg-updated">Last updated: ((23|24) November|7 December) 2026<\/p>/);
-  assert.ok(date, 'a date of 23/11 or later');
+  assert.ok(!c.includes('gwh2-app-closed'), 'the row is gone');
+  assert.match(c, /<p class="lg-updated">Last updated: 19 December 2026<\/p>/, 'the day the change goes live (Sat 19 Dec 2026)');
   for (const f of readdirSync(`${PUB}/legal/i18n`)) {
     const d = JSON.parse(read(`legal/i18n/${f}`));
-    assert.ok(d['Remembers that you closed the Gear World app row on the home page'].includes('Gear World'), f);
-    assert.match(d[`Last updated: ${date[1]} 2026`], new RegExp(date[1].split(' ')[0]), f);
+    assert.match(d['Last updated: 19 December 2026'], /19/, f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "(20261123-app1|20261124-legal1|20261207-look1)";/); // L222: a later version (no Sovrn)
-  assert.ok(read('hub-v2.js').includes('localStorage.getItem("gwh2-app-closed")'), 'the name the script uses');
+  assert.match(read('legal/legal.js'), /var VERSION = "20261217-app2";/);
+  for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) assert.ok(read(`${p}/index.html`).includes('/legal/legal.js?v=20261217-app2'), p);
+  assert.ok(read('hub-v2.js').includes('localStorage.removeItem("gwh2-app-closed")'), 'an old close is cleared');
 });

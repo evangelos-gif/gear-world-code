@@ -180,15 +180,14 @@
 
           <!-- GWH-APP-START The Gear World app on the App Store (L332, iPhone, UK and Greece) and Google Play (owner,
                22 Nov 2026, lessons L218): the stores' own badges (never redrawn) under the search, App Store first (Apple's
-               rule). Hidden in the file: hub-v2.js shows it unless the visitor closed it, without Google Play on an iPhone
-               or iPad and without the App Store on Android. The Worker takes the row out for a visitor from a country of
+               rule). Hidden in the file: hub-v2.js shows it, without Google Play on an iPhone or iPad and without the App
+               Store on Android. No close button (owner, 17 Dec 2026: the two links stay). The Worker takes the row out for a visitor from a country of
                neither store, the App Store badge for a country of Google Play only, and gives Greece the Greek App Store
                link (worker.js GWH-APP-COUNTRY), so the UK page stays the file itself. -->
           <div class="gwh2-app" id="gwh2App" hidden>
             <p class="gwh2-app-text"><span class="gwh2-app-name" translate="no">Gear World app</span> <span data-gwh2="appLine">Search every Gear World from your phone.</span></p>
             <!-- GWH-APPSTORE-START --><a class="gwh2-app-badge gwh2-app-apple" href="https://apps.apple.com/gb/app/gear-world/id6826229215" target="_blank" rel="noopener" data-gwh2-aria="appStore" aria-label="Download on the App Store"><img src="/play/app-store-en.svg?v=20261217-app2" data-gwh2-store alt="" width="120" height="40" decoding="async"></a><!-- GWH-APPSTORE-END -->
             <a class="gwh2-app-badge" href="https://play.google.com/store/apps/details?id=com.gearworldhub.app&amp;utm_source=gearworld-hub&amp;utm_medium=site&amp;utm_campaign=app_bar" target="_blank" rel="noopener" data-gwh2-aria="appBadge" aria-label="Get it on Google Play"><img src="/play/google-play-en.png?v=20261123-app1" data-gwh2-badge alt="" width="646" height="250" decoding="async"></a>
-            <button type="button" class="gwh2-app-close" id="gwh2AppClose" data-gwh2-aria="appClose" aria-label="Close"><span aria-hidden="true">&times;</span></button>
           </div>
           <!-- GWH-APP-END -->
           <!-- The season or campaign of the day (hub-v2.js; owner 6/12/2026 «text strip», 7/12/2026 PC card): on the PC a card
