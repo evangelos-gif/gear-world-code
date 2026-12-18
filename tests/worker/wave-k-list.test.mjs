@@ -17,20 +17,30 @@ import * as banani from '../../tools/import-rules/wk-brunobanani-de.mjs';
 import * as lights from '../../tools/import-rules/wk-lights4living-uk.mjs';
 import * as haworth from '../../tools/import-rules/wk-richardhaworth-uk.mjs';
 import * as bail from '../../tools/import-rules/wk-bailandstone-uk.mjs';
+import * as schrauben from '../../tools/import-rules/wk-onlineschrauben-de.mjs';
+import * as goettgen from '../../tools/import-rules/wk-goettgen-de.mjs';
+import * as salontopper from '../../tools/import-rules/wk-salontopper-nl.mjs';
+import * as jessup from '../../tools/import-rules/wk-jessup-us.mjs';
+import * as layla from '../../tools/import-rules/wk-layla-us.mjs';
+import * as formadore from '../../tools/import-rules/wk-formadore-uk.mjs';
+import * as bodyshop from '../../tools/import-rules/lw-11742.mjs';
 
 const SITES = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
 const config = {};
 for (const s of SITES) config[s] = (await import(`../../sites/${s}/site.config.js`)).default;
 const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
-const RULES_OF = { 'Ventis NL': ventis.RULES, 'bruno banani DE': banani.RULES };
+const RULES_OF = { 'Ventis NL': ventis.RULES, 'bruno banani DE': banani.RULES, 'online-schrauben DE': schrauben.RULES, 'Goettgen DE': goettgen.RULES,
+  'Salontopper NL': salontopper.RULES, 'Jessup Beauty US': jessup.RULES, 'Layla Sleep US': layla.RULES };
+const CURRENCY_OF = { US: 'USD' };
 
 test('L288: every wave K line has one rules file in euros, a legacy name, and the same countries and language in deliversTo', () => {
-  assert.deepEqual(WAVE_K.map(l => `${l.site} ${l.retailer}`), ['wgw Ventis NL', 'mgw Ventis NL', 'wgw bruno banani DE', 'mgw bruno banani DE']);
+  assert.deepEqual(WAVE_K.map(l => `${l.site} ${l.retailer}`), ['wgw Ventis NL', 'mgw Ventis NL', 'wgw bruno banani DE', 'mgw bruno banani DE',
+    'cgw online-schrauben DE', 'wgw Goettgen DE', 'wgw Salontopper NL', 'wgw Jessup Beauty US', 'hgw Layla Sleep US']);
   for (const l of WAVE_K) {
     const R = RULES_OF[l.retailer];
     assert.ok(R, `${l.retailer}: a rules file`);
     assert.equal(R.retailer, l.retailer);
-    assert.equal(R.currency, 'EUR', `${l.retailer}: euros`);
+    assert.equal(R.currency, CURRENCY_OF[l.countries.join(',')] || 'EUR', `${l.retailer}: euros, or dollars for the US`);
     assert.ok(R.sites.includes(l.site), `${l.retailer}: its rules list ${l.site}`);
     assert.match(l.retailer, LEGACY_NAME);
     assert.ok(!['GB', 'WORLD'].some(c => l.countries.includes(c)), `${l.retailer}: never GB or WORLD`);
@@ -45,7 +55,9 @@ test('L288: every wave K line has one rules file in euros, a legacy name, and th
 
 test('L280, L288: with the wave K lines no site passes its view-group limit; HGW and TGW get no line', () => {
   for (const s of SITES) assert.ok(countryGroups(config[s]).list.length <= viewGroupLimit(s), `${s}: view groups`);
-  assert.ok(!WAVE_K.some(l => l.site === 'hgw' || l.site === 'tgw'), 'HGW and TGW take no new country');
+  // K2 (18 Dec 2026): Layla Sleep US goes to HGW's US group, which is already there (HOROW US, wave C): no new country.
+  assert.ok(!WAVE_K.some(l => l.site === 'tgw'), 'TGW takes no line');
+  for (const l of WAVE_K.filter(e => e.site === 'hgw')) assert.deepEqual(l.countries, ['US'], `${l.retailer}: HGW only in its existing US group`);
 });
 
 test('L288: Sneakin UK: «Lifestyle» only, the folder gender picks WGW or MGW, Junior and Baby go to KGW', () => {
@@ -123,4 +135,66 @@ test('L288: the small UK shops of K1: lights, linen and jewellery, each where it
   assert.deepEqual(bail.classify({ name: 'Diamond Stud Earrings in 18ct White Gold' }), { site: 'wgw', siteCategory: "Women's Jewellery", subcategory: 'Earrings', name: 'Diamond Stud Earrings in 18ct White Gold' });
   assert.ok(bail.classify({ name: 'Jewellery Gift Box' }).reject, 'only rings, earrings, necklaces and bracelets');
   for (const R of [lights.RULES, haworth.RULES, bail.RULES]) { assert.equal(R.currency, 'GBP'); assert.match(R.retailer, LEGACY_NAME); }
+});
+
+test('L288 wave K2: online-schrauben DE: the shop\'s folders give five new fastener groups of Site Equipment', () => {
+  const c = (name, feedCategory) => schrauben.classify({ name, feedCategory });
+  assert.deepEqual(c('Zylinderkopfschraube DIN 6912 8.8 verzinkt M24x70', 'Schrauben > Innensechskantschrauben > ISO 4762 / DIN 912'),
+    { site: 'cgw', siteCategory: 'Site Equipment', subcategory: 'Screws & Bolts', name: 'Zylinderkopfschraube DIN 6912 8.8 verzinkt M24x70' });
+  assert.equal(c('Sechskantmutter DIN 934 M6', 'Muttern > Sechskantmuttern > DIN 934').subcategory, 'Nuts & Washers');
+  assert.equal(c('Sicherungsring DIN 471 ST A 27 x 1,2 - 10 Stück', 'Sicherungselemente > DIN 471 - Form A').subcategory, 'Nuts & Washers');
+  assert.equal(c('Spannstift ISO 8752 20x65 Stahl', 'Stifte ohne Gewinde > ISO 8752 > Federstahl').subcategory, 'Pins & Rivets');
+  assert.equal(c('Fischer P 9 K Balkonbekleidungsbefestiger', 'Fischer - Dübeltechnik > Allgemeine Befestigung').subcategory, 'Wall Plugs & Anchors');
+  assert.equal(c('Sortiment DIN 471 A2 300 tlg.', 'Sortimentskästen').subcategory, 'Fixing Assortments');
+  assert.ok(c('Werkzeugkoffer', 'Werkzeug > Koffer').reject, 'not in a fastener folder');
+  assert.equal(schrauben.RULES.maxPerSubcategory, 30000, 'under 50,000 cards (owner 15/12)');
+});
+
+test('L288 wave K2: Goettgen DE: women\'s rings, necklaces, earrings and bracelets; men\'s, children\'s and parts stay out', () => {
+  const c = name => goettgen.classify({ name, feedCategory: '' });
+  assert.equal(c('Damen Ring 925 Sterling Silber rotgold vergoldet 1 Perlmutt-Einlage-54').subcategory, 'Rings');
+  assert.equal(c('Ohrstecker 925 Silber Trachtenschmuck Zirkonia anthrazit').subcategory, 'Earrings');
+  assert.equal(c('Creolen 925 Sterling Silber mattiert mit Glitzereffekt Ohrringe Silbercreolen').subcategory, 'Earrings');
+  assert.equal(c('Panzerkette 925 Sterling Silber rotgold vergoldet 1 3 mm 50 cm Kette Halskette').subcategory, 'Necklaces');
+  assert.equal(c('Anhänger 925 Silber Edelweiß').subcategory, 'Necklaces');
+  assert.ok(c('Herren Ring 925 Silber Onyx').reject, "men's ring");
+  assert.ok(c('Kinder Ohrstecker 925 Silber Herz').reject, "children's");
+  assert.ok(c('Kettenschließe Magnet-Schließe 925 Sterling Silber Kettenverschluss').reject, 'a clasp');
+});
+
+test('L288 wave K2: Salontopper NL: the Dutch folders place the beauty rows; shaving, candles and furniture stay out', () => {
+  const P = 'Gezondheid en persoonlijke verzorging|Persoonlijke verzorging|';
+  const c = (name, f) => salontopper.classify({ name, feedCategory: f });
+  assert.equal(c('CND Shellac 7.3 mL Midnight Flight', `${P}Cosmetica|Nagelverzorging > Nagelverzorging`).subcategory, 'Nails');
+  assert.equal(c('Wella Koleston Perfect 60ml', `${P}Haarverzorging|Haarkleurmiddelen > Haarkleurmiddelen`).subcategory, 'Hair care');
+  assert.equal(c('ETI Maestro Digital 2000 Zwart', `${P}Haarverzorging|Haarstylingsapparaten > Haarstylingsapparaten`).subcategory, 'Hair tools');
+  assert.equal(c('Skeyndor Power Retinol Emulsion 50ml', `${P}Cosmetica|Huidverzorging > Huidverzorging`).subcategory, 'Skincare');
+  assert.equal(c('Artdeco Eyeshadow 22', 'Oogschaduw|Artdeco > Artdeco').subcategory, 'Make-up');
+  assert.ok(c('Wahl Magic Clip Cordless', `${P}Scheren en gezichtsbeharing|Tondeuses en trimmers > Tondeuses en trimmers`).reject, 'clippers');
+  assert.ok(c('Geurkaars Vanille', 'Interieurparfums|Kaarsen > Kaarsen').reject, 'candles');
+  assert.equal(salontopper.RULES.network, 'daisycon');
+});
+
+test('L288 wave K2: Jessup Beauty US, Layla Sleep US, Formadore UK and The Body Shop GR (open again)', () => {
+  assert.equal(jessup.classify({ name: 'Galaxy 18PCS EYE MAKEUP BRUSH SET T492' }).subcategory, 'Beauty tools');
+  assert.equal(layla.classify({ name: 'Layla Twin Size - Cooling Sleep - Copper Infused w/ Flippable Firmness' }).subcategory, 'Mattress');
+  assert.equal(layla.classify({ name: 'Layla Adjustable Base Plus - King Size - Remote Controlled, Motorized' }).subcategory, 'Bed Frame');
+  assert.equal(layla.RULES.currency, 'USD');
+  assert.equal(formadore.classify({ name: 'Flow Mug 340 ml', feedCategory: 'Porcelain Mugs' }).site, 'hgw');
+  assert.ok(formadore.classify({ name: 'Moomin Notebook A5', feedCategory: 'Notebooks' }).reject, 'stationery stays out');
+  assert.equal(formadore.RULES.currency, 'GBP');
+  assert.equal(bodyshop.CLOSED, undefined);
+  assert.equal(bodyshop.RULES.retailer, 'The Body Shop GR');
+});
+
+test('L288 wave K2: every pair of tools/massive/wave-k2-1219.txt names a rules file that lists its site', async () => {
+  const pairs = readFileSync('tools/massive/wave-k2-1219.txt', 'utf8').split(/\r?\n/).map(x => x.replace(/#.*$/, '').trim()).filter(Boolean);
+  assert.ok(pairs.length >= 7);
+  for (const p of pairs) {
+    const [key, site] = p.split(':');
+    assert.match(p, /^[a-z0-9-]{2,40}:(cgw|mgw|wgw|kgw|hgw|ggw)$/);
+    assert.ok(existsSync(`tools/import-rules/${key}.mjs`), key);
+    const m = await import(`../../tools/import-rules/${key}.mjs`);
+    assert.ok(m.RULES.sites.includes(site), `${key} lists ${site}`);
+  }
 });
