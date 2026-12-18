@@ -1,6 +1,6 @@
 {
- "checked": "2026-12-15",
- "note": "Prices and the day each product was last checked come from the databases of the Gear World sites (read-only SELECTs by product id, 21 Nov 2026, lessons L211: 17 new prices after the refresh of 21 Nov; Wahl, Tom Ford, BOSS beanie and Ghost left the feeds and the Stanley multi-tool was out of stock, replaced by Philips, Narciso Rodriguez, FILA, Jimmy Choo and a Santoro Milan tie set (not Plusshop UK or Bazta UK, whose rows did not refresh before), and the Calvin Klein Bold card holder by the slim Slate Blue one; LEGO Technic 42203 (no price check since 11 Nov) by the Technic Ferrari 488 Pista; 13 Nov 2026: Coes, Bazta UK and the older Joybuy rows replaced on 9 Nov, lessons L109). Rebuild the pages with: node tools/gwh-guides.mjs build. Re-check with: node tools/gwh-guides.mjs check. 25 Nov 2026 (read-only SELECTs, lessons L232): 5 prices follow the sites (Olaplex, Calvin Klein card holder, Playmobil, Cluedo, LEGO AT-AT) and Jimmy Choo Blossom (no price check for 30 days) is replaced by Elie Saab Girl Of Now Shine. 27 Nov 2026 (read-only SELECTs after the refresh of 26-27 Nov, lessons L211): 2 prices follow the sites (Calvin Klein card holder, Peppa Pig playset) and 3 products that left their feeds are replaced: Olaplex Healthy Hair Discovery Set by Aveeno Skin Relief Gift Set, LEGO City Vintage Steam Train by LEGO City Dump Truck & Front End Loader, Rapid R311 by Arrow HTX50. 9 Dec 2026 (read-only SELECTs by product id after the refresh of 7-8 Dec, lessons L109/L211): 14 prices follow the sites (Calvin Klein card holders, backpack and tote, Olight Oclip Pro, Louboutin miniatures, Tikiri, Bluey guitar, Very Hungry Caterpillar, LEGO DUPLO, Peppa Pig, Playmobil, LEGO AT-AT, LEGO Technic Ferrari) and every item takes the day its site last checked it; LEGO City Dump Truck 60494 (no price check since the refresh) is replaced by LEGO Minecraft 21176, and the 3 Baccus products (no price check since 17 Nov, a notice from 17 Dec) by the FILA Frenter Scarf, the Ekster Wallet for AirTag and the Haglöfs ROC Flash Down Jacket, each in the same group (not Coes, still on the not-refreshed list of L109). 14 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy stopped on PRICE after the nightly price refresh of L308): 2 prices follow the sites, Louboutin miniatures £54.52 and Joules Duffle £25.50. 15 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy L323 stopped on 7 PRICE and 5 NOTICE after the night of 15 Dec): 7 prices follow the sites (Calvin Klein card holders, backpack and tote, Bluey guitar, Cluedo, LEGO Minecraft 21176), and 5 products switched off on their sites are replaced in the same group: Narciso Rodriguez Bleu Noir by Bvlgari Man Rain Essence, The Very Hungry Caterpillar pull-along by LEGO DUPLO My First Number Train 10954, the Peppa Pig caravan by Peppa's Bedroom Playset, COBI Boeing 737-8 by the Machine Works 4-Cylinder Engine Kit, and the Osprey Transporter 44L by the Antler 45L Discovery backpack.",
+ "checked": "2026-12-18",
+ "note": "Prices and the day each product was last checked come from the databases of the Gear World sites (read-only SELECTs by product id, 21 Nov 2026, lessons L211: 17 new prices after the refresh of 21 Nov; Wahl, Tom Ford, BOSS beanie and Ghost left the feeds and the Stanley multi-tool was out of stock, replaced by Philips, Narciso Rodriguez, FILA, Jimmy Choo and a Santoro Milan tie set (not Plusshop UK or Bazta UK, whose rows did not refresh before), and the Calvin Klein Bold card holder by the slim Slate Blue one; LEGO Technic 42203 (no price check since 11 Nov) by the Technic Ferrari 488 Pista; 13 Nov 2026: Coes, Bazta UK and the older Joybuy rows replaced on 9 Nov, lessons L109). Rebuild the pages with: node tools/gwh-guides.mjs build. Re-check with: node tools/gwh-guides.mjs check. 25 Nov 2026 (read-only SELECTs, lessons L232): 5 prices follow the sites (Olaplex, Calvin Klein card holder, Playmobil, Cluedo, LEGO AT-AT) and Jimmy Choo Blossom (no price check for 30 days) is replaced by Elie Saab Girl Of Now Shine. 27 Nov 2026 (read-only SELECTs after the refresh of 26-27 Nov, lessons L211): 2 prices follow the sites (Calvin Klein card holder, Peppa Pig playset) and 3 products that left their feeds are replaced: Olaplex Healthy Hair Discovery Set by Aveeno Skin Relief Gift Set, LEGO City Vintage Steam Train by LEGO City Dump Truck & Front End Loader, Rapid R311 by Arrow HTX50. 9 Dec 2026 (read-only SELECTs by product id after the refresh of 7-8 Dec, lessons L109/L211): 14 prices follow the sites (Calvin Klein card holders, backpack and tote, Olight Oclip Pro, Louboutin miniatures, Tikiri, Bluey guitar, Very Hungry Caterpillar, LEGO DUPLO, Peppa Pig, Playmobil, LEGO AT-AT, LEGO Technic Ferrari) and every item takes the day its site last checked it; LEGO City Dump Truck 60494 (no price check since the refresh) is replaced by LEGO Minecraft 21176, and the 3 Baccus products (no price check since 17 Nov, a notice from 17 Dec) by the FILA Frenter Scarf, the Ekster Wallet for AirTag and the Haglöfs ROC Flash Down Jacket, each in the same group (not Coes, still on the not-refreshed list of L109). 14 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy stopped on PRICE after the nightly price refresh of L308): 2 prices follow the sites, Louboutin miniatures £54.52 and Joules Duffle £25.50. 15 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy L323 stopped on 7 PRICE and 5 NOTICE after the night of 15 Dec): 7 prices follow the sites (Calvin Klein card holders, backpack and tote, Bluey guitar, Cluedo, LEGO Minecraft 21176), and 5 products switched off on their sites are replaced in the same group: Narciso Rodriguez Bleu Noir by Bvlgari Man Rain Essence, The Very Hungry Caterpillar pull-along by LEGO DUPLO My First Number Train 10954, the Peppa Pig caravan by Peppa's Bedroom Playset, COBI Boeing 737-8 by the Machine Works 4-Cylinder Engine Kit, and the Osprey Transporter 44L by the Antler 45L Discovery backpack. 18 Dec 2026 (read-only SELECTs by product id; the guard of the Hub live step of 0ef4fbaa stopped on 5 PRICE and 1 NOTICE after the night of 18 Dec): 5 prices follow the sites (Calvin Klein card holders and tote, LEGO DUPLO Number Train 10954, LEGO Star Wars AT-AT 75440), and the K'NEX Creation Zone (switched off on its site) is replaced in the same group by the Science Mad! 50mm Astronomical Telescope.",
  "guides": [
   {
    "slug": "christmas-gifts-for-him",
@@ -38,10 +38,10 @@
      "name": "Calvin Klein Slim Card Holder, Slate Blue",
      "url": "https://mensgearworld.com/product/calvin-klein-men-s-card-holder-wallet-in-slate-blue-stylish-slim-id-card-case-for-minimalist-carry-30175/",
      "why": "A slim card holder that fits a front pocket",
-     "price": 21.5,
+     "price": 23.3,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/6946816/61098360606081/381808/6a59dc0dE539614aa/42b10752b5083d5e.jpg",
-     "checked": "2026-12-15"
+     "checked": "2026-12-18"
     },
     {
      "group": "Under £25",
@@ -221,10 +221,10 @@
      "name": "Calvin Klein Leather Emblem Card Holder, Black",
      "url": "https://womensgearworld.com/product/calvin-klein-women-s-leather-rfid-emblem-cardholder-sleek-black-design-for-secure-minimalist-style-20674/",
      "why": "A small leather piece she will use every day",
-     "price": 24.81,
+     "price": 26.01,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/7536640/61097966612680/315692/6a59e745Eda86095e/42b10752b5083d5e.jpg",
-     "checked": "2026-12-15"
+     "checked": "2026-12-18"
     },
     {
      "group": "Under £50",
@@ -261,10 +261,10 @@
      "name": "Calvin Klein Foil Logo Tote Bag, Tannin",
      "url": "https://womensgearworld.com/product/calvin-klein-women-s-tote-bag-with-foil-logo-in-tannin-stylish-and-spacious-handbag-for-everyday-use-20216/",
      "why": "Big enough for work, the gym or a weekend away",
-     "price": 74.14,
+     "price": 78.26,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/5832704/6207371870275/200747/6a66d6ddE57e49efa/42b10752b5083d5e.jpg",
-     "checked": "2026-12-15"
+     "checked": "2026-12-18"
     },
     {
      "group": "Splurge",
@@ -294,7 +294,7 @@
    "short": "For kids",
    "title": "Christmas gifts for kids, by age, from £12 to £80",
    "metaTitle": "Christmas Gifts for Kids by Age: 12 Toys from £12 | Gear World Hub",
-   "description": "Twelve Christmas toys for kids grouped by age, from babies to older kids: LEGO, Playmobil, K'NEX, Peppa Pig and more. Prices from Kids' Gear World.",
+   "description": "Twelve Christmas toys for kids grouped by age, from babies to older kids: LEGO, Playmobil, Peppa Pig, a first telescope and more. Prices from Kids' Gear World.",
    "intro": "Twelve toys from the Kids' Gear World range, grouped by age, for parents and family buying for children. We have not tested these toys. We picked well-known toy brands that were in stock. Where two retailers sell the same toy, its page on Kids' Gear World shows both prices. Always check the age label on the product page before you buy, especially for toys with small parts.",
    "tips": [
     {
@@ -335,10 +335,10 @@
      "name": "LEGO DUPLO My First Number Train 10954",
      "url": "https://kidsgearworld.com/product/lego-duplo-my-first-number-train-building-set-for-toddlers-10954-learn-to-count-preschool-education-toy-5058/",
      "why": "A first train of big bricks with numbers to count",
-     "price": 12.99,
+     "price": 17.99,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/2097152/610987106166842/297318/69a2a041Ea75a9da3/42b10752b5083d5e.jpg",
-     "checked": "2026-12-15"
+     "checked": "2026-12-18"
     },
     {
      "group": "Toddlers",
@@ -382,23 +382,23 @@
     },
     {
      "group": "Ages 6+",
-     "name": "K'NEX Creation Zone, 50 Models",
-     "url": "https://kidsgearworld.com/product/k-nex-building-set-creation-zone-with-50-models-for-kids-stem-educational-construction-toy-for-endless-creative-play-4548/",
-     "why": "Build one model, then take it apart for the next",
-     "price": 21.99,
+     "name": "Science Mad! 50mm Astronomical Telescope",
+     "url": "https://kidsgearworld.com/product/science-mad-50mm-astronomical-telescope-for-kids-beginners-educational-optics-toy-for-learning-stargazing-adventures-5041/",
+     "why": "A first telescope for looking at the Moon",
+     "price": 34.99,
      "retailer": "Joybuy",
-     "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/2818048/61098360141984/257706/69946532Efa46f0ad/42b10752b5083d5e.jpg",
-     "checked": "2026-12-07"
+     "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/4325376/6109796653657/346063/696a5216Ee114a944/42b10752b5083d5e.jpg",
+     "checked": "2026-12-18"
     },
     {
      "group": "Ages 6+",
      "name": "LEGO Star Wars AT-AT 75440",
      "url": "https://kidsgearworld.com/product/lego-star-wars-at-at-building-set-75440-iconic-imperial-walker-vehicle-model-kit-for-kids-and-collectors-4890/",
      "why": "An Imperial walker to build, for Star Wars fans",
-     "price": 45.99,
+     "price": 59.99,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/7733248/6109817218837/212514/69b07067Ee6acac9f/42b10752b5083d5e.jpg",
-     "checked": "2026-12-07"
+     "checked": "2026-12-18"
     },
     {
      "group": "Ages 6+",
