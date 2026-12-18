@@ -1,0 +1,13 @@
+# Wave K2 (chat 3, rules of 18 Dec 2026, import Sat 19 Dec 2026 10:05 after the ALL UPDATES of chat 4 at 09:00; lessons
+# L288; owner 15/12: the UK, Ireland, Belgium, the Netherlands, Germany, Austria and the US, at most 50,000 per very big
+# shop, no marketplaces). The lines outside the UK are live first (sites/_shared/wave-k.js) with that ALL UPDATES (L165,
+# L194); then this file runs with -NoUpdates. Feeds: Awin 28052, 130025, 17453, 94341, 76100 and Daisycon 12554 are
+# downloaded by the same command; Linkwise 11742 was downloaded on 18 Dec 2026 07:19.
+# Dry runs on 18 Dec 2026 (feeds of 18 Dec): about 52,800 cards in all.
+wk-onlineschrauben-de:cgw   # online-schrauben DE (Awin 28052): screws, nuts, pins, wall plugs (~6,500 cards of 84,946 rows), Germany only
+wk-formadore-uk:hgw         # Formadore UK (Awin 130025): tableware, glasses, bedding, towels, candles, decor (~29,700)
+wk-salontopper-nl:wgw       # Salontopper NL (Daisycon 12554): nails, hair care and tools, skincare, make-up (~10,500), the Netherlands only
+wk-goettgen-de:wgw          # Goettgen DE (Awin 17453): rings, necklaces, earrings, bracelets (~5,200), Germany only
+lw-11742:wgw                # The Body Shop GR (Linkwise 11742): open again since 17 Dec 2026 (~265), Greece and Cyprus
+wk-jessup-us:wgw            # Jessup Beauty US (Awin 94341): make-up brushes and sets (~310), the US only
+wk-layla-us:hgw             # Layla Sleep US (Awin 76100): mattresses, bases, pillows, sheets (~30), the US only

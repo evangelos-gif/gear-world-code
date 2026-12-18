@@ -7,6 +7,7 @@
 // FIRST these lines live with ALL UPDATES, THEN the import. No site passes its view-group limit and TGW and HGW take no
 // new country (tests/worker/wave-k-list.test.mjs).
 const SRC = 'chat 3, 15 Dec 2026 (Awin joined-programme report of 14 Dec 2026 12:17, feeds refreshed 12-14 Dec 2026)';
+const SRC_K2 = 'chat 3, 18 Dec 2026 (wave K2: Awin, Daisycon and Linkwise downloads and feed profile of 18 Dec 2026 07:19-07:58)';
 
 export const WAVE_K = Object.freeze([
   // WGW + MGW: Ventis (Awin 80046, «Ventis EU», Awin region NL), its English feed, the Netherlands only.
@@ -14,5 +15,17 @@ export const WAVE_K = Object.freeze([
   { site: 'mgw', retailer: 'Ventis NL', countries: ['NL'], source: SRC },
   // WGW + MGW: bruno banani (Awin 23321, «bruno banani DE», Awin region DE), German feed, Germany only.
   { site: 'wgw', retailer: 'bruno banani DE', countries: ['DE'], language: 'de', source: SRC },
-  { site: 'mgw', retailer: 'bruno banani DE', countries: ['DE'], language: 'de', source: SRC }
+  { site: 'mgw', retailer: 'bruno banani DE', countries: ['DE'], language: 'de', source: SRC },
+  // Wave K2 (chat 3, 18 Dec 2026, feeds downloaded 18 Dec 2026 07:19-07:58; owner 15/12, the same list as K1). The UK shop of
+  // K2 (Formadore UK on HGW) needs no line, and The Body Shop GR (open again) keeps its line of sites/wgw/linkwise-gr.js.
+  // CGW: online-schrauben (Awin 28052, Awin region DE), German feed, Germany only.
+  { site: 'cgw', retailer: 'online-schrauben DE', countries: ['DE'], language: 'de', source: SRC_K2 },
+  // WGW: goettgen.de (Awin 17453, Awin region DE), German names, Germany only.
+  { site: 'wgw', retailer: 'Goettgen DE', countries: ['DE'], language: 'de', source: SRC_K2 },
+  // WGW: Salontopper.nl (Daisycon 12554, the Netherlands only in the feed), Dutch folders, the Netherlands only.
+  { site: 'wgw', retailer: 'Salontopper NL', countries: ['NL'], language: 'nl', source: SRC_K2 },
+  // WGW: Jessup Beauty (Awin 94341, Awin region US), feed in US dollars: the US only.
+  { site: 'wgw', retailer: 'Jessup Beauty US', countries: ['US'], source: SRC_K2 },
+  // HGW: Layla Sleep (Awin 76100, Awin region US), feeds in US dollars: the US only (HGW's US group is already there).
+  { site: 'hgw', retailer: 'Layla Sleep US', countries: ['US'], source: SRC_K2 }
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));

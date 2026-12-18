@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 export const CLOSED = [
-  { retailer: 'The Body Shop GR', network: 'Linkwise 11742', since: '2026-11-23', sites: ['wgw'] },
+  // The Body Shop GR (Linkwise 11742, closed 23 Nov 2026) is live again from 17 Dec 2026 (chat 3, 18 Dec, wave K2): not here.
   { retailer: 'Camping World UK', network: 'Awin 124426', since: '2026-11-24', sites: ['kgw'] },
   { retailer: 'TEMU', network: 'Daisycon 18371', since: '2026-12-02', sites: ['wgw', 'mgw', 'kgw', 'hgw', 'ggw'], why: 'Gear World disapproved by the programme' },
   { retailer: 'Rasendoktor DE', network: 'Awin 26999', since: '2026-12-03', sites: ['ggw'], why: 'programme suspended' },

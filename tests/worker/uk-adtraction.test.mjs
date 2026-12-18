@@ -110,7 +110,9 @@ test('L225 Sheet Story, Showery and Defender: bed linen, bathroom and home secur
 test('L225 the closed programmes: the clean-up hides The Body Shop GR and Camping World UK, their rules reject everything', async () => {
   const sql = closed.summarySql();
   assert.doesNotMatch(sql, /[%<>&|^]/, 'no character that breaks the cmd line of wrangler --command');
-  for (const r of ['The Body Shop GR', 'Camping World UK', 'TEMU', 'Rasendoktor DE']) assert.ok(sql.includes(`'${r}'`), r);
+  for (const r of ['Camping World UK', 'TEMU', 'Rasendoktor DE']) assert.ok(sql.includes(`'${r}'`), r);
+  // 18 Dec 2026 (wave K2, L288): The Body Shop GR is live again on Linkwise since 17 Dec: no longer hidden, its rules import again.
+  assert.ok(!sql.includes("'The Body Shop GR'"), 'The Body Shop GR is open again');
   // 2 Dec 2026 (L267): TEMU (Daisycon 18371, Gear World disapproved) on the five older sites, Rasendoktor DE (Awin 26999,
   // suspended 3 Dec) on GGW; their import rules reject everything from now on.
   assert.match(sql, /TEMU: Gear World disapproved by the programme \(Daisycon 18371, 2026-12-02\)/);
@@ -122,7 +124,8 @@ test('L225 the closed programmes: the clean-up hides The Body Shop GR and Campin
   assert.match(closed.idsSql(), /is_active = 1/);
   assert.equal(closed.updateSql([3, 4], false).trim(), "UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE id IN (3, 4);");
   const body = await import('../../tools/import-rules/lw-11742.mjs');
-  assert.match(body.classify({ name: 'Shea Body Butter 200ml' }).reject, /programme closed/);
+  assert.doesNotMatch(String(body.classify({ name: 'Shea Body Butter 200ml', feedCategory: 'ΣΩΜΑ > Περιποίηση Σώματος > Body Butter' }).reject || ''), /programme closed/);
+  assert.equal(body.CLOSED, undefined, 'The Body Shop GR is open again (17 Dec 2026)');
   // 9-10 Dec 2026 (L297): four Linkwise shops stopped (three programmes paused, Aithrio's feed withdrawn): hidden by the
   // clean-up on their sites, and their rules reject everything, so tonight's refresh cannot bring them back.
   for (const [id, shop, site] of [[13990, 'EMC Skin Care GR', 'wgw'], [12420, 'Laura Ashley GR', 'hgw'], [14027, 'DesignPlus GR', 'hgw'], [12125, 'Aithrio GR', 'hgw']]) {
