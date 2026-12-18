@@ -160,7 +160,7 @@ ${data.codes.map(c => codeItem(c, data)).join('\n')}
     <div class="gd-tips">
       <p class="gd-tip"><strong>How it works:</strong> Gear World does not sell anything. Each Gear World site shows the price and stock it last checked, and its button takes you to the retailer, where you check the final price and delivery before you buy.</p>
     </div>
-    <p class="gd-note"><a href="/stores/">All stores on Gear World</a> · <a href="/">Search every Gear World</a></p>
+    <p class="gd-note"><a href="/stores/">All stores on Gear World</a> · <a href="/">Search all our sites</a></p>
   </article>
 </main>
 `;

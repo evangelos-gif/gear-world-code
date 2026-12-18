@@ -528,7 +528,7 @@
         (best && best.name ? `<div class="gwh-photo-meta">${esc(tx("bestMatch", { world: best.name }))}</div>` : "") +
         `<div class="gwh-photo-hint">${esc(tx("editHint"))}</div></div>`;
       if (!results.length) {
-        html += `<div class="gwh-search-empty">${esc(hubText("noProductsAcross", {}, "No products found across the live Gear Worlds."))}</div>`;
+        html += `<div class="gwh-search-empty">${esc(hubText("noProductsAcross", {}, "No products found on our sites."))}</div>`;
       }
       for (const group of ordered) {
         const isBest = group.key === bestKey;
@@ -575,7 +575,7 @@
 
         input.value = data.query;
         const best = data.world || await classify(data);
-        say(hubText("searchingAll", { query: data.query }, `Searching all Gear Worlds for "${data.query}"...`));
+        say(hubText("searchingAll", { query: data.query }, `Searching all our sites for "${data.query}"...`));
         const plan = searchPlan(data);
         let query = data.query;
         let results = null;

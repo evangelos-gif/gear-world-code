@@ -99,7 +99,7 @@ test('L293: gearworldhub.com does not change: English for the UK and Google, its
   const g = await ask('https://gearworldhub.com/', { cc: 'US', ua: GOOGLEBOT });
   assert.equal(canonical(g.text), 'https://gearworldhub.com/');
   assert.ok(!g.text.includes('data-gw-edition'));
-  assert.ok(g.text.includes('<title>Gear World Hub – Compare Prices Across Every Gear World</title>'));
+  assert.ok(g.text.includes('<title>Gear World Hub – Compare Prices Across All Our Sites</title>'));
   const gr = await ask('https://gearworldhub.com/', { cc: 'GR' });
   assert.match(htmlTag(gr.text), /data-country-lang="el-GR"/);
   assert.ok(!gr.text.includes('data-gw-edition'), 'a Greek visitor on the Hub keeps the Hub page');
@@ -208,7 +208,7 @@ test('L293: the cookie banner and /about/ name only «Gear World» on gearworld.
   assert.ok(an.includes('if (text) text.textContent = GR_EDITION ? t.text.replace(/Gear World Hub/g, "Gear World") : t.text;'));
   const ab = readFileSync(`${PUB}/about/about.js`, 'utf8');
   assert.ok(ab.includes('=== "gr" ? " | Gear World" : " | Gear World Hub"'));
-  assert.ok(readFileSync(`${PUB}/about/index.html`, 'utf8').includes('/about/about.js?v=20261210-gr1'));
+  assert.ok(readFileSync(`${PUB}/about/index.html`, 'utf8').includes('/about/about.js?v=20261218-sites1'));
 });
 
 test('L293: legal.js on gearworld.gr: the Greek policies name «Gear World» and gearworld.gr, never «Hub»', () => {
@@ -228,7 +228,7 @@ test('L293: legal.js on gearworld.gr: the Greek policies name «Gear World» and
   assert.ok(Object.values(el).some(v => grText(v).includes('Gear World (gearworld.gr και gearworldhub.com)')), 'the privacy policy names gearworld.gr');
   assert.match(js, /dict = grEdition\(d, lang\)/);
   for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) {
-    assert.ok(readFileSync(`${PUB}/${p}/index.html`, 'utf8').includes('/legal/legal.js?v=20261217-app3'), p); // L332: a new ?v= (the cookies page changed)
+    assert.ok(readFileSync(`${PUB}/${p}/index.html`, 'utf8').includes('/legal/legal.js?v=20261218-sites1'), p); // L332: a new ?v= (the cookies page changed)
   }
 });
 

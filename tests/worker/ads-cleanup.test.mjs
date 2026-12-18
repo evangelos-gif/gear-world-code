@@ -230,7 +230,7 @@ test('the Hub legal pages say what is there: no affiliate links on the Hub (sinc
   assert.match(disc, /<p class="lg-updated">Last updated: 24 November 2026<\/p>/);
   assert.match(disc, /never straight to a retailer\. The Hub itself has no affiliate links and no paid placements\. On a Gear World site/);
   assert.ok(!/Sovrn|Featured pick|one exception/.test(disc), 'no Sovrn card any more');
-  assert.match(disc, /\(search results, gift guides, deals and the world cards\) take you to pages of the Gear World sites, never straight to a retailer/);
+  assert.match(disc, /\(search results, gift guides, deals and the site cards\) take you to pages of the Gear World sites, never straight to a retailer/);
   // The card and its words are gone from the home page (L222).
   const home = readFileSync(`${PUB}/index.html`, 'utf8');
   assert.ok(!/data-gwh2="featured|Featured pick|sovrn/i.test(home), 'no Featured pick card');
@@ -291,8 +291,8 @@ test('the Hub deals slides speak of the retailers\' codes only while one runs, o
   }
   assert.equal(h.hasRealDeals(deals, true, at('2026-12-28')), true);
   assert.equal(h.hasRealDeals(deals, false, at('2026-12-28')), false);
-  // The winter slide is named after the season, like the others ("... across 13 Gear Worlds"), never "sales".
-  assert.equal(h.strings.salesTitle[0], 'After Christmas across 13 Gear Worlds');
+  // The winter slide is named after the season, like the others ("... across 13 sites", L336), never "sales".
+  assert.equal(h.strings.salesTitle[0], 'After Christmas across 13 sites'); // L336: sites, never Gear Worlds
   for (const k of ['salesTitle', 'salesEyebrow']) {
     assert.equal(h.strings[k].length, 12);
     for (const t of h.strings[k]) assert.ok(!/sale|soldes|saldi|rebajas|saldos|uitverkoop|ulje|reduceri|распродаж|εκπτώσ|Schlussverkauf/i.test(t), `${k}: ${t}`);
@@ -309,7 +309,7 @@ test('the Hub: styles.css (not loaded by the page) keeps no rule of the sponsore
   assert.ok(!/gwh-business|sponsor|shop/i.test(css));
   const index = readFileSync(`${PUB}/index.html`, 'utf8');
   assert.ok(!/\/styles\.css/.test(index), 'the page does not load styles.css');
-  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+|20261207-look\d+|20261210-gr\d+|20261213-shop\d+)/.test(index), 'translations.js (a later version since L153, L175, L180)');
+  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+|20261207-look\d+|20261210-gr\d+|20261213-shop\d+|20261218-sites1)/.test(index), 'translations.js (a later version since L153, L175, L180)');
   assert.ok(/\/hub-v2\.css\?v=(20261108-cleanup1|20261109-compliance\d+|20261116-stores\d+|20261120-popup\d+|20261123-mega\d+|20261123-app\d+|20261207-look\d+|20261217-app\d+)/.test(index), 'hub-v2.css (a later version since L107; L166 the Stores card; L218 the Google Play row)');
   assert.ok(!/partner/i.test(index));
 });

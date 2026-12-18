@@ -28,7 +28,7 @@ export const GR_EXTRA = {
   'Search products, brands or categories': 'Αναζήτηση προϊόντων, μαρκών ή κατηγοριών',
   'and similar': 'και παρόμοια',
   'To see or change your choice, turn on JavaScript, or clear this site\'s data in your browser settings.':
-    'Για να δείτε ή να αλλάξετε την επιλογή σας, ενεργοποιήστε τη JavaScript ή διαγράψτε τα δεδομένα αυτού του site από τις ρυθμίσεις του προγράμματος περιήγησης.',
+    'Για να δείτε ή να αλλάξετε την επιλογή σας, ενεργοποιήστε τη JavaScript ή διαγράψτε τα δεδομένα αυτής της ιστοσελίδας από τις ρυθμίσεις του προγράμματος περιήγησης.',
 };
 
 const STR = String.raw`"(?:[^"\\\n]|\\.)*"`;

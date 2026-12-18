@@ -10,7 +10,7 @@ const HOME = read('public/index.html');
 const meta = (html, attr, name) => (html.match(new RegExp(`<meta ${attr}="${name}" content="([^"]*)">`)) || [])[1] || '';
 
 test('L312: the Hub title, description and share tags speak of comparing prices, not of gift ideas', () => {
-  assert.match(HOME, /<title>Gear World Hub – Compare Prices Across Every Gear World<\/title>/);
+  assert.match(HOME, /<title>Gear World Hub – Compare Prices Across All Our Sites<\/title>/);
   for (const [attr, name] of [['name', 'description'], ['property', 'og:title'], ['property', 'og:description'], ['property', 'og:image:alt'], ['name', 'twitter:title'], ['name', 'twitter:description']]) {
     const v = meta(HOME, attr, name);
     assert.ok(v, name);

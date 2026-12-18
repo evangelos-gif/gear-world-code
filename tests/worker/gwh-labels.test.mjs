@@ -49,12 +49,12 @@ test('search labels: the waiting text names no list of sites, in all 11 language
   const list = JSON.parse(m[1]);
   assert.equal(list.length, LOCALES.length);
   for (const l of LOCALES) assert.ok(code.includes(`"${l}"`), `the Hub has ${l}`);
-  assert.equal(list[0], 'Searching all Gear Worlds...');
-  assert.equal(list[1], 'Αναζήτηση σε όλα τα Gear Worlds...');
+  assert.equal(list[0], 'Searching all our sites...'); // L336: sites, never Gear Worlds
+  assert.equal(list[1], 'Αναζήτηση σε όλες τις ιστοσελίδες μας...');
   list.forEach((text, i) => {
     assert.ok(typeof text === 'string' && text.trim().length > 10, LOCALES[i]);
     assert.ok(!/\b[A-Z]GW\b/.test(text), `no site codes in ${LOCALES[i]}: ${text}`);
-    assert.ok(text.includes('Gear Worlds'), `the name "Gear Worlds" stays in ${LOCALES[i]}`);
+    assert.ok(!text.includes('Gear Worlds'), `never "Gear Worlds" in ${LOCALES[i]} (L336)`);
     assert.ok(text.endsWith('...'), `${LOCALES[i]} ends like the other waiting texts`);
     if (i > 0) assert.notEqual(text, list[0], `translated in ${LOCALES[i]}`);
   });
@@ -64,7 +64,7 @@ test('search labels: the waiting text names no list of sites, in all 11 language
 test('search labels: the page loads the new app.js and translations.js (new ?v=, lessons L31)', () => {
   const html = read('public/index.html');
   assert.match(html, /<script src="\/app\.js\?v=(20261026-labels1|20261114-badges\d+|20261120-search\d+|20261207-look\d+)"><\/script>/);
-  assert.match(html, /<script src="\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+|20261207-look\d+|20261210-gr\d+|20261213-shop\d+)"><\/script>/);
+  assert.match(html, /<script src="\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+|20261207-look\d+|20261210-gr\d+|20261213-shop\d+|20261218-sites1)"><\/script>/);
   assert.ok(!html.includes('app.js?v=20261005-mobile3') && !html.includes('translations.js?v=20261005-search-gr-final'), 'old ?v= gone');
 });
 

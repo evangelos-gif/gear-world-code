@@ -114,7 +114,7 @@ test('L282: theme.js in <head> before the styles, light for everyone (owner 6/12
   const head = HOME.slice(0, HOME.indexOf('</head>'));
   assert.ok(head.indexOf('<script src="/theme.js?v=20261206-light1"></script>') > 0);
   // L293 (10/12/2026): hub-look.js changed again (the title of My list on gearworld.gr).
-  assert.ok(HOME.includes('/hub-look.js?v=20261210-gr1') && LIST.includes('/hub-look.js?v=20261210-gr1'), 'new ?v= for the changed hub-look.js (L31)');
+  assert.ok(HOME.includes('/hub-look.js?v=20261218-sites1') && LIST.includes('/hub-look.js?v=20261218-sites1'), 'new ?v= for the changed hub-look.js (L31)');
   assert.ok(head.indexOf('/theme.js?v=') < head.indexOf('/hub-v2.css?v='), 'before the styles: a light page never flashes dark');
   assert.ok(head.indexOf('/hub-v2.css?v=20261217-app2') < head.indexOf('/hub-look.css?v=20261209-pc1'), 'hub-look.css after hub-v2.css');
   const run = (stored) => {
@@ -145,7 +145,7 @@ test('L282: the header has My list and Settings (Dark / Light); the menu and the
 });
 
 test('L282, L107: the title and the deals section say what is there; «Picked from N Gear Worlds» waits hidden for /api/picks', () => {
-  assert.match(HOME, /<title>Gear World Hub – Compare Prices Across Every Gear World<\/title>/);
+  assert.match(HOME, /<title>Gear World Hub – Compare Prices Across All Our Sites<\/title>/);
   assert.ok(!/Gifts &amp; Deals|This week's deals/.test(HOME));
   assert.match(HOME, /<h2 data-gwh2="dealsTitle">Retailer codes and campaigns<\/h2>/);
   // Owner, 6/12/2026 (idea A): the picks stand next to the search, in place of the seasonal card, and only there.
@@ -158,7 +158,7 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   const lookJs = read('hub-look.js');
   assert.match(lookJs, /const PICKS_PER_PAGE = 4;/);
   assert.ok(!/setInterval|setTimeout\([^)]*picks\.page/.test(lookJs), 'the products turn only with the arrows (L35)');
-  assert.ok(HOME.indexOf('/hub-look.js?v=20261210-gr1') < HOME.indexOf('/hub-v2.js?v=20261217-app2'), 'the card is ready before the gift finder and ?q= run');
+  assert.ok(HOME.indexOf('/hub-look.js?v=20261218-sites1') < HOME.indexOf('/hub-v2.js?v=20261218-sites1'), 'the card is ready before the gift finder and ?q= run');
   assert.ok(!/href="[^"]*\/(go|out)\//.test(HOME), 'no /go/ or /out/ link');
   const js = read('hub-v2.js');
   const nav = JSON.parse(js.match(/\n\s+navDeals: (\[[^\n]+\]),/)[1]);
@@ -168,7 +168,7 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   for (const t of [...nav, ...title]) assert.ok(!/\bdeals?\b|προσφορ|Angebote|Offres|Offerte|Ofertas|Aanbieding|Скидк|Okazj/i.test(t), t);
   // The description of the home page (12 languages) promises price comparison, not deals or offers that come and go;
   // gift ideas are one topic at most, never the identity (owner, 13/12/2026, L312).
-  assert.match(HOME, /<meta name="description" content="Search and compare prices across every Gear World: [^"]*">/);
+  assert.match(HOME, /<meta name="description" content="Search and compare prices across all our sites: [^"]*">/);
   assert.ok(!/Find gift ideas for everyone/.test(HOME));
   const metaDesc = vm.runInNewContext(`[${read('translations.js').match(/metaDesc: \[([\s\S]*?)\n    \]/)[1]}]`);
   for (const d of metaDesc) assert.ok(!/\bdeals?\b|προσφορ|Angebote|promos|offerte|ofertas|aanbieding|oferta\b|предложени|okazj/i.test(d), d);
@@ -179,7 +179,7 @@ test('L282: /my-list/ is not for Google, opens in the chosen colours and languag
   assert.match(LIST, /<link rel="canonical" href="https:\/\/gearworldhub\.com\/my-list\/">/);
   assert.ok(LIST.indexOf('/theme.js?v=20261206-light1') < LIST.indexOf('/hub-v2.css?v=20261207-look1'));
   assert.match(LIST, /<body class="gwh2 gwh3-list-body">/);
-  assert.match(LIST, /<script src="\/hub-look\.js\?v=20261210-gr1" defer><\/script>/);
+  assert.match(LIST, /<script src="\/hub-look\.js\?v=20261218-sites1" defer><\/script>/);
   assert.match(LIST, /We don't sell products: we link to retailers and may earn a commission\./, 'the footer line (L101)');
   assert.match(LIST, /<a href="\/affiliate-disclosure\/" data-gwh3="howItWorks">How this works<\/a>/);
   assert.ok(!/style=|\son[a-z]+="|\/(out|go)\//.test(LIST));
@@ -203,7 +203,7 @@ test('L282: the cookies page names gwh-theme and gwh-my-list (11 languages), wit
     assert.ok(d[list] && /Gear.World/.test(d[list]), `${f}: My list`);
     assert.ok(d['Last updated: 17 December 2026'] && d['Last updated: 17 December 2026'].includes('2026'), f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3)";/);
+  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3|20261218-sites1)";/);
   assert.ok(read('theme.js').includes('localStorage.getItem("gwh-theme")'));
   assert.ok(read('hub-look.js').includes('const LIST_KEY = "gwh-my-list";'));
 });

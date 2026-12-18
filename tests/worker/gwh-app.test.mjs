@@ -44,7 +44,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.ok(HOME.indexOf(APP_START) > HOME.indexOf('<div class="gwh2-popular">') && HOME.indexOf(APP_START) > copy, 'after the popular searches, in the hero');
   assert.ok(HOME.indexOf(APP_START) < HOME.indexOf('<aside class="gwh3-picks gwh3-hero-picks"'), 'before the products beside the search (owner 6/12/2026, idea A)');
   assert.ok(row.includes('<div class="gwh2-app" id="gwh2App" hidden>'), 'hidden until hub-v2.js shows it');
-  assert.ok(row.includes('<span class="gwh2-app-name" translate="no">Gear World app</span> <span data-gwh2="appLine">Search every Gear World from your phone.</span>'));
+  assert.ok(row.includes('<span class="gwh2-app-name" translate="no">Gear World app</span> <span data-gwh2="appLine">Search all our sites from your phone.</span>'));
   assert.ok(row.includes(`<a class="gwh2-app-badge" href="${LINK}" target="_blank" rel="noopener" data-gwh2-aria="appBadge" aria-label="Get it on Google Play">`), 'the app\'s page, with the Hub in utm_source');
   assert.ok(row.includes('<img src="/play/google-play-en.png?v=20261123-app1" data-gwh2-badge alt="" width="646" height="250" decoding="async">'), 'Google\'s English badge, versioned (L31)');
   assert.ok(!row.includes('<button') && !row.includes('gwh2AppClose'), 'no close button (L332, owner 17 Dec 2026: the two links stay)');
@@ -56,7 +56,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.ok(row.indexOf('gwh2-app-apple') < row.indexOf('play.google.com'), 'App Store first (Apple\'s rule)');
   assert.ok(!/\/(out|go)\//.test(body), 'not a product link');
   assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-app1|20261207-look1|20261217-app2)">/);
-  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1|20261211-ph1|20261213-eur1|20261215-gr1|20261217-app2)" defer><\/script>/); // L222: a later version (the Featured pick gone)
+  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1|20261211-ph1|20261213-eur1|20261215-gr1|20261217-app2|20261218-sites1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
 });
 
 test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, described by the Hub tool', () => {
@@ -114,8 +114,9 @@ test('L218: the texts of the row in the 11 languages of the Hub (the badge text 
     assert.equal(new Set(list.slice(1).filter((s, i) => !same(i + 1))).has(list[0]), false, `${key}: translated`);
     assert.ok(list.every(s => !L107.test(s)), `${key}: no L107 word`);
   }
-  assert.equal(h.strings.appLine[0], 'Search every Gear World from your phone.');
-  assert.ok(h.strings.appLine.every(s => s.includes('Gear World')), 'the name stays');
+  assert.equal(h.strings.appLine[0], 'Search all our sites from your phone.'); // L336
+  // L336: the line says «our sites»; the name stays in its own span, «Gear World app», never translated.
+  assert.ok(h.strings.appLine.every(s => !/Gear Worlds?|κόσμ/.test(s)), 'sites, never Gear Worlds');
   assert.equal(h.strings.appBadge[0], 'Get it on Google Play');
   assert.ok(h.strings.appBadge.every(s => s.includes('Google Play')));
   assert.equal(h.strings.appBadge[h.locales.indexOf('el-GR')], 'Αποκτήστε το στο Google Play');
@@ -251,7 +252,7 @@ test('L218, L332: the cookies page no longer names gwh2-app-closed (no close but
     const d = JSON.parse(read(`legal/i18n/${f}`));
     assert.match(d['Last updated: 17 December 2026'], /17/, f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "20261217-app3";/);
-  for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) assert.ok(read(`${p}/index.html`).includes('/legal/legal.js?v=20261217-app3'), p);
+  assert.match(read('legal/legal.js'), /var VERSION = "20261218-sites1";/);
+  for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) assert.ok(read(`${p}/index.html`).includes('/legal/legal.js?v=20261218-sites1'), p);
   assert.ok(read('hub-v2.js').includes('localStorage.removeItem("gwh2-app-closed")'), 'an old close is cleared');
 });

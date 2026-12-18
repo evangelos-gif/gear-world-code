@@ -247,7 +247,7 @@ export function renderIndex(data) {
     <ul class="gd-list">
 ${cards}
     </ul>
-    <p class="gd-note">Not what you are looking for? <a href="/#gifts">Use the gift finder</a> to search every Gear World by who the gift is for and your budget.</p>
+    <p class="gd-note">Not what you are looking for? <a href="/#gifts">Use the gift finder</a> to search all our sites by who the gift is for and your budget.</p>
   </article>`;
   const jsonLd = {
     '@context': 'https://schema.org', '@type': 'ItemList', name: 'Christmas gift guides', url: canonical, numberOfItems: data.guides.length,

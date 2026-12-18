@@ -326,7 +326,7 @@ ${byCountry.get(c).map(item).join('\n')}
     <h1>Stores on Gear World</h1>
     <p class="gd-lead">Big stores listed across the 13 Gear World sites: where each one delivers, its discount codes and store campaigns with their end dates, and which Gear World sites list its products.</p>
     <p class="gd-checked">Checked ${day(data.checked)}.</p>${groups}
-    <p class="gd-note">Looking for something else? <a href="/">Search every Gear World</a> from the home page.</p>
+    <p class="gd-note">Looking for something else? <a href="/">Search all our sites</a> from the home page.</p>
   </article>
 </main>
 `;

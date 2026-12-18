@@ -368,7 +368,7 @@ try {
       tiles: document.querySelectorAll('#gwh3PickGrid .gwh3-tile').length,
       links: [...document.querySelectorAll('#gwh3PickGrid a[href]')].map(a => a.href)
     }));
-    check(picks.shown && picks.title === 'Picked from 8 Gear Worlds' && picks.tiles === 4, `${tag}: «Picked from 8 Gear Worlds», 4 products at a time (owner 6/12/2026, idea A)`, JSON.stringify({ title: picks.title, tiles: picks.tiles }));
+    check(picks.shown && picks.title === 'Picked from 8 of our sites' && picks.tiles === 4, `${tag}: «Picked from 8 of our sites», 4 products at a time (owner 6/12/2026, idea A)`, JSON.stringify({ title: picks.title, tiles: picks.tiles }));
     // Owner, 6/12/2026 (idea A): the products stand where the seasonal card was. On the PC beside the search, all 4 on the
     // first screen; on the phone under the search, and the search itself stays on the first screen.
     const place = await page.evaluate(() => {
@@ -474,7 +474,7 @@ try {
     await page.goto(base + '/my-list/', { waitUntil: 'load' });
     await page.waitForTimeout(300);
     const list = await page.evaluate(() => ({ cards: document.querySelectorAll('#gwh3List .gwh3-card').length, link: (document.querySelector('#gwh3List .gwh3-view') || {}).href || '', meta: (document.querySelector('#gwh3List .gwh3-card-meta') || {}).textContent || '', summary: document.getElementById('gwh3ListSummary').textContent, theme: document.documentElement.getAttribute('data-theme'), robots: (document.querySelector('meta[name="robots"]') || {}).content || '' }));
-    check(list.cards === 1 && /^https:\/\/technologygearworld\.com\/product\/test-500$/.test(list.link) && list.meta === 'Saved on Technology Gear World' && list.summary === 'Products: 1 · Retailers: 1 · Gear Worlds: 1',
+    check(list.cards === 1 && /^https:\/\/technologygearworld\.com\/product\/test-500$/.test(list.link) && list.meta === 'Saved on Technology Gear World' && list.summary === 'Products: 1 · Retailers: 1 · Sites: 1',
       `${tag}: /my-list/ shows the saved product, its Gear World and its page`, JSON.stringify(list));
     check(list.theme === 'light' && /noindex/.test(list.robots), `${tag}: /my-list/ in the chosen colours, not in Google (noindex)`, JSON.stringify({ theme: list.theme, robots: list.robots }));
     await page.screenshot({ path: join(shotsDir, `look-${vp.name}-mylist-light.png`) });
@@ -570,7 +570,7 @@ try {
         check(day === '2026-12-25' ? /^\d+ d \d+ h \d+ min to go$/.test(info.count) : /^\d+ h \d+ min to go$/.test(info.count), `${tag}: countdown to New Year`, info.count);
         check(info.title === 'Counting down to New Year 2027', `${tag}: the year in the title`, info.title);
         const btn = await page.evaluate(() => { const a = document.querySelector('#gwh2Campaigns [data-gwh2-season] .gwh2-btn'); return a ? `${a.getAttribute('href')} ${a.textContent.trim()}` : ''; });
-        check(btn === '#worlds Choose a world', `${tag}: its button opens the 13 Gear Worlds`, btn);
+        check(btn === '#worlds What are you looking for?', `${tag}: its button opens the 13 sites`, btn);
       } else check(!info.count, `${tag}: no countdown`);
     }
     await page.locator('#gwh2Campaigns').screenshot({ path: join(shotsDir, `strip-${want || 'none'}-${vp.name}${opts.dark ? '-dark' : ''}.png`) });

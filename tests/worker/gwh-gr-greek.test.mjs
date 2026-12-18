@@ -117,9 +117,9 @@ test('L305: gearworldhub.com keeps its English page, with English share tags and
     assert.ok(text.includes('/play/google-play-en.png'));
   }
   const { text } = await page('https://gearworldhub.com/', 'googlebot');
-  assert.match(text, /<title>Gear World Hub – Compare Prices Across Every Gear World<\/title>/);
+  assert.match(text, /<title>Gear World Hub – Compare Prices Across All Our Sites<\/title>/);
   assert.ok(!/<option value="el-GR" selected/.test(text));
-  assert.ok(text.includes('Choose a world') || text.includes('CHOOSE A WORLD'), 'still English on gearworldhub.com');
+  assert.ok(text.includes('WHAT ARE YOU LOOKING FOR?'), 'still English on gearworldhub.com'); // L336
 });
 
 test('L305: translateGrHtml changes texts and the three label attributes only, never scripts, styles or addresses', () => {
@@ -134,6 +134,6 @@ test('L305: translateGrHtml changes texts and the three label attributes only, n
   assert.ok(out.includes('<!-- >Search< -->'));
   assert.ok(out.includes('value="Search"') && out.includes('href="/Search"'));
   assert.ok(!out.includes('placeholder="Search products'));
-  assert.equal(grText('Picked from 8 Gear Worlds'), 'Επιλογές από 8 Gear Worlds');
+  assert.equal(grText('Picked from 8 of our sites'), 'Επιλογές από 8 ιστοσελίδες μας'); // L336
   assert.equal(grText('Nothing like this text exists'), null);
 });

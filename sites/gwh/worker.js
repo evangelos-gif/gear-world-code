@@ -2108,10 +2108,10 @@ export const GR_HOST = "gearworld.gr";
 export const GR_ORIGIN = "https://gearworld.gr";
 export const HUB_ORIGIN = "https://gearworldhub.com";
 export const GR_TITLE = "Gear World – Σύγκριση τιμών για ό,τι ψάχνετε";
-export const GR_DESCRIPTION = "Αναζητήστε και συγκρίνετε τιμές σε όλα τα Gear Worlds: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ.";
-export const GR_EYEBROW = "ΜΙΑ ΑΝΑΖΗΤΗΣΗ. ΟΛΑ ΤΑ GEAR WORLDS.";
+export const GR_DESCRIPTION = "Αναζητήστε και συγκρίνετε τιμές σε όλες τις ιστοσελίδες μας: ρούχα εργασίας και εργαλεία, τεχνολογία, σπίτι και κήπο, μόδα, παιδικά, ταξίδια, αυτοκίνητο, σπορ.";
+export const GR_EYEBROW = "ΜΙΑ ΑΝΑΖΗΤΗΣΗ. ΟΛΕΣ ΟΙ ΙΣΤΟΣΕΛΙΔΕΣ ΜΑΣ.";
 export const GR_H1 = "Τι <span>ψάχνετε;</span>";
-export const GR_LEAD = "Γράψτε το, πείτε το ή φωτογραφίστε το. Ψάχνουμε σε όλα τα 13 Gear Worlds μαζί.";
+export const GR_LEAD = "Γράψτε το, πείτε το ή φωτογραφίστε το. Ψάχνουμε σε όλες τις 13 ιστοσελίδες μας μαζί.";
 // The pages of gearworld.gr in its sitemap: the Greek pages (COUNTRY_LANGUAGE_PAGES without /my-list/, a page of one browser).
 export const GR_SITEMAP_PATHS = ["/", "/about/", "/privacy/", "/cookies/", "/terms/", "/affiliate-disclosure/", "/contact/"];
 const GR_PREVIEW = new WeakSet();
@@ -2283,13 +2283,13 @@ export function translateGrLegal(html) {
 // The share preview of gearworld.gr (Viber, Facebook, WhatsApp, X): Greek title and text, the Greek picture og-gr.jpg.
 // The Greek description of each other Greek page of gearworld.gr (the English one stays on gearworldhub.com).
 export const GR_PAGE_DESCRIPTIONS = {
-  "/about/": "Το Gear World είναι ένα δίκτυο ανεξάρτητων sites αναζήτησης προϊόντων και σύγκρισης τιμών, από τον ίδιο εκδότη, με διαχειριστή τον Evangelos Kalogerakis, Ηνωμένο Βασίλειο. Δεν πουλάμε προϊόντα.",
+  "/about/": "Το Gear World είναι ένα δίκτυο ανεξάρτητων ιστοσελίδων αναζήτησης προϊόντων και σύγκρισης τιμών, από τον ίδιο εκδότη, με διαχειριστή τον Evangelos Kalogerakis, Ηνωμένο Βασίλειο. Δεν πουλάμε προϊόντα.",
   "/my-list/": "Τα προϊόντα που αποθηκεύσατε στο Gear World, μόνο σε αυτό το πρόγραμμα περιήγησης.",
   "/privacy/": "Πώς χειρίζονται τα προσωπικά δεδομένα το Gear World και η εφαρμογή Gear World.",
   "/cookies/": "Ποια cookies και ποια αποθήκευση του προγράμματος περιήγησης χρησιμοποιεί το Gear World, και πώς αλλάζετε την επιλογή σας.",
-  "/terms/": "Οι όροι χρήσης του Gear World: τι κάνει, πόσο ακριβή είναι τα στοιχεία προϊόντων και τιμών, σύνδεσμοι προς άλλα sites, ευθύνη και εφαρμοστέο δίκαιο.",
+  "/terms/": "Οι όροι χρήσης του Gear World: τι κάνει, πόσο ακριβή είναι τα στοιχεία προϊόντων και τιμών, σύνδεσμοι προς άλλες ιστοσελίδες, ευθύνη και εφαρμοστέο δίκαιο.",
   "/affiliate-disclosure/": "Πώς κερδίζει χρήματα το δίκτυο Gear World μέσω affiliate links.",
-  "/contact/": "Πώς επικοινωνείτε με το Gear World: ερωτήσεις για το Gear World ή για ένα από τα sites του, ή ένα προϊόν ή μια τιμή που φαίνεται λάθος."
+  "/contact/": "Πώς επικοινωνείτε με το Gear World: ερωτήσεις για το Gear World ή για μία από τις ιστοσελίδες του, ή ένα προϊόν ή μια τιμή που φαίνεται λάθος."
 };
 export const GR_OG_IMAGE_ALT = "Gear World – σύγκριση τιμών για ό,τι ψάχνετε, με αποστολή στην Ελλάδα";
 export function grShareTags(html) {

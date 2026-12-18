@@ -4,7 +4,7 @@
   const COPY = {
     "en-GB": {
       eyebrow: "WEEKLY DEALS",
-      title: "Get the best deals from every Gear World.",
+      title: "Get the best deals from all our sites.",
       description: "About one email a week with discount codes that retailers publish and news from the Gear World sites. No spam.",
       emailLabel: "Email address",
       emailPlaceholder: "Your email address",
@@ -24,8 +24,8 @@
 
     "el-GR": {
       eyebrow: "ΕΒΔΟΜΑΔΙΑΙΕΣ ΠΡΟΣΦΟΡΕΣ",
-      title: "Οι καλύτερες προσφορές από κάθε Gear World.",
-      description: "Περίπου ένα email την εβδομάδα με κωδικούς έκπτωσης που δημοσιεύουν τα καταστήματα και νέα από τα sites του Gear World. Χωρίς spam.",
+      title: "Οι καλύτερες προσφορές από όλες τις ιστοσελίδες μας.",
+      description: "Περίπου ένα email την εβδομάδα με κωδικούς έκπτωσης που δημοσιεύουν τα καταστήματα και νέα από τις ιστοσελίδες του Gear World. Χωρίς spam.",
       emailLabel: "Διεύθυνση email",
       emailPlaceholder: "Το email σας",
       button: "Εγγραφή",
@@ -44,7 +44,7 @@
 
     "de-DE": {
       eyebrow: "WÖCHENTLICHE ANGEBOTE",
-      title: "Die besten Angebote aus jeder Gear World.",
+      title: "Die besten Angebote von allen unseren Websites.",
       description: "Etwa eine E-Mail pro Woche mit Rabattcodes, die Händler veröffentlichen, und Neuigkeiten von den Gear World Websites. Kein Spam.",
       emailLabel: "E-Mail-Adresse",
       emailPlaceholder: "Ihre E-Mail-Adresse",
@@ -64,7 +64,7 @@
 
     "fr-FR": {
       eyebrow: "BONS PLANS DE LA SEMAINE",
-      title: "Les meilleures offres de chaque Gear World.",
+      title: "Les meilleures offres de tous nos sites.",
       description: "Environ un e-mail par semaine avec les codes promo publiés par les marchands et les nouveautés des sites Gear World. Pas de spam.",
       emailLabel: "Adresse e-mail",
       emailPlaceholder: "Votre adresse e-mail",
@@ -84,7 +84,7 @@
 
     "it-IT": {
       eyebrow: "OFFERTE DELLA SETTIMANA",
-      title: "Le migliori offerte da ogni Gear World.",
+      title: "Le migliori offerte da tutti i nostri siti.",
       description: "Circa un'email a settimana con i codici sconto pubblicati dai negozi e le novità dei siti Gear World. Niente spam.",
       emailLabel: "Indirizzo email",
       emailPlaceholder: "Il tuo indirizzo email",
@@ -104,7 +104,7 @@
 
     "es-ES": {
       eyebrow: "OFERTAS SEMANALES",
-      title: "Las mejores ofertas de cada Gear World.",
+      title: "Las mejores ofertas de todos nuestros sitios.",
       description: "Aproximadamente un correo a la semana con códigos de descuento que publican las tiendas y novedades de los sitios Gear World. Sin spam.",
       emailLabel: "Correo electrónico",
       emailPlaceholder: "Tu correo electrónico",
@@ -124,7 +124,7 @@
 
     "pt-PT": {
       eyebrow: "OFERTAS DA SEMANA",
-      title: "As melhores ofertas de cada Gear World.",
+      title: "As melhores ofertas de todos os nossos sites.",
       description: "Cerca de um email por semana com códigos de desconto publicados pelas lojas e novidades dos sites Gear World. Sem spam.",
       emailLabel: "Endereço de email",
       emailPlaceholder: "O seu endereço de email",
@@ -144,7 +144,7 @@
 
     "nl-NL": {
       eyebrow: "WEKELIJKSE AANBIEDINGEN",
-      title: "De beste aanbiedingen uit elke Gear World.",
+      title: "De beste aanbiedingen van al onze websites.",
       description: "Ongeveer één e-mail per week met kortingscodes die winkels publiceren en nieuws van de Gear World-sites. Geen spam.",
       emailLabel: "E-mailadres",
       emailPlaceholder: "Uw e-mailadres",
@@ -164,7 +164,7 @@
 
     "sq-AL": {
       eyebrow: "OFERTAT E JAVËS",
-      title: "Ofertat më të mira nga çdo Gear World.",
+      title: "Ofertat më të mira nga të gjitha faqet tona.",
       description: "Rreth një email në javë me kode zbritjeje që publikojnë dyqanet dhe të reja nga faqet e Gear World. Pa spam.",
       emailLabel: "Adresa e emailit",
       emailPlaceholder: "Emaili juaj",
@@ -184,7 +184,7 @@
 
     "ro-RO": {
       eyebrow: "OFERTELE SĂPTĂMÂNII",
-      title: "Cele mai bune oferte din fiecare Gear World.",
+      title: "Cele mai bune oferte de pe toate site-urile noastre.",
       description: "Aproximativ un email pe săptămână cu coduri de reducere publicate de magazine și noutăți de pe site-urile Gear World. Fără spam.",
       emailLabel: "Adresă de email",
       emailPlaceholder: "Adresa dvs. de email",
@@ -204,7 +204,7 @@
 
     "ru-RU": {
       eyebrow: "ПРЕДЛОЖЕНИЯ НЕДЕЛИ",
-      title: "Лучшие предложения из каждого Gear World.",
+      title: "Лучшие предложения со всех наших сайтов.",
       description: "Примерно одно письмо в неделю с промокодами, которые публикуют магазины, и новостями сайтов Gear World. Без спама.",
       emailLabel: "Адрес электронной почты",
       emailPlaceholder: "Ваш адрес электронной почты",
@@ -224,7 +224,7 @@
 
     "pl-PL": {
       eyebrow: "COTYGODNIOWE OKAZJE",
-      title: "Najlepsze okazje ze wszystkich Gear World.",
+      title: "Najlepsze okazje ze wszystkich naszych stron.",
       description: "Mniej więcej jeden e-mail w tygodniu z kodami rabatowymi publikowanymi przez sprzedawców i nowościami ze stron Gear World. Bez spamu.",
       emailLabel: "Adres e-mail",
       emailPlaceholder: "Twój adres e-mail",
