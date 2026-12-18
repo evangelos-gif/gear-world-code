@@ -17,6 +17,12 @@ export type SavedItem = Product & {
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** L327: a product saved before the ?via=app update (Dec 2026) works the new way too: its plain /out/<id> link gets the
+ * same mark that outUrl() in api.ts adds today. Any other address is left exactly as it was. */
+export function withAppMark(url: string, base: string, id: string): string {
+  return url !== '' && url === `${base}/out/${encodeURIComponent(id)}` ? `${url}?via=app` : url;
+}
+
 export function toSaved(p: Product, today: string): SavedItem {
   return { ...p, savedAt: today, refreshedAt: '', notListed: false, imageFile: '' };
 }
@@ -95,7 +101,7 @@ export function parseSaved(text: string | null): SavedItem[] {
       checked: DAY.test(s(x.checked)) ? s(x.checked) : null,
       image: /^https:\/\//.test(s(x.image)) ? s(x.image) : '',
       productUrl: /^https:\/\//.test(s(x.productUrl)) ? s(x.productUrl) : s(x.base),
-      outUrl: /^https:\/\//.test(s(x.outUrl)) ? s(x.outUrl) : '',
+      outUrl: withAppMark(/^https:\/\//.test(s(x.outUrl)) ? s(x.outUrl) : '', s(x.base), id),
       savedAt: DAY.test(s(x.savedAt)) ? s(x.savedAt) : '',
       refreshedAt: DAY.test(s(x.refreshedAt)) ? s(x.refreshedAt) : '',
       notListed: x.notListed === true,
