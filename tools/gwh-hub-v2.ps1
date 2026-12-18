@@ -905,7 +905,7 @@ function Test-Site([string]$base, [bool]$isLive) {
     $listRes = Get-Web ($base + '/my-list/?gwcheck=' + $stamp) 'GB'
     $listHtml = $enc.GetString($listRes.bytes)
     $listOk = ($listRes.status -eq 200 -and $listHtml.Contains('<meta name="robots" content="noindex, follow">') -and $listHtml.Contains('/hub-look.js?v='))
-    if ($lookHome -and $picksRes.status -eq 200 -and $picksN -ge 4 -and -not $picksOut -and $listOk) { Say ('  Νέο look (L282): ΕΝΤΑΞΕΙ - «Picked from 8 Gear Worlds» με {0} προϊόντα, η σελίδα «My list», κανένα /out/' -f $picksN) $Ok }
+    if ($lookHome -and $picksRes.status -eq 200 -and $picksN -ge 4 -and -not $picksOut -and $listOk) { Say ('  Νέο look (L282): ΕΝΤΑΞΕΙ - «Picked from 8 of our sites» με {0} προϊόντα, η σελίδα «My list», κανένα /out/' -f $picksN) $Ok }
     else { Say ('  Νέο look (L282): ΠΡΟΣΟΧΗ - αρχική: {0}, /api/picks: απάντηση {1} με {2} προϊόντα, /out/: {3}, /my-list/: {4}' -f $lookHome, $picksRes.status, $picksN, $picksOut, $listOk) $Warn }
     # L222 (after L121): Sovrn turned the Hub down, so the home page has no Sovrn link, no «Featured pick» card and no
     # Sovrn script. Counted on the page only, nothing is opened.
