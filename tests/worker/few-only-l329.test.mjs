@@ -170,3 +170,30 @@ test('L331: subcategory counts of a few-retailer view: the same numbers, through
   }
   assert.match(read('src/db.js'), /Lessons L331/);
 });
+
+// Lessons L333 (18 Dec 2026): the cards of a few-retailer view on a site that groups offers are put in their order first
+// (only id, in_stock, price, gtin, MATERIALIZED), then tested for a better offer of their group only until the page is
+// full: Car's Greek tyres from 13.4 s (1,153,403 rows read) to 0.31 s, the same 24 cards.
+test('L333: few-retailer cards are sorted first and tested for a better offer only until the page is full; the same cards', async () => {
+  db.useLayout(agw);
+  const gr = viewFor(agw, 'GR', NOW);
+  const { fast, slow } = shop(7, 400, 3000);
+  for (const cat of CATS) {
+    for (const sort of ['featured', 'price-asc', 'newest']) {
+      for (const page of [1, 2, 3]) {
+        fast.log.length = 0;
+        const f = { category: cat, view: gr };
+        assert.deepEqual(plain(await db.listProducts(fast, f, { sort, page, perPage: 10 })), plain(await db.listProducts(slow, f, { sort, page, perPage: 10 })), `${cat} ${sort} ${page}`);
+        const q = fast.log.find(x => /NOT EXISTS/.test(x.text));
+        assert.ok(q && /WITH (gw_l\d+\(r\) AS \(VALUES [^)]*\)(, )?)*c AS MATERIALIZED \(SELECT p\.id AS id, p\.in_stock AS in_stock, p\.price AS price, p\.gtin AS gtin\s+FROM products p INDEXED BY idx_products_retailer WHERE /.test(q.text.replace(/\s+/g, ' ').replace(/WITH gw_l1\(r\) AS \(VALUES (\('[^']*'\)(, )?)+\), /, 'WITH ')), `${cat} ${sort}: sorted first`);
+        assert.ok(/FROM c CROSS JOIN products p ON p\.id = c\.id WHERE NOT EXISTS/.test(q.text.replace(/\s+/g, ' ')), 'then walked in that order');
+        const plan = planOf(fast, q).join(' | ');
+        assert.match(plan, /MATERIALIZE c/, plan);
+        assert.match(plan, /SCAN c/, plan);
+      }
+    }
+  }
+  const home = plain(await db.homeData(fast, agw.categories.map(c => c.slug), { view: gr }));
+  assert.deepEqual(home, plain(await db.homeData(slow, agw.categories.map(c => c.slug), { view: gr })), 'the home page too');
+  assert.match(read('src/db.js'), /Lessons L333/);
+});

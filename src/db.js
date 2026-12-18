@@ -380,12 +380,29 @@ function legacyStreamSql(where, hint = '', arm = '', extra = '') {
 // The cards of a WHERE, as a statement: cardSql() (window functions), or streamCardSql() when `stream` (fast mode on a site
 // that groups offers; on the older layout legacyStreamSql(), grouped or not). tailBinds: the binds after the WHERE's
 // (ORDER BY and LIMIT/OFFSET).
+// Lessons L333 (18 Dec 2026, Car Gear World after the measure of 17 Dec: "tyres-wheels from Greece 11 s, then 503 in
+// Greece and Germany"): the few-retailer views of L329 read their own rows through idx_products_retailer, but the cards
+// still tested every row for a better offer of its group (NOT EXISTS) BEFORE the sort: Car's Greek tyres, 100,145 rows,
+// 1,153,403 rows read and 13.4 s of D1 for one page of 24. Here the rows are first put in their order (only id, in_stock,
+// price and gtin, MATERIALIZED, ~100,000 rows from the index walk), then walked in that order, each row joined back to
+// its product and tested only until the page is full (LIMIT): the same cards in the same order, a few hundred tests.
+function fewStreamCardSql(where, order, tail = '') {
+  const same = side => `FROM products o INDEXED BY idx_products_group_key WHERE ${gkOf('o')} = ${gkOf(side)} AND ${asOther(where)}`;
+  const better = '(o.in_stock > c.in_stock OR (o.in_stock = c.in_stock AND (o.price < c.price OR (o.price = c.price AND o.id < c.id))))';
+  const cols = CARD_COLUMNS.split(',').map(x => `p.${x.trim()}`).join(', ');
+  return `WITH c AS MATERIALIZED (SELECT p.id AS id, p.in_stock AS in_stock, p.price AS price, p.gtin AS gtin
+      FROM products p${FEW_INDEX} WHERE ${where} ORDER BY ${order})
+    SELECT ${cols}, p.first_seen_at, p.gtin, ${gkOf('p')} AS gk, 1 AS rr, 1 AS rn,
+      (SELECT COUNT(DISTINCT o.retailer) ${same('p')}) AS offer_count
+    FROM c CROSS JOIN products p ON p.id = c.id WHERE NOT EXISTS (SELECT 1 ${same('c')} AND ${better}) ${tail}`;
+}
 function cardStatement(db, stream, where, binds, order, tail, tailBinds = [], hint = '') {
   if (!stream) return db.prepare(cardSql(where, order, tail)).bind(...binds, ...tailBinds);
   const w = byNumber(where);
   const o = byNumber(order, w.next);
   const t = byNumber(tail, o.next);
-  const sql = LAYOUT.legacy ? `${legacyStreamSql(w.sql, hint)}\n    ORDER BY ${o.sql} ${t.sql}` : streamCardSql(w.sql, o.sql, t.sql, hint);
+  const sql = LAYOUT.legacy ? `${legacyStreamSql(w.sql, hint)}\n    ORDER BY ${o.sql} ${t.sql}`
+    : hint === FEW_INDEX ? fewStreamCardSql(w.sql, o.sql, t.sql) : streamCardSql(w.sql, o.sql, t.sql, hint);
   return db.prepare(hoistLists(sql)).bind(...binds, ...tailBinds);
 }
 // The rows named p, read through `hint` (' INDEXED BY <index>' or ''): the new layout's table, or the older layout's view
