@@ -62,8 +62,10 @@
         "expo-router",
         "expo-status-bar",
         "expo-task-manager",
+        "expo-updates",
         "react-native",
-        "react-native-screens"
+        "react-native-screens",
+        "react-native-worklets"
       ]
     }
   }

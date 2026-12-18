@@ -22,7 +22,7 @@ import { FEATURE_KEYS, FEATURE_STRINGS } from '../src/i18n/feature-strings.ts';
 import { LOOK_KEYS, LOOK_STRINGS } from '../src/i18n/look-strings.ts';
 import { picksPage, PICKS_PER_PAGE } from '../src/lib/picks-pages.ts';
 import { wordCut, textEm } from '../src/lib/name-lines.ts';
-import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, MAX_SAVED } from '../src/lib/saved.ts';
+import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, withAppMark, MAX_SAVED } from '../src/lib/saved.ts';
 import { formatPrice } from '../src/lib/format.ts';
 import {
   parsePhotoAnswer, photoErrorMessage, shrinkSize, base64ToBytes, isJpeg, searchPlan, isBrand, mergeResults, photoResults,
@@ -535,6 +535,12 @@ test('saved: kept on the phone, newest first, refreshed per world, broken data d
   const back = parseSaved(JSON.stringify([...merged, { key: 'BAD', id: '3', worldKey: 'CGW', base: 'https://x' }, { key: 'CGW:4', id: '4', worldKey: 'CGW', base: 'http://x' }]));
   assert.deepEqual(back.map(x => x.key), ['CGW:1', 'CGW:2'], 'only well-formed https items come back');
   assert.equal(back[0].price, 9.5);
+  assert.equal(back[0].outUrl, `${world.base}/out/1?via=app`, 'L327: saved today, the mark is already there');
+  const old = parseSaved(JSON.stringify([{ ...merged[0], outUrl: `${merged[0].base}/out/1` }, { ...merged[1], outUrl: 'https://other.example.com/out/2' }]));
+  assert.equal(old[0].outUrl, `${merged[0].base}/out/1?via=app`, 'L327: a product saved before the update gets the mark');
+  assert.equal(old[1].outUrl, 'https://other.example.com/out/2', 'any other address stays exactly as it was');
+  assert.equal(withAppMark('', 'https://x.com', '1'), '');
+  assert.equal(withAppMark('https://x.com/out/1?via=app', 'https://x.com', '1'), 'https://x.com/out/1?via=app', 'never twice');
   assert.deepEqual(parseSaved('not json'), []);
   assert.deepEqual(parseSaved(null), []);
   assert.equal(imageFileName(list[0]), 'cgw-1.jpg');
