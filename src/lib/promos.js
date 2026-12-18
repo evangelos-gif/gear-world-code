@@ -34,11 +34,16 @@ export function activePromos(site, now = Date.now(), view = site && site.promoVi
     .filter(p => p.start <= today && today <= p.end)
     // A code that ends at a given time on its last day (lessons L290: iQueens GR, 22:00 Greek time) goes at that moment.
     .filter(p => !p.until || (Number.isFinite(Date.parse(p.until)) && now < Date.parse(p.until)))
+    // A code that starts at a given time on its first day (lessons L335: Bensons for Beds MATTS10, Sunday 17:00 UK) shows
+    // from that moment; one whose start moment is not a time never shows (a typing mistake stays off the site).
+    .filter(p => !p.from || (Number.isFinite(Date.parse(p.from)) && now >= Date.parse(p.from)))
     .filter(complete)
     .filter(p => retailerInView(view, p.retailer))
     // A code for some countries only (lessons L324: NORMA24 DE delivers to Germany and Austria, its codes are for
     // Germany): shown only in the view of one of them. Without a view (tests, tools) every code shows, as above.
-    .filter(p => !Array.isArray(p.countries) || !view || !view.country || p.countries.includes(view.country))
+    // An unknown country is none of them (lessons L335): it shares the all view's cached copy with Canada and the other
+    // countries of that view, so a UK-only code shown to it would reach them too.
+    .filter(p => !Array.isArray(p.countries) || !view || p.countries.includes(view.country))
     .sort((a, b) => ((KIND_ORDER[a.kind] ?? 2) - (KIND_ORDER[b.kind] ?? 2)) || (Number(a.minSpend) || 0) - (Number(b.minSpend) || 0));
 }
 

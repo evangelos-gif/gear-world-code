@@ -113,7 +113,11 @@ const NO_CODES = ['VGW'];
 // Since L320 the Greek view has only what delivers to Greece: that code alone.
 // Since L324 (16 Dec 2026) WGW's Greek view has 3 (QNSFLASH10, Notino GR CHRISTMAS, iQueens GR 10QNSOFF), MGW's 2 (Notino GR,
 // TOBROS GR), HGW's German view 2 (NORMA24 DE) and AGW's US view 1 (AutoPartsToys US).
-const WORDS_IN = { WGW: { GR: ['{0} active codes', '3'] }, MGW: { GR: ['{0} active codes', '2'] }, HGW: { DE: ['{0} active codes', '3'] },
+// Since L335 (18 Dec 2026) the UK view (and Google's crawlers, which get it) has one code more on HGW (Bensons for Beds
+// MATTS10) and on MGW (EMP UK BOXINGDAY20): codes for the UK only, never in the all view, an unknown country included.
+const UK_ONLY = n => ({ GB: n, Googlebot: n, 'Googlebot US': n });
+const WORDS_IN = { WGW: { GR: ['{0} active codes', '3'] }, MGW: { GR: ['{0} active codes', '2'], ...UK_ONLY(['{0} active codes', '3']) },
+  HGW: { DE: ['{0} active codes', '3'], ...UK_ONLY(['{0} active codes and offers', '7']) },
   AGW: { US: ['1 active code', ''] }, TGW: Object.fromEntries(ESR.map(c => [c, ['1 active code', '']])), ZGW: { US: ['1 active code', ''] },
   KGW: { US: ['1 active code', ''] } };
 
@@ -133,7 +137,7 @@ async function allSites() {
 const UK_DAY = ukToday();
 const dayFrom = n => { const d = new Date(`${UK_DAY}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 // An end moment on the last day (L290: iQueens GR) goes too, so the copies run all day.
-const runningToday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-1), end: dayFrom(5), until: undefined })) });
+const runningToday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-1), end: dayFrom(5), until: undefined, from: undefined })) });
 const endedYesterday = site => ({ ...site, promos: site.promos.map(p => ({ ...p, start: dayFrom(-9), end: dayFrom(-1) })) });
 
 // A database with no rows (pages that read nothing), and one with the test products of the site (src/ reads it as D1).
@@ -250,7 +254,8 @@ test('L115: no bar on the sites without codes, nor on a site whose codes have en
 
 test('L115: the bar sits between the masthead row and the menu: one plain link that works without JavaScript (snapshot)', async () => {
   const sites = await allSites();
-  for (const [code, key, n] of [['CGW', '{0} active codes', '6'], ['HGW', '{0} active codes and offers', '6'], ['WGW', '{0} active codes and offers', '4']]) {
+  for (const [code, key, n] of [['CGW', '{0} active codes', '6'], ['HGW', '{0} active codes and offers', '7'], ['WGW', '{0} active codes and offers', '4']]) {
+    // HGW in the UK view: 7 since L335 (Bensons for Beds MATTS10, UK only).
     const site = runningToday(sites[code].site);
     const { html } = await visitor(site)('/about/', { DB: memoryDb(), CLICK_LOG: 'off', FX_FETCH }, 'GB');
     const v = encodeURIComponent(site.assetVersion);

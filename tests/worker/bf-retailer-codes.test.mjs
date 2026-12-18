@@ -270,7 +270,7 @@ test('L114: the Hub (hub-deals.json) lists the four codes without the code itsel
 test('L114: no code card on any of the 13 sites says "Shop at": the button is "View at <retailer>", the name untranslated', async () => {
   const sites = await allSites();
   const day = at('2026-11-20');
-  const running = p => ({ ...p, start: '2026-11-01', end: '2026-12-31' });
+  const running = p => ({ ...p, start: '2026-11-01', end: '2026-12-31', from: undefined });
   const sample = { id: 'joybuy-sample', retailer: 'Joybuy', slug: 'joybuy', awinMid: 123932, currency: 'GBP', kind: 'code', campaign: 'Black Friday', code: 'SAMPLE10',
     off: 10, minSpend: 50, url: 'https://www.joybuy.co.uk/', sites: [], start: '2026-11-01', end: '2026-12-31' };
   let cards = 0;

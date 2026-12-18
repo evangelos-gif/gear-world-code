@@ -76,6 +76,27 @@ export function linkwiseDeepLink(productLink, programme, landing) {
   return out;
 }
 
+// An Adtraction promo's tracking link (lessons L335: Bensons for Beds on HGW): the retailer's own tracking address
+// (https://<host>/t/t?a=<ad>&as=<our channel>&t=2&tk=1&url=<landing>) made from one tracking link of its own products,
+// with the promo's landing page as url, last (affiliateTarget then puts our epi before it). Our channel is taken from
+// that link only, never written in the code (like Linkwise, lessons L226); the product's own parameters (cupa_sku, fid,
+// its url) are left out. null unless the link is an Adtraction link on exactly that host and the landing page is an https
+// address of the same retailer (the host without its first part, e.g. bensonsforbeds.co.uk).
+export function adtractionDeepLink(productLink, host, landing) {
+  let u;
+  let land;
+  try { u = new URL(String(productLink || '')); land = new URL(String(landing || '')); } catch { return null; }
+  const want = String(host || '').toLowerCase();
+  if (networkOfLink(u) !== 'adtraction' || u.protocol !== 'https:' || u.hostname.toLowerCase() !== want) return null;
+  const base = want.split('.').slice(1).join('.');
+  const landHost = land.hostname.toLowerCase();
+  if (land.protocol !== 'https:' || base.split('.').length < 2 || !(landHost === base || landHost.endsWith(`.${base}`))) return null;
+  const out = new URL(`https://${want}/t/t`);
+  for (const k of ['a', 'as', 't', 'tk']) if (u.searchParams.get(k)) out.searchParams.set(k, u.searchParams.get(k));
+  out.searchParams.set('url', land.toString());
+  return out;
+}
+
 // The link with our reference added (a new URL), the same link when it already has one or has no place for it, or null
 // when it is not a CJ, bol.com, Linkwise, Rakuten, Adtraction or Daisycon tracking link.
 export function withNetworkSubId(target, clickRef) {

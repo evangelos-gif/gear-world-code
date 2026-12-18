@@ -11,6 +11,9 @@
 //   network   'linkwise' for a Linkwise programme (lessons L290): no awinMid; linkwiseProgramme is its Linkwise id, and /go/
 //             takes the tracking link of the retailer's own products in the site's database with url as the landing page
 //             (our Linkwise code lives only in those links, never here, lessons L226)
+//             'adtraction' for an Adtraction programme (lessons L335): no awinMid; adtractionHost is the retailer's own
+//             tracking host (e.g. ion.bensonsforbeds.co.uk), and /go/ takes the tracking link of the retailer's own products
+//             on that host with url as the landing page (our Adtraction channel lives only in those links, never here)
 //   sites     site codes that show it (only sites where the retailer fits)
 //   kind      'code' (code, off or pct, minSpend: money off, or pct = the retailer's own percentage, e.g. 10 for 10%,
 //             lessons L186; minSpend 0 = no minimum; on: the one product line a code is for, e.g. 'iK1S', lessons L196), 'coupon' (off, minSpend: money off with no code to type, the retailer's
@@ -20,6 +23,8 @@
 //   start/end first and last day (YYYY-MM-DD, UK time); bar: emoji shown in the top bar (one per site)
 //   until     optional end moment on the last day (ISO time in UTC), when the retailer's code ends before midnight UK time
 //             (lessons L290: iQueens GR ends 16 Dec 2026 22:00 Greek time = 20:00 UK)
+//   from      optional start moment on the first day (ISO time in UTC), when the retailer's code starts after midnight UK time
+//             (lessons L335: Bensons for Beds MATTS10 from Sunday 20 Dec 2026 17:00 UK)
 //   source    where it came from, for checking later
 //   freeDelivery optional (a code only): the retailer's delivery charge waived from minSpend, no amount (lessons L330)
 //   countries optional: the visitor countries (2-letter codes) whose view shows the code, when its retailer delivers to
@@ -221,6 +226,24 @@ const DREAM_PAIRS = { retailer: 'Dream Pairs', slug: 'dream-pairs', awinMid: 760
   url: 'https://www.dreampairs.com/products/kids-adjustable-drawstring-winter-snow-boots-kkumsb2503',
   source: `Awin email "Dream Pairs (76022): Kids Snow Boots 45% OFF Code" (an emoji left out), received 16 Dec 2026 (offers #107; ${OFFERS_1712})` };
 
+// The offers the owner approved on 18 Dec 2026 (lessons L335; plan, chat 3 block «Παρ 18/12 10:15 (3) · ΓΙΑ ΤΗ 4»; chat 4
+// read the emails, Gmail read-only). Both for the UK view only (`countries`), each on the one site of its retailer. No bar.
+const OFFERS_1812 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 18/12: 127,128», 18 Dec 2026';
+// Bensons for Beds (Home Gear World: 910 products, UK), Adtraction email of 17 Dec 2026: "Start: 20/12/2026 17:00 End:
+// 21/12/2026 09:00 Code: MATTS10 Offer: 10% mattresses & free recycling" (UK time; December: UTC, `from` and `until`).
+// Adtraction, not Awin: /go/ makes the link from its products' own tracking links on ion.bensonsforbeds.co.uk (L335).
+const BENSONS = { retailer: 'Bensons for Beds', slug: 'bensons-for-beds', network: 'adtraction', adtractionHost: 'ion.bensonsforbeds.co.uk',
+  currency: 'GBP', sites: ['HGW'], countries: ['GB'],
+  url: 'https://www.bensonsforbeds.co.uk/mattresses/',
+  source: `Adtraction email "Bensons for Beds - New FLASH SALE this week - please update site", received 17 Dec 2026 (offers #127; ${OFFERS_1812})` };
+// EMP UK (Men's Gear World: 5,304 products, UK), Awin email of 17 Dec 2026: "20% off (almost) everything when you spend
+// £49.99 or more · Code: BOXINGDAY20 · Starts: 26.12.26 00:00. Ends: 26.12.26 23:59 (Europa/London)"; its terms leave
+// out books, media, tickets, some bands (named in the email), vouchers and items that include a donation. Landing page:
+// the email's tracking link (clothing-accessories).
+const EMP_UK = { retailer: 'EMP UK', slug: 'emp', awinMid: 11298, currency: 'GBP', sites: ['MGW'], countries: ['GB'],
+  url: 'https://www.emp.co.uk/clothing-accessories/',
+  source: `Awin email "EMP UK (11298): EMP Deals: Vouchers, Discounts & Great Offers!", received 17 Dec 2026 (offers #128; ${OFFERS_1812})` };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -314,7 +337,14 @@ export const PROMOS = [
   { ...BONNE_ET_FILOU, id: 'bonne-et-filou-xmas26', kind: 'code', campaign: 'Christmas', code: 'XMAS26', pct: 20, minSpend: 60,
     start: '2026-12-16', end: '2026-12-27' },
   { ...DREAM_PAIRS, id: 'dream-pairs-blc008', kind: 'code', campaign: '', code: 'BLC008', pct: 43, minSpend: 0,
-    on: 'Kids Adjustable Drawstring Winter Snow Boots', start: '2026-12-16', end: '2026-12-30' }
+    on: 'Kids Adjustable Drawstring Winter Snow Boots', start: '2026-12-16', end: '2026-12-30' },
+  // The codes of 18 Dec 2026 (OFFERS_1812, lessons L335), UK view only, no bar.
+  { ...BENSONS, id: 'bensons-matts10', kind: 'code', campaign: '', code: 'MATTS10', pct: 10, minSpend: 0,
+    on: 'mattresses, with your old mattress recycled at no charge',
+    start: '2026-12-20', end: '2026-12-21', from: '2026-12-20T17:00:00Z', until: '2026-12-21T09:00:00Z' },
+  { ...EMP_UK, id: 'emp-boxingday20', kind: 'code', campaign: 'Boxing Day', code: 'BOXINGDAY20', pct: 20, minSpend: 49.99,
+    on: 'almost everything when you spend £49.99 or more (not books, media, tickets, vouchers, items with a donation or some bands)',
+    start: '2026-12-26', end: '2026-12-26' }
 ];
 
 export function promosFor(siteCode) {

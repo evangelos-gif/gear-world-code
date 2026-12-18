@@ -1519,9 +1519,26 @@ export async function goneProduct(db, id) {
 export async function linkwiseProductLink(db, retailer, programme) {
   const id = Number(programme);
   if (!(id > 0) || !retailer) return '';
+  return productLinkLike(db, retailer, `https://go.linkwi.se/z/${id}-%`);
+}
+
+// An Adtraction promo (lessons L335): one tracking link of the retailer's own active products on its own tracking host,
+// so /go/ can make the deep link with our channel from the feed (never written in the code). '' when none.
+export async function adtractionProductLink(db, retailer, host) {
+  const h = String(host || '').toLowerCase();
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) || !retailer) return '';
+  return productLinkLike(db, retailer, `https://${h}/t/t?%`);
+}
+
+// One active product link of a retailer that starts as `pattern` says, read through the retailer index (lessons L335).
+// The older sites' table has is_active and retailer in two separate indexes, and SQLite took the is_active one: every
+// /go/ of a Linkwise code read all the active rows (MGW, Notino GR: 158,924 rows, 1.7 s, 18 Dec 2026). There `+is_active`
+// keeps that index out and the retailer index answers in one row; the new sites' index is (is_active, retailer) itself.
+async function productLinkLike(db, retailer, pattern) {
+  const active = LAYOUT.legacy ? '+is_active = 1' : 'is_active = 1';
   const row = await db
-    .prepare('SELECT affiliate_url FROM products WHERE is_active = 1 AND retailer = ? AND affiliate_url LIKE ? LIMIT 1')
-    .bind(String(retailer), `https://go.linkwi.se/z/${id}-%`)
+    .prepare(`SELECT affiliate_url FROM products WHERE ${active} AND retailer = ? AND affiliate_url LIKE ? LIMIT 1`)
+    .bind(String(retailer), pattern)
     .first();
   return row ? String(row.affiliate_url || '') : '';
 }

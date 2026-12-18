@@ -53,12 +53,16 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     'AutoPartsToys US': /^https:\/\/www\.autopartstoys\.com\//, VO: /^https:\/\/vo\.clothing\//, 'Notino GR': /^https:\/\/www\.notino\.gr\//,
     'NORMA24 DE': /^https:\/\/www\.norma24\.de\//, MojoFun: /^https:\/\/mojofun\.co\.uk\//, 'TOBROS GR': /^https:\/\/tobros\.gr\//,
     // 17 Dec 2026 (L330).
-    'ESR DE': /^https:\/\/eu\.esrtech\.com\//, 'Bonne et Filou': /^https:\/\/bonneetfilou\.com\//, 'Dream Pairs': /^https:\/\/www\.dreampairs\.com\// };
+    'ESR DE': /^https:\/\/eu\.esrtech\.com\//, 'Bonne et Filou': /^https:\/\/bonneetfilou\.com\//, 'Dream Pairs': /^https:\/\/www\.dreampairs\.com\//,
+    // 18 Dec 2026 (L335): Bensons' mattresses page, EMP's page of its Awin email.
+    'Bensons for Beds': /^https:\/\/www\.bensonsforbeds\.co\.uk\//, 'EMP UK': /^https:\/\/www\.emp\.co\.uk\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);
-    // An Awin advertiser id, or a Linkwise programme with no Awin id at all (L290).
-    const network = p.network === 'linkwise' ? p.linkwiseProgramme > 0 && p.awinMid === undefined : p.network === undefined && p.awinMid > 0;
+    // An Awin advertiser id, a Linkwise programme (L290) or an Adtraction tracking host (L335) with no Awin id at all.
+    const network = p.network === 'linkwise' ? p.linkwiseProgramme > 0 && p.awinMid === undefined
+      : p.network === 'adtraction' ? /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(p.adtractionHost || '') && p.awinMid === undefined
+        : p.network === undefined && p.awinMid > 0;
     assert.ok(network && HOMES[p.retailer].test(p.url), p.id);
     assert.ok(p.source, `${p.id}: source of the offer`);
   }

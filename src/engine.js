@@ -16,7 +16,7 @@ import { translationsFor } from './lib/hub.js';
 import { offersIndexPage, retailerOffersPage, OFFERS_PATH } from './pages/offers.js';
 import { findPromo, promoViewSite } from './lib/promos.js';
 import { campaignRefs } from './lib/ads.js';
-import { withNetworkSubId, linkwiseDeepLink } from './lib/network-subids.js';
+import { withNetworkSubId, linkwiseDeepLink, adtractionDeepLink } from './lib/network-subids.js';
 import { fromOurPages, fromOurApp } from './lib/click-gate.js';
 import { continuePage, continueHref } from './pages/continue.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
@@ -627,7 +627,7 @@ export function createWorker(site) {
   }
 
   // /go/<promo id>: a discount code or sale goes to the retailer as an Awin deep link with our clickref (a Linkwise
-  // programme: its Linkwise deep link with our subid1, lessons L290).
+  // programme: its Linkwise deep link with our subid1, lessons L290; an Adtraction one: its tracking link with our epi, L335).
   // A code whose retailer is not in the visitor's view goes to its codes page (which then shows no code), never to the
   // retailer, like /out/ for a product the visitor may not see (lessons L107, L114). No click is recorded.
   async function promoOut(request, env, ctx, url, id, view = null, pageSite = site) {
@@ -644,6 +644,12 @@ export function createWorker(site) {
       // A Linkwise programme (lessons L290): the deep link from the tracking link of its own products, with our subid1;
       // never an Awin link. No such product (the feed left): its codes page, never the retailer without our code.
       const deep = linkwiseDeepLink(await db.linkwiseProductLink(env.DB, promo.retailer, promo.linkwiseProgramme), promo.linkwiseProgramme, promo.url);
+      target = deep ? affiliateTarget(deep.toString(), promo.retailer, null, clickRef) : null;
+      if (!target) return redirect(new URL(`${OFFERS_PATH}${promo.slug}/`, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    } else if (promo.network === 'adtraction') {
+      // An Adtraction programme (lessons L335): the retailer's own tracking address made from the tracking link of its own
+      // products, with our epi; never an Awin link. No such product: its codes page, never the retailer without our channel.
+      const deep = adtractionDeepLink(await db.adtractionProductLink(env.DB, promo.retailer, promo.adtractionHost), promo.adtractionHost, promo.url);
       target = deep ? affiliateTarget(deep.toString(), promo.retailer, null, clickRef) : null;
       if (!target) return redirect(new URL(`${OFFERS_PATH}${promo.slug}/`, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
     } else {
