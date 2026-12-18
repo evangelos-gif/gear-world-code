@@ -61,8 +61,10 @@ Run by Evangelos Kalogerakis, United Kingdom. Επικοινωνία: contact@ge
 - Marketing URL: https://gearworldhub.com
 - Privacy policy URL: https://gearworldhub.com/privacy/
 
-## Τι νέο υπάρχει σε αυτή την έκδοση (1.0.5)
-Το κουμπί «Δείτε το στο …» σάς πηγαίνει πιο γρήγορα στη σελίδα του καταστήματος, με λιγότερες σελίδες ενδιάμεσα.
+## Τι νέο υπάρχει σε αυτή την έκδοση (1.0.6)
+Νέο στην αρχική: η μπάρα Mega Stores. Με ένα πάτημα ανοίγει το megastoresgearworld.com, με τα μεγάλα καταστήματα της χώρας σας σε ένα σημείο.
+
+(1.0.5: Το κουμπί «Δείτε το στο …» σάς πηγαίνει πιο γρήγορα στη σελίδα του καταστήματος, με λιγότερες σελίδες ενδιάμεσα.)
 
 ## Copyright
 2026 Evangelos Kalogerakis

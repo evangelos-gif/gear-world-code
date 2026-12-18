@@ -930,8 +930,8 @@ test('updates and notifications: remote updates per version, local alerts only, 
   const app = JSON.parse(read('../app.json')).expo;
   const eas = JSON.parse(read('../eas.json'));
   const pkg = JSON.parse(read('../package.json'));
-  assert.equal(app.version, '1.0.5');
-  assert.equal(pkg.version, '1.0.5');
+  assert.equal(app.version, '1.0.6');
+  assert.equal(pkg.version, '1.0.6');
   assert.deepEqual(app.runtimeVersion, { policy: 'appVersion' }, 'an update reaches only phones with the same app version');
   assert.equal(app.updates.url, undefined, 'the Expo project address is added on the PC by gw-app-dev, never kept in the repo');
   assert.equal(eas.build.production.channel, 'production');
@@ -963,7 +963,7 @@ test('1.0.4 iPhone: no remote updates, no file from our server that changes what
     const ios = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown>; version: string };
     assert.equal(ios.updates.enabled, false, 'the iPhone build: EXUpdatesEnabled = false');
     assert.equal(ios.updates.checkAutomatically, 'NEVER');
-    assert.equal(ios.version, '1.0.5', 'the version in app.json');
+    assert.equal(ios.version, '1.0.6', 'the version in app.json');
     process.env.EAS_BUILD_PLATFORM = 'android';
     const android = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown> };
     assert.equal(android.updates.enabled, undefined, 'Android keeps its remote updates for fixes');
@@ -1005,6 +1005,27 @@ test('1.0.4 iPhone: no remote updates, no file from our server that changes what
   for (const f of files('../src/')) assert.ok(!/review(er)?Mode|isReview|appReview|TestFlight|sandbox/i.test(readFileSync(f, 'utf8')), f);
 });
 
+test('iPhone 1.0.6, owner 18/12/2026 («ΕΓΚΡΙΝΩ ΜΠΑΡΑ MEGA STORES ΣΤΟ IPHONE»): one Mega Stores bar, no retailer names', () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const bar = read('../src/components/mega-stores-bar.tsx');
+  // It opens megastoresgearworld.com in the browser, at the delivery country's page, never inside the app.
+  assert.match(bar, /const open = \(\) => openInBrowser\(megaStoresUrl\(country, region\)\);/);
+  assert.match(bar, /if \(!hasMegaStoresPage\(country, region\)\) return null;/);
+  for (const c of IOS_DELIVERY_COUNTRIES) assert.ok(hasMegaStoresPage(c), `Mega Stores has a page for ${c}`);
+  assert.equal(megaStoresUrl('GB'), 'https://megastoresgearworld.com/');
+  assert.equal(megaStoresUrl('GR'), 'https://megastoresgearworld.com/gr/');
+  // No retailer names and nothing from our server: no ticker, no list, no app-config.
+  assert.doesNotMatch(bar, /megaStoreNames|StoreTicker|megaStores\b|Amazon|eBay|fetch\(/);
+  // The words are the ones the Android card has in all 12 languages; a finger-size link with a spoken hint (L35).
+  assert.match(bar, /<Txt style=\{s\.title\}>Mega Stores<\/Txt>/);
+  assert.match(bar, /\{t\('megaText'\)\}/);
+  assert.match(bar, /accessibilityRole="link"[\s\S]{0,160}accessibilityHint=\{t\('opensBrowser'\)\}/);
+  assert.match(bar, /minHeight: 56/);
+  const texts = read('../src/i18n/release-strings.ts').match(/megaText: "[^"]+"/g) ?? [];
+  assert.equal(texts.length, 12, 'megaText in the 12 languages');
+  for (const x of texts) assert.doesNotMatch(x, /\b(all|sale|shop|official|lowest)\b/i, x);
+});
+
 test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): UK or Greece only, one Home picture, no Mega Stores', () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
   // Delivery country: the United Kingdom or Greece, never "automatic", so a reviewer anywhere sees what UK users see.
@@ -1033,9 +1054,9 @@ test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): 
     const slides = heroSlides(ms, IOS_SEASONS_ON);
     assert.deepEqual(slides.map(x => x.id), ['all-worlds'], new Date(ms).toISOString());
   }
-  // No Mega Stores card or link on the iPhone (back in a later build); Android keeps them.
+  // No Mega Stores card on the iPhone (1.0.6: a plain bar in its place, see its own test); Android keeps the card.
   assert.match(settings, /export const SHOWS_MEGA_STORES = !IPHONE_RULES;/);
-  assert.match(read('../src/app/(tabs)/index.tsx'), /\{SHOWS_MEGA_STORES && <MegaStoresCard \/>\}/);
+  assert.match(read('../src/app/(tabs)/index.tsx'), /\{SHOWS_MEGA_STORES \? <MegaStoresCard \/> : <MegaStoresBar \/>\}/);
   assert.match(screen, /\{SHOWS_MEGA_STORES && <Row label="Mega Stores/);
   assert.match(read('../src/components/footer.tsx'), /\{SHOWS_MEGA_STORES && \(\s*<Pressable[\s\S]{0,160}megaStoresUrl/);
   // Apple-reviewer pass (10/12/2026): no "Codes and campaigns" and no deals file on the iPhone.
@@ -1063,7 +1084,8 @@ test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): 
   assert.match(appJson, /"photosPermission": "[^"]*Cloudflare Workers AI[^"]*"/);
   for (const f of files('../src/')) {
     const src = readFileSync(f, 'utf8');
-    if (/megaStoresUrl\(|<MegaStoresCard/.test(src) && !/mega-stores-card\.tsx$|client\.ts$/.test(f)) assert.match(src, /SHOWS_MEGA_STORES &&/, f);
+    // Every other Mega Stores link or card is Android-only; the iPhone has only the bar (1.0.6), which names no retailer.
+    if (/megaStoresUrl\(|<MegaStoresCard/.test(src) && !/mega-stores-(card|bar)\.tsx$|client\.ts$/.test(f)) assert.match(src, /SHOWS_MEGA_STORES (&&|\? <MegaStoresCard \/> : <MegaStoresBar \/>)/, f);
   }
 });
 

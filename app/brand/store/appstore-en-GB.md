@@ -64,26 +64,28 @@ Website: https://gearworldhub.com
 ## Copyright
 2026 Evangelos Kalogerakis
 
-## What's New in This Version (1.0.5)
-The "View at" button now takes you to the retailer's page faster, with fewer pages in between.
+## What's New in This Version (1.0.6)
+New on Home: the Mega Stores bar. One tap opens megastoresgearworld.com, with the big retailers of your country in one place.
+
+(1.0.5: The "View at" button now takes you to the retailer's page faster, with fewer pages in between.)
 
 ## App Review notes
-Gear World 1.0.5: notes for App Review
+Gear World 1.0.6: notes for App Review
 
 Gear World is a free price-comparison app run by Evangelos Kalogerakis, United Kingdom (contact@gearworldhub.com). It shows products from the retailers on our 13 Gear World websites and sells nothing: "View at <retailer>" opens the retailer's page in Safari through an affiliate link (Awin or CJ), and the purchase happens there. "Visit <website>" on a Gear World page opens that Gear World website in Safari. No account, sign-in, payments, in-app purchases, ads or tracking.
 
 Availability and delivery country
 The app is offered in the United Kingdom and Greece. Products depend only on the delivery country, never on location or IP address: United Kingdom (the default) or Greece (the default when the iPhone's region is Greece or Cyprus). Home shows it under the search field ("Delivery country: United Kingdom"); tap it, or open Settings, to change it. From the United States you see exactly what our UK users see: UK retailers and prices in GBP. With Greece you see fewer products, because fewer retailers deliver there.
 
-Changes since 1.0.4 (one change)
-"View at <retailer>" now opens our link with ?via=app at the end, for example https://technologygearworld.com/out/123?via=app. With it, our website skips its "You are going to <retailer>" page for phones in the UK, Ireland, Greece, Cyprus and Poland and opens the retailer at once. Elsewhere, for example from the United States, that page still shows first, as before. Nothing else changed.
+Changes since 1.0.5 (one change)
+Home has a "Mega Stores" bar, below the "Many retailers, one search" panel. A tap opens our own website megastoresgearworld.com in Safari, at the page of the delivery country (United Kingdom or Greece), which lists the big retailers of that country. The bar names no retailer, and its words and address are in the app. Nothing else changed.
 
 Guideline 5.6 (as in 1.0.4, approved 17 December 2026)
-Nothing in Gear World is hidden, and no feature can be switched on or off from our server. The iPhone app has no over-the-air updates (Expo Updates is off in this iOS build), reads no settings file from our server, has no "Automatic" (location-based) delivery country, and no longer has the seasonal pictures (a fixed "Many retailers, one search" panel stays), the Mega Stores card or the retailer codes section. From our websites come only content: the list of Gear Worlds, products, prices, stock and the picks on Home. A product shows only if its retailer delivers to the delivery country.
+Nothing in Gear World is hidden, and no feature can be switched on or off from our server. The iPhone app has no over-the-air updates (Expo Updates is off in this iOS build), reads no settings file from our server, has no "Automatic" (location-based) delivery country, and has no seasonal pictures (a fixed "Many retailers, one search" panel stays), no Mega Stores card with retailer names and no retailer codes section. From our websites come only content: the list of Gear Worlds, products, prices, stock and the picks on Home. A product shows only if its retailer delivers to the delivery country.
 
 How to review (no sign-in)
 1. Home: type or say "backpack" and tap Search. Results come from several Gear Worlds, with a World filter.
-2. Under the search, "Picked from N Gear Worlds": 4 products at a time; the arrows show the next 4.
+2. Under the search, "Picked from N Gear Worlds": 4 products at a time; the arrows show the next 4. Further down, the "Mega Stores" bar opens megastoresgearworld.com in Safari.
 3. Further down, the 13 Gear Worlds. Open one (for example Technology): its products, with Category and Sort.
 4. Open a product: price, who sells it ("not by Gear World"), stock at that retailer, Share, "View at <retailer>" and "+ Save".
 5. Turn on Airplane Mode and open the My list tab: the saved product opens with its photo and price. Turn Airplane Mode off.
