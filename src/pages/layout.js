@@ -399,7 +399,7 @@ function dealUpdates(site, path) {
   <div class="wrap deal-updates-row">
     <div class="deal-updates-text">
       <h2 id="deal-updates-h">Get our weekly email</h2>
-      <p>${tr('Product picks and retailer codes from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time.', site.name)}</p>
+      <p>${tr('Product picks and retailer codes from {0} and our other sites, about once a week. Free, and you can unsubscribe any time.', site.name)}</p>
     </div>
     <form class="deal-form" action="/api/newsletter" method="post">
       <label class="visually-hidden" for="du-email">Email address</label>

@@ -34,8 +34,8 @@ test('the sign-up box of the 13 sites: "Get our weekly email", what the email ha
     const box = (page.match(/<section class="deal-updates"[\s\S]*?<\/section>/) || [''])[0];
     assert.ok(box, `${c}: the box`);
     assert.match(box, /<h2 id="deal-updates-h">Get our weekly email<\/h2>/, c);
-    assert.ok(box.includes('data-i18n="Product picks and retailer codes from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time." data-i18n-0="'), c);
-    assert.ok(text(box).includes(`Product picks and retailer codes from ${site.name.replace(/'/g, '&#39;')} and the other Gear Worlds`) || text(box).includes(`Product picks and retailer codes from ${site.name} and the other Gear Worlds`), c);
+    assert.ok(box.includes('data-i18n="Product picks and retailer codes from {0} and our other sites, about once a week. Free, and you can unsubscribe any time." data-i18n-0="'), c);
+    assert.ok(text(box).includes(`Product picks and retailer codes from ${site.name.replace(/'/g, '&#39;')} and our other sites`) || text(box).includes(`Product picks and retailer codes from ${site.name} and our other sites`), c);
     assert.match(box, /required> Send me the weekly Gear World email\. <a href="\/privacy\/">/, c);
     assert.match(box, /<button type="submit">Sign up<\/button>/, c);
     assert.ok(!L107.test(text(box)), `${c}: ${text(box)}`);
@@ -98,7 +98,7 @@ test('the codes pages of the 13 sites (real codes, four days): campaigns, never 
 });
 
 test('the 143 dictionaries: the new texts in every language, without the old deal, best or sale words; the old keys are gone', () => {
-  const NEW = ['Get our weekly email', 'Product picks and retailer codes from {0} and the other Gear Worlds, about once a week. Free, and you can unsubscribe any time.',
+  const NEW = ['Get our weekly email', 'Product picks and retailer codes from {0} and our other sites, about once a week. Free, and you can unsubscribe any time.',
     'Send me the weekly Gear World email.', 'Thanks. You are signed up for the weekly email. Every email has an unsubscribe link.',
     'Tick the box to agree to receive the weekly email.', "Get our weekly email: product picks and the retailers' codes.", 'Weekly email.',
     'Click records: up to 26 months. Weekly email: until you unsubscribe. Abuse protection: up to one hour.', 'Retailer campaigns', 'Campaign by {0}', 'Terms set by {0}:',
