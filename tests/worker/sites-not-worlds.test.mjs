@@ -42,3 +42,12 @@ test('L336: the pages of the sites and of the Group say "our other sites": the s
   assert.ok(!bad('Gym equipment from retailers around the world') && !bad('από καταστήματα όλου του κόσμου') && !bad('από όλο τον κόσμο'));
   assert.ok(bad('the other Gear Worlds') && bad('Διαλέξτε κόσμο') && bad('13 κόσμοι') && bad('τους άλλους κόσμους'));
 });
+
+test('L336: a Greek text names our sites and the retailers\' sites «ιστοσελίδα», never the English "site" (all 13 sites)', () => {
+  for (const c of CODES) {
+    const d = JSON.parse(readFileSync(`sites/${c}/public/assets/i18n/el-GR.json`, 'utf8').replace(/^\uFEFF/, ''));
+    for (const [k, v] of Object.entries(d)) assert.ok(!/\bsites?\b/i.test(v), `${c}: "${k}" => "${v}"`);
+    assert.equal(d['About this site'], 'Σχετικά με την ιστοσελίδα', c);
+    assert.equal(d['Using the site'], 'Χρήση της ιστοσελίδας', c);
+  }
+});

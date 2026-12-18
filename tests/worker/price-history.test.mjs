@@ -478,7 +478,7 @@ test('only facts, in every language of every site: no "was", "save", "deal", "lo
   }
   const el = JSON.parse(read('sites/tgw/public/assets/i18n/el-GR.json'));
   assert.equal(el['Price history'], 'Ιστορικό τιμών');
-  assert.equal(el['Prices we recorded on our site, {0} – {1}.'], 'Τιμές που καταγράψαμε στο site μας, {0} – {1}.');
+  assert.equal(el['Prices we recorded on our site, {0} – {1}.'], 'Τιμές που καταγράψαμε στην ιστοσελίδα μας, {0} – {1}.'); // L336: «ιστοσελίδα», never «site» in Greek
 });
 
 const hsl = hex => {
