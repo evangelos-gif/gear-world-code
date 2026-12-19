@@ -187,6 +187,39 @@ test('L288 wave K2: Jessup Beauty US, Layla Sleep US, Formadore UK and The Body 
   assert.equal(bodyshop.RULES.retailer, 'The Body Shop GR');
 });
 
+test('L337 Formadore UK: the shop\'s own folder places each row (19 Dec 2026, after the K2 import)', () => {
+  const c = (name, feedCategory) => formadore.classify({ name, feedCategory });
+  const at = r => (r.reject ? `OUT: ${r.reject}` : `${r.siteCategory} / ${r.subcategory}`);
+  // The misplacements found in the D1 of HGW on 19 Dec 2026, 07:00.
+  assert.equal(at(c('Allegra Table Spoon, navy blue', 'Serving Spoons')), 'Kitchen & Dining / Cutlery');
+  assert.equal(at(c('La Nouvelle Forks black, 6 pcs.', 'Table Forks')), 'Kitchen & Dining / Cutlery');
+  assert.equal(at(c('Montauk Table knife', 'Table Knives')), 'Kitchen & Dining / Cutlery');
+  assert.ok(c('Hoptimist Shopping tote blue', 'Shopping Bags, Baskets & Trolleys').reject, 'a shopping bag is not a drinks trolley');
+  assert.ok(c('Citycruiser Shopping cart black', 'Shopping Bags, Baskets & Trolleys').reject);
+  assert.ok(c('Earnest Table mounting kit 205 cm', 'Muuto - Spare Parts').reject, 'spare parts stay out');
+  assert.ok(c('Jolly Trolley Assembly Screws, 16-piece set', 'Spare Parts & Service').reject);
+  assert.equal(at(c('Hayka Bedding 160 x 200 cm moss double', 'Bedding')), 'Bedding & Bath / Bed Linen');
+  assert.equal(at(c('Teddy Bear Bed Linen 135 x 200 cm, natural, with pillowcase 40 x 80 cm', 'Bedding')), 'Bedding & Bath / Bed Linen');
+  assert.equal(at(c('NewWave Snack bowl 12 cm', 'Snack Bowls')), 'Kitchen & Dining / Tableware');
+  assert.equal(at(c("Toy's Delight Mug 340 ml christmas tree", 'Porcelain Mugs')), 'Kitchen & Dining / Drinkware');
+  assert.equal(at(c('Classic Oven pan 34 x 22 cm', 'Roasting Pans & Dishes')), 'Kitchen & Dining / Cookware');
+  assert.equal(at(c('Lekue Air Fryer Mold 20 cm', 'Muffin & Cake Molds')), 'Kitchen & Dining / Cookware');
+  assert.equal(at(c('Birillo Soap dish white', 'Soap Dishes')), 'Bedding & Bath / Bathroom Accessories');
+  assert.equal(at(c('Bon Toothbrush tumbler', 'Toothbrush Holders & Tumblers')), 'Bedding & Bath / Bathroom Accessories');
+  assert.equal(at(c('Noblesse Bathrobe L white', 'Bathrobes')), 'Bedding & Bath / Bathrobe');
+  assert.equal(at(c('Espro P3 Piston coffee brewer 530 ml', 'Coffee Makers')), 'Home Appliances / Coffee Machine');
+  assert.equal(at(c('Bit Cone Miniature Decorative figurine stool-table yellow', 'Figurines, Sculptures & Small Decorations')), 'Home Decor / Ornament');
+  // Kept out by their folder.
+  for (const [name, folder] of [['Hay Dog toy violet', 'Pet Toys'], ['Moleskine Lined notebook L red', 'Notebooks'], ['Everyday Mini Tote Bag, blue', 'Shopping Bags, Baskets & Trolleys'],
+    ['Done by deer Croco Soft toy 100 cm crocodile', 'Baby Comforters & Plush Toys'], ['Sunbun Garden Lounger Cover, black', 'Fatboy - Spare Parts'], ['Diva tea 20 pcs', 'Teas']]) {
+    assert.ok(c(name, folder).reject, `${name} (${folder})`);
+  }
+  // A folder that is not in the list: the name decides, and stationery or toys stay out.
+  assert.ok(c('Moomin Notebook A5', 'Some New Folder').reject);
+  assert.equal(c('Flow Mug 340 ml', 'Some New Folder').site, 'hgw');
+  assert.ok(formadore.FOLDER_COUNT >= 530, 'the folders of the feed of 18 Dec 2026');
+});
+
 test('L288 wave K2: every pair of tools/massive/wave-k2-1219.txt names a rules file that lists its site', async () => {
   const pairs = readFileSync('tools/massive/wave-k2-1219.txt', 'utf8').split(/\r?\n/).map(x => x.replace(/#.*$/, '').trim()).filter(Boolean);
   assert.ok(pairs.length >= 7);
