@@ -20,7 +20,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-18-tgw-sites-1',
+  assetVersion: '2026-12-19-tgw-app-1',
   // Key prefix for what a visitor's browser remembers (compare list, cart, language, currency).
   // Discount codes and sales from retailers (promos/promos.js, lessons L32), with the Awin publisher id
   // used for their links. The id is public: it is part of every Awin link.
@@ -106,7 +106,7 @@ export default {
   turnstileSiteKey: '',
   cloudflareAnalyticsToken: '',
 
-  hub: { name: 'Gear World Hub', url: 'https://gearworldhub.com/', tagline: 'One Hub. Every Gear World.' },
+  hub: { name: 'Gear World Hub', url: 'https://gearworldhub.com/', tagline: 'One Hub. All our sites.' },
   // The other 12 Gear World sites, from the one shared list (promos/network.js, lessons L99).
   network: networkFor('TGW'),
 

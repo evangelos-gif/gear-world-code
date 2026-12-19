@@ -7,8 +7,8 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 // English: the plural, which only ever meant our sites. Greek: «κόσμοι», «κόσμους», «κόσμων» and «κόσμο» as a word of
 // its own, except «όλο τον κόσμο» (the globe); other languages: the plural name "Gear Worlds" in any case.
-const EN = /\bworlds\b/i;
-const EL = /(?<!\p{L})(κόσμοι|κόσμους|κόσμων|κόσμο)(?!\p{L})/u;
+const EN = /\bworlds\b|\b(every|each|any|another|other) Gear World\b(?! (Hub|site|sites|app|network|Group)\b)/i;
+const EL = /(?<!\p{L})(κόσμοι|κόσμους|κόσμων|κόσμο)(?!\p{L})|κάθε Gear World(?! (Hub|app))/u;
 const GLOBE = /όλο τον κόσμο(?!\p{L})/gu;
 const bad = s => EN.test(s) || EL.test(String(s).replace(GLOBE, ''));
 
@@ -41,6 +41,8 @@ test('L336: the pages of the sites and of the Group say "our other sites": the s
   // The globe stays: "around the world" is not one of our sites.
   assert.ok(!bad('Gym equipment from retailers around the world') && !bad('από καταστήματα όλου του κόσμου') && !bad('από όλο τον κόσμο'));
   assert.ok(bad('the other Gear Worlds') && bad('Διαλέξτε κόσμο') && bad('13 κόσμοι') && bad('τους άλλους κόσμους'));
+  // "Every Gear World" counts our sites as worlds too (L336, 19 Dec 2026: the app line); "every Gear World site" names them.
+  assert.ok(bad('Search every Gear World from your phone.') && bad('Αναζητήστε σε κάθε Gear World από το κινητό σας.') && !bad('every Gear World site') && !bad('the Gear World app'));
 });
 
 test('L336: a Greek text names our sites and the retailers\' sites «ιστοσελίδα», never the English "site" (all 13 sites)', () => {

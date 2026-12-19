@@ -28,7 +28,7 @@ export function appBadgeFile(lang) {
 }
 
 // The texts (every dictionary has them; each badge carries its store's own words in each language).
-export const APP_BAR_TEXT = 'Search every Gear World from your phone.';
+export const APP_BAR_TEXT = 'Search all our sites from your phone.';
 export const APP_BADGE_LABEL = 'Get it on Google Play';
 export const APP_STORE_LABEL = 'Download on the App Store';
 

@@ -21,7 +21,7 @@ export default {
   lang: 'en-GB',
   locale: 'en-GB',
   currency: 'GBP',
-  assetVersion: '2026-12-18-kgw-sites-1',
+  assetVersion: '2026-12-19-kgw-app-1',
   promos: promosFor('KGW'),
   awinPublisherId: AWIN_PUBLISHER_ID,
   storagePrefix: 'kgw',
@@ -140,7 +140,7 @@ export default {
   turnstileSiteKey: '',
   cloudflareAnalyticsToken: '',
 
-  hub: { name: 'Gear World Hub', url: 'https://gearworldhub.com/', tagline: 'One Hub. Every Gear World.' },
+  hub: { name: 'Gear World Hub', url: 'https://gearworldhub.com/', tagline: 'One Hub. All our sites.' },
   // The other 12 Gear World sites, from the one shared list (promos/network.js, lessons L99).
   network: networkFor('KGW'),
 

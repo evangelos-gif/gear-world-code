@@ -75,13 +75,13 @@ test('L218, L332: the row: the badges in English (the site script swaps the lang
     assert.ok(!row.includes('app-store'), s);
     assert.ok(row.includes(`<a class="app-badge app-badge-play" href="${appPlayUrl(site.code).replace(/&/g, '&amp;')}" target="_blank" rel="noopener" aria-label="Get it on Google Play">`), `${s}: the link`);
     assert.ok(row.includes(`<img src="/assets/app/google-play-en.png?v=${v}" data-app-badge data-langs="el de it es fr nl pl pt ro ru" alt="" width="646" height="250" decoding="async">`), `${s}: the English badge, versioned (L31)`);
-    assert.ok(row.includes('<span class="app-name" translate="no">Gear World app</span> <span class="app-words">Search every Gear World from your phone.</span>'), `${s}: the words`);
+    assert.ok(row.includes('<span class="app-name" translate="no">Gear World app</span> <span class="app-words">Search all our sites from your phone.</span>'), `${s}: the words`);
     assert.ok(!row.includes('<button') && !row.includes('app-close'), `${s}: no close button (L332: the links stay, owner 17 Dec 2026)`);
     assert.ok(!/style=|<script|on[a-z]+="/i.test(row), `${s}: CSP: no inline style, script or handler`);
     assert.ok(!/\bshop|\bcart\b|\bsale\b|\bdeals?\b|\bofficial\b|\bpartner|lowest price|% off|\bsave\b/i.test(row), `${s}: no L107 word`);
     // Every text of the row is in every dictionary (L24), and the site script can find it.
     const keys = [...translatableTexts(`<body>${row}</body>`)].sort();
-    assert.deepEqual(keys, ['Get it on Google Play', 'Search every Gear World from your phone.'], s);
+    assert.deepEqual(keys, ['Get it on Google Play', 'Search all our sites from your phone.'], s);
     // Both badges (a computer in Greece): Apple's first, with the Greek App Store in the link.
     const both = appBarHtml(site, { apple: true, play: true }, 'GR');
     assert.match(both, /^<div class="app-bar" data-app-bar>/, s);
@@ -92,7 +92,7 @@ test('L218, L332: the row: the badges in English (the site script swaps the lang
     assert.ok(apple.includes('href="https://apps.apple.com/gb/app/gear-world/id6826229215"') && !apple.includes('google-play') && apple.startsWith('<div class="app-bar" data-app-bar>'), `${s}: an iPhone in the UK`);
     assert.equal(appBarHtml(site, { apple: false, play: false }, 'DE'), '', `${s}: no badge, no row`);
     const bothKeys = [...translatableTexts(`<body>${both}</body>`)].sort();
-    assert.deepEqual(bothKeys, ['Download on the App Store', 'Get it on Google Play', 'Search every Gear World from your phone.'], s);
+    assert.deepEqual(bothKeys, ['Download on the App Store', 'Get it on Google Play', 'Search all our sites from your phone.'], s);
     keys.push('Download on the App Store');
     for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
       const dict = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
@@ -101,11 +101,13 @@ test('L218, L332: the row: the badges in English (the site script swaps the lang
         // So does Apple's (Apple has no Albanian badge).
         if (f === 'sq-AL.json' && (k === 'Get it on Google Play' || k === 'Download on the App Store')) { assert.equal(dict[k], k, `${s}/${f}: the English badge's words`); continue; }
         assert.ok(dict[k] && dict[k] !== k, `${s}/${f}: ${k}`);
-        assert.match(dict[k], /Google Play|Gear World|App Store/, `${s}/${f}: ${k} keeps the name`);
+        // The badges keep their store's name; the line says «our sites», never a count of Gear Worlds (L336, 19 Dec 2026).
+        if (k === APP_BAR_TEXT) assert.ok(!/Gear World/.test(dict[k]), `${s}/${f}: ${k} says our sites`);
+        else assert.match(dict[k], /Google Play|App Store/, `${s}/${f}: ${k} keeps the name`);
       }
     }
   }
-  assert.equal(APP_BAR_TEXT, 'Search every Gear World from your phone.');
+  assert.equal(APP_BAR_TEXT, 'Search all our sites from your phone.');
   assert.equal(APP_BADGE_LABEL, 'Get it on Google Play');
   assert.equal(APP_STORE_LABEL, 'Download on the App Store');
   // The words of Apple's own badge in each language (label in name, WCAG 2.5.3).
