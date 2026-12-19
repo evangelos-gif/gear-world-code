@@ -24,19 +24,33 @@ import * as jessup from '../../tools/import-rules/wk-jessup-us.mjs';
 import * as layla from '../../tools/import-rules/wk-layla-us.mjs';
 import * as formadore from '../../tools/import-rules/wk-formadore-uk.mjs';
 import * as bodyshop from '../../tools/import-rules/lw-11742.mjs';
+import * as maje from '../../tools/import-rules/wk-maje-de.mjs';
+import * as kidsworld from '../../tools/import-rules/wk-kidsworld-de.mjs';
 
 const SITES = ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw'];
 const config = {};
 for (const s of SITES) config[s] = (await import(`../../sites/${s}/site.config.js`)).default;
 const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
 const RULES_OF = { 'Ventis NL': ventis.RULES, 'bruno banani DE': banani.RULES, 'online-schrauben DE': schrauben.RULES, 'Goettgen DE': goettgen.RULES,
-  'Salontopper NL': salontopper.RULES, 'Jessup Beauty US': jessup.RULES, 'Layla Sleep US': layla.RULES };
+  'Salontopper NL': salontopper.RULES, 'Jessup Beauty US': jessup.RULES, 'Layla Sleep US': layla.RULES, 'Maje DE': maje.RULES,
+  'Kids-World DE': kidsworld.RULES };
+// The new-engine shops of wave K (K3: Laufbar DE on SGW) have no rules file: their shop is in the site's sources.json.
+const NEW_ENGINE = ['agw', 'bgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw'];
 const CURRENCY_OF = { US: 'USD' };
 
 test('L288: every wave K line has one rules file in euros, a legacy name, and the same countries and language in deliversTo', () => {
   assert.deepEqual(WAVE_K.map(l => `${l.site} ${l.retailer}`), ['wgw Ventis NL', 'mgw Ventis NL', 'wgw bruno banani DE', 'mgw bruno banani DE',
-    'cgw online-schrauben DE', 'wgw Goettgen DE', 'wgw Salontopper NL', 'wgw Jessup Beauty US', 'hgw Layla Sleep US']);
+    'cgw online-schrauben DE', 'wgw Goettgen DE', 'wgw Salontopper NL', 'wgw Jessup Beauty US', 'hgw Layla Sleep US',
+    'wgw Maje DE', 'kgw Kids-World DE', 'sgw Laufbar DE']);
   for (const l of WAVE_K) {
+    if (NEW_ENGINE.includes(l.site)) {
+      const src = sources(l.site).find(x => x.retailer === l.retailer);
+      assert.ok(src && src.approved, `${l.retailer}: an approved shop in sites/${l.site}/sources.json`);
+      assert.equal(src.currency, CURRENCY_OF[l.countries.join(',')] || 'EUR', `${l.retailer}: euros, or dollars for the US`);
+      assert.equal(src.language, l.language, `${l.retailer}: the line's language is the feed's`);
+      assert.deepEqual(config[l.site].deliversTo.retailers[l.retailer], [...l.countries]);
+      continue;
+    }
     const R = RULES_OF[l.retailer];
     assert.ok(R, `${l.retailer}: a rules file`);
     assert.equal(R.retailer, l.retailer);
@@ -230,4 +244,54 @@ test('L288 wave K2: every pair of tools/massive/wave-k2-1219.txt names a rules f
     const m = await import(`../../tools/import-rules/${key}.mjs`);
     assert.ok(m.RULES.sites.includes(site), `${key} lists ${site}`);
   }
+});
+
+test('L288 wave K3: every pair of tools/massive/wave-k3-1220.txt names a rules file that lists its site', async () => {
+  const pairs = readFileSync('tools/massive/wave-k3-1220.txt', 'utf8').split(/\r?\n/).map(x => x.replace(/#.*$/, '').trim()).filter(Boolean);
+  assert.deepEqual(pairs, ['wk-maje-de:wgw', 'wk-kidsworld-de:kgw']);
+  for (const p of pairs) {
+    const [key, site] = p.split(':');
+    const m = await import(`../../tools/import-rules/${key}.mjs`);
+    assert.ok(m.RULES.sites.includes(site), `${key} lists ${site}`);
+  }
+});
+
+test('L288 wave K3: Maje DE places by folder, one card per model and colour, without size and brand on the card', () => {
+  const at = (name, feedCategory) => { const r = maje.classify({ name, feedCategory }); return r.reject ? `OUT ${r.reject}` : `${r.siteCategory} / ${r.subcategory} / ${r.name}`; };
+  assert.equal(at('Kurzärmelige Tweedjacke - Ecru - Größe 38 - Maje', 'Clothing|Outerwear|Coats & Jackets'), 'Clothing / Jackets & Coats / Kurzärmelige Tweedjacke - Ecru');
+  assert.equal(at('Denim-jeans Mit Taschen - Dunkelblau - Größe 32 - Maje', ''), 'Clothing / Jeans / Denim-jeans Mit Taschen - Dunkelblau');
+  assert.equal(at('Lackleder-slingbacks Mit Schleife - Schwarz - Größe 38 - Maje', 'Shoes'), 'Shoes / Heels / Lackleder-slingbacks Mit Schleife - Schwarz');
+  assert.equal(at('Ohrringe In Wasserfall-optik - Golden - Maje', 'Jewelry|Earrings'), "Women's Jewellery / Earrings / Ohrringe In Wasserfall-optik - Golden");
+  assert.match(at('Gestreifte Seidenkrawatte - Blau - Maje', 'Clothing Accessories|Neckties'), /^OUT /);
+  const get = row => k => row[k] || '';
+  const a = maje.productKey(get({ merchant_deep_link: 'https://de.maje.com/de/p/strickhose/3661601987427.html', product_name: 'Strickhose - Grau - Größe 38 - Maje' }));
+  const b = maje.productKey(get({ merchant_deep_link: 'https://de.maje.com/de/p/strickhose/3661601987434.html', product_name: 'Strickhose - Grau - Größe 34 - Maje' }));
+  const c = maje.productKey(get({ merchant_deep_link: 'https://de.maje.com/de/p/strickhose/3661601987441.html', product_name: 'Strickhose - Schwarz - Größe 34 - Maje' }));
+  assert.equal(a, b, 'two sizes, one card');
+  assert.notEqual(a, c, 'two colours, two cards');
+});
+
+test('L288 wave K3: Kids-World DE places by folder, shoes and socks by the type word, one card per model and colour', () => {
+  const at = (name, feedCategory) => { const r = kidsworld.classify({ name, feedCategory }); return r.reject ? 'OUT' : `${r.siteCategory} / ${r.subcategory} / ${r.name}`; };
+  assert.equal(at('Bisgaard Winterstiefel - Pixie - Dark Brown - Bisgaard - 33 - Winterstiefel', 'Bekleidung & Accessoires|Schuhe > Schuhe'),
+    'Shoes / Winter Boots / Bisgaard Winterstiefel - Pixie - Dark Brown');
+  assert.equal(at('Wheat Hausschuhe - gesteppt - Sasha Thermo - Warm Rose - Wheat - 19 - Hausschuhe', 'Bekleidung & Accessoires|Schuhe > Schuhe').split(' / ')[1], 'Slippers');
+  assert.equal(at('adidas Original Socken - 2er-Pack - Anti-Rutsch - White/Blue/Tea - adidas Originals - 28/30 - Socken',
+    'Bekleidung & Accessoires|Bekleidung|Unterwäsche & Socken > Unterwäsche & Socken').split(' / ')[1], 'Socks');
+  assert.equal(at('Name It Schlafanzug - 2-teilig - NkmRobbiq - Navy Blazer/Island  - Name It - 6 Jahre (116) - Schlafanzug 2-teilig',
+    'Bekleidung & Accessoires|Bekleidung|Nachtwäsche & Loungewear|Schlafanzüge > Schlafanzüge').split(' / ')[1], 'Nightwear & Loungewear');
+  assert.equal(at('Eeboo Puzzlespiel - 64 Teile - 38x38 cm - Skateboarders - Eeboo - One Size - Puzzles', 'Spielzeuge & Spiele|Puzzles & Geduldspiele|Puzzles > Puzzles').split(' / ')[1], 'Jigsaw Puzzles');
+  assert.equal(at('BIBS Colour Geschenkset - Schnuller/Schnullerketten - Gr. 2 - BIBS - One Size - Schnuller', 'Baby & Kleinkind|Baby Gesundheitsbedarf|Schnuller & Beißringe > Schnuller & Beißringe').split(' / ')[1], 'Dummies & Teethers');
+  assert.equal(at('Straarup & Co Buch - Lernen & Lesen - Lesetraining 1 - Dänisch - Straarup & Co - One Size - Bücher', 'Medien|Bücher > Bücher'), 'OUT');
+  assert.equal(at('SACKit Lautsprecher - Move 50 - Vorderseite - SACKit - One Size - Lautsprecher', 'Elektronik|Audio|Audiokomponenten|Lautsprecher > Lautsprecher'), 'OUT');
+  const key = id => kidsworld.productKey(k => (k === 'merchant_product_id' ? id : ''));
+  assert.equal(key('426252-6516063'), key('426252-6516070'), 'two sizes of one model and colour, one card');
+  assert.notEqual(key('426252-6516063'), key('426253-6516063'));
+});
+
+test('L288 wave K3: Laufbar DE is an approved running shop of SGW, German, euros, Germany only', () => {
+  const src = sources('sgw').find(x => x.advertiserId === 13795);
+  assert.ok(src && src.approved && src.sportShop);
+  assert.deepEqual([src.retailer, src.currency, src.language, src.defaultSlug], ['Laufbar DE', 'EUR', 'de', 'running']);
+  assert.deepEqual(config.sgw.deliversTo.retailers['Laufbar DE'], ['DE']);
 });

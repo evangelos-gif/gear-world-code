@@ -191,7 +191,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Wave J3 (L288, 11 Dec 2026): the Awin approvals of 9-10 Dec 2026.
     'shop4runners DE', 'Salomon UK', 'Gray-Nicolls', 'Gilbert Rugby', 'ChildrensFootball.com UK',
     // Wave K1 (chat 3, 15 Dec 2026, L288): Trek-Expert UK, a French outdoor shop's UK site (folderSlugs by universe).
-    'Trek-Expert UK']);
+    'Trek-Expert UK',
+    // Wave K3 (chat 3, 19 Dec 2026, L340): Laufbar DE, a German running shop ("sections": "eu", Germany only).
+    'Laufbar DE']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.

@@ -1,0 +1,8 @@
+# Wave K3 (chat 3, rules of 19 Dec 2026, import Sun 20 Dec 2026 10:05; lessons L288; owner 15/12: the UK, Ireland,
+# Belgium, the Netherlands, Germany, Austria and the US, at most 50,000 per very big shop, no marketplaces). The new
+# lines (sites/_shared/wave-k.js: Maje DE, Kids-World DE, Laufbar DE, all Germany) must be live first (L165, L194): the
+# command runs WITHOUT -NoUpdates, so ALL UPDATES comes first, with the same one phrase. Feeds: Daisycon 19593 and 19868
+# (-DaisyconCurrency EUR) and Awin 13795 are downloaded by the same command. Laufbar DE is a new-engine shop: -Sites sgw:13795.
+# Dry runs on 19 Dec 2026 (feeds of 19 Dec): about 51,700 cards in all.
+wk-maje-de:wgw              # Maje DE (Daisycon 19593): dresses, jackets, tops, skirts, bags, shoes (~470 cards of 1,827 rows), Germany only
+wk-kidsworld-de:kgw         # Kids-World DE (Daisycon 19868, German feed): children's clothes, shoes, toys, baby (~45,500 of 219,040 rows), Germany only

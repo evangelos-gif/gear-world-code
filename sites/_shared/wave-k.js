@@ -8,6 +8,7 @@
 // new country (tests/worker/wave-k-list.test.mjs).
 const SRC = 'chat 3, 15 Dec 2026 (Awin joined-programme report of 14 Dec 2026 12:17, feeds refreshed 12-14 Dec 2026)';
 const SRC_K2 = 'chat 3, 18 Dec 2026 (wave K2: Awin, Daisycon and Linkwise downloads and feed profile of 18 Dec 2026 07:19-07:58)';
+const SRC_K3 = 'chat 3, 19 Dec 2026 (wave K3: Awin and Daisycon downloads of 19 Dec 2026 14:04)';
 
 export const WAVE_K = Object.freeze([
   // WGW + MGW: Ventis (Awin 80046, «Ventis EU», Awin region NL), its English feed, the Netherlands only.
@@ -27,5 +28,12 @@ export const WAVE_K = Object.freeze([
   // WGW: Jessup Beauty (Awin 94341, Awin region US), feed in US dollars: the US only.
   { site: 'wgw', retailer: 'Jessup Beauty US', countries: ['US'], source: SRC_K2 },
   // HGW: Layla Sleep (Awin 76100, Awin region US), feeds in US dollars: the US only (HGW's US group is already there).
-  { site: 'hgw', retailer: 'Layla Sleep US', countries: ['US'], source: SRC_K2 }
+  { site: 'hgw', retailer: 'Layla Sleep US', countries: ['US'], source: SRC_K2 },
+  // Wave K3 (chat 3, 19 Dec 2026, feeds downloaded 19 Dec 2026 14:04; the approvals of 15-18 Dec 2026, plan block 13:55).
+  // WGW: Maje (Daisycon 19593, «Maje (DE)», the feed's country DE), German names, Germany only.
+  { site: 'wgw', retailer: 'Maje DE', countries: ['DE'], language: 'de', source: SRC_K3 },
+  // KGW: Kids-World (Daisycon 19868, «Kids-World (INT)»), its German feed (7683, country DE, euros), Germany only.
+  { site: 'kgw', retailer: 'Kids-World DE', countries: ['DE'], language: 'de', source: SRC_K3 },
+  // SGW (new engine, sites/sgw/sources.json): Laufbar (Awin 13795, «Laufbar DE», Awin region DE), German, Germany only.
+  { site: 'sgw', retailer: 'Laufbar DE', countries: ['DE'], language: 'de', source: SRC_K3 }
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));
