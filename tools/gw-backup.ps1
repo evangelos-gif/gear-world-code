@@ -150,7 +150,7 @@ function Select-Rows([string]$db, [string]$sql) {
     if ($r.code -ne 0) { return $null }
     $j = Get-JsonText $r.text
     if (-not $j) { return $null }
-    try { return @(($j | ConvertFrom-Json)[0].results) } catch { return $null }
+    try { $parsed = ConvertFrom-Json $j; $first = @($parsed | ForEach-Object { $_ })[0]; return @($first.results | ForEach-Object { $_ }) } catch { return $null }
 }
 
 Write-Host ''
@@ -221,8 +221,17 @@ if (-not $SkipGitHub) {
     Say '== GitHub (μόνο ανάγνωση) =='
     foreach ($r in $Repos) {
         try {
-            $list = @(Invoke-RestMethod -UseBasicParsing -Uri ('https://api.github.com/repos/{0}/{1}/branches?per_page=100' -f $Owner, $r) -Headers @{ 'User-Agent' = 'gear-world-backup' })
-            $branches[$r] = $list
+            # L342: Windows PowerShell 5.1 hands a JSON array back as ONE object, so @(Invoke-RestMethod ...) was a list of
+            # one item (all the branches together) and every zip failed. Each page is unrolled (| ForEach-Object) and the
+            # pages are read until one has fewer than 100 (gear-world-code has more than 250 branches).
+            $list = New-Object System.Collections.Generic.List[object]
+            for ($pg = 1; $pg -le 30; $pg++) {
+                $resp = Invoke-RestMethod -UseBasicParsing -Uri ('https://api.github.com/repos/{0}/{1}/branches?per_page=100&page={2}' -f $Owner, $r, $pg) -Headers @{ 'User-Agent' = 'gear-world-backup' }
+                $items = @($resp | ForEach-Object { $_ })
+                foreach ($it in $items) { if ($it -and $it.name) { $list.Add($it) } }
+                if ($items.Count -lt 100) { break }
+            }
+            $branches[$r] = $list.ToArray()
             Say ('  {0}: {1} κλάδοι' -f $r, $list.Count)
         } catch {
             Say ('  {0}: δεν μπόρεσα να διαβάσω τους κλάδους ({1})' -f $r, $_.Exception.Message) 'Yellow'
@@ -244,7 +253,10 @@ if (-not $SkipDatabases) {
         if ($r.code -ne 0 -or -not $j) {
             Say '  Δεν μπόρεσα να διαβάσω τις βάσεις (σύνδεση στο Cloudflare;). Οι βάσεις παραλείπονται.' 'Yellow'
         } else {
-            foreach ($x in @($j | ConvertFrom-Json)) { if ($x.name -match '^[a-z0-9\-]{2,60}$') { $dbs += [string]$x.name } }
+            # L342: unroll the JSON array (Windows PowerShell 5.1 gives it as ONE object, and every database name was
+            # joined into one: "1 βάσεις: mega-stores-gear-world-catalog gear-world-prices ...").
+            $parsed = ConvertFrom-Json $j
+            foreach ($x in @($parsed | ForEach-Object { $_ })) { $nm = [string]$x.name; if ($nm -match '^[a-z0-9\-]{2,60}$') { $dbs += $nm } }
             Say ('  {0} βάσεις: {1}' -f $dbs.Count, ($dbs -join ', '))
             Say '  Οι γραμμές τους διαβάζονται με SELECT (λίγα λεπτά για τις μεγάλες).'
         }
@@ -289,18 +301,31 @@ if (-not $SkipGitHub) {
         $dir = Join-Path (Join-Path $Target 'github') $r
         if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
         $manifest = New-Object System.Collections.Generic.List[string]
-        foreach ($b in $branches[$r]) {
+        # L342: a branch whose last commit is the same as in the last backup (branches.txt) keeps its zip: only new or
+        # changed branches are downloaded again (each zip of gear-world-code is ~30 MB).
+        $known = @{}
+        $mf = Join-Path $dir 'branches.txt'
+        if (Test-Path -LiteralPath $mf) {
+            foreach ($ln in [System.IO.File]::ReadAllLines($mf)) { $pp = $ln -split '\s+'; if ($pp.Count -ge 2) { $known[$pp[0]] = $pp[1] } }
+        }
+        $kept = 0; $got = 0
+        foreach ($b in @($branches[$r])) {
             $name = [string]$b.name
+            $sha = [string]$b.commit.sha
             $file = Join-Path $dir (($name -replace '[^A-Za-z0-9._-]', '_') + '.zip')
+            if ($sha -and $known.ContainsKey($name) -and $known[$name] -eq $sha -and (Test-Path -LiteralPath $file)) {
+                $manifest.Add(('{0}  {1}' -f $name, $sha)); $kept++
+                continue
+            }
             try {
                 Invoke-WebRequest -UseBasicParsing -OutFile $file -Uri ('https://codeload.github.com/{0}/{1}/zip/refs/heads/{2}' -f $Owner, $r, $name)
-                $manifest.Add(('{0}  {1}' -f $name, $b.commit.sha))
+                $manifest.Add(('{0}  {1}' -f $name, $sha)); $got++
             } catch {
                 $problems++; Say ('  ΠΡΟΒΛΗΜΑ: {0} {1}' -f $r, $name) 'Red'
             }
         }
-        [System.IO.File]::WriteAllText((Join-Path $dir 'branches.txt'), (($manifest -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
-        Say ('  OK  {0}: {1} κλάδοι' -f $r, $manifest.Count)
+        [System.IO.File]::WriteAllText($mf, (($manifest -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+        Say ('  OK  {0}: {1} κλάδοι ({2} νέα ή αλλαγμένα, {3} ίδια με την προηγούμενη φορά)' -f $r, $manifest.Count, $got, $kept)
     }
 }
 

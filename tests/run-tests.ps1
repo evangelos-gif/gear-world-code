@@ -3834,7 +3834,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo unknown command 1>&2',
         'exit /b 1',
         ':d1list',
-        'echo [{"uuid":"x","name":"test-db"}]',
+        'echo [{"uuid":"x","name":"test-db"},{"uuid":"y","name":"test-db2"}]',
         'exit /b 0',
         ':schema',
         'echo [{"results":[{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"}],"success":true}]',
@@ -3871,6 +3871,9 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $d = Join-Path $bTarget 'd1\test-db'
         Check ((Test-Path -LiteralPath (Join-Path $d 'products-0001.json')) -and (Test-Path -LiteralPath (Join-Path $d 'products-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'products_fts_data-0001.json'))) 'backup: table rows in pages, search index tables skipped'
         Check (([System.IO.File]::ReadAllText((Join-Path $d 'schema.sql'))).Contains('CREATE VIRTUAL TABLE products_fts')) 'backup: schema has every table'
+        # L342: Windows PowerShell 5.1 gave the JSON list of databases as ONE object, so 18 databases became one name.
+        Check ($rt.Contains('2 βάσεις: test-db, test-db2')) 'backup plan: every database of the list on its own (L342)'
+        Check ((Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\schema.sql')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\products-0001.json'))) 'backup: the second database is copied too (L342)'
         $calls = [System.IO.File]::ReadAllText((Join-Path $bState 'calls.log'))
         Check (-not ($calls -match '(?i)INSERT|UPDATE|DELETE|DROP|deploy|time-travel restore')) 'backup: databases only read'
         Check (Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) 'backup: restore instructions written'
