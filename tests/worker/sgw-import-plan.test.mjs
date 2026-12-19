@@ -193,7 +193,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Wave K1 (chat 3, 15 Dec 2026, L288): Trek-Expert UK, a French outdoor shop's UK site (folderSlugs by universe).
     'Trek-Expert UK',
     // Wave K3 (chat 3, 19 Dec 2026, L340): Laufbar DE, a German running shop ("sections": "eu", Germany only).
-    'Laufbar DE']);
+    'Laufbar DE',
+    // Wave K4 (chat 3, 19 Dec 2026, L341): Addmotor US, electric bikes in US dollars (US only).
+    'Addmotor US']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.
@@ -205,7 +207,8 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
   // Salomon UK, Gray-Nicolls, Gilbert Rugby, ChildrensFootball.com UK (wave J3, L288): sport brands and shops only, the sport rules
   // and their sport (sportShop + defaultSlug) place every row.
   // Trek-Expert UK (wave K1, L288): its universes pick the sport (folderSlugs), denyPaths keep workwear, fishing and hunting out.
-  for (const s of src.filter(x => x.approved && !x.rulesFrom && !x.sections && !x.network && !['Beyond Shakers', 'Bern Helmets', 'Fitness Options', 'Sport and Leisure UK', 'aZengear', 'TENWAYS', 'Boogie Bounce', 'PadelDogs UK', 'Workout For Less UK', 'Fytique', 'Salomon UK', 'Gray-Nicolls', 'Gilbert Rugby', 'ChildrensFootball.com UK', 'Trek-Expert UK'].includes(x.retailer))) assert.ok(s.allowPaths && s.allowPaths.length, s.retailer);
+  // Addmotor US (wave K4, L341): electric bikes and trikes only, its whole feed is cycling (sportShop + defaultSlug cycling).
+  for (const s of src.filter(x => x.approved && !x.rulesFrom && !x.sections && !x.network && !['Beyond Shakers', 'Bern Helmets', 'Fitness Options', 'Sport and Leisure UK', 'aZengear', 'TENWAYS', 'Boogie Bounce', 'PadelDogs UK', 'Workout For Less UK', 'Fytique', 'Salomon UK', 'Gray-Nicolls', 'Gilbert Rugby', 'ChildrensFootball.com UK', 'Trek-Expert UK', 'Addmotor US'].includes(x.retailer))) assert.ok(s.allowPaths && s.allowPaths.length, s.retailer);
   // AliExpress PL (L157 round 2): placed by its own sections (tools/import-rules/lib/aliexpress-sections.mjs), not by paths.
   assert.equal(src.find(s => s.retailer === 'AliExpress PL').sections, 'aliexpress-pl');
   // Olight UK (9 Nov 2026): only its torch sections; weapon lights, sights, rail mounts, pens and promotions out.

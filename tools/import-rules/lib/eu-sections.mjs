@@ -79,7 +79,7 @@ const T = [
   ['refurbished', { de: ['generalüberholt', 'refurbished'], nl: ['refurbished', 'tweedekans'], fr: ['reconditionné'], es: ['reacondicionado'], it: ['ricondizionato'], pl: ['odnowion'], da: ['istandsat'] }],
   // ---------- gaming ----------
   ['video games', { de: ['spiel', 'spiele', 'videospiel', 'videospiele', 'game'], nl: ['spel', 'game', 'games', 'videogame', 'videogames'], fr: ['jeu vidéo', 'jeux vidéo', 'jeu', 'jeux'], es: ['videojuego', 'juego'], it: ['videogioc', 'gioco'], pl: ['gra', 'gry'], da: ['spil', 'computerspil'] }],
-  ['game controller', { de: ['controller', 'gamepad'], nl: ['controller', 'controllers'], fr: ['manette'], es: ['mando'], it: ['controller'], pl: ['kontroler'], da: ['controller'] }],
+  ['game controller', { de: ['gamecontroller', 'spielecontroller', 'gamepad', 'gamepads'], nl: ['controller', 'controllers'], fr: ['manette'], es: ['mando'], it: ['controller'], pl: ['kontroler'], da: ['controller'] }],
   ['gaming chair', { de: ['gaming-stuhl', 'gamingstuhl'], nl: ['gamestoel', 'gaming stoel'], fr: ['chaise gaming'], es: ['silla gaming'], it: ['sedia gaming'], pl: ['fotel gamingowy'], da: ['gamerstol'] }],
   // ---------- sport ----------
   ['sport', { de: ['sport', 'sportartikel', 'sportbekleidung'], nl: ['sport', 'sportartikelen', 'sportkleding'], fr: ['sport'], es: ['deporte', 'deportiv'], it: ['sport'], pl: ['sport'], da: ['sport'] }],
@@ -182,6 +182,14 @@ const T = [
   ['horse', { de: ['pferd', 'pferde'], nl: ['paard', 'paarden'], fr: ['cheval'], es: ['caballo'], it: ['cavallo'], pl: ['koń'], da: ['hest'] }],
   ['leash collar', { de: ['leine', 'halsband', 'geschirr'], nl: ['riem', 'halsband', 'tuig'], fr: ['laisse', 'collier'], es: ['correa', 'collar'], it: ['guinzaglio', 'collare'], pl: ['smycz', 'obroż'], da: ['line', 'halsbånd'] }],
   ['pet bed', { de: ['hundebett', 'katzenbett', 'hundekissen', 'hundekorb', 'katzenkorb'], nl: ['hondenmand', 'kattenmand', 'hondenkussen', 'hondenbed', 'kattenbed'], fr: ['panier'], es: ['cama para perro'], it: ['cuccia'], pl: ['legowisko'], da: ['kurv'] }],
+  // Wave K4 (chat 3, 19 Dec 2026, lessons L341): Ultra Premium Direct NL/BE wrote these in Dutch and ZGW found no category.
+  ['cat litter', { nl: ['kattenbakvulling', 'kattenbakkorrels', 'kattengrit'] }],
+  ['shampoo', { nl: ['shampoo', 'shampoos'] }],
+  ['blanket', { nl: ['deken', 'dekens', 'plaid'] }],
+  ['treats', { nl: ['snack', 'snacks', 'koekje', 'koekjes', 'kauwstaaf', 'kauwstaven', 'kippennekken', 'zalmreepjes', 'kipreepjes'] }],
+  ['ear cleaner', { nl: ['oorreiniger', 'oorreinigingslotion', 'oorreiniging'] }],
+  ['supplement', { nl: ['supplement', 'supplementen', 'aanvullend voer', 'aanvullende voeding'] }],
+  ['salmon oil', { nl: ['zalmolie'] }],
   ['toy', { de: ['spielzeug'], nl: ['speelgoed', 'speeltje'], fr: ['jouet'], es: ['juguete'], it: ['giocattol'], pl: ['zabawk'], da: ['legetøj'] }]
 ];
 

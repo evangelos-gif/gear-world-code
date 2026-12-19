@@ -41,7 +41,8 @@ const CURRENCY_OF = { US: 'USD' };
 test('L288: every wave K line has one rules file in euros, a legacy name, and the same countries and language in deliversTo', () => {
   assert.deepEqual(WAVE_K.map(l => `${l.site} ${l.retailer}`), ['wgw Ventis NL', 'mgw Ventis NL', 'wgw bruno banani DE', 'mgw bruno banani DE',
     'cgw online-schrauben DE', 'wgw Goettgen DE', 'wgw Salontopper NL', 'wgw Jessup Beauty US', 'hgw Layla Sleep US',
-    'wgw Maje DE', 'kgw Kids-World DE', 'sgw Laufbar DE']);
+    'wgw Maje DE', 'kgw Kids-World DE', 'sgw Laufbar DE',
+    'zgw Ultra Premium Direct NL', 'zgw Ultra Premium Direct BE', 'tgw tink AT', 'sgw Addmotor US']);
   for (const l of WAVE_K) {
     if (NEW_ENGINE.includes(l.site)) {
       const src = sources(l.site).find(x => x.retailer === l.retailer);
@@ -67,10 +68,11 @@ test('L288: every wave K line has one rules file in euros, a legacy name, and th
   assert.equal((config.sgw.deliversTo.retailers || {})['Trek-Expert UK'], undefined, 'SGW: Trek-Expert UK has no line');
 });
 
-test('L280, L288: with the wave K lines no site passes its view-group limit; HGW and TGW get no line', () => {
+test('L280, L288, L341: with the wave K lines no site passes its view-group limit; HGW and TGW only in groups they have', () => {
   for (const s of SITES) assert.ok(countryGroups(config[s]).list.length <= viewGroupLimit(s), `${s}: view groups`);
   // K2 (18 Dec 2026): Layla Sleep US goes to HGW's US group, which is already there (HOROW US, wave C): no new country.
-  assert.ok(!WAVE_K.some(l => l.site === 'tgw'), 'TGW takes no line');
+  // K4 (19 Dec 2026, L341): tink AT goes to TGW's AT group, which is already there (13/13): no new country.
+  for (const l of WAVE_K.filter(e => e.site === 'tgw')) assert.deepEqual(l.countries, ['AT'], `${l.retailer}: TGW only in its existing AT group`);
   for (const l of WAVE_K.filter(e => e.site === 'hgw')) assert.deepEqual(l.countries, ['US'], `${l.retailer}: HGW only in its existing US group`);
 });
 

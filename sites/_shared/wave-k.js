@@ -9,6 +9,7 @@
 const SRC = 'chat 3, 15 Dec 2026 (Awin joined-programme report of 14 Dec 2026 12:17, feeds refreshed 12-14 Dec 2026)';
 const SRC_K2 = 'chat 3, 18 Dec 2026 (wave K2: Awin, Daisycon and Linkwise downloads and feed profile of 18 Dec 2026 07:19-07:58)';
 const SRC_K3 = 'chat 3, 19 Dec 2026 (wave K3: Awin and Daisycon downloads of 19 Dec 2026 14:04)';
+const SRC_K4 = 'chat 3, 19 Dec 2026 evening (wave K4: Awin and Daisycon downloads of 19 Dec 2026 13:43-14:31, approvals of 15-18 Dec 2026)';
 
 export const WAVE_K = Object.freeze([
   // WGW + MGW: Ventis (Awin 80046, «Ventis EU», Awin region NL), its English feed, the Netherlands only.
@@ -35,5 +36,13 @@ export const WAVE_K = Object.freeze([
   // KGW: Kids-World (Daisycon 19868, «Kids-World (INT)»), its German feed (7683, country DE, euros), Germany only.
   { site: 'kgw', retailer: 'Kids-World DE', countries: ['DE'], language: 'de', source: SRC_K3 },
   // SGW (new engine, sites/sgw/sources.json): Laufbar (Awin 13795, «Laufbar DE», Awin region DE), German, Germany only.
-  { site: 'sgw', retailer: 'Laufbar DE', countries: ['DE'], language: 'de', source: SRC_K3 }
+  { site: 'sgw', retailer: 'Laufbar DE', countries: ['DE'], language: 'de', source: SRC_K3 },
+  // ZGW (new engine, sites/zgw/sources.json): Ultra Premium Direct (Daisycon 21834 NL, 21835 BE), pet food with Dutch names.
+  { site: 'zgw', retailer: 'Ultra Premium Direct NL', countries: ['NL'], language: 'nl', source: SRC_K4 },
+  { site: 'zgw', retailer: 'Ultra Premium Direct BE', countries: ['BE'], language: 'nl', source: SRC_K4 },
+  // TGW (new engine, sites/tgw/sources.json): tink (Awin 19655, «tink AT»), smart home in German, Austria only: TGW's AT
+  // group is already there (13/13 groups, no new one).
+  { site: 'tgw', retailer: 'tink AT', countries: ['AT'], language: 'de', source: SRC_K4 },
+  // SGW (new engine): Addmotor (Awin 95937), electric bikes and trikes in US dollars, the US only.
+  { site: 'sgw', retailer: 'Addmotor US', countries: ['US'], source: SRC_K4 }
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));

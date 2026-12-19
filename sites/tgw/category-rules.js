@@ -172,7 +172,9 @@ export const RULES = [
     // A network "gateway/controller ... Mbit/s" (PCHUB.UK "Networking>Routers & Accessories>Controllers") is not a game controller,
     // nor is "Antec ARGB & PWM FAN CONTROLLER fan speed controller".
     exclude: words(['board game', 'card game', 'jigsaw puzzle', 'smart tv', 'televisions?', 'google tv', 'oled tv', 'qled', '\\d{2}["”] (?:bravia|4k)',
-      'gateways?', 'mbit/s', '(?:fan|argb|rgb|led|lighting|pwm|midi|dj) (?:speed )?controllers?']),
+      'gateways?', 'mbit/s', '(?:fan|argb|rgb|led|lighting|pwm|midi|dj) (?:speed )?controllers?',
+      // Wave K4 (tink AT, lessons L341): "Aqara Roller Shade Controller T1S", "Aqara Valve Controller T1" are smart home, not gaming.
+      '(?:shade|blinds?|curtains?|valve|heating|thermostat|irrigation|sprinkler|garage door|garage) controllers?', '\\d+-?fach controllers?']),
     // Dry run of 25 Oct 2026 (lessons L64): Joybuy files "Samsung 990 Pro PCIe 4.0 NVMe 2TB" under "... Game Controllers". A
     // gaming laptop, PC or console that names its SSD stays ("Razer Blade 16 ... Gaming Laptop ... 4TB SSD").
     excludeName: words(['^(?!.*\\b(?:laptops?|notebooks?|pcs?|desktops?|consoles?|rog ally|msi claw|legion go|steam deck)\\b).*\\b(?:ssds?|nvme|solid state)'])

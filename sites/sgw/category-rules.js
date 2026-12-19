@@ -45,7 +45,10 @@ const GYM_MACHINE = words(['treadmills?', '(?:upright|recumbent|exercise|spin|st
   'steppers?', 'stair ?climbers?', 'ergometers?']);
 
 export const DENY = [
-  { label: 'kids\' or junior item (Kids\' Gear World)', re: words(['kids?', "kid's", 'children', "children'?s", 'child', "child'?s", 'junior', 'juniors', 'jnr', 'boys?', "boy'?s", 'girls?', "girl'?s", 'toddlers?', 'baby', 'babies', 'infants?', 'youth', 'balance bikes?', 'trikes?', 'tricycles?', 'stabilisers?', '(?:12|14|16|18) ?(?:inch|in|") (?:wheels? )?bikes?', 'paddling pools?', 'play ?houses?', 'swing sets?', 'royal ?baby', 'youngstar', 'pogo (?:jumpers?|sticks?)']) },
+  { label: 'kids\' or junior item (Kids\' Gear World)', re: words(['kids?', "kid's", 'children', "children'?s", 'child', "child'?s", 'junior', 'juniors', 'jnr', 'boys?', "boy'?s", 'girls?', "girl'?s", 'toddlers?', 'baby', 'babies', 'infants?', 'youth', 'balance bikes?', 'trikes?', 'tricycles?', 'stabilisers?', '(?:12|14|16|18) ?(?:inch|in|") (?:wheels? )?bikes?', 'paddling pools?', 'play ?houses?', 'swing sets?', 'royal ?baby', 'youngstar', 'pogo (?:jumpers?|sticks?)']),
+    // Wave K4 (Addmotor US, lessons L341): an electric trike or tricycle "for adults" is an adult e-bike ("SOLETRI M-366X
+    // Full-Suspension Electric Trike", "Citytri E-310 750W Folding Electric Trike for Adults"), unless the name also says kids.
+    unless: /^(?!.*\b(?:kids?|children|child|junior|toddlers?|baby|youth|boys?|girls?)\b)(?:.*\belectric\b(?:\W+\w+){0,4}?\W+(?:trikes?|tricycles?)\b|.*\b(?:trikes?|tricycles?) for adults\b)/i },
   // Coes marks junior sizes with letters at the end of the name: "Runfalcon 5 J", "Duramo Sl2 El C Trainers" (plan, 25 Oct 2026).
   { label: 'kids\' or junior item (Kids\' Gear World)', re: /\s(?:J|EL|El|EL [CI]|El [CI]|C|I)(?:\s+(?:Boots?|Trainers?|Shoes?))?$/ },
   { label: 'fashion swimwear (Men\'s / Women\'s Gear World)', re: words(['bikinis?', 'swimsuits?(?! for (?:training|competition))', 'swimming costumes?', 'swim (?:shorts?|boxers?|trunks|dress(?:es)?|briefs)', 'shaping', '(?:1|one)[- ]?piece', 'board ?shorts', 'tankinis?', 'beach ?wear', 'kaftans?', 'sarongs?', 'cover-?ups?']) },

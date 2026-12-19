@@ -647,7 +647,11 @@ export function vagueName(name, brand = '') {
 // site had 116 such names, 24 Oct 2026). Between shops the same name or EAN at the same price is shown once (lessons L47).
 export const nameKey = name => String(name || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
-export function findDuplicates(rows) {
+// "dupScope" (wave K4, chat 3, 19 Dec 2026, lessons L341): a shop's own copy of another shop's catalogue for another country
+// (Ultra Premium Direct BE next to Ultra Premium Direct NL, same products, same prices) is compared with the other shops only
+// inside its scope; otherwise its rows are dropped as "shown from" a shop its visitors never see. scopes[i] is the scope of
+// rows[i] ('' for every shop without one, so nothing changes for them).
+export function findDuplicates(rows, scopes = []) {
   const parent = rows.map((_, i) => i);
   const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
   const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[Math.max(ra, rb)] = Math.min(ra, rb); };
@@ -683,8 +687,9 @@ export function findDuplicates(rows) {
   rows.forEach((p, i) => {
     if (!keep[i]) return;
     const price = p.price.toFixed(2);
-    const keys = [`n|${nameKey(p.product_name)}|${price}`];
-    if (p.gtin) keys.push(`g|${p.gtin}|${price}`);
+    const sc = scopes[i] || '';
+    const keys = [`n|${sc}|${nameKey(p.product_name)}|${price}`];
+    if (p.gtin) keys.push(`g|${sc}|${p.gtin}|${price}`);
     const other = keys.map(k => seen.get(k)).find(j => j !== undefined && rows[j].awin_advertiser_id !== p.awin_advertiser_id);
     if (other !== undefined) { keep[i] = false; keptFor[i] = other; otherShop.push(i); return; }
     for (const k of keys) if (!seen.has(k)) seen.set(k, i);
@@ -913,6 +918,10 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         // by "nameDrop"), so the name is kept as it is: a racket "Pro Staff 97" or a "Large" bag keeps its number and word.
         if (source.joinByPage && source.joinByPage !== 'keep-name') name = dropSizeWord(name);
         let merchantCategory = cleanText(pick(rec, map.merchantCategory));
+        // "defaultFolder" (tink AT, wave K4, chat 3, 19 Dec 2026, lessons L341): a shop that sends no folder at all and sells
+        // one kind of thing (tink: smart home) gives its rows this folder, so the site's own rules can place what the name alone
+        // does not ("Homematic IP Bewegungssensor", "Eve Door & Window"); a name the rules know still decides (a tablet stays a tablet).
+        if (!merchantCategory && source.defaultFolder && !cleanText(pick(rec, map.awinCategory))) merchantCategory = String(source.defaultFolder);
         const awinCategory = cleanText(pick(rec, map.awinCategory));
         let brand = cleanText(pick(rec, map.brand));
         // bol.com: no brand on its cards (lessons L178, L204; its list endpoints give none).
@@ -1077,7 +1086,7 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
           last_seen_at: source.network === 'bol' ? (bolStamp(pick(rec, map.lastUpdated), found.mtime) || runStamp) : runStamp
         };
         if (source.network === 'bol' && (!bolOldest || p.last_seen_at < bolOldest)) bolOldest = p.last_seen_at;
-        candidates.push({ p, short, loose, feedCategory: merchantCategory || awinCategory || '-', qtyZero: quantity === '0' });
+        candidates.push({ p, short, loose, feedCategory: merchantCategory || awinCategory || '-', qtyZero: quantity === '0', scope: String(source.dupScope || '') });
         if (google || source.joinVariants || source.joinByPage) googleSeen.set(stableKey, p);
       }
       feedInfo.push(`  rows read: ${rows}`);
@@ -1093,7 +1102,7 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
   }
 
   // ---------- Duplicates out, then the counts and samples of what stays ----------
-  const dup = findDuplicates(candidates.map(c => c.p));
+  const dup = findDuplicates(candidates.map(c => c.p), candidates.map(c => c.scope));
   const kept = i => candidates[dup.keptFor[i]].p;
   const shopOf = i => (stats.perRetailer[candidates[i].p.retailer] || {}).rejected || null;
   for (const i of dup.sameShop) shopReasons = shopOf(i), reject('duplicate: same shop, same name or EAN (the cheapest is kept)', `${candidates[i].short}  (kept: ${kept(i).price.toFixed(2)})`);
