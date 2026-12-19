@@ -1,4 +1,4 @@
-// L337 (19 Dec 2026, Calendar of chat 1 «Mega Stores: ιστοσελίδα + App Store»; owner's rule «ΕΓΚΡΙΝΩ ΙΣΤΟΣΕΛΙΔΕΣ ΑΝΤΙ
+// L338 (19 Dec 2026, Calendar of chat 1 «Mega Stores: ιστοσελίδα + App Store»; owner's rule «ΕΓΚΡΙΝΩ ΙΣΤΟΣΕΛΙΔΕΣ ΑΝΤΙ
 // ΓΙΑ ΚΟΣΜΟΥΣ», L336): on megastoresgearworld.com (1) Apple's "Download on the App Store" badge before Google's, as on the
 // 13 sites and the Group (L332): UK and Greece, never on Android; Google's never on an iPhone or iPad; (2) the Greek
 // texts say «ιστοσελίδα», never «site»; (3) "our sites", never "every Gear World". Fake fetch, a fixed day, no network.
@@ -25,7 +25,7 @@ async function home(path, { cc = null, ua = DESKTOP } = {}) {
   return (await w.fetch(req, {})).text();
 }
 
-test('L337: Apple\'s badge first for the UK and Greece (their own App Store), then Google\'s; Google\'s alone elsewhere', async () => {
+test('L338: Apple\'s badge first for the UK and Greece (their own App Store), then Google\'s; Google\'s alone elsewhere', async () => {
   const uk = row(await home('/', { cc: 'GB' }));
   assert.ok(uk.startsWith('<div class="app-bar">'), 'a row with Apple\'s badge');
   assert.ok(uk.indexOf('apps.apple.com') < uk.indexOf('play.google.com'), 'App Store first (Apple\'s rule)');
@@ -47,13 +47,13 @@ test('L337: Apple\'s badge first for the UK and Greece (their own App Store), th
   // The edition of Greece (/gr/) the same way.
   const ed = row(await home('/gr/', { cc: 'GR' }));
   assert.ok(ed.includes('apps.apple.com/gr/') && ed.includes('play.google.com'), '/gr/: both badges');
-  // Without c.app (homePage alone): Google's row, as before L337.
+  // Without c.app (homePage alone): Google's row, as before L338.
   const c = makeContext(site, 'en-GB', false, 'off', '/', 'GB');
   c.app = true;
   assert.ok(toString(appRow(c)).includes('data-play-only'));
 });
 
-test('L337: Apple\'s files in the allowlist (11 languages, French wider), the CSS, the words in 11 dictionaries', () => {
+test('L338: Apple\'s files in the allowlist (11 languages, French wider), the CSS, the words in 11 dictionaries', () => {
   const allow = read('sites/ogw/public-allowlist.txt').split('\n');
   for (const f of APP_STORE_FILES) {
     const svg = read(`sites/ogw/public/assets/app/app-store-${f}.svg`);
@@ -75,7 +75,7 @@ test('L337: Apple\'s files in the allowlist (11 languages, French wider), the CS
   assert.ok(tool.includes("$storeGb = $appGbPage.text.Contains('href=\"https://apps.apple.com/gb/app/gear-world/id6826229215\"')"), 'the tool checks Apple\'s badge from the UK');
 });
 
-test('L337: the Greek texts of Mega Stores say «ιστοσελίδα», never «site», and no text counts «Gear Worlds»', () => {
+test('L338: the Greek texts of Mega Stores say «ιστοσελίδα», never «site», and no text counts «Gear Worlds»', () => {
   const el = JSON.parse(read('sites/ogw/i18n/el-GR.json'));
   for (const [k, v] of Object.entries(el)) assert.ok(!/\bsites?\b/i.test(v), `"${k}" => "${v}"`);
   assert.equal(el['The Gear World sites'], 'Οι ιστοσελίδες του Gear World');

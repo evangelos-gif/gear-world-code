@@ -473,11 +473,11 @@ function Test-Site([string]$base, [string]$mode) {
     $appDe = $appDePage.text.Contains('class="app-bar"')
     if ($appGbPage.status -eq 200 -and $appDePage.status -eq 200 -and $appGb -and -not $appDe) { Say '  Γραμμή «Gear World app» με το κουμπί Google Play (L218): ΕΝΤΑΞΕΙ - UK ναι, Γερμανία όχι' $Ok }
     else { Say ('  Γραμμή «Gear World app» (L218): ΠΡΟΒΛΗΜΑ - UK: {0} (απάντηση {1}), Γερμανία: {2} (απάντηση {3})' -f $appGb, $appGbPage.status, $appDe, $appDePage.status) $Bad; $all = $false }
-    # L337: Apple's App Store badge too, for the UK (its own App Store country in the link), never for Germany.
+    # L338: Apple's App Store badge too, for the UK (its own App Store country in the link), never for Germany.
     $storeGb = $appGbPage.text.Contains('href="https://apps.apple.com/gb/app/gear-world/id6826229215"')
     $storeDe = $appDePage.text.Contains('apps.apple.com')
-    if ($appGbPage.status -eq 200 -and $appDePage.status -eq 200 -and $storeGb -and -not $storeDe) { Say '  Κουμπί App Store (L337): ΕΝΤΑΞΕΙ - UK με το App Store του UK, Γερμανία όχι' $Ok }
-    else { Say ('  Κουμπί App Store (L337): ΠΡΟΒΛΗΜΑ - UK: {0}, Γερμανία: {1}' -f $storeGb, $storeDe) $Bad; $all = $false }
+    if ($appGbPage.status -eq 200 -and $appDePage.status -eq 200 -and $storeGb -and -not $storeDe) { Say '  Κουμπί App Store (L338): ΕΝΤΑΞΕΙ - UK με το App Store του UK, Γερμανία όχι' $Ok }
+    else { Say ('  Κουμπί App Store (L338): ΠΡΟΒΛΗΜΑ - UK: {0}, Γερμανία: {1}' -f $storeGb, $storeDe) $Bad; $all = $false }
     # L214 (owner, 21 Nov 2026): Mega Stores for Greece at its own address, the page Google shows in Greece. Greek for every
     # visitor (this check asks as a UK one), the 7 Greek stores, no UK store, code or Amazon, its own canonical and the
     # hreflang next to the UK page; a Greek store page in Greek, indexed, with its own canonical; /gr/ in the sitemap.

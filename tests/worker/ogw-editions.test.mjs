@@ -170,7 +170,7 @@ test('L214: every text of /gr/ is in the Greek dictionary', async () => {
   assert.deepEqual([...I18N_MISSING].filter(k => k.startsWith('el-GR\t')), []);
 });
 
-test('L214 + L218: /gr/ has the Gear World app row for a visitor from a country of the app, in Greek, on iPhone only the App Store (L337)', async () => {
+test('L214 + L218: /gr/ has the Gear World app row for a visitor from a country of the app, in Greek, on iPhone only the App Store (L338)', async () => {
   const gr = await get('/gr/', { cc: 'GR', ua: ANDROID });
   assert.ok(gr.text.includes('class="app-bar"'), 'Greece, Android: the row');
   assert.ok(gr.text.includes('Αναζητήστε σε όλες τις ιστοσελίδες μας από το κινητό σας.'), 'its line in Greek');
@@ -179,8 +179,8 @@ test('L214 + L218: /gr/ has the Gear World app row for a visitor from a country 
   const de = await get('/gr/', { cc: 'DE', ua: ANDROID });
   assert.ok(!de.text.includes('class="app-bar"'), 'Germany: no row (the app is not on Google Play there)');
   const iphone = await get('/gr/', { cc: 'GR' });
-  assert.ok(iphone.text.includes('class="app-bar"') && iphone.text.includes('href="https://apps.apple.com/gr/app/gear-world/id6826229215"') && !iphone.text.includes('play.google.com'), 'iPhone: the Greek App Store only (L337)');
-  assert.ok(!gr.text.includes('apps.apple.com'), 'Android: never the App Store (L337)');
+  assert.ok(iphone.text.includes('class="app-bar"') && iphone.text.includes('href="https://apps.apple.com/gr/app/gear-world/id6826229215"') && !iphone.text.includes('play.google.com'), 'iPhone: the Greek App Store only (L338)');
+  assert.ok(!gr.text.includes('apps.apple.com'), 'Android: never the App Store (L338)');
   assert.ok(iphone.text.includes('aria-label="Λήψη στο App Store"') && iphone.text.includes('app/app-store-el.svg'), 'iPhone: Apple\'s Greek badge and words');
   const store = await get('/gr/stores/kouzinika-gr/', { cc: 'GR', ua: ANDROID });
   assert.ok(!store.text.includes('class="app-bar"'), 'a store page: no row, as on the old addresses');

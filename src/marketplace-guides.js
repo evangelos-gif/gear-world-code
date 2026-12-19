@@ -2043,7 +2043,7 @@ export function heroButtons(c, now = new Date()) {
   return html`<nav class="hero-jump" aria-label="${storesHere(c) ? c.tx('Stores and gift guides') : c.tx('Gift guides')}"><ul class="jumps">${tiles}</ul></nav>`;
 }
 
-// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "yes" to Mega Stores too) and, from L337 (19 Dec
+// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "yes" to Mega Stores too) and, from L338 (19 Dec
 // 2026, Calendar «Mega Stores: ιστοσελίδα + App Store»), on the App Store: the stores' own badges in the page's language
 // (Albanian: English) after the hero buttons (the countdown and the stores stay on the first screen of a phone, L208; on
 // a computer the row runs under both columns), only when the Worker set c.app = appBadges(...) with a badge to show.
