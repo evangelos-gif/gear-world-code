@@ -9,7 +9,13 @@ export const SITEMAP_CHUNK = 10000;
 
 // Crawlers that are kept out of the whole site (lessons L105): SERankingBacklinksBot opened about 1,000 product pages an
 // hour on cargearworld.com (6-8 Nov 2026) and brings no visitors. Everything below them stays as it was.
-export const BLOCKED_CRAWLERS = ['SERankingBacklinksBot'];
+// Lessons L339 (19 Dec 2026): in 24 hours the 13 sites answered, without a cached copy, GPTBot 66,427 times (OpenAI's
+// training crawler; ChatGPT search and its answers use OAI-SearchBot and ChatGPT-User, which stay allowed), MJ12bot 5,047,
+// SemrushBot 4,034, AhrefsBot 3,241, ClaudeBot 1,583, PetalBot 1,107 and DotBot 819: every page a few database reads, for
+// no visitor. The training crawlers and the SEO tools are kept out; the search engines (Google, Bing, Apple, Yandex,
+// Amazon, Pinterest, OAI-SearchBot) are not.
+export const BLOCKED_CRAWLERS = ['SERankingBacklinksBot', 'GPTBot', 'ClaudeBot', 'CCBot', 'Bytespider', 'MJ12bot', 'SemrushBot',
+  'AhrefsBot', 'PetalBot', 'DotBot', 'DataForSeoBot', 'BLEXBot', 'Barkrowler'];
 
 export function robotsTxt(site) {
   return [

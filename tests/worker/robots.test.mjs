@@ -8,7 +8,11 @@ import { robotsTxt, BLOCKED_CRAWLERS } from '../../src/seo.js';
 
 const NOT_SHOPS = new Set(['group', 'gwh']);
 const codes = readdirSync('sites').filter(c => !NOT_SHOPS.has(c) && existsSync(`sites/${c}/site.config.js`));
-const BLOCK = 'User-agent: SERankingBacklinksBot\nDisallow: /\n\n';
+const HUB_BLOCK = 'User-agent: SERankingBacklinksBot\nDisallow: /\n\n';
+// L339 (19 Dec 2026): the training crawlers and SEO tools that read the sites most, kept out of the 13 sites.
+const BOTS = ['SERankingBacklinksBot', 'GPTBot', 'ClaudeBot', 'CCBot', 'Bytespider', 'MJ12bot', 'SemrushBot', 'AhrefsBot', 'PetalBot',
+  'DotBot', 'DataForSeoBot', 'BLEXBot', 'Barkrowler'];
+const BLOCK = BOTS.map(b => `User-agent: ${b}\nDisallow: /\n\n`).join('');
 
 // The robots.txt of the sites before L105, line for line.
 const before = domain => ['User-agent: *', 'Allow: /', 'Disallow: /out/', 'Disallow: /go/', 'Disallow: /api/', 'Disallow: /search',
@@ -16,7 +20,8 @@ const before = domain => ['User-agent: *', 'Allow: /', 'Disallow: /out/', 'Disal
 
 test('the 13 sites: SERankingBacklinksBot may read nothing, everything else exactly as before', async () => {
   assert.equal(codes.length, 13);
-  assert.deepEqual(BLOCKED_CRAWLERS, ['SERankingBacklinksBot']);
+  assert.deepEqual(BLOCKED_CRAWLERS, BOTS);
+  for (const keep of ['Googlebot', 'bingbot', 'Applebot', 'OAI-SearchBot', 'ChatGPT-User', 'Amazonbot', 'Pinterestbot', 'YandexBot']) assert.ok(!BLOCKED_CRAWLERS.includes(keep), `${keep} stays allowed`);
   for (const c of codes) {
     const s = (await import(`../../sites/${c}/site.config.js`)).default;
     assert.equal(robotsTxt(s), BLOCK + before(s.domain), s.code);
@@ -38,5 +43,5 @@ test('a site serves it at /robots.txt on its domain; a test address still says D
 
 test('the Hub: the same two lines first, its own lines exactly as before', () => {
   const hub = readFileSync('sites/gwh/public/robots.txt', 'utf8');
-  assert.equal(hub, BLOCK + 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://gearworldhub.com/sitemap.xml\n');
+  assert.equal(hub, HUB_BLOCK + 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://gearworldhub.com/sitemap.xml\n');
 });

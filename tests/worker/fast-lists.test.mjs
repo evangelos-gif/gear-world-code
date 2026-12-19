@@ -272,9 +272,9 @@ test('L159: memo() keeps counts, filters and the census (the Worker\'s cache); a
     assert.ok(keys.every(k => new RegExp(`^https://cargearworld\\.com/__gw-memo/(census|count|facets|subcats)/[0-9a-f]{32}\\?v=${MEMO_VERSION}$`).test(k)), keys.join(' '));
     const life = name => store.get(keys.find(k => k.includes(`/__gw-memo/${name}/`))).headers['cache-control'];
     // 10 Dec 2026: every one of them fresh for an hour, and the copy kept a day longer for a busy D1 (src/lib/memo.js).
-    assert.equal(life('census'), 'public, max-age=90000');
-    assert.equal(life('count'), 'public, max-age=90000');
-    assert.equal(life('facets'), 'public, max-age=90000');
+    assert.equal(life('census'), 'public, max-age=108000'); // L339: six hours fresh + a day kept
+    assert.equal(life('count'), 'public, max-age=108000'); // L339: six hours fresh + a day kept
+    assert.equal(life('facets'), 'public, max-age=108000'); // L339: six hours fresh + a day kept
     // A cache that fails: the numbers are read from D1, the page never fails.
     db.useMemo(edgeMemo(site.domain, { match: async () => { throw new Error('cache down'); }, put: async () => { throw new Error('cache down'); } }));
     assert.deepEqual(plain(await db.listProducts(fast, { category: 'tyres-wheels', view: gb }, { sort: 'featured' })), a);

@@ -551,10 +551,20 @@ export function insertSql(items, stamp, opts = {}) {
       `subcategory=CASE WHEN products.subcategory IN (${list}) THEN excluded.subcategory ELSE products.subcategory END`);
   }
   const update = sets.join(', ');
+  // Lessons L339 (19 Dec 2026, D1 rows written $80 in a month): a product already on the site is written again only when
+  // the feed changes something it shows (every column of the update but the date), when it was hidden, when its subcategory
+  // is one the plan replaces, or when its date is older than 7 days (the nightly refresh's rule, L308 SITE_DATE_DAYS, so
+  // the 30-day rule of L107 never hides a product its shop still sells). Before, every product of the plan was written
+  // again on every import (row, indexes and search index), changed or not. The hide step (legacy-import-diff) goes by
+  // ids, so a product left as it is stays on the site.
+  const differs = COLS.filter(c => !skip.includes(c) && c !== 'updated_at').map(c => `products.${c} IS NOT excluded.${c}`);
+  if (replace.length) differs.push(`products.subcategory IN (${replace.map(q).join(', ')})`);
+  differs.push('products.updated_at IS NULL', "products.updated_at < datetime(excluded.updated_at, '-7 days')");
+  const when = ` WHERE ${differs.join(' OR ')}`;
   const target = stable ? "(retailer, merchant_product_id) WHERE merchant_product_id IS NOT NULL AND TRIM(merchant_product_id) <> ''" : '(awin_product_id)';
   // A site with both keys (CGW): a second upsert clause for the Awin id (SQLite 3.35+, several ON CONFLICT clauses).
-  const second = stable && AWIN_UNIQUE_TOO.has(String(opts.site || '')) ? ` ON CONFLICT(awin_product_id) DO UPDATE SET ${update}` : '';
-  return `INSERT INTO products (${COLS.join(', ')}) VALUES\n${values.join(',\n')}\nON CONFLICT${target} DO UPDATE SET ${update}${second};\n`;
+  const second = stable && AWIN_UNIQUE_TOO.has(String(opts.site || '')) ? ` ON CONFLICT(awin_product_id) DO UPDATE SET ${update}${when}` : '';
+  return `INSERT INTO products (${COLS.join(', ')}) VALUES\n${values.join(',\n')}\nON CONFLICT${target} DO UPDATE SET ${update}${when}${second};\n`;
 }
 
 // One or more INSERT statements for these rows, each under MAX_STATEMENT_BYTES (a batch over it is split in two halves).

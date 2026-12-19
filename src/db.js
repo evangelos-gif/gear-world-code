@@ -421,7 +421,11 @@ const rowsFrom = (hint = '') => (LAYOUT.legacy && hint ? `${LAYOUT.fastFrom(hint
 let MEMO = null;
 export function useMemo(fn) { MEMO = typeof fn === 'function' ? fn : null; }
 const memo = (name, args, seconds, compute) => (MEMO ? MEMO(name, { ...args, layout: LAYOUT.sig || '' }, seconds, compute) : compute());
-export const STATS_SECONDS = 60 * 60;
+// Lessons L339 (19 Dec 2026, Cloudflare bill $139.73 for 21/11-19/12, reads $56.80): these numbers change only when an
+// import or the nightly refresh runs, yet with one hour they were read again ~67 times a day per site (the census) and
+// every hour for each category and filter (counts, facets). Six hours, with the shared copy (L315) and the
+// stale-while-revalidate of src/lib/memo.js as before: a count may lag an import by up to six hours.
+export const STATS_SECONDS = 6 * 60 * 60;
 const COUNT_SECONDS = STATS_SECONDS;
 const CENSUS_SECONDS = STATS_SECONDS;
 // The parts of a view that change what the SQL reads (visibleSql: the hidden or only retailers and the oldest date shown).
@@ -1085,8 +1089,10 @@ export async function activeVariantOf(db, id) {
   const gone = await db.prepare('SELECT retailer, affiliate_url FROM products WHERE id = ? AND is_active = 0 LIMIT 1').bind(id).first();
   const m = gone && SHOP_PAGE.exec(String(gone.affiliate_url || ''));
   if (!m) return null;
+  // L339: `+is_active` keeps SQLite off the is_active index, so the retailer index reads only this shop's rows (D1 query
+  // insights 12-19 Dec 2026: 3,792 old product addresses, mostly crawlers, read 1.78 billion rows, ~856,000 each on HGW).
   const alt = await db
-    .prepare(`SELECT id, product_name FROM products WHERE is_active = 1 AND retailer = ? AND instr(affiliate_url, ?) > 0 ORDER BY price ASC, id ASC LIMIT 1`)
+    .prepare(`SELECT id, product_name FROM products WHERE +is_active = 1 AND retailer = ? AND instr(affiliate_url, ?) > 0 ORDER BY price ASC, id ASC LIMIT 1`)
     .bind(gone.retailer, `products%2F${m[1]}%3Fvariant`)
     .first();
   return alt ? fix(alt) : null;
