@@ -51,3 +51,14 @@ assets/app/google-play-pl.png
 assets/app/google-play-pt.png
 assets/app/google-play-ro.png
 assets/app/google-play-ru.png
+assets/app/app-store-en.svg
+assets/app/app-store-el.svg
+assets/app/app-store-de.svg
+assets/app/app-store-it.svg
+assets/app/app-store-es.svg
+assets/app/app-store-fr.svg
+assets/app/app-store-nl.svg
+assets/app/app-store-pl.svg
+assets/app/app-store-pt.svg
+assets/app/app-store-ro.svg
+assets/app/app-store-ru.svg

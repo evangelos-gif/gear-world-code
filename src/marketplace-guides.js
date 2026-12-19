@@ -22,7 +22,7 @@ import { GEAR_WORLDS } from '../promos/network.js';
 import { promosFor } from '../promos/promos.js';
 import { activePromos } from './lib/promos.js';
 import { COUNTRY_LANGUAGES, MULTI_LANGUAGE_COUNTRIES } from './lib/country-language.js';
-import { APP_BAR_TEXT, APP_BADGE_LABEL, appBarWanted, appPlayUrl, appBadgeFile } from './lib/app.js';
+import { APP_BAR_TEXT, APP_BADGE_LABEL, APP_STORE_LABEL, appBadges, appPlayUrl, appBadgeFile, appStoreUrl, appStoreSize } from './lib/app.js';
 import { PRICE_MAX_AGE_MS, priceKey } from './lib/price-key.js';
 import { catalogState, catalogFresh, catalogTop, catalogCategory, catalogSitemap } from './lib/ogw-catalog.js';
 
@@ -610,7 +610,7 @@ ${languageMenu(c)}
 </div>
 <div class="hub-strip" data-gw-network><div class="wrap hub-row">
   <span class="hub-name" translate="no">${hubName}</span>
-  <span class="hub-tagline">${t('One Hub. Every Gear World.')}</span>
+  <span class="hub-tagline">${t('One Hub. All our sites.')}</span>
   <a class="hub-link" href="${c.hub('/')}">${t('Explore the Hub')} <span aria-hidden="true">&rarr;</span></a>
 </div></div>
 </header>
@@ -2043,15 +2043,28 @@ export function heroButtons(c, now = new Date()) {
   return html`<nav class="hero-jump" aria-label="${storesHere(c) ? c.tx('Stores and gift guides') : c.tx('Gift guides')}"><ul class="jumps">${tiles}</ul></nav>`;
 }
 
-// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "yes" to Mega Stores too): Google's own badge in
-// the page's language (Albanian: English) after the hero buttons (the countdown and the stores stay on the first screen
-// of a phone, L208; on a computer the row runs under both columns), only when the Worker set c.app (a visitor from a country
-// of the app, not on an iPhone or iPad; the CSS also hides it on an iPad that asks for desktop pages). No close button:
-// this site has no script and stores nothing on the device.
+// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "yes" to Mega Stores too) and, from L337 (19 Dec
+// 2026, Calendar «Mega Stores: ιστοσελίδα + App Store»), on the App Store: the stores' own badges in the page's language
+// (Albanian: English) after the hero buttons (the countdown and the stores stay on the first screen of a phone, L208; on
+// a computer the row runs under both columns), only when the Worker set c.app = appBadges(...) with a badge to show.
+// Apple's first (Apple's rule for a row of badges), for a visitor from the UK or Greece who is not on Android; Google's
+// for a country of Google Play, never on an iPhone or iPad. An iPad that asks for desktop pages says "Macintosh": the CSS
+// hides Google's badge there, and the whole row when it has no other (data-play-only). No close button: this site has no
+// script and stores nothing on the device.
+export function appWanted(country, userAgent) {
+  const b = appBadges(country, userAgent);
+  return b.apple || b.play ? { ...b, country: String(country || '').toUpperCase() } : null;
+}
 export function appRow(c) {
-  return html`<div class="app-bar">
+  const b = c.app && typeof c.app === 'object' ? c.app : { apple: false, play: true, country: '' };
+  if (!b.apple && !b.play) return '';
+  const lang = appBadgeFile(c.lang);
+  const [w, h] = appStoreSize(c.lang);
+  const apple = b.apple ? html`<a class="app-badge app-badge-apple" href="${appStoreUrl(b.country)}" target="_blank" rel="noopener" aria-label="${c.tx(APP_STORE_LABEL)}"><img src="${asset(c.site, `app/app-store-${lang}.svg`)}" alt="" width="${w}" height="${h}" decoding="async"></a>` : '';
+  const play = b.play ? html`<a class="app-badge app-badge-play" href="${appPlayUrl('megastores')}" target="_blank" rel="noopener" aria-label="${c.tx(APP_BADGE_LABEL)}"><img src="${asset(c.site, `app/google-play-${lang}.png`)}" alt="" width="646" height="250" decoding="async"></a>` : '';
+  return html`<div class="app-bar"${b.apple ? '' : html` data-play-only`}>
   <p class="app-text"><span class="app-name" translate="no">Gear World app</span> <span class="app-words">${c.t(APP_BAR_TEXT)}</span></p>
-  <a class="app-badge" href="${appPlayUrl('megastores')}" target="_blank" rel="noopener" aria-label="${c.tx(APP_BADGE_LABEL)}"><img src="${asset(c.site, `app/google-play-${appBadgeFile(c.lang)}.png`)}" alt="" width="646" height="250" decoding="async"></a>
+  ${apple}${play}
 </div>`;
 }
 
@@ -2577,7 +2590,7 @@ export function createGuidesWorker(site, deps = {}) {
         if (rest === '/' || rest === '/index.html') {
           // The app row (L218) as on the home page: this visitor's own country and browser.
           const edHome = edCtx('/');
-          edHome.app = appBarWanted(country, request.headers.get('user-agent'));
+          edHome.app = appWanted(country, request.headers.get('user-agent'));
           return page(homePage(edHome, new Date(nowMs()), await allStoreData(ctx, ed.country, lw)), 200, edCL);
         }
         // A category of the catalogue of a direct store (L228): /gr/stores/<store>/c/<id>-<name>/.
@@ -2648,7 +2661,7 @@ export function createGuidesWorker(site, deps = {}) {
       if (url.pathname === '/' || url.pathname === '/index.html') {
         // The app row (L218): this visitor's country and browser; the page is private already.
         const home = ctxFor('/');
-        home.app = appBarWanted(country, request.headers.get('user-agent'));
+        home.app = appWanted(country, request.headers.get('user-agent'));
         return page(homePage(home, new Date(nowMs()), await allStoreData(ctx, country, lw)));
       }
       if (url.pathname === '/guides' || url.pathname === '/guides/') return redirect(`https://${site.domain}${keepLang('/#guides')}`, 302);

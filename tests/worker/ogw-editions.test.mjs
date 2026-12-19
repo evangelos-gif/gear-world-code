@@ -170,16 +170,18 @@ test('L214: every text of /gr/ is in the Greek dictionary', async () => {
   assert.deepEqual([...I18N_MISSING].filter(k => k.startsWith('el-GR\t')), []);
 });
 
-test('L214 + L218: /gr/ has the Gear World app row for a visitor from a country of the app, in Greek, never on iPhone', async () => {
+test('L214 + L218: /gr/ has the Gear World app row for a visitor from a country of the app, in Greek, on iPhone only the App Store (L337)', async () => {
   const gr = await get('/gr/', { cc: 'GR', ua: ANDROID });
   assert.ok(gr.text.includes('class="app-bar"'), 'Greece, Android: the row');
-  assert.ok(gr.text.includes('Αναζητήστε σε κάθε Gear World από το κινητό σας.'), 'its line in Greek');
+  assert.ok(gr.text.includes('Αναζητήστε σε όλες τις ιστοσελίδες μας από το κινητό σας.'), 'its line in Greek');
   assert.ok(gr.text.includes('aria-label="Αποκτήστε το στο Google Play"') && gr.text.includes('app/google-play-el.png'), 'the Greek badge');
   assert.ok(gr.text.includes('utm_campaign=') || gr.text.includes('play.google.com/store/apps/details?id=com.gearworldhub.app'), 'the Google Play link');
   const de = await get('/gr/', { cc: 'DE', ua: ANDROID });
   assert.ok(!de.text.includes('class="app-bar"'), 'Germany: no row (the app is not on Google Play there)');
   const iphone = await get('/gr/', { cc: 'GR' });
-  assert.ok(!iphone.text.includes('class="app-bar"'), 'iPhone: no row');
+  assert.ok(iphone.text.includes('class="app-bar"') && iphone.text.includes('href="https://apps.apple.com/gr/app/gear-world/id6826229215"') && !iphone.text.includes('play.google.com'), 'iPhone: the Greek App Store only (L337)');
+  assert.ok(!gr.text.includes('apps.apple.com'), 'Android: never the App Store (L337)');
+  assert.ok(iphone.text.includes('aria-label="Λήψη στο App Store"') && iphone.text.includes('app/app-store-el.svg'), 'iPhone: Apple\'s Greek badge and words');
   const store = await get('/gr/stores/kouzinika-gr/', { cc: 'GR', ua: ANDROID });
   assert.ok(!store.text.includes('class="app-bar"'), 'a store page: no row, as on the old addresses');
 });
