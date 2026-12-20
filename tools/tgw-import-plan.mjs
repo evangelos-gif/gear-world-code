@@ -762,14 +762,22 @@ function makeRng(seed) {
 // or after the line), "shown" = all its shown cards. A shop under half keeps every card as it is, and one import_runs row
 // (source "L287 held: <shop>=<kept>/<shown>, ...") says which shops were held, for the report and a look at their feed.
 // One pass for the note, one for the shops that pass, one for the hiding: no index on the shop number is needed.
-export function hideGuardSql(ids, line) {
+// Lessons L342 (chat 3, 20 Dec 2026): on SGW (2.55 GB, 695,810 products, no index on the shop number) each of these passes
+// read every product (664,112 rows, 2.5 s warm, about 10 s cold) and the finish file stopped three times with D1's
+// "Upstream service unavailable [code: 7009]" (Laufbar 19/12, Joybuy twice 20/12), nothing of it applied. With the shops'
+// names ("retailers", the names this plan writes for them) the passes go through the index (is_active, retailer) that every
+// site has: 1,063 rows, 2.7 ms. A product of the shop under another name (a renamed shop) is then left as it is, never
+// hidden by mistake. Without names (older callers, tests) the SQL is exactly as before.
+export function hideGuardSql(ids, line, retailers = null) {
   if (!ids || !ids.length) return [];
   const list = ids.join(', ');
   const at = sq(line);
-  const perShop = `SELECT awin_advertiser_id, SUM(last_seen_at >= ${at}) AS kept, COUNT(*) AS shown FROM products WHERE awin_advertiser_id IN (${list}) AND is_active = 1 GROUP BY awin_advertiser_id`;
+  const names = [...new Set((retailers || []).filter(Boolean).map(String))];
+  const byName = names.length ? ` AND retailer IN (${names.map(sq).join(', ')})` : '';
+  const perShop = `SELECT awin_advertiser_id, SUM(last_seen_at >= ${at}) AS kept, COUNT(*) AS shown FROM products WHERE awin_advertiser_id IN (${list}) AND is_active = 1${byName} GROUP BY awin_advertiser_id`;
   return [
     `INSERT INTO import_runs (source, inserted, updated, deactivated, notes) SELECT 'L287 held: ' || held, 0, 0, 0, 'kept under half of what the site shows: nothing of these shops hidden' FROM (SELECT group_concat(awin_advertiser_id || '=' || kept || '/' || shown, ', ') AS held FROM (${perShop} HAVING SUM(last_seen_at >= ${at}) * 2 < COUNT(*))) WHERE held IS NOT NULL;`,
-    `UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE awin_advertiser_id IN (${list}) AND is_active = 1 AND last_seen_at < ${at} AND awin_advertiser_id IN (SELECT awin_advertiser_id FROM products WHERE awin_advertiser_id IN (${list}) AND is_active = 1 GROUP BY awin_advertiser_id HAVING SUM(last_seen_at >= ${at}) * 2 >= COUNT(*));`
+    `UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE awin_advertiser_id IN (${list}) AND is_active = 1${byName} AND last_seen_at < ${at} AND awin_advertiser_id IN (SELECT awin_advertiser_id FROM products WHERE awin_advertiser_id IN (${list}) AND is_active = 1${byName} GROUP BY awin_advertiser_id HAVING SUM(last_seen_at >= ${at}) * 2 >= COUNT(*));`
   ];
 }
 
@@ -1202,14 +1210,20 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
   const advIds = [...readAdvertisers].filter(id => !bolShops.has(Number(id)));
   const bolIds = [...readAdvertisers].filter(id => bolShops.has(Number(id)));
   const closedIds = closed.map(shopIdOf).filter(Number.isFinite);
+  // L342: the names these shops have on the site: the sources' names and every name this plan writes for them.
+  const namesOf = ids => {
+    const want = new Set(ids.map(Number));
+    return [...sources.filter(s => want.has(Number(shopIdOf(s)))).map(s => s.retailer),
+      ...all.filter(p => want.has(Number(p.awin_advertiser_id))).map(p => p.retailer)];
+  };
   const finish = [
     `-- ${label} import plan ${runStamp}. NOT executed. Run only after all numbered files succeeded.`,
     // Closed programmes (L225): all their products still shown are hidden.
     ...(closedIds.length ? [`UPDATE products SET is_active = 0, updated_at = datetime('now') WHERE awin_advertiser_id IN (${closedIds.join(', ')}) AND is_active = 1;`] : []),
     // A retailer whose feed was not found keeps its products as they are (never hidden because a file is missing).
     // L287: nor a retailer that keeps under half of what the site shows of it now (hideGuardSql).
-    ...hideGuardSql(advIds, runStamp),
-    ...hideGuardSql(bolIds, bolLine),
+    ...hideGuardSql(advIds, runStamp, namesOf(advIds)),
+    ...hideGuardSql(bolIds, bolLine, namesOf(bolIds)),
     `INSERT INTO import_runs (source, inserted, updated, deactivated, notes) VALUES (${sq('awin:' + ([...advIds, ...bolIds].join(',') || 'none'))}, ${all.length}, 0, 0, ${sq('planned ' + runStamp)});`
   ];
   if (writeSql) writeFileSync(join(outDir, 'sql', '9999-finish.sql'), finish.join('\n') + '\n');

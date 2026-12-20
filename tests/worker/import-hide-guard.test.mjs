@@ -16,7 +16,7 @@ const OLD = '2026-11-29 22:32:50';
 
 function db() {
   const d = new DatabaseSync(':memory:');
-  d.exec(`CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, awin_advertiser_id INTEGER, is_active INTEGER NOT NULL DEFAULT 1,
+  d.exec(`CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, awin_advertiser_id INTEGER, retailer TEXT, is_active INTEGER NOT NULL DEFAULT 1,
     last_seen_at TEXT, updated_at TEXT);
     CREATE TABLE import_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, started_at TEXT NOT NULL DEFAULT (datetime('now')), source TEXT NOT NULL,
     inserted INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, deactivated INTEGER NOT NULL DEFAULT 0, notes TEXT);`);
@@ -74,8 +74,37 @@ test('L287: the finish file of a plan carries the guard, and a first import of a
   await planImport({ archive: a, sourcesFile: sf, outDir: out, now: new Date('2026-12-08T11:45:18Z') });
   const finish = readFileSync(join(out, 'sql', '9999-finish.sql'), 'utf8');
   assert.match(finish, /INSERT INTO import_runs \(source, inserted, updated, deactivated, notes\) SELECT 'L287 held: '/);
-  assert.match(finish, /WHERE awin_advertiser_id IN \(126641\) AND is_active = 1 AND last_seen_at < '2026-12-08 11:45:18' AND awin_advertiser_id IN \(SELECT awin_advertiser_id FROM products WHERE awin_advertiser_id IN \(126641\) AND is_active = 1 GROUP BY awin_advertiser_id HAVING SUM\(last_seen_at >= '2026-12-08 11:45:18'\) \* 2 >= COUNT\(\*\)\);/);
+  // L342: the shop's name rides along, so the passes go through the retailer index.
+  assert.match(finish, /WHERE awin_advertiser_id IN \(126641\) AND is_active = 1 AND retailer IN \('PCHUB.UK'\) AND last_seen_at < '2026-12-08 11:45:18' AND awin_advertiser_id IN \(SELECT awin_advertiser_id FROM products WHERE awin_advertiser_id IN \(126641\) AND is_active = 1 AND retailer IN \('PCHUB.UK'\) GROUP BY awin_advertiser_id HAVING SUM\(last_seen_at >= '2026-12-08 11:45:18'\) \* 2 >= COUNT\(\*\)\);/);
   const d = db();
   for (const s of finish.split('\n').filter(l => /^(UPDATE|INSERT INTO import_runs \(source, inserted, updated, deactivated, notes\) SELECT)/.test(l))) d.exec(s);
   assert.equal(d.prepare('SELECT COUNT(*) AS n FROM import_runs').get().n, 0, 'an empty table: nothing to hold');
+});
+
+// Lessons L342 (chat 3, 20 Dec 2026): with the shops' names the finish passes use the index (is_active, retailer) instead of
+// reading every product (SGW: 664,112 rows per pass, D1 "Upstream service unavailable [code: 7009]" three times).
+test('L342: with names, the same result through the retailer index; a product under another name is never hidden', () => {
+  const d = new DatabaseSync(':memory:');
+  d.exec(`CREATE TABLE products (id INTEGER PRIMARY KEY AUTOINCREMENT, awin_advertiser_id INTEGER, retailer TEXT, is_active INTEGER NOT NULL DEFAULT 1,
+    last_seen_at TEXT, updated_at TEXT);
+    CREATE INDEX idx_products_retailer ON products (is_active, retailer);
+    CREATE TABLE import_runs (id INTEGER PRIMARY KEY AUTOINCREMENT, started_at TEXT NOT NULL DEFAULT (datetime('now')), source TEXT NOT NULL,
+    inserted INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL DEFAULT 0, deactivated INTEGER NOT NULL DEFAULT 0, notes TEXT);`);
+  const ins = d.prepare('INSERT INTO products (awin_advertiser_id, retailer, is_active, last_seen_at, updated_at) VALUES (?, ?, 1, ?, ?)');
+  for (let i = 0; i < 906; i++) ins.run(123932, 'Joybuy', LINE, LINE);
+  for (let i = 0; i < 156; i++) ins.run(123932, 'Joybuy', OLD, OLD);
+  for (let i = 0; i < 3; i++) ins.run(123932, 'Joybuy (old name)', OLD, OLD);
+  for (let i = 0; i < 40; i++) ins.run(95937, 'Addmotor US', OLD, OLD);
+  const sql = hideGuardSql([123932], LINE, ['Joybuy', 'Joybuy', '', null]);
+  assert.equal(sql.length, 2);
+  for (const s of sql) assert.match(s, /AND retailer IN \('Joybuy'\)/, 'each pass names the shop once');
+  const plan = d.prepare(`EXPLAIN QUERY PLAN ${sql[1].replace(/^UPDATE products SET .*? WHERE /, 'SELECT id FROM products WHERE ').replace(/;$/, '')}`).all().map(r => r.detail).join(' | ');
+  assert.match(plan, /USING (COVERING )?INDEX idx_products_retailer/, plan);
+  assert.doesNotMatch(plan, /SCAN products(?! USING)/, plan);
+  for (const s of sql) d.exec(s);
+  const n = (id, name) => d.prepare('SELECT COUNT(*) AS n FROM products WHERE awin_advertiser_id = ? AND retailer = ? AND is_active = 1').get(id, name).n;
+  assert.equal(n(123932, 'Joybuy'), 906, 'the 156 not seen are hidden');
+  assert.equal(n(123932, 'Joybuy (old name)'), 3, 'another name: left as it is');
+  assert.equal(n(95937, 'Addmotor US'), 40, 'a shop this import did not read is never touched');
+  assert.deepEqual(hideGuardSql([7], LINE, []), hideGuardSql([7], LINE), 'no names: the SQL is exactly as before');
 });

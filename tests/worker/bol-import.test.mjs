@@ -418,7 +418,8 @@ test('L204 (review of 6954a135): end to end on the AGW schema: the plan loads it
   const r = await planImport({ archive: archive(), sourcesFile: sf, outDir: out, now: new Date('2026-11-22T07:00:00Z'), rules: AGW_RULES, label: 'AGW' });
   assert.equal(r.products.length, 2);
   const finish = read(join(out, 'sql', '9999-finish.sql'));
-  assert.match(finish, new RegExp(`WHERE awin_advertiser_id IN \\(${shop}\\) AND is_active = 1 AND last_seen_at < '2026-11-22 06:00:00' AND awin_advertiser_id IN \\(SELECT `), 'bol.com: the oldest download of the plan, not the plan time');
+  // L342 (20 Dec 2026): the shop's name rides along, so the passes go through the retailer index.
+  assert.match(finish, new RegExp(`WHERE awin_advertiser_id IN \\(${shop}\\) AND is_active = 1 AND retailer IN \\('bol\\.com'\\) AND last_seen_at < '2026-11-22 06:00:00' AND awin_advertiser_id IN \\(SELECT `), 'bol.com: the oldest download of the plan, not the plan time');
   for (const f of readdirSync(join(out, 'sql')).sort()) db.exec(read(join(out, 'sql', f)));
   const active = db.prepare("SELECT product_name, last_seen_at FROM products WHERE retailer = 'bol.com' AND is_active = 1 ORDER BY product_name").all().map(x => `${x.product_name} ${x.last_seen_at}`);
   assert.deepEqual(active, ['Nextbase 322GW Dashcam - Full HD 2026-11-22 06:00:00', 'Rubber automatten set universeel - 4 delig 2026-11-22 06:00:00'], 'the rows just loaded stay active');
