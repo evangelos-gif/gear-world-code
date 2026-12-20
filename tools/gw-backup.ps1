@@ -41,6 +41,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# L342: without this, Invoke-WebRequest on Windows PowerShell 5.1 draws a progress bar for every block and a big zip
+# downloads many times slower (backup 19-20/12: still on the GitHub zips after hours).
+$ProgressPreference = 'SilentlyContinue'
 # HTTPS with TLS 1.2: Windows PowerShell 5.1 may still offer only older TLS, which GitHub and Cloudflare refuse (L106).
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 if (-not $HomeDir) { $HomeDir = $HOME }
@@ -281,7 +284,7 @@ if (-not (Test-Path -LiteralPath $Target)) { New-Item -ItemType Directory -Path 
 
 # 5. Copy (robocopy: only new or changed files; never deletes on the drive).
 Say ''
-Say '== Αντιγραφή αρχείων ==' 'Cyan'
+Say ('== Αντιγραφή αρχείων == ({0})' -f (Get-Date -Format 'HH:mm')) 'Cyan'
 foreach ($c in $copies) {
     if (-not (Test-Path -LiteralPath $c.dst)) { New-Item -ItemType Directory -Path $c.dst -Force | Out-Null }
     $a = @($c.src, $c.dst)
@@ -293,46 +296,10 @@ foreach ($c in $copies) {
     else { Say ('  OK  {0}' -f $c.dst) }
 }
 
-# 6. GitHub zips.
-if (-not $SkipGitHub) {
-    Say ''
-    Say '== GitHub ==' 'Cyan'
-    foreach ($r in $branches.Keys) {
-        $dir = Join-Path (Join-Path $Target 'github') $r
-        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        $manifest = New-Object System.Collections.Generic.List[string]
-        # L342: a branch whose last commit is the same as in the last backup (branches.txt) keeps its zip: only new or
-        # changed branches are downloaded again (each zip of gear-world-code is ~30 MB).
-        $known = @{}
-        $mf = Join-Path $dir 'branches.txt'
-        if (Test-Path -LiteralPath $mf) {
-            foreach ($ln in [System.IO.File]::ReadAllLines($mf)) { $pp = $ln -split '\s+'; if ($pp.Count -ge 2) { $known[$pp[0]] = $pp[1] } }
-        }
-        $kept = 0; $got = 0
-        foreach ($b in @($branches[$r])) {
-            $name = [string]$b.name
-            $sha = [string]$b.commit.sha
-            $file = Join-Path $dir (($name -replace '[^A-Za-z0-9._-]', '_') + '.zip')
-            if ($sha -and $known.ContainsKey($name) -and $known[$name] -eq $sha -and (Test-Path -LiteralPath $file)) {
-                $manifest.Add(('{0}  {1}' -f $name, $sha)); $kept++
-                continue
-            }
-            try {
-                Invoke-WebRequest -UseBasicParsing -OutFile $file -Uri ('https://codeload.github.com/{0}/{1}/zip/refs/heads/{2}' -f $Owner, $r, $name)
-                $manifest.Add(('{0}  {1}' -f $name, $sha)); $got++
-            } catch {
-                $problems++; Say ('  ΠΡΟΒΛΗΜΑ: {0} {1}' -f $r, $name) 'Red'
-            }
-        }
-        [System.IO.File]::WriteAllText($mf, (($manifest -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
-        Say ('  OK  {0}: {1} κλάδοι ({2} νέα ή αλλαγμένα, {3} ίδια με την προηγούμενη φορά)' -f $r, $manifest.Count, $got, $kept)
-    }
-}
-
-# 7. Databases: schema + every table as JSON pages (SELECT only).
+# 6. Databases (before the GitHub zips, L342): schema + every table as JSON pages (SELECT only).
 if ($dbs.Count -gt 0) {
     Say ''
-    Say '== Βάσεις D1 ==' 'Cyan'
+    Say ('== Βάσεις D1 == ({0})' -f (Get-Date -Format 'HH:mm')) 'Cyan'
     foreach ($db in $dbs) {
         $dir = Join-Path (Join-Path $Target 'd1') $db
         if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
@@ -381,6 +348,44 @@ if ($dbs.Count -gt 0) {
             $rowsTotal += $n; $tables++
         }
         Say ('  OK  {0}: {1} πίνακες, {2} γραμμές' -f $db, $tables, $rowsTotal)
+    }
+}
+
+# 7. GitHub zips (after the databases: the code is also on GitHub itself, the databases are not).
+if (-not $SkipGitHub) {
+    Say ''
+    Say ('== GitHub == ({0})' -f (Get-Date -Format 'HH:mm')) 'Cyan'
+    foreach ($r in $branches.Keys) {
+        $dir = Join-Path (Join-Path $Target 'github') $r
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $manifest = New-Object System.Collections.Generic.List[string]
+        # L342: a branch whose last commit is the same as in the last backup (branches.txt) keeps its zip: only new or
+        # changed branches are downloaded again (each zip of gear-world-code is ~30 MB).
+        $known = @{}
+        $mf = Join-Path $dir 'branches.txt'
+        if (Test-Path -LiteralPath $mf) {
+            foreach ($ln in [System.IO.File]::ReadAllLines($mf)) { $pp = $ln -split '\s+'; if ($pp.Count -ge 2) { $known[$pp[0]] = $pp[1] } }
+        }
+        $kept = 0; $got = 0
+        foreach ($b in @($branches[$r])) {
+            $name = [string]$b.name
+            # L342: the media repository keeps videos; only its main branch is zipped (each zip is GBs).
+            if ($r -eq 'gearworld-media' -and $name -ne 'main') { continue }
+            $sha = [string]$b.commit.sha
+            $file = Join-Path $dir (($name -replace '[^A-Za-z0-9._-]', '_') + '.zip')
+            if ($sha -and $known.ContainsKey($name) -and $known[$name] -eq $sha -and (Test-Path -LiteralPath $file)) {
+                $manifest.Add(('{0}  {1}' -f $name, $sha)); $kept++
+                continue
+            }
+            try {
+                Invoke-WebRequest -UseBasicParsing -OutFile $file -Uri ('https://codeload.github.com/{0}/{1}/zip/refs/heads/{2}' -f $Owner, $r, $name)
+                $manifest.Add(('{0}  {1}' -f $name, $sha)); $got++
+            } catch {
+                $problems++; Say ('  ΠΡΟΒΛΗΜΑ: {0} {1}' -f $r, $name) 'Red'
+            }
+        }
+        [System.IO.File]::WriteAllText($mf, (($manifest -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+        Say ('  OK  {0}: {1} κλάδοι ({2} νέα ή αλλαγμένα, {3} ίδια με την προηγούμενη φορά)' -f $r, $manifest.Count, $got, $kept)
     }
 }
 
