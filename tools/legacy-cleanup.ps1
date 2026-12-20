@@ -130,8 +130,8 @@ function Invoke-Wrangler([string]$Folder, [string]$Arguments, [switch]$Retry) {
         # reset", "overloaded", code 7429) or an upload that Cloudflare refused ("File could not be uploaded", ServiceUnavailable)
         # passes after a pause; wrangler itself says the database returns to its state before the file, so the same call is
         # tried again after 45 and 90 seconds.
-        $network = $text -match '(?i)fetch failed|connectivity issue|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|code: 7403|code: 10000|code: 7429|exceeded its CPU time limit|DB is overloaded|File could not be uploaded|ServiceUnavailable|Not currently importing anything'
-        $busy = $text -match '(?i)code: 7429|exceeded its CPU time limit|DB is overloaded|File could not be uploaded|ServiceUnavailable'
+        $network = $text -match '(?i)fetch failed|connectivity issue|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|code: 7403|code: 10000|code: 7429|exceeded its CPU time limit|DB is overloaded|File could not be uploaded|ServiceUnavailable|Upstream service unavailable|code: 7009|Not currently importing anything'
+        $busy = $text -match '(?i)code: 7429|exceeded its CPU time limit|DB is overloaded|File could not be uploaded|ServiceUnavailable|Upstream service unavailable|code: 7009'
         if ($code -eq 0 -or -not $network -or $try -eq $tries) { break }
         $wait = 5 * $try; if ($busy) { $wait = 45 * $try }
         Say ('Προσωρινό πρόβλημα με το Cloudflare. Ξαναδοκιμάζω σε {0} δευτερόλεπτα ({1}/{2})...' -f $wait, ($try + 1), $tries) 'Yellow'

@@ -68,6 +68,7 @@ test('L341: tink AT: no folders, so "defaultFolder" Smart Home; a name the rules
 test('L341: TGW: a shade, valve or multi-channel controller is not gaming; a game controller still is', () => {
   assert.notEqual(TGW.classify('Aqara Roller Shade Controller T1S - Weiß', 'Smart Home', '', {}).slug, 'gaming');
   assert.notEqual(TGW.classify('Aqara Valve Controller T1 - Weiß', 'Smart Home', '', {}).slug, 'gaming');
+  assert.notEqual(TGW.classify('Sensibo Sky Smart AC Controller - Weiß', 'Smart Home', '', {}).slug, 'gaming', 'L342: live 20/12, 2 cards');
   assert.equal(TGW.classify('Xbox Wireless Controller - Carbon Black', '', '', {}).slug, 'gaming');
   assert.equal(TGW.classify('PS5 DualSense Controller', '', '', {}).slug, 'gaming');
 });
@@ -80,4 +81,14 @@ test('L341: SGW: an adult electric trike is cycling, a kids trike is still Kids\
   assert.equal(SGW.classify('Radio Flyer Tricycle', '', '', src).ok, false);
   const add = sources('sgw').find(s => s.retailer === 'Addmotor US');
   assert.deepEqual([add.currency, add.feedIds, add.sportShop, add.defaultSlug], ['USD', [119833], true, 'cycling']);
+});
+
+test('L342: every D1 tool tries again on "Upstream service unavailable [code: 7009]" (SGW finish file, 19 and 20 Dec 2026)', () => {
+  for (const t of ['agw', 'bgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw'].map(s => `tools/${s}-cloudflare.ps1`).concat(['tools/legacy-import.ps1', 'tools/legacy-cleanup.ps1', 'tools/legacy-refresh.ps1'])) {
+    const busy = readFileSync(t, 'utf8').split(/\r?\n/).find(l => /^\s*\$busy = \$text -match /.test(l));
+    assert.ok(busy, `${t}: busy line`);
+    const re = new RegExp(busy.match(/-match '([^']+)'/)[1].replace('(?i)', ''), 'i');
+    assert.ok(re.test('X [ERROR] A request to the Cloudflare API (/accounts/x/d1/database/y/import) failed. Upstream service unavailable [code: 7009]'), `${t}: 7009 is busy`);
+    assert.ok(!re.test('no such column: foo'), `${t}: a real SQL error is not`);
+  }
 });

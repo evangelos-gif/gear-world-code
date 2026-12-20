@@ -135,10 +135,12 @@ function Invoke-Wrangler([string]$Folder, [string]$Arguments, [switch]$NonIntera
         }
         $text = (($out | ForEach-Object { "$_" }) -join "`n") -replace '\x1b\[[0-9;]*m', ''
         $result = @{ code = $code; text = $text }
+        # L342 (20 Dec 2026): "Upstream service unavailable [code: 7009]" stopped the SGW finish file twice (Laufbar 19/12,
+        # Joybuy 20/12) with nothing applied; it passes too.
         # A busy or failing Cloudflare also passes (16 Dec 2026, L323: ATP Autoteile DE stopped at file 172 of 251 with
         # "File could not be uploaded ... InternalError"; legacy-import.ps1 already tried those again): every SQL file is an
         # UPSERT and -Retry is only given to calls that are safe to repeat, so sending it again is safe.
-        $busy = $text -match '(?i)code: 7429|DB is overloaded|exceeded its CPU time limit|File could not be uploaded|InternalError|ServiceUnavailable'
+        $busy = $text -match '(?i)code: 7429|DB is overloaded|exceeded its CPU time limit|File could not be uploaded|InternalError|ServiceUnavailable|Upstream service unavailable|code: 7009'
         $network = $busy -or ($text -match '(?i)fetch failed|connectivity issue|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|socket hang up|code: 7403|code: 10000|Not currently importing anything')
         if ($code -eq 0 -or -not $network -or $try -eq $tries) { break }
         Say ('Προσωρινό πρόβλημα με το Cloudflare. Ξαναδοκιμάζω σε {0} δευτερόλεπτα ({1}/{2})...' -f $(if ($busy) { 30 * $try } else { 5 * $try }), ($try + 1), $tries) 'Yellow'
