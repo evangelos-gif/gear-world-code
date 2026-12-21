@@ -231,7 +231,7 @@ function Backup-KeyTable([string]$db, [string]$t, [string]$dir) {
             if ($null -eq $lit) { $res.why = ('το κλειδί {0} δεν έχει τιμή που να διαβάζεται' -f $k); return $res }
             $vals += $lit
         }
-        $sig = $vals -join ','
+        $sig = $vals -join ', '
         if ($sig -eq $lastSig) { $res.why = 'η σελίδα δεν προχώρησε'; return $res }
         $lastSig = $sig
         # No < or > (Invoke-Wrangler refuses them, they redirect in cmd.exe): BETWEEN the last key and X'FF' (a BLOB sorts
