@@ -454,6 +454,12 @@ test('AGW: an old link to a product the UK visitor may not see opens a notice (2
   const unknown = await (await getAgw(path, env)).text();
   assert.ok(/does not deliver to your country/.test(unknown));
   assert.ok(!/\/out\/\d/.test(unknown));
+  // L348 (FB · Ομάδες Facebook, 21 Dec 2026): Facebook reads the page from the US; its preview takes the product's own
+  // photo in every view, never the site's general picture.
+  for (const h of [html, us, unknown]) {
+    assert.match(h, /<meta property="og:image" content="https:\/\/img\.example\/t\.jpg">/);
+    assert.ok(!/og-image\.png/.test(h), 'never the site picture on a product page');
+  }
   // The Belgian visitor sees the normal page.
   const be = await (await getAgw(path, env, 'BE')).text();
   assert.match(be, /<meta name="robots" content="index,follow">/);

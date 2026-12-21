@@ -74,6 +74,9 @@ export function hiddenProductPage(site, product, category, notice, yd = null) {
     title: `${truncate(product.product_name, 70)} | ${site.name}`,
     description: truncate(`${product.product_name}. Compare ${site.topic} prices on ${site.name}.`, 158),
     path,
+    // L348 (FB · Ομάδες Facebook, 21 Dec 2026): Facebook reads our pages from the US, where a UK-only product has this
+    // page; the preview showed the site's general picture for every UK post. The product's own photo, as on its page.
+    ...(/^https:\/\//i.test(String(product.image_url || '')) ? { ogImage: product.image_url } : {}),
     robots: 'noindex,follow',
     currentCategory: category ? category.slug : '',
     body,
