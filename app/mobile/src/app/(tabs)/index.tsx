@@ -13,7 +13,7 @@ import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
 import { MegaStoresBar } from '@/components/mega-stores-bar';
 import { MegaStoresCard } from '@/components/mega-stores-card';
-import { IPHONE_UK_GR_ONLY, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
+import { IPHONE_SET_COUNTRY, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
 import { COUNTRY_NAMES, isCountry } from '@/lib/client';
 import { BrandBar, Chip, Screen, Txt } from '@/components/ui';
 import { WorldCard } from '@/components/world-card';
@@ -80,8 +80,8 @@ export default function Home() {
             <Txt v="muted">{t('heroDesc')}</Txt>
             <SearchBox onSearch={q => router.push({ pathname: '/search', params: { q } })} tiles />
             {/* iPhone 1.0.4 (Apple-reviewer pass, 10/12/2026): the delivery country that decides the products, in plain
-                sight under the search; a tap opens Settings, where it is chosen (the UK or Greece). */}
-            {IPHONE_UK_GR_ONLY && isCountry(country) ? (
+                sight under the search; a tap opens Settings, where it is chosen (1.0.7: one of the six countries). */}
+            {IPHONE_SET_COUNTRY && isCountry(country) ? (
               <Pressable accessibilityRole="button" onPress={() => router.navigate('/settings')} style={s.country}>
                 <Txt v="small">{`${t('deliverTitle')}: ${COUNTRY_NAMES[country]} · ${t('settings')}`}</Txt>
               </Pressable>

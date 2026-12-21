@@ -930,8 +930,8 @@ test('updates and notifications: remote updates per version, local alerts only, 
   const app = JSON.parse(read('../app.json')).expo;
   const eas = JSON.parse(read('../eas.json'));
   const pkg = JSON.parse(read('../package.json'));
-  assert.equal(app.version, '1.0.6');
-  assert.equal(pkg.version, '1.0.6');
+  assert.equal(app.version, '1.0.7');
+  assert.equal(pkg.version, '1.0.7');
   assert.deepEqual(app.runtimeVersion, { policy: 'appVersion' }, 'an update reaches only phones with the same app version');
   assert.equal(app.updates.url, undefined, 'the Expo project address is added on the PC by gw-app-dev, never kept in the repo');
   assert.equal(eas.build.production.channel, 'production');
@@ -963,7 +963,7 @@ test('1.0.4 iPhone: no remote updates, no file from our server that changes what
     const ios = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown>; version: string };
     assert.equal(ios.updates.enabled, false, 'the iPhone build: EXUpdatesEnabled = false');
     assert.equal(ios.updates.checkAutomatically, 'NEVER');
-    assert.equal(ios.version, '1.0.6', 'the version in app.json');
+    assert.equal(ios.version, '1.0.7', 'the version in app.json');
     process.env.EAS_BUILD_PLATFORM = 'android';
     const android = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown> };
     assert.equal(android.updates.enabled, undefined, 'Android keeps its remote updates for fixes');
@@ -1026,27 +1026,33 @@ test('iPhone 1.0.6, owner 18/12/2026 («ΕΓΚΡΙΝΩ ΜΠΑΡΑ MEGA STORES Σ
   for (const x of texts) assert.doesNotMatch(x, /\b(all|sale|shop|official|lowest)\b/i, x);
 });
 
-test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): UK or Greece only, one Home picture, no Mega Stores', () => {
+test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"), with the countries of 1.0.7: one Home picture, no Mega Stores card', () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
-  // Delivery country: the United Kingdom or Greece, never "automatic", so a reviewer anywhere sees what UK users see.
-  assert.deepEqual([...IOS_DELIVERY_COUNTRIES], ['GB', 'GR']);
-  assert.equal(iosDeliveryCountry(null, 'US'), 'GB', 'a phone in the US: the UK');
+  // Delivery country (1.0.7, owner 21/12/2026): the six countries of Google Play, never "automatic"; the phone's region
+  // when it is one of them, else the United Kingdom. The person's choice stays.
+  assert.deepEqual([...IOS_DELIVERY_COUNTRIES], ['GB', 'GR', 'CY', 'PL', 'US', 'DE']);
+  assert.deepEqual([...IOS_DELIVERY_COUNTRIES].sort(), [...DELIVERY_COUNTRIES].sort(), 'the same countries as Android');
+  assert.equal(iosDeliveryCountry(null, 'US'), 'US', 'a phone in the US: the US');
+  assert.equal(iosDeliveryCountry(null, 'FR'), 'GB', 'a phone elsewhere: the UK');
   assert.equal(iosDeliveryCountry('', ''), 'GB');
   assert.equal(iosDeliveryCountry(undefined, 'gr'), 'GR', 'a Greek phone: Greece');
-  assert.equal(iosDeliveryCountry(null, 'CY'), 'GR', 'Cyprus: Greece');
+  assert.equal(iosDeliveryCountry(null, 'CY'), 'CY', 'Cyprus: Cyprus (the Greek Mega Stores page)');
+  assert.equal(iosDeliveryCountry(null, 'de'), 'DE');
+  assert.equal(iosDeliveryCountry(null, 'PL'), 'PL');
   assert.equal(iosDeliveryCountry('GR', 'US'), 'GR', 'the person\'s choice stays');
   assert.equal(iosDeliveryCountry('GB', 'GR'), 'GB');
-  for (const c of ['US', 'DE', 'PL', 'CY', 'XX', 7]) assert.equal(iosDeliveryCountry(c, 'US'), 'GB', String(c));
+  assert.equal(iosDeliveryCountry('PL', 'GB'), 'PL');
+  for (const c of ['NL', 'BE', 'IE', 'XX', 'gb', 7]) assert.equal(iosDeliveryCountry(c, 'FR'), 'GB', String(c));
   const settings = read('../src/lib/settings-context.tsx');
-  assert.match(settings, /export const IPHONE_UK_GR_ONLY = IPHONE_RULES;/);
-  assert.match(settings, /if \(IPHONE_UK_GR_ONLY\) setDeliveryCountry\(iosDeliveryCountry\(null, phoneRegion\(\)\)\);/, 'from the first request');
-  assert.match(settings, /const code: Country \| '' = IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(country, phoneRegion\(\)\)/, 'stored, and in the background check');
-  assert.match(settings, /if \(IPHONE_UK_GR_ONLY && code && country !== code\) await AsyncStorage\.setItem\(COUNTRY_KEY, code\)/, 'the first default is stored');
-  assert.match(settings, /useState<Country \| ''>\(\(\) => \(IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(null, phoneRegion\(\)\) : ''\)\)/);
-  assert.match(settings, /const code: Country \| '' = IPHONE_UK_GR_ONLY \? iosDeliveryCountry\(chosen, phoneRegion\(\)\) : chosen;/);
+  assert.match(settings, /export const IPHONE_SET_COUNTRY = IPHONE_RULES;/);
+  assert.match(settings, /if \(IPHONE_SET_COUNTRY\) setDeliveryCountry\(iosDeliveryCountry\(null, phoneRegion\(\)\)\);/, 'from the first request');
+  assert.match(settings, /const code: Country \| '' = IPHONE_SET_COUNTRY \? iosDeliveryCountry\(country, phoneRegion\(\)\)/, 'stored, and in the background check');
+  assert.match(settings, /if \(IPHONE_SET_COUNTRY && code && country !== code\) await AsyncStorage\.setItem\(COUNTRY_KEY, code\)/, 'the first default is stored');
+  assert.match(settings, /useState<Country \| ''>\(\(\) => \(IPHONE_SET_COUNTRY \? iosDeliveryCountry\(null, phoneRegion\(\)\) : ''\)\)/);
+  assert.match(settings, /const code: Country \| '' = IPHONE_SET_COUNTRY \? iosDeliveryCountry\(chosen, phoneRegion\(\)\) : chosen;/);
   const screen = read('../src/app/(tabs)/settings.tsx');
-  assert.match(screen, /\{!IPHONE_UK_GR_ONLY && <Row label=\{t\('deliverAuto'\)\}/, 'no "automatic" on the iPhone');
-  assert.match(screen, /\(IPHONE_UK_GR_ONLY \? IOS_DELIVERY_COUNTRIES : DELIVERY_COUNTRIES\)\.map\(/);
+  assert.match(screen, /\{!IPHONE_SET_COUNTRY && <Row label=\{t\('deliverAuto'\)\}/, 'no "automatic" on the iPhone');
+  assert.match(screen, /\(IPHONE_SET_COUNTRY \? IOS_DELIVERY_COUNTRIES : DELIVERY_COUNTRIES\)\.map\(/);
   // Home: the same picture every day of the year, nothing that changes with the date.
   assert.deepEqual(Object.keys(IOS_SEASONS_ON).sort(), Object.keys(SEASONS_ON_DEFAULT).sort());
   assert.ok(Object.values(IOS_SEASONS_ON).every(v => v === false));
@@ -1066,7 +1072,7 @@ test('iPhone 1.0.4, owner 10/12/2026 ("nothing hidden, as simple as possible"): 
   assert.match(deals, /const NO_DEALS: DealsData = \{ deals: \[\], seasonsOn: IOS_SEASONS_ON \};/);
   // The delivery country in plain sight under the search, a tap to Settings.
   const home = read('../src/app/(tabs)/index.tsx');
-  assert.match(home, /\{IPHONE_UK_GR_ONLY && isCountry\(country\) \? \(\s*<Pressable accessibilityRole="button" onPress=\{\(\) => router\.navigate\('\/settings'\)\} style=\{s\.country\}>/);
+  assert.match(home, /\{IPHONE_SET_COUNTRY && isCountry\(country\) \? \(\s*<Pressable accessibilityRole="button" onPress=\{\(\) => router\.navigate\('\/settings'\)\} style=\{s\.country\}>/);
   assert.match(home, /country: \{ minHeight: 44/, 'a finger-size line (L35)');
   // The first screen waits for the stored country, and an answer for an older country never replaces the newer one.
   const layout = read('../src/app/_layout.tsx');

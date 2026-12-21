@@ -60,17 +60,18 @@ export const COUNTRY_NAMES: Record<Country, string> = {
 };
 
 /**
- * iPhone 1.0.4 (owner 10/12/2026: on the App Store at first only in the United Kingdom and Greece; "nothing hidden, as
- * simple as possible"): the delivery country is the United Kingdom or Greece, chosen in Settings, never "automatic" by
- * where the phone is. So a reviewer anywhere sees what UK users see. Greece when the phone's region is Greece or Cyprus,
- * else the United Kingdom. Android keeps every country and "automatic".
+ * iPhone 1.0.7 (owner 21/12/2026: open the app step by step to more countries): the iPhone has the countries the app has
+ * on Google Play, the United Kingdom, Greece, Cyprus, Poland, the United States and Germany, chosen in Settings, never
+ * "automatic" by where the phone is. The first default is the phone's region when it is one of them, else the United
+ * Kingdom, and it is stored. Android keeps "automatic" too. (1.0.4–1.0.6: the United Kingdom or Greece only, 10/12/2026.)
  */
-export const IOS_DELIVERY_COUNTRIES: readonly Country[] = ['GB', 'GR'];
+export const IOS_DELIVERY_COUNTRIES: readonly Country[] = ['GB', 'GR', 'CY', 'PL', 'US', 'DE'];
 
-export function iosDeliveryCountry(stored: unknown, region?: string | null): 'GB' | 'GR' {
-  if (stored === 'GB' || stored === 'GR') return stored;
+export function iosDeliveryCountry(stored: unknown, region?: string | null): Country {
+  const ok = (c: unknown): c is Country => typeof c === 'string' && (IOS_DELIVERY_COUNTRIES as readonly string[]).includes(c);
+  if (ok(stored)) return stored;
   const r = (region ?? '').trim().toUpperCase();
-  return r === 'GR' || r === 'CY' ? 'GR' : 'GB';
+  return ok(r) ? r : 'GB';
 }
 
 export function isCountry(v: unknown): v is Country {
