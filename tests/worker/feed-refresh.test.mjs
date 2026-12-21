@@ -13,7 +13,8 @@ import { gzipSync } from 'node:zlib';
 import {
   refreshRun, feedWanted, createFeedRefresh, PAGE_ROWS, loadRows,
   FEED_SITES, AWIN_COLUMNS, awinListUrl, awinFeedUrl, maskKey, parseAwinFeedList, rowsSql, namesFor, readFeedFor, planSite,
-  feedHeld, SITE_DATE_DAYS, inNightWindow, nightStart, settingsOf, stamp, addWanted, idsSql, loadIds, MAX_SITE_ROWS, RUNNING_NOTE, bestFirst, bestFeeds, FeedStore, FeedIndex
+  feedHeld, SITE_DATE_DAYS, inNightWindow, nightStart, settingsOf, stamp, addWanted, idsSql, loadIds, MAX_SITE_ROWS, RUNNING_NOTE, bestFirst, bestFeeds, FeedStore, FeedIndex,
+  siteAdvertisers, feedNames, claimKey, shopBinds
 } from '../../src/feed-refresh.js';
 
 const NOW = new Date('2026-12-02T02:00:00Z');
@@ -65,7 +66,7 @@ test('the 13 sites, each with its layout; the rows SQL of each layout only reads
     const sql = rowsSql(layout);
     assert.match(sql, /^SELECT /);
     assert.doesNotMatch(sql, /\b(UPDATE|INSERT|DELETE|DROP|ALTER)\b/i);
-    assert.match(sql, layout === 'native' ? /WHERE is_active = 1 AND retailer = \? AND id > \? ORDER BY id LIMIT 5000/ : /WHERE \+is_active = 1 AND retailer = \? AND id > \? ORDER BY id LIMIT 5000/);
+    assert.match(sql, layout === 'native' ? /WHERE is_active = 1 AND retailer = \? AND awin_advertiser_id = \? AND id > \? ORDER BY id LIMIT 5000/ : /WHERE \+is_active = 1 AND retailer = \? AND id > \? ORDER BY id LIMIT 5000/);
     assert.match(sql, layout === 'native' ? /last_seen_at AS site_date/ : /updated_at AS site_date/);
   }
   assert.deepEqual(namesFor(['Coes', 'COES', 'Tooled-Up', 'Reidl'], 'coes'), ['Coes', 'COES']);
@@ -169,10 +170,10 @@ function addLegacy(db, { aw, price = 10, stock = 'in stock', date = '2026-11-01 
   db.sql.prepare(`INSERT INTO products (awin_product_id, merchant_product_id, retailer, site_category, product_name, price, currency, stock_status, image_url, affiliate_url, is_active, created_at, updated_at)
     VALUES (?, NULL, ?, 'Tools', 'P', ?, 'GBP', ?, ?, 'https://www.awin1.com/cread.php?x', ?, '2026-10-01 00:00:00', ?)`).run(String(aw), retailer, price, stock, `https://img.example/${aw}.jpg`, active, date);
 }
-function addNative(db, { aw, price = 10, stock = 1, date = '2026-11-01 00:00:00', retailer = 'Coes' }) {
+function addNative(db, { aw, price = 10, stock = 1, date = '2026-11-01 00:00:00', retailer = 'Coes', adv = 30645 }) {
   n++;
   db.sql.prepare(`INSERT INTO products (stable_key, awin_advertiser_id, awin_product_id, merchant_product_id, retailer, category_slug, product_name, product_slug, price, currency, in_stock, image_url, affiliate_url, is_active, first_seen_at, last_seen_at, updated_at)
-    VALUES (?, 30645, ?, ?, ?, 'tools', 'P', 'p', ?, 'GBP', ?, ?, 'https://www.awin1.com/cread.php?x', 1, '2026-10-01 00:00:00', ?, '2026-10-01 00:00:00')`).run(`awin:${n}`, String(aw), `m${aw}`, retailer, price, stock, `https://img.example/${aw}.jpg`, date);
+    VALUES (?, ?, ?, ?, ?, 'tools', 'P', 'p', ?, 'GBP', ?, ?, 'https://www.awin1.com/cread.php?x', 1, '2026-10-01 00:00:00', ?, '2026-10-01 00:00:00')`).run(`awin:${n}`, adv, String(aw), `m${aw}`, retailer, price, stock, `https://img.example/${aw}.jpg`, date);
 }
 const productsOf = db => JSON.stringify(db.sql.prepare('SELECT * FROM products ORDER BY id').all());
 const LIST = 'Advertiser ID,Advertiser Name,Primary Region,Membership Status,Feed ID,Feed Name,Language,Last Imported,No of products\n' +
@@ -200,7 +201,7 @@ test('refreshRun (L266): a cycle reads the Awin list, only feeds of shops on the
   const env = world();
   for (const aw of [1, 2, 3, 4]) addLegacy(env.DB_CGW, { aw, date: aw === 2 ? '2026-11-30 00:00:00' : '2026-11-01 00:00:00' });
   addNative(env.DB_AGW, { aw: 1 });
-  addNative(env.DB_AGW, { aw: 9, retailer: 'Someone Else' });
+  addNative(env.DB_AGW, { aw: 9, retailer: 'Someone Else', adv: 4242 });
   const before = FEED_SITES.map(s => productsOf(env[s.binding]));
   const A = fakeAwin({ feedRows: [{ aw: 1, price: 12 }, { aw: 2 }, { aw: 3, stock: 0 }] });
   const c = clock('2026-12-02T01:37:00Z');
@@ -930,7 +931,7 @@ test('L292: no picture column from Awin; the rows SQL reads no name and no pictu
   for (const layout of ['legacy', 'native']) {
     assert.doesNotMatch(rowsSql(layout), /product_name|image_url|description|affiliate_url/);
   }
-  assert.equal(idsSql('native'), `SELECT id, awin_product_id, merchant_product_id FROM products WHERE is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`);
+  assert.equal(idsSql('native'), `SELECT id, awin_product_id, merchant_product_id FROM products WHERE is_active = 1 AND retailer = ? AND awin_advertiser_id = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`);
   // The older layout keeps idx_products_active out ("+is_active"): only the shop's rows are read, not every active row (L292).
   assert.equal(idsSql('legacy'), `SELECT id, awin_product_id, merchant_product_id FROM products WHERE +is_active = 1 AND retailer = ? AND id > ? ORDER BY id LIMIT ${PAGE_ROWS}`);
   assert.match(rowsSql('legacy'), /WHERE \+is_active = 1 AND retailer = \? AND id > \?/);
@@ -947,7 +948,7 @@ test('L292: loadIds keeps no row, only the wanted keys and the row ids, page by 
   assert.equal(want.aw.size, PAGE_ROWS + 3);
   assert.equal(db.log.length, 2);
   assert.ok(db.log.every(l => l.text === idsSql('legacy')));
-  const small = await loadIds(db, ['Coes'], { aw: new Set(), mid: new Set() }, { max: 3 });
+  const small = await loadIds(db, ['Coes'], { aw: new Set(), mid: new Set() }, { max: 3, layout: 'legacy' });
   assert.deepEqual([small.ids, small.tooMany > 3], [null, true]);
   // loadRows with only: a row that was not among the ids is not read into the plan.
   const rows = await loadRows(db, 'legacy', ['Coes'], { only: new Set([1, 2]) });
@@ -1140,4 +1141,78 @@ test('L308: the drift takes no write budget: the other products of the night get
   assert.equal(p.drift, 50);
   assert.equal(p.left.changes, 0);
   assert.equal(p.budgetOut, false);
+});
+
+// ---------------------------------------------------------------- L345: a shop is its Awin advertiser id on the new layout --
+// 21 Dec 2026: 147,943 active Awin rows of the 7 new-engine sites had a shop name other than the feed's ("Joybuy" for
+// "Joybuy UK", "123pneus.be", "Gigasport AT", "TV Cables UK") and 64,659 more belonged to advertisers whose feed never
+// came into the queue (Eiretyres IE, ESR DE, Tiny Lux UK): never refreshed, most last checked on 8 Dec.
+test('L345: the new layout reads a shop by its advertiser id; the other networks (negative ids) are never an Awin shop', async () => {
+  const db = fakeD1(NATIVE, 'sgw');
+  addNative(db, { aw: 1, retailer: 'Joybuy', adv: 123932 });
+  addNative(db, { aw: 2, retailer: 'Joybuy', adv: 123932 });
+  addNative(db, { aw: 3, retailer: 'Joybuy UK', adv: 123932 });
+  addNative(db, { aw: 4, retailer: 'Joybuy', adv: 999 });
+  addNative(db, { aw: 5, retailer: 'Anker GR', adv: -500000014184 });
+  const map = await siteAdvertisers(db);
+  assert.deepEqual(Object.keys(map).sort(), ['123932', '999']);
+  assert.deepEqual(map['123932'].sort(), ['Joybuy', 'Joybuy UK']);
+  const cycle = { advNames: { sgw: map }, retailers: { sgw: ['Joybuy', 'Joybuy UK', 'Anker GR'] } };
+  const native = FEED_SITES.find(s => s.code === 'sgw');
+  assert.deepEqual(feedNames(native, cycle, { adv: 123932, name: 'Joybuy UK' }, 'Joybuy UK').sort(), ['Joybuy', 'Joybuy UK']);
+  assert.deepEqual(feedNames(native, cycle, { adv: 555, name: 'Anker GR' }, 'Anker GR'), [], 'a name alone never brings rows of the new layout');
+  const legacy = FEED_SITES.find(s => s.code === 'cgw');
+  assert.deepEqual(feedNames(legacy, { retailers: { cgw: ['Coes', 'Tooled Up'] } }, { adv: 30645, name: 'Coes' }, 'Coes'), ['Coes'], 'the older layout keeps the name rule (L58)');
+  // The rows of "Joybuy" for advertiser 123932 only: the row of advertiser 999 with the same name is never read.
+  const want = { aw: new Set(), mid: new Set() };
+  const got = await loadIds(db, ['Joybuy'], want, { layout: 'native', adv: 123932 });
+  assert.deepEqual(Array.from(got.ids).sort(), [1, 2]);
+  const rows = await loadRows(db, 'native', ['Joybuy', 'Joybuy UK'], { adv: 123932 });
+  assert.deepEqual(rows.map(r => r.id).sort(), [1, 2, 3]);
+  assert.throws(() => shopBinds('native', 'Joybuy', 0, 0), /no Awin advertiser id/);
+  assert.deepEqual(shopBinds('legacy', 'Coes', 0, 7), ['Coes', 7]);
+  assert.equal(claimKey('sgw', 'Joybuy', 123932), 'sgw|Joybuy#123932');
+  assert.equal(claimKey('cgw', 'Coes'), 'cgw|Coes');
+});
+
+test('L345 write: "Joybuy" on the site and "Joybuy UK" in the list are one shop; a name match of another advertiser is not touched', async () => {
+  const env = writeWorld();
+  for (const aw of [1, 2]) addNative(env.DB_SGW, { aw, retailer: 'Joybuy', adv: 123932, date: '2026-12-08 00:00:00' });
+  addNative(env.DB_SGW, { aw: 3, retailer: 'Joybuy', adv: 123932, date: '2026-12-08 00:00:00' });
+  addNative(env.DB_SGW, { aw: 50, retailer: 'Joybuy', adv: 777, date: '2026-12-08 00:00:00' });
+  // An advertiser whose name is no shop name on any site: it comes into the queue by its id (Eiretyres IE).
+  addNative(env.DB_AGW, { aw: 60, retailer: 'Eiretyres IE', adv: 10562, date: '2026-12-08 00:00:00' });
+  const A = awinWith([
+    { fid: 9001, adv: 123932, name: 'Joybuy UK', rows: [{ aw: 1, price: 12 }, { aw: 2 }] },
+    { fid: 9002, adv: 10562, name: 'Eire Tyres', rows: [{ aw: 60, price: 18 }] }
+  ]);
+  const c = clock('2026-12-22T01:37:00Z');
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: c.now, sleepFn: noSleep() });
+  assert.equal(r.feedsDone, 2);
+  assert.equal(rowOf(env.DB_SGW, 1).price, 12, 'the price of the feed');
+  assert.equal(rowOf(env.DB_SGW, 2).last_seen_at, '2026-12-22 01:37:00', 'confirmed and older than 7 days: the date');
+  assert.equal(rowOf(env.DB_SGW, 3).is_active, 0, 'gone from its only feed: hidden (3 rows, the safety rule is for 100+)');
+  const other = rowOf(env.DB_SGW, 50);
+  assert.equal(other.is_active, 1, 'the same name, another advertiser: never read, never hidden');
+  assert.equal(other.last_seen_at, '2026-12-08 00:00:00');
+  assert.equal(rowOf(env.DB_AGW, 60).price, 18, 'an advertiser that came in by its id');
+  for (const st of siteWrites(env.DB_SGW)) assert.match(st.text, /retailer IN \(/);
+  const cycle = JSON.parse(env.SALES_DB.sql.prepare("SELECT value FROM feed_refresh_meta WHERE key = 'cycle'").get().value);
+  assert.deepEqual(cycle.advNames.sgw['123932'], ['Joybuy']);
+  assert.equal(cycle.queue.length, 2);
+});
+
+test('L345: a feed that finds none of the shop\'s rows lets the next feed of the same advertiser refresh them (Gigasport AT/DE)', async () => {
+  const env = writeWorld();
+  for (const aw of [21, 22]) addNative(env.DB_SGW, { aw, retailer: 'Gigasport AT', adv: 14464, date: '2026-12-08 00:00:00' });
+  const A = awinWith([
+    { fid: 7001, adv: 14464, name: 'Gigasport AT/DE', merchant: 'Gigasport DE', rows: [{ aw: 901 }, { aw: 902 }] },
+    { fid: 7002, adv: 14464, name: 'Gigasport AT/DE', merchant: 'Gigasport AT', rows: [{ aw: 21, price: 13 }, { aw: 22 }] }
+  ]);
+  const c = clock('2026-12-22T01:37:00Z');
+  const r = await refreshRun(env, { fetchFn: A.fetch, now: c.now, sleepFn: noSleep() });
+  assert.equal(r.feedsDone, 2);
+  assert.equal(rowOf(env.DB_SGW, 21).price, 13, 'the second feed of the advertiser was not stopped as a duplicate');
+  assert.equal(rowOf(env.DB_SGW, 21).is_active, 1);
+  assert.equal(rowOf(env.DB_SGW, 22).is_active, 1, 'several feeds of one advertiser: never a hide (L283)');
 });

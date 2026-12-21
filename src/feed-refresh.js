@@ -126,8 +126,16 @@ export const PAGE_ROWS = 5000;
 // the older sites use idx_products_retailer (retailer, rowid) (MGW, WGW, KGW, HGW, GGW; CGW the retailer index without
 // the id order): only the shop's own rows. The new layout already uses idx_products_retailer (is_active, retailer,
 // rowid) and keeps its WHERE.
+// L345 (21 Dec 2026): on the new layout a shop is its Awin advertiser id too (awin_advertiser_id, the id of the feed list),
+// so a feed reads only its own advertiser's rows, under whatever name the site gave the shop ("Joybuy" for "Joybuy UK").
 export function shopWhere(layout) {
-  return layout === 'native' ? 'is_active = 1 AND retailer = ? AND id > ?' : '+is_active = 1 AND retailer = ? AND id > ?';
+  return layout === 'native' ? 'is_active = 1 AND retailer = ? AND awin_advertiser_id = ? AND id > ?' : '+is_active = 1 AND retailer = ? AND id > ?';
+}
+// The binds of shopWhere: a row of the new layout is never read without its advertiser id (L345).
+export function shopBinds(layout, name, adv, after) {
+  if (layout !== 'native') return [name, after];
+  if (!(Number(adv) > 0)) throw new Error(`refused: no Awin advertiser id for ${name} (L345)`);
+  return [name, Number(adv), after];
 }
 export function rowsSql(layout) {
   const stock = layout === 'native' ? "CASE WHEN in_stock = 1 THEN 'in stock' ELSE 'out_of_stock' END AS stock_status" : 'stock_status';
@@ -166,13 +174,13 @@ export async function busyRetry(fn, sleep = waitMs) {
 // Each row keeps the retailer name it was found by (the hidden-rows record says which name a hidden row had).
 // only (L292): the ids read before the feed (loadIds); a row that came after them is left for the next night, so a row
 // the feed was never matched against is never planned (it would look "gone" and be hidden).
-export async function loadRows(db, layout, names, { sleep, only = null } = {}) {
+export async function loadRows(db, layout, names, { sleep, only = null, adv = 0 } = {}) {
   const sql = rowsSql(layout);
   const out = [];
   for (const name of names) {
     let after = 0;
     for (;;) {
-      const page = (await busyRetry(() => db.prepare(sql).bind(name, after).all(), sleep)).results || [];
+      const page = (await busyRetry(() => db.prepare(sql).bind(...shopBinds(layout, name, adv, after)).all(), sleep)).results || [];
       for (const r of page) { if (only && !only.has(Number(r.id))) continue; r.retailer = name; out.push(r); }
       if (page.length < PAGE_ROWS) break;
       after = Number(page[page.length - 1].id);
@@ -183,13 +191,13 @@ export async function loadRows(db, layout, names, { sleep, only = null } = {}) {
 // L292: the ids of these retailer names on one site, a page at a time, straight into the feed's wanted keys (want: { aw,
 // mid } Sets, shared by all sites of the feed); no row is kept. Returns the row ids (for loadRows' only), or tooMany
 // when the shop has more than MAX_SITE_ROWS rows there.
-export async function loadIds(db, names, want, { sleep, max = MAX_SITE_ROWS, layout = 'native' } = {}) {
+export async function loadIds(db, names, want, { sleep, max = MAX_SITE_ROWS, layout = 'native', adv = 0 } = {}) {
   const sql = idsSql(layout);
   const ids = new Set();
   for (const name of names) {
     let after = 0;
     for (;;) {
-      const page = (await busyRetry(() => db.prepare(sql).bind(name, after).all(), sleep)).results || [];
+      const page = (await busyRetry(() => db.prepare(sql).bind(...shopBinds(layout, name, adv, after)).all(), sleep)).results || [];
       if (ids.size + page.length > max) return { ids: null, tooMany: ids.size + page.length };
       for (const r of page) { ids.add(Number(r.id)); addWanted(want, r); }
       if (page.length < PAGE_ROWS) break;
@@ -202,6 +210,25 @@ export async function loadIds(db, names, want, { sleep, max = MAX_SITE_ROWS, lay
 export async function siteRetailers(db) {
   return ((await db.prepare('SELECT DISTINCT retailer FROM products WHERE is_active = 1 AND retailer IS NOT NULL').all()).results || []).map(r => String(r.retailer));
 }
+// L345: the shop names of each Awin advertiser on a site of the new layout ({ "<advertiser id>": [names] }), once per
+// cycle. Only Awin rows: the other networks keep a negative id there (Daisycon -2..., Rakuten -3..., Linkwise -5...).
+// One read of the active rows a night (~1 million on Car Gear World, about a cent a month), so a shop the site names
+// differently from the feed ("Joybuy" / "Joybuy UK", "123pneus.be", "TV Cables UK") is still refreshed.
+export async function siteAdvertisers(db) {
+  const out = {};
+  const rows = (await db.prepare('SELECT retailer, awin_advertiser_id AS adv FROM products WHERE is_active = 1 AND awin_advertiser_id > 0 AND retailer IS NOT NULL GROUP BY retailer, awin_advertiser_id').all()).results || [];
+  for (const r of rows) { const k = String(Number(r.adv)); (out[k] = out[k] || []).push(String(r.retailer)); }
+  return out;
+}
+// The names one feed reads on one site: on the new layout every name of the feed's advertiser (L345); on the older
+// layout the names with the same key as the feed's merchant_name or its programme's name (L58).
+export function feedNames(site, cycle, job, merchantName) {
+  const byAdv = cycle && cycle.advNames && cycle.advNames[site.code];
+  if (site.layout === 'native' && byAdv) return Array.from(new Set(byAdv[String(Number(job.adv))] || []));
+  const list = (cycle && cycle.retailers && cycle.retailers[site.code]) || [];
+  return Array.from(new Set([...namesFor(list, merchantName), ...namesFor(list, job.name)]));
+}
+
 // The site's indexes AND triggers, for the write costs of each column (refresh-core writeCosts; L59: on MGW, WGW, KGW, HGW
 // and GGW the search trigger rewrites the product's search entry on every update, +2 per changed row).
 export async function indexRowsOf(db) {
@@ -544,7 +571,8 @@ export function multiFeeds(queue) {
   return new Set((queue || []).filter(j => byAdv.get(j.adv) > 1 || (keyOf(j.name) && byName.get(keyOf(j.name)) > 1)).map(j => j.fid));
 }
 // L283: the claim of one shop name on one site in a cycle (the first feed that reaches it; later feeds skip it).
-export const claimKey = (site, name) => `${site}|${name}`;
+// L345: on the new layout the claim is the name AND the advertiser (two advertisers may share a name on one site).
+export const claimKey = (site, name, adv = 0) => (Number(adv) > 0 ? `${site}|${name}#${Number(adv)}` : `${site}|${name}`);
 
 // ---------------------------------------------------------------- the nightly run (cron every hour at :37) ----------
 export const DEFAULTS = { cycleHour: 1, nightHours: 6, maxSeconds: 480, keepCycles: 7, keepRuns: 1000 };
@@ -688,21 +716,28 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
       if (!listRes.ok) throw new Error('Awin feed list HTTP ' + listRes.status);
       const feeds = await parseAwinFeedList(listRes.body);
       const retailers = {};
+      const advNames = {};
       const keys = new Set();
+      const advs = new Set();
       for (const s of sites) {
         const db = env[s.binding];
         if (!db) continue;
         retailers[s.code] = await busyRetry(() => siteRetailers(db), sleep);
         for (const r of retailers[s.code]) keys.add(keyOf(r));
+        // L345: the advertisers of the new layout, so a feed whose name matches no shop name still comes in by its id.
+        if (s.layout === 'native') {
+          advNames[s.code] = await busyRetry(() => siteAdvertisers(db), sleep);
+          for (const a of Object.keys(advNames[s.code])) advs.add(Number(a));
+        }
       }
-      const queue = feeds.filter(f => feedWanted(f.advertiserName, keys)).map(f => ({ fid: f.fid, adv: f.advertiserId, name: f.advertiserName }));
+      const queue = feeds.filter(f => feedWanted(f.advertiserName, keys) || advs.has(Number(f.advertiserId))).map(f => ({ fid: f.fid, adv: f.advertiserId, name: f.advertiserName }));
       // The feeds the last cycle did not reach go first, so a night that cannot read every feed (or whose write budget
       // ran out) never leaves the same ones out again (the queue would otherwise always start from the top of the list).
       const left = new Set(cycle && Array.isArray(cycle.queue) ? cycle.queue.slice(Number(cycle.pos) || 0).map(j => j.fid) : []);
       const carried = queue.filter(j => left.has(j.fid));
       // L292: and the feeds of one shop best first (the one that found the most of its rows in the kept cycles).
       const ordered = bestFirst(carried.concat(queue.filter(j => !left.has(j.fid))), await bestFeeds(sales));
-      cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, listed: feeds.length, carried: carried.length, used: 0, budget: set.writeBudget,
+      cycle = { at: stamp(t0), queue: ordered, pos: 0, retailers, advNames, listed: feeds.length, carried: carried.length, used: 0, budget: set.writeBudget,
         hidden: 0, hideLimit: set.hideLimit, claims: {} };
       run.message = `new cycle: ${ordered.length} feeds of ${feeds.length} listed` + (carried.length ? `, ${carried.length} first (not reached last cycle)` : '');
       await setMeta(sales, 'cycle', JSON.stringify(cycle), stamp(t0));
@@ -758,18 +793,21 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
           const want = { aw: new Set(), mid: new Set() };
           for (const s of sites) {
             const db = env[s.binding];
-            const all = Array.from(new Set([...namesFor(cycle.retailers[s.code] || [], m), ...namesFor(cycle.retailers[s.code] || [], job.name)]));
+            const all = feedNames(s, cycle, job, m);
             if (!db || !all.length) continue;
-            // L283: one feed per shop name and site in a cycle, the first one that reaches it.
-            const names = all.filter(nm => { const o = cycle.claims[claimKey(s.code, nm)]; return o === undefined || o === job.fid; });
-            if (names.length < all.length) dups.push(`${s.code} by feed ${Array.from(new Set(all.filter(nm => !names.includes(nm)).map(nm => cycle.claims[claimKey(s.code, nm)]))).join(', ')}`);
+            // L283: one feed per shop name and site in a cycle, the first one that reaches it (L345: name and advertiser
+            // on the new layout).
+            const adv = s.layout === 'native' ? Number(job.adv) : 0;
+            const ck = nm => claimKey(s.code, nm, adv);
+            const names = all.filter(nm => { const o = cycle.claims[ck(nm)]; return o === undefined || o === job.fid; });
+            if (names.length < all.length) dups.push(`${s.code} by feed ${Array.from(new Set(all.filter(nm => !names.includes(nm)).map(nm => cycle.claims[ck(nm)]))).join(', ')}`);
             if (!names.length) continue;
             if (stopped.has(s.code)) { siteErrors.push(`${s.code}: not written (${stopped.get(s.code)})`); continue; }
-            for (const nm of names) cycle.claims[claimKey(s.code, nm)] = job.fid;
+            for (const nm of names) cycle.claims[ck(nm)] = job.fid;
             try {
-              const got = await loadIds(db, names, want, { sleep, layout: s.layout });
+              const got = await loadIds(db, names, want, { sleep, layout: s.layout, adv });
               if (got.tooMany) { siteErrors.push(`${s.code}: left out, more than ${MAX_SITE_ROWS} active rows of the shop (L292)`); continue; }
-              out.push({ code: s.code, layout: s.layout, db, names, ids: got.ids, rows: null });
+              out.push({ code: s.code, layout: s.layout, db, names, adv, ids: got.ids, rows: null });
             } catch (e) {
               siteErrors.push(`${s.code}: rows not read (${short(e)})`);
               if (writing) stopped.set(s.code, 'D1 busy or failed earlier in this run');
@@ -778,8 +816,11 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
           return { sites: out, want };
         });
         // L292: the full rows of ONE site, read after the feed and let go after that site (planOne/finally).
+        // L345: a feed that found none of a site's rows of its shop lets go of the claim, so another feed of the same
+        // advertiser (another country's feed, e.g. Gigasport AT/DE or 123pneus BE) can still refresh them this cycle.
+        const release = s => { for (const nm of s.names) { const k = claimKey(s.code, nm, s.adv); if (cycle.claims[k] === job.fid) delete cycle.claims[k]; } };
         const rowsOf = async s => {
-          s.rows = await loadRows(s.db, s.layout, s.names, { sleep, only: s.ids });
+          s.rows = await loadRows(s.db, s.layout, s.names, { sleep, only: s.ids, adv: s.adv });
           s.ids = null;
           return s.rows;
         };
@@ -802,6 +843,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             try {
               if (!costsBySite[s.code]) costsBySite[s.code] = await busyRetry(() => indexRowsOf(s.db), sleep);
               const p = planSite({ rows: await rowsOf(s), feed: read.feed, indexRows: costsBySite[s.code], now: t0 });
+              if (p.active > 0 && p.matched === 0) release(s);
               if (p.stale) stale = true;
               stmts.push(planRowStatement(sales, { cycleAt: cycle.at, site: s.code, fid: job.fid, merchant, v: p, applied: false }));
             } catch (e) {
@@ -836,6 +878,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
               plan = planWrite({ rows: s.rows, feed: read.feed, indexRows: costsBySite[s.code], layout: s.layout, now: t0, maxWrites: room,
                 hides: !multi.has(job.fid), maxHides: Math.max(0, cycle.hideLimit - cycle.hidden), keep: keep.get(s.code) || null });
               statements = writeStatements({ layout: s.layout, names: s.names, plan, at });
+              if (plan.active > 0 && plan.matched === 0) release(s);
             } catch (e) {
               msgs.push(`${s.code}: not planned (${short(e)})`); failed = true;
               continue;
