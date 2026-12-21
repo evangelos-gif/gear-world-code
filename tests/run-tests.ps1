@@ -8262,9 +8262,9 @@ foreach ($d in @($ovTools, $ovOut, $ovArch)) { New-Item -ItemType Directory -For
 Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') 'overnight-import.ps1') -Destination $ovTools
 $ovFake = @'
 param([string]$Step, [switch]$Apply, [string]$Approve, [string]$OutDir, [switch]$NoClipboard, [string]$Advertiser, [string]$Program,
-      [string]$Country, [string]$Currency, [string]$Pairs, [string]$Sites, [int]$FreshHours, [switch]$PaidPlan)
+      [string]$Country, [string]$Currency, [string]$Pairs, [string]$Sites, [int]$FreshHours, [switch]$PaidPlan, [string]$Market)
 $name = [System.IO.Path]::GetFileNameWithoutExtension($MyInvocation.MyCommand.Path)
-Add-Content -LiteralPath $env:GW_OV_LOG -Value ('{0} apply={1} approve={2} pairs={3} sites={4} paid={5} country={6} currency={7}' -f $name, $Apply, $Approve, $Pairs, $Sites, $PaidPlan, $Country, $Currency)
+Add-Content -LiteralPath $env:GW_OV_LOG -Value ('{0} apply={1} approve={2} pairs={3} sites={4} paid={5} country={6} currency={7} adv={8} prog={9} step={10} market={11}' -f $name, $Apply, $Approve, $Pairs, $Sites, $PaidPlan, $Country, $Currency, $Advertiser, $Program, $Step, $Market)
 if ($name -eq 'sites-update-all' -and $env:GW_OV_UPDATE_EXIT) { exit ([int]$env:GW_OV_UPDATE_EXIT) }
 if ($name -eq 'legacy-import-batch') {
     $lines = @('IMPORT BATCH')
@@ -8275,7 +8275,7 @@ if ($name -eq 'legacy-import-batch') {
 }
 exit 0
 '@
-foreach ($t in @('sites-update-all', 'awin-feed-download', 'daisycon-feed-download', 'legacy-import-batch')) {
+foreach ($t in @('sites-update-all', 'awin-feed-download', 'daisycon-feed-download', 'legacy-import-batch', 'cj-feed-download', 'rakuten-feed-download', 'adtraction-feed-download', 'linkwise-feed-download')) {
     [System.IO.File]::WriteAllText((Join-Path $ovTools ($t + '.ps1')), $ovFake, (New-Object System.Text.UTF8Encoding($true)))
 }
 # A fresh feed for AGW 20228 and SGW 20607; none for SGW 85619 (it must stay out, L236).
@@ -8315,6 +8315,22 @@ try {
     $code = Run-OV @('-NoUpdates', '-Apply', '-Approve', 'EGKRINO ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')
     $c = OV-Calls
     Check ($code -eq 0 -and -not $c.Contains('sites-update-all') -and $c.Contains('legacy-import-batch apply=True')) 'overnight import -NoUpdates: no ALL UPDATES, the downloads and the import run'
+    Check (-not $c.Contains('cj-feed-download') -and -not $c.Contains('rakuten-feed-download') -and -not $c.Contains('adtraction-feed-download') -and -not $c.Contains('linkwise-feed-download')) 'overnight import: without -Cj, -Rakuten, -Adtraction, -Linkwise no other download runs'
+    # 21 Dec 2026 (L344, the weekly refresh): the CJ, Rakuten, Adtraction and Linkwise downloads with the same one phrase,
+    # each tool with its own phrase, and a new-engine shop of those networks counts as fresh by its own file.
+    [System.IO.File]::WriteAllText((Join-Path $ovArch 'LINKWISE_85619.csv.gz'), 'x')
+    $code = Run-OV @('-NoUpdates', '-Cj', '7468134,5360120', '-Rakuten', '41440', '-Adtraction', '2040572774', '-Linkwise', '85619', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')
+    $c = OV-Calls
+    Check ($code -eq 0) 'overnight import with the other networks: exit 0'
+    Check ($c.Contains('cj-feed-download apply=True approve=EGKRINO CJ FEED DOWNLOAD') -and $c.Contains('adv=7468134,5360120')) 'overnight import: CJ download with its phrase and the -Cj list'
+    Check ($c.Contains('rakuten-feed-download apply=True approve=EGKRINO RAKUTEN FEED DOWNLOAD') -and $c.Contains('adv=41440')) 'overnight import: Rakuten download with its phrase'
+    Check ($c.Contains('adtraction-feed-download apply=True approve=EGKRINO ADTRACTION FEED DOWNLOAD') -and $c.Contains('prog=2040572774 step=download market=GB')) 'overnight import: Adtraction -Step download -Market GB with its phrase'
+    Check ($c.Contains('linkwise-feed-download apply=True approve=EGKRINO LINKWISE FEED DOWNLOAD') -and $c.Contains('prog=85619 step= market=')) 'overnight import: Linkwise download with its phrase'
+    $ovLines = @($c -split "`r?`n" | Where-Object { $_ })
+    $ovOrder = @($ovLines | ForEach-Object { ($_ -split ' ')[0] })
+    Check ([array]::IndexOf($ovOrder, 'linkwise-feed-download') -lt [array]::IndexOf($ovOrder, 'legacy-import-batch')) 'overnight import: every download before the dry run'
+    Check ($c.Contains('legacy-import-batch apply=True approve=EGKRINO ALL IMPORTS') -and $c.Contains('sites=agw:20228,sgw:20607,sgw:85619 paid=True')) 'overnight import: a shop of the new engine with a fresh LINKWISE_ file (SGW 85619 here) is imported'
+    Check ((Run-OV @('-Cj', '12a4', '-Apply', '-Approve', 'EGKRINO ALL UPDATES ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import: a wrong number in -Cj stops before anything runs'
     # 16 Dec 2026 (L323): ATP Autoteile DE stopped at SQL file 172 of 251 on "File could not be uploaded ... InternalError".
     foreach ($ovSite in @('agw', 'bgw', 'sgw', 'tgw', 'vgw', 'pgw', 'zgw')) {
         $ovT = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($ovSite + '-cloudflare.ps1')))

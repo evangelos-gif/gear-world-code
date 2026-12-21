@@ -1,0 +1,336 @@
+# Weekly refresh, Monday 21 Dec 2026, chat 3 (lessons L344): the shops of the six older sites whose products were last
+# dated before 11 Dec 2026 (more than half of the shop's active products), all networks but Linkwise (their own night,
+# Wed 23 Dec), run by tools/overnight-import.ps1 -NoUpdates after fresh Awin, Daisycon, CJ, Rakuten and Adtraction
+# downloads in the same run (L236: a pair whose feed did not come fresh changes nothing). Out: Bloomingdales (Rakuten
+# 37206 still the catalogue of 24 Oct 2026), DHgate (CJ search file, L161), the closed programmes (cleanup-rules/closed.mjs).
+# First the shops whose products hide first (dated 17 Nov - 5 Dec 2026: hidden 17 Dec - 4 Jan without this), then the rest.
+# Columns: pair, then network, the shop's id there, active products, of them dated before 11 Dec, newest date.
+# --- hide first ---
+sleepzone-us:hgw  # awin 79814 Sleep Zone: 82 active, 82 before 11 Dec, newest 2026-11-17
+baccus:mgw  # awin 130505 Baccus: 285 active, 285 before 11 Dec, newest 2026-11-17
+wc-nilfisk-uk:ggw  # cj 6723006 Nilfisk UK: 6 active, 6 before 11 Dec, newest 2026-11-28
+wa-1800lighting-us:hgw  # rakuten 47259 1-800Lighting US: 6787 active, 6787 before 11 Dec, newest 2026-11-28
+wa-arielbath-us:hgw  # rakuten 54126 ARIEL Bath US: 414 active, 414 before 11 Dec, newest 2026-11-28
+wa-dekotopia-de:hgw  # daisycon 21939 Dekotopia DE: 300 active, 300 before 11 Dec, newest 2026-11-28
+wa-fufugaga-us:hgw  # cj 8004940 FUFUandGAGA US: 309 active, 309 before 11 Dec, newest 2026-11-28
+wa-homsee-us:hgw  # cj 8027729 HOMSEE US: 334 active, 334 before 11 Dec, newest 2026-11-28
+wa-janine-de:hgw  # daisycon 21986 Janine DE: 518 active, 518 before 11 Dec, newest 2026-11-28
+wa-lampenconcurrent-nl:hgw  # daisycon 17145 LampenConcurrent NL: 1957 active, 1957 before 11 Dec, newest 2026-11-28
+wa-ledlager-de:hgw  # daisycon 20911 LEDLager DE: 330 active, 330 before 11 Dec, newest 2026-11-28
+wa-leuchtmittel-de:hgw  # daisycon 21938 Leuchtmittel Verkauf DE: 1200 active, 1200 before 11 Dec, newest 2026-11-28
+wa-maytag-us:hgw  # rakuten 53708 Maytag US: 86 active, 86 before 11 Dec, newest 2026-11-28
+wa-sanifun-nl:hgw  # daisycon 7400 Sanifun - Online-sanitairkopen.nl NL: 1519 active, 1519 before 11 Dec, newest 2026-11-28
+wa-vincasa-de:hgw  # daisycon 20840 Vincasa DE: 84 active, 84 before 11 Dec, newest 2026-11-28
+wa-whirlpool-us:hgw  # rakuten 53707 Whirlpool USA: 606 active, 606 before 11 Dec, newest 2026-11-28
+wc-horow-us:hgw  # cj 8041662 HOROW US: 117 active, 117 before 11 Dec, newest 2026-11-28
+wc-nilfisk-uk:hgw  # cj 6723006 Nilfisk UK: 1 active, 1 before 11 Dec, newest 2026-11-28
+wa-tushbaby-us:kgw  # rakuten 53904 Tushbaby US: 49 active, 49 before 11 Dec, newest 2026-11-28
+wa-zulily-us:kgw  # rakuten 54167 Zulily US: 1689 active, 1689 before 11 Dec, newest 2026-11-28
+wa-ecko-us:mgw  # rakuten 50006 ECKO UNLTD US: 200 active, 200 before 11 Dec, newest 2026-11-28
+wa-hanes-us:mgw  # rakuten 24366 Hanes.com US: 386 active, 386 before 11 Dec, newest 2026-11-28
+wc-bellroy-us:mgw  # rakuten 43345 Bellroy US: 77 active, 77 before 11 Dec, newest 2026-11-28
+wc-ecco-us:mgw  # rakuten 39558 ECCO US: 312 active, 312 before 11 Dec, newest 2026-11-28
+wc-ogstreetwear-us:mgw  # awin 131731 OGStreetwear US: 120 active, 120 before 11 Dec, newest 2026-11-28
+wc-vyjewelry-us:mgw  # cj 7455697 VY Jewelry US: 21 active, 21 before 11 Dec, newest 2026-11-28
+wa-amiclubwear-us:wgw  # cj 3011689 AMIclubwear US: 905 active, 905 before 11 Dec, newest 2026-11-28
+wa-balibras-us:wgw  # rakuten 46392 Bali Bras US: 89 active, 89 before 11 Dec, newest 2026-11-28
+wa-cashmereboutique-us:wgw  # cj 1989180 Cashmere Boutique US: 54 active, 54 before 11 Dec, newest 2026-11-28
+wa-caudalie-us:wgw  # rakuten 49183 Caudalie USA: 93 active, 93 before 11 Dec, newest 2026-11-28
+wa-fragrancenet-us:wgw  # rakuten 216 FragranceNet.com US: 1710 active, 1710 before 11 Dec, newest 2026-11-28
+wa-julep-us:wgw  # rakuten 45313 Julep US: 53 active, 53 before 11 Dec, newest 2026-11-28
+wa-maidenform-us:wgw  # rakuten 43954 Maidenform US: 50 active, 50 before 11 Dec, newest 2026-11-28
+wa-onehanesplace-us:wgw  # rakuten 2856 onehanesplace.com US: 468 active, 468 before 11 Dec, newest 2026-11-28
+wa-princesspolly-us:wgw  # rakuten 44648 Princess Polly US: 3737 active, 3737 before 11 Dec, newest 2026-11-28
+wa-sachinbabi-us:wgw  # rakuten 52872 Sachin and Babi US: 506 active, 506 before 11 Dec, newest 2026-11-28
+wa-zanotti-us:wgw  # rakuten 41342 Giuseppe Zanotti US: 258 active, 258 before 11 Dec, newest 2026-11-28
+wc-melodysusie-uk:wgw  # cj 5619253 MelodySusie UK: 10 active, 10 before 11 Dec, newest 2026-11-28
+wb-gereedschapspecialist-nl:cgw  # daisycon 13231 Gereedschapspecialist NL: 1203 active, 1203 before 11 Dec, newest 2026-11-29
+wb-verfuitverkoop-nl:cgw  # daisycon 21219 Verfuitverkoop.nl NL: 230 active, 230 before 11 Dec, newest 2026-11-29
+wb-wixx-de:cgw  # daisycon 21467 Wixx Coatings DE: 97 active, 97 before 11 Dec, newest 2026-11-29
+wb-gabiona-de:ggw  # daisycon 19568 Gabiona DE: 692 active, 692 before 11 Dec, newest 2026-11-29
+wb-aznar-es:hgw  # daisycon 21353 Colchones Aznar ES: 1568 active, 1568 before 11 Dec, newest 2026-11-29
+wb-decoprof-nl:hgw  # daisycon 21797 Decoprof NL: 634 active, 634 before 11 Dec, newest 2026-11-29
+wb-guzzini-eu:hgw  # daisycon 21196 Guzzini EU: 407 active, 407 before 11 Dec, newest 2026-11-29
+wb-lttversand-eu:hgw  # daisycon 21936 LTT Versand EU: 2289 active, 2289 before 11 Dec, newest 2026-11-29
+wb-gopuzzle-de:kgw  # daisycon 21471 Go Puzzle DE: 65 active, 65 before 11 Dec, newest 2026-11-29
+wb-gopuzzle-fr:kgw  # daisycon 20851 Go Puzzle FR: 65 active, 65 before 11 Dec, newest 2026-11-29
+wb-meinkleinesbaby-de:kgw  # daisycon 16824 Mein kleines Baby DE: 1641 active, 1641 before 11 Dec, newest 2026-11-29
+wb-mijnhummeltje-nl:kgw  # daisycon 16616 Mijn Hummeltje NL: 1673 active, 1673 before 11 Dec, newest 2026-11-29
+wb-mojmalyslodziak-pl:kgw  # daisycon 19184 Moj-Maly-Slodziak PL: 1661 active, 1661 before 11 Dec, newest 2026-11-29
+wb-petitbateau-fr:kgw  # daisycon 23319 Petit Bateau FR: 949 active, 949 before 11 Dec, newest 2026-11-29
+wb-puzzle-be:kgw  # daisycon 21043 Puzzle BE: 800 active, 800 before 11 Dec, newest 2026-11-29
+wb-puzzle-de:kgw  # daisycon 21636 Puzzle DE: 800 active, 800 before 11 Dec, newest 2026-11-29
+wb-puzzle-fr:kgw  # daisycon 21638 Puzzle FR: 800 active, 800 before 11 Dec, newest 2026-11-29
+wb-spelhuis-be:kgw  # daisycon 15618 Spelhuis BE: 1467 active, 1467 before 11 Dec, newest 2026-11-29
+wb-bamboobasics-be:mgw  # daisycon 16649 Bamboo Basics BE: 102 active, 102 before 11 Dec, newest 2026-11-29
+wb-drmartens-de:mgw  # daisycon 15138 Dr. Martens DE: 269 active, 269 before 11 Dec, newest 2026-11-29
+wb-drmartens-nl:mgw  # daisycon 15138 Dr. Martens NL: 270 active, 270 before 11 Dec, newest 2026-11-29
+wb-prydligt-eu:mgw  # daisycon 18476 Prydligt EU: 704 active, 704 before 11 Dec, newest 2026-11-29
+wb-shoes4gentlemen-de:mgw  # daisycon 20915 Shoes4Gentlemen DE: 76 active, 76 before 11 Dec, newest 2026-11-29
+wb-vanarendonk-nl:mgw  # daisycon 11852 Van Arendonk NL: 1091 active, 1091 before 11 Dec, newest 2026-11-29
+wd-gardensanctuary-uk:ggw  # awin 57285 Garden Sanctuary UK: 241 active, 241 before 11 Dec, newest 2026-11-30
+wd-outathome-nl:ggw  # daisycon 16934 Out at Home NL: 213 active, 213 before 11 Dec, newest 2026-11-30
+wd-biocheminee-fr:hgw  # daisycon 15521 Bio-Cheminee FR: 773 active, 773 before 11 Dec, newest 2026-11-30
+wd-bioetanol-es:hgw  # daisycon 20104 Bioetanol-chimeneas ES: 844 active, 844 before 11 Dec, newest 2026-11-30
+wd-bioetanolo-it:hgw  # daisycon 20103 Camino Bioetanolo IT: 796 active, 796 before 11 Dec, newest 2026-11-30
+wd-ceilingtiles-us:hgw  # awin 88083 Decorative Ceiling Tiles US: 2084 active, 2084 before 11 Dec, newest 2026-11-30
+wd-furnidirect-nl:hgw  # daisycon 18269 Furnidirect NL: 1242 active, 1242 before 11 Dec, newest 2026-11-30
+wd-glowcompany-uk:hgw  # awin 3564 The Glow Company UK: 399 active, 399 before 11 Dec, newest 2026-11-30
+wd-isenvi-nl:hgw  # daisycon 16742 Isenvi NL: 130 active, 130 before 11 Dec, newest 2026-11-30
+wd-kuishi-uk:hgw  # awin 111020 Kuishi UK: 92 active, 92 before 11 Dec, newest 2026-11-30
+wd-madeindesign-de:hgw  # daisycon 19885 Made in Design DE: 5856 active, 5856 before 11 Dec, newest 2026-11-30
+wd-madeindesign-fr:hgw  # daisycon 19884 Made in Design FR: 2786 active, 2786 before 11 Dec, newest 2026-11-30
+wd-sanifun-fr:hgw  # daisycon 14263 Sanifun - Online-Sanitair FR: 2904 active, 2904 before 11 Dec, newest 2026-11-30
+wd-slf24-uk:hgw  # awin 130421 SLF24 UK: 582 active, 582 before 11 Dec, newest 2026-11-30
+wd-uniquehome-uk:hgw  # daisycon 20630 Unique Home Furniture UK: 755 active, 755 before 11 Dec, newest 2026-11-30
+wd-verlichting-nl:hgw  # daisycon 17528 Verlichting.nl NL: 14850 active, 14850 before 11 Dec, newest 2026-11-30
+wd-waterdrop-us:hgw  # rakuten 53950 Waterdrop US: 110 active, 110 before 11 Dec, newest 2026-11-30
+wd-4kidsonly-nl:kgw  # awin 83599 4kidsonly NL: 1618 active, 1618 before 11 Dec, newest 2026-11-30
+wd-dsbo24-de:kgw  # daisycon 20858 DSBO24 DE: 967 active, 967 before 11 Dec, newest 2026-11-30
+wd-mymaker-uk:kgw  # awin 68962 My Mini Maker UK: 43 active, 43 before 11 Dec, newest 2026-11-30
+wd-planetpuzzles-de:kgw  # daisycon 20850 Planet Puzzles DE: 2000 active, 2000 before 11 Dec, newest 2026-11-30
+wd-weirdfish-uk:mgw  # awin 6069 Weird Fish UK: 273 active, 273 before 11 Dec, newest 2026-11-30
+we-machinemart-uk:cgw  # awin 3131 Machine Mart UK: 10746 active, 10746 before 11 Dec, newest 2026-12-01
+we-ningo-us:cgw  # awin 130241 NinGo US: 38 active, 38 before 11 Dec, newest 2026-12-01
+we-machinemart-uk:ggw  # awin 3131 Machine Mart UK: 631 active, 631 before 11 Dec, newest 2026-12-01
+we-pergolux-uk:ggw  # awin 62435 Pergolux UK: 11 active, 11 before 11 Dec, newest 2026-12-01
+we-agadon-uk:hgw  # adtraction 2039704268 Agadon Designer Radiators UK: 444 active, 444 before 11 Dec, newest 2026-12-01
+we-customsplashbacks-uk:hgw  # awin 50893 Custom Splashbacks UK: 396 active, 396 before 11 Dec, newest 2026-12-01
+we-lightsin-uk:hgw  # awin 106979 Lightsin UK: 325 active, 325 before 11 Dec, newest 2026-12-01
+we-monbento-de:hgw  # awin 17531 Monbento DE: 152 active, 152 before 11 Dec, newest 2026-12-01
+we-norbreck-uk:hgw  # adtraction 2052357672 Norbreck Bathrooms UK: 179 active, 179 before 11 Dec, newest 2026-12-01
+we-papersmiths-uk:hgw  # awin 116341 Papersmiths UK: 360 active, 360 before 11 Dec, newest 2026-12-01
+we-towelshop-uk:hgw  # awin 5611 The Towel Shop UK: 1082 active, 1082 before 11 Dec, newest 2026-12-01
+we-vincasa-fr:hgw  # daisycon 20838 Vincasa FR: 126 active, 126 before 11 Dec, newest 2026-12-01
+we-vincasa-uk:hgw  # daisycon 20839 Vincasa UK: 123 active, 123 before 11 Dec, newest 2026-12-01
+we-xsense-de:hgw  # cj 7286313 X-Sense DE: 20 active, 20 before 11 Dec, newest 2026-12-01
+we-xsense-fr:hgw  # cj 7286313 X-Sense FR: 19 active, 19 before 11 Dec, newest 2026-12-01
+we-xsense-us:hgw  # cj 7286313 X-Sense US: 33 active, 33 before 11 Dec, newest 2026-12-01
+we-bakerross-uk:kgw  # awin 1902 Baker Ross UK: 3618 active, 3618 before 11 Dec, newest 2026-12-01
+we-lindex-uk:kgw  # adtraction 1672916221 Lindex UK: 1339 active, 1339 before 11 Dec, newest 2026-12-01
+we-northtrampoline-uk:kgw  # adtraction 2069610433 North Trampoline UK: 4 active, 4 before 11 Dec, newest 2026-12-01
+we-barekind-uk:mgw  # awin 30533 Bare Kind UK: 143 active, 143 before 11 Dec, newest 2026-12-01
+we-bennimarceau-uk:mgw  # awin 128713 Bennimarceau UK: 1130 active, 1130 before 11 Dec, newest 2026-12-01
+we-genuinestyle-uk:mgw  # awin 38444 Genuine Style UK: 1996 active, 1996 before 11 Dec, newest 2026-12-01
+we-jowissa-uk:mgw  # awin 59933 Jowissa UK: 107 active, 107 before 11 Dec, newest 2026-12-01
+we-otticanet-uk:mgw  # adtraction 2085248127 Otticanet UK: 1500 active, 1500 before 11 Dec, newest 2026-12-01
+we-rollda-us:mgw  # awin 130239 Rollda US: 5 active, 5 before 11 Dec, newest 2026-12-01
+we-sassyspud-uk:mgw  # awin 37412 Sassyspud UK: 365 active, 365 before 11 Dec, newest 2026-12-01
+we-vistaexpert-uk:mgw  # adtraction 1840836743 Vista Expert UK: 1500 active, 1500 before 11 Dec, newest 2026-12-01
+we-vevor-fr:cgw  # cj 6050938 Vevor FR: 2272 active, 2272 before 11 Dec, newest 2026-12-02
+we-vevor-fr:ggw  # cj 6050938 Vevor FR: 1787 active, 1787 before 11 Dec, newest 2026-12-02
+we-avocadostore-de:hgw  # awin 19075 Avocadostore DE: 1421 active, 1421 before 11 Dec, newest 2026-12-02
+we-vevor-fr:hgw  # cj 6050938 Vevor FR: 2486 active, 2486 before 11 Dec, newest 2026-12-02
+we-avocadostore-de:kgw  # awin 19075 Avocadostore DE: 4508 active, 4508 before 11 Dec, newest 2026-12-02
+wh-dreamhome-uk:hgw  # rakuten 54397 Dream Home Store: 299 active, 299 before 11 Dec, newest 2026-12-03
+we-spartoo-be:kgw  # awin 8299 Spartoo BE: 3999 active, 3999 before 11 Dec, newest 2026-12-03
+we-spartoo-nl:kgw  # awin 8412 Spartoo NL: 4630 active, 4630 before 11 Dec, newest 2026-12-03
+wh-angel-rocket-uk:kgw  # awin 40734 Angel and Rocket: 802 active, 802 before 11 Dec, newest 2026-12-03
+wh-didriksons-uk:kgw  # awin 127569 Didriksons UK: 119 active, 119 before 11 Dec, newest 2026-12-03
+wh-mojofun-uk:kgw  # awin 58751 MojoFun: 364 active, 364 before 11 Dec, newest 2026-12-03
+we-spartoo-be:mgw  # awin 8299 Spartoo BE: 19491 active, 19491 before 11 Dec, newest 2026-12-03
+we-spartoo-nl:mgw  # awin 8412 Spartoo NL: 21479 active, 21479 before 11 Dec, newest 2026-12-03
+wh-didriksons-uk:mgw  # awin 127569 Didriksons UK: 119 active, 119 before 11 Dec, newest 2026-12-03
+wh-emp-uk:mgw  # awin 11298 EMP UK: 5304 active, 5304 before 11 Dec, newest 2026-12-03
+wh-kaiia-uk:wgw  # awin 25820 Kaiia the Label: 1012 active, 1012 before 11 Dec, newest 2026-12-04
+ca-bradfords-uk:cgw  # adtraction 2040572774 Bradfords: 4965 active, 4965 before 11 Dec, newest 2026-12-05
+ca-mgmtimber-uk:cgw  # adtraction 2039701509 MGM Timber: 3992 active, 3992 before 11 Dec, newest 2026-12-05
+wh-houkematools-nl:cgw  # daisycon 18769 HoukemaTools NL: 955 active, 955 before 11 Dec, newest 2026-12-05
+ca-bradfords-uk:ggw  # adtraction 2040572774 Bradfords: 1229 active, 1229 before 11 Dec, newest 2026-12-05
+ca-mgmtimber-uk:ggw  # adtraction 2039701509 MGM Timber: 2570 active, 2570 before 11 Dec, newest 2026-12-05
+ha-bensons-uk:hgw  # adtraction 2039305618 Bensons for Beds: 910 active, 910 before 11 Dec, newest 2026-12-05
+ha-chillys-uk:hgw  # adtraction 2039338391 Chillys Bottles: 176 active, 176 before 11 Dec, newest 2026-12-05
+ha-evesleep-uk:hgw  # adtraction 2039306920 eve sleep: 20 active, 20 before 11 Dec, newest 2026-12-05
+ha-gbyarn-uk:hgw  # awin 114768 The Great British Yarn Company: 126 active, 126 before 11 Dec, newest 2026-12-05
+ha-hideaway-uk:hgw  # adtraction 1512218749 Hideaway Beds: 18 active, 18 before 11 Dec, newest 2026-12-05
+ha-monbento-uk:hgw  # awin 18179 monbento: 168 active, 168 before 11 Dec, newest 2026-12-05
+ka-dottyfish-uk:kgw  # adtraction 1525876021 Dotty Fish: 139 active, 139 before 11 Dec, newest 2026-12-05
+ma-aldo-uk:mgw  # adtraction 2039342175 ALDO: 533 active, 533 before 11 Dec, newest 2026-12-05
+ma-aldo-uk:wgw  # adtraction 2039342175 ALDO: 1711 active, 1711 before 11 Dec, newest 2026-12-05
+# --- the rest (dated 7 Dec 2026: hidden 6 Jan without this) ---
+gardenchic-uk:ggw  # adtraction 2039557167 Garden Chic: 7814 active, 7814 before 11 Dec, newest 2026-12-07
+defender-uk:hgw  # adtraction 1974721411 Defender: 41 active, 41 before 11 Dec, newest 2026-12-07
+gardenchic-uk:hgw  # adtraction 2039557167 Garden Chic: 4646 active, 4646 before 11 Dec, newest 2026-12-07
+onlinebedrooms-uk:hgw  # adtraction 2066244013 Online Bedrooms: 151 active, 151 before 11 Dec, newest 2026-12-07
+sheetstory-uk:hgw  # adtraction 1876393696 Sheet Story: 92 active, 92 before 11 Dec, newest 2026-12-07
+showery-uk:hgw  # adtraction 1888673499 Showery: 38 active, 38 before 11 Dec, newest 2026-12-07
+aliexpress-pl:cgw  # awin 12044 AliExpress PL: 2849 active, 2849 before 11 Dec, newest 2026-12-07
+aliexpress-uk-gc:cgw  # awin 7035 AliExpress UK: 1453 active, 989 before 11 Dec, newest 2026-12-21
+grabo:cgw  # awin 129497 GRABO: 48 active, 48 before 11 Dec, newest 2026-12-07
+tameson-us:cgw  # awin 110596 Tameson: 89878 active, 89878 before 11 Dec, newest 2026-12-07
+walabot-us:cgw  # awin 69986 Walabot: 6 active, 6 before 11 Dec, newest 2026-12-07
+wuben-us:cgw  # awin 92053 WUBEN: 35 active, 35 before 11 Dec, newest 2026-12-07
+aliexpress-pl:ggw  # awin 12044 AliExpress PL: 429 active, 429 before 11 Dec, newest 2026-12-07
+aliexpress-uk-gc:ggw  # awin 7035 AliExpress UK: 1859 active, 1211 before 11 Dec, newest 2026-12-21
+bazta:ggw  # awin 116097 Bazta UK: 26 active, 26 before 11 Dec, newest 2026-12-07
+bazta-ie:ggw  # awin 116033 Bazta IE: 28 active, 28 before 11 Dec, newest 2026-12-07
+cheapfurniture:ggw  # awin 107998 Cheap Furniture Warehouse: 118 active, 118 before 11 Dec, newest 2026-12-07
+everywherechair-us:ggw  # awin 88003 Everywhere Chair: 111 active, 111 before 11 Dec, newest 2026-12-07
+garvee-us:ggw  # awin 52725 Garvee: 715 active, 715 before 11 Dec, newest 2026-12-07
+plusshop:ggw  # awin 69306 Plusshop UK: 26 active, 26 before 11 Dec, newest 2026-12-07
+plusshop-ie:ggw  # awin 29511 Plusshop IE: 28 active, 28 before 11 Dec, newest 2026-12-07
+wa-wildguarder-us:ggw  # awin 126831 WILDGUARDER US: 5 active, 5 before 11 Dec, newest 2026-12-07
+wc-serwall-us:ggw  # awin 107462 Serwall US: 123 active, 123 before 11 Dec, newest 2026-12-07
+airdog-us:hgw  # awin 54965 Airdog: 10 active, 10 before 11 Dec, newest 2026-12-07
+aliexpress-pl:hgw  # awin 12044 AliExpress PL: 3873 active, 3873 before 11 Dec, newest 2026-12-07
+aliexpress-uk:hgw  # awin 7035 AliExpress UK: 6231 active, 4200 before 11 Dec, newest 2026-12-21
+aloraircrawlspace:hgw  # awin 104549 AlorAir: 58 active, 58 before 11 Dec, newest 2026-12-07
+bazta:hgw  # awin 116097 Bazta UK: 1040 active, 1040 before 11 Dec, newest 2026-12-07
+bazta-ie:hgw  # awin 116033 Bazta IE: 1147 active, 1147 before 11 Dec, newest 2026-12-07
+beyondshakers:hgw  # awin 66912 Beyond Shakers: 24 active, 24 before 11 Dec, newest 2026-12-07
+buture-us:hgw  # awin 83139 Buture: 30 active, 30 before 11 Dec, newest 2026-12-07
+cheapfurniture:hgw  # awin 107998 Cheap Furniture Warehouse: 1341 active, 1341 before 11 Dec, newest 2026-12-07
+drprepare-us:hgw  # awin 66310 Dr.Prepare: 31 active, 31 before 11 Dec, newest 2026-12-07
+extremecomfort:hgw  # awin 122644 Extreme Comfort: 30 active, 30 before 11 Dec, newest 2026-12-07
+garvee-us:hgw  # awin 52725 Garvee: 2320 active, 2320 before 11 Dec, newest 2026-12-07
+homespace:hgw  # awin 129637 Homespace Direct: 821 active, 821 before 11 Dec, newest 2026-12-07
+inspecial-home-us:hgw  # awin 84569 INSPECIAL HOME: 221 active, 221 before 11 Dec, newest 2026-12-07
+meaco:hgw  # awin 31711 Meaco UK: 87 active, 87 before 11 Dec, newest 2026-12-07
+meeden-us:hgw  # awin 98529 MEEDEN: 178 active, 178 before 11 Dec, newest 2026-12-07
+narwal-eu:hgw  # awin 131578 Narwal EU: 8 active, 8 before 11 Dec, newest 2026-12-07
+plusshop:hgw  # awin 69306 Plusshop UK: 1071 active, 1071 before 11 Dec, newest 2026-12-07
+plusshop-ie:hgw  # awin 29511 Plusshop IE: 1155 active, 1155 before 11 Dec, newest 2026-12-07
+sleepandbeyond-us:hgw  # awin 91147 Sleep and Beyond: 26 active, 26 before 11 Dec, newest 2026-12-07
+superarearugs-us:hgw  # awin 88509 Super Area Rugs: 172 active, 172 before 11 Dec, newest 2026-12-07
+wa-cosori-de:hgw  # awin 112896 COSORI DE: 21 active, 21 before 11 Dec, newest 2026-12-07
+wa-houseoflamps-us:hgw  # awin 130277 House of Lamps US: 435 active, 435 before 11 Dec, newest 2026-12-07
+wa-kochblume-de:hgw  # awin 78872 Kochblume DE: 105 active, 105 before 11 Dec, newest 2026-12-07
+wa-mattenwelt-de:hgw  # awin 22158 Matten Welt DE: 307 active, 307 before 11 Dec, newest 2026-12-07
+wa-sheepworld-de:hgw  # awin 130165 sheepworld DE: 582 active, 582 before 11 Dec, newest 2026-12-07
+yale-uk:hgw  # awin 19571 Yale Home UK: 126 active, 126 before 11 Dec, newest 2026-12-07
+aliexpress-pl:kgw  # awin 12044 AliExpress PL: 2456 active, 2456 before 11 Dec, newest 2026-12-07
+aliexpress-uk:kgw  # awin 7035 AliExpress UK: 3562 active, 2417 before 11 Dec, newest 2026-12-21
+bazta:kgw  # awin 116097 Bazta UK: 2237 active, 2237 before 11 Dec, newest 2026-12-07
+bazta-ie:kgw  # awin 116033 Bazta IE: 2261 active, 2261 before 11 Dec, newest 2026-12-07
+chessstore-us:kgw  # awin 88289 The Chess Store: 150 active, 150 before 11 Dec, newest 2026-12-07
+coes-kids-winter:kgw  # awin 30645 Coes: 122 active, 122 before 11 Dec, newest 2026-12-07
+fila:kgw  # awin 19475 Fila: 7 active, 7 before 11 Dec, newest 2026-12-07
+houseofsneakers:kgw  # awin 114336 House of Sneakers: 39 active, 39 before 11 Dec, newest 2026-12-07
+nortiv8-us:kgw  # awin 76026 NORTIV 8: 4 active, 4 before 11 Dec, newest 2026-12-07
+plusshop:kgw  # awin 69306 Plusshop UK: 2271 active, 2271 before 11 Dec, newest 2026-12-07
+plusshop-ie:kgw  # awin 29511 Plusshop IE: 2275 active, 2275 before 11 Dec, newest 2026-12-07
+reima-us:kgw  # awin 92285 Reima: 234 active, 234 before 11 Dec, newest 2026-12-07
+robotime-us:kgw  # awin 93543 Robotime: 318 active, 318 before 11 Dec, newest 2026-12-07
+upper-us:kgw  # awin 97753 UPPER: 22 active, 22 before 11 Dec, newest 2026-12-07
+wa-bakerross-ie:kgw  # awin 6154 Baker Ross IE: 1246 active, 1246 before 11 Dec, newest 2026-12-07
+wb-modellbau-de:kgw  # awin 17471 Modellbau-Universe DE: 800 active, 800 before 11 Dec, newest 2026-12-07
+wi-maqio-uk:kgw  # awin 22787 Maqio UK: 4019 active, 4019 before 11 Dec, newest 2026-12-07
+aliexpress-pl:mgw  # awin 12044 AliExpress PL: 283 active, 283 before 11 Dec, newest 2026-12-07
+aliexpress-uk:mgw  # awin 7035 AliExpress UK: 3200 active, 2186 before 11 Dec, newest 2026-12-21
+anchorcrew:mgw  # awin 131192 Anchor and Crew: 703 active, 703 before 11 Dec, newest 2026-12-07
+bazta:mgw  # awin 116097 Bazta UK: 597 active, 597 before 11 Dec, newest 2026-12-07
+bazta-ie:mgw  # awin 116033 Bazta IE: 590 active, 590 before 11 Dec, newest 2026-12-07
+buycoolshirts-us:mgw  # awin 77304 Buycoolshirts: 535 active, 535 before 11 Dec, newest 2026-12-07
+catfootwear:mgw  # awin 125736 CAT Footwear: 80 active, 80 before 11 Dec, newest 2026-12-07
+chamaripa-us:mgw  # awin 90789 Chamaripa: 280 active, 280 before 11 Dec, newest 2026-12-07
+cufflinksgifthub:mgw  # awin 130341 Cufflinks Gift Hub: 995 active, 995 before 11 Dec, newest 2026-12-07
+efootwear-us:mgw  # awin 90809 eFootwear: 533 active, 533 before 11 Dec, newest 2026-12-07
+fila:mgw  # awin 19475 Fila: 916 active, 916 before 11 Dec, newest 2026-12-07
+houseofsneakers:mgw  # awin 114336 House of Sneakers: 1940 active, 1940 before 11 Dec, newest 2026-12-07
+nortiv8-us:mgw  # awin 76026 NORTIV 8: 98 active, 98 before 11 Dec, newest 2026-12-07
+plusshop:mgw  # awin 69306 Plusshop UK: 605 active, 605 before 11 Dec, newest 2026-12-07
+plusshop-ie:mgw  # awin 29511 Plusshop IE: 589 active, 589 before 11 Dec, newest 2026-12-07
+silverbene:mgw  # awin 91177 Silverbene: 62 active, 62 before 11 Dec, newest 2026-12-07
+tsarbomba-us:mgw  # awin 109230 TSAR BOMBA: 63 active, 63 before 11 Dec, newest 2026-12-07
+uhrcenter:mgw  # awin 15039 Uhrcenter: 1698 active, 1698 before 11 Dec, newest 2026-12-07
+wa-brunomarc-us:mgw  # awin 76024 Bruno Marc US: 267 active, 267 before 11 Dec, newest 2026-12-07
+wc-hottperfume-us:mgw  # awin 87957 HottPerfume US: 222 active, 222 before 11 Dec, newest 2026-12-07
+we-avocadostore-de:mgw  # awin 19075 Avocadostore DE: 5732 active, 5708 before 11 Dec, newest 2026-12-21
+100percentpure:wgw  # awin 13991 100 Percent Pure: 335 active, 335 before 11 Dec, newest 2026-12-07
+aliexpress-pl:wgw  # awin 12044 AliExpress PL: 1141 active, 1141 before 11 Dec, newest 2026-12-07
+aliexpress-uk:wgw  # awin 7035 AliExpress UK: 4926 active, 3347 before 11 Dec, newest 2026-12-21
+aljazeera:wgw  # awin 128425 Al Jazeera Perfumes: 156 active, 156 before 11 Dec, newest 2026-12-07
+anchorcrew:wgw  # awin 131192 Anchor and Crew: 38 active, 38 before 11 Dec, newest 2026-12-07
+bazta:wgw  # awin 116097 Bazta UK: 2516 active, 2516 before 11 Dec, newest 2026-12-07
+bazta-ie:wgw  # awin 116033 Bazta IE: 2620 active, 2620 before 11 Dec, newest 2026-12-07
+catfootwear:wgw  # awin 125736 CAT Footwear: 4 active, 4 before 11 Dec, newest 2026-12-07
+chamaripa-us:wgw  # awin 90789 Chamaripa: 56 active, 56 before 11 Dec, newest 2026-12-07
+deluvia-us:wgw  # awin 59283 Deluvia: 9 active, 9 before 11 Dec, newest 2026-12-07
+dima-eyewear-us:wgw  # awin 128033 Dima Eyewear: 440 active, 440 before 11 Dec, newest 2026-12-07
+efootwear-us:wgw  # awin 90809 eFootwear: 480 active, 480 before 11 Dec, newest 2026-12-07
+fila:wgw  # awin 19475 Fila: 280 active, 280 before 11 Dec, newest 2026-12-07
+greystate-us:wgw  # awin 59217 Grey State: 274 active, 274 before 11 Dec, newest 2026-12-07
+houseofsneakers:wgw  # awin 114336 House of Sneakers: 324 active, 324 before 11 Dec, newest 2026-12-07
+kixies-us:wgw  # awin 93483 Kixies: 80 active, 80 before 11 Dec, newest 2026-12-07
+luxefashion:wgw  # awin 126787 Luxefashion Clothing: 12240 active, 12239 before 11 Dec, newest 2026-12-15
+macian:wgw  # awin 113756 Macian: 17 active, 17 before 11 Dec, newest 2026-12-07
+masonnewyork:wgw  # awin 45949 MASON New York: 106 active, 106 before 11 Dec, newest 2026-12-07
+natkina:wgw  # awin 81625 Natkina: 543 active, 543 before 11 Dec, newest 2026-12-07
+needsnolabel:wgw  # awin 78586 Needs No Label: 112 active, 112 before 11 Dec, newest 2026-12-07
+nortiv8-us:wgw  # awin 76026 NORTIV 8: 35 active, 35 before 11 Dec, newest 2026-12-07
+otra:wgw  # awin 96299 Otra Eyewear: 126 active, 126 before 11 Dec, newest 2026-12-07
+plusshop:wgw  # awin 69306 Plusshop UK: 2552 active, 2552 before 11 Dec, newest 2026-12-07
+plusshop-ie:wgw  # awin 29511 Plusshop IE: 2638 active, 2638 before 11 Dec, newest 2026-12-07
+publicdesire:wgw  # awin 6343 Public Desire: 385 active, 385 before 11 Dec, newest 2026-12-07
+silverbene:wgw  # awin 91177 Silverbene: 1428 active, 1428 before 11 Dec, newest 2026-12-07
+silvercloud:wgw  # awin 102901 Silver Cloud Beauty: 51 active, 51 before 11 Dec, newest 2026-12-07
+tsarbomba-us:wgw  # awin 109230 TSAR BOMBA: 5 active, 5 before 11 Dec, newest 2026-12-07
+ublins-us:wgw  # awin 60707 Ublins: 214 active, 214 before 11 Dec, newest 2026-12-07
+uhrcenter:wgw  # awin 15039 Uhrcenter: 4114 active, 4114 before 11 Dec, newest 2026-12-07
+wa-iedm-us:wgw  # awin 71579 iEDM US: 1213 active, 1213 before 11 Dec, newest 2026-12-07
+aosom-us:ggw  # cj 5360120 Aosom: 983 active, 983 before 11 Dec, newest 2026-12-07
+clickandgrow:ggw  # cj 4297609 Click and Grow: 125 active, 125 before 11 Dec, newest 2026-12-07
+karcher:ggw  # cj 5030015 Karcher UK: 247 active, 247 before 11 Dec, newest 2026-12-07
+mova-us:ggw  # cj 7906138 MOVA: 12 active, 12 before 11 Dec, newest 2026-12-07
+aosom-us:hgw  # cj 5360120 Aosom: 1517 active, 1517 before 11 Dec, newest 2026-12-07
+karcher:hgw  # cj 5030015 Karcher UK: 164 active, 164 before 11 Dec, newest 2026-12-07
+kincmo:hgw  # cj 7961854 Kincmo: 186 active, 186 before 11 Dec, newest 2026-12-07
+mova-us:hgw  # cj 7906138 MOVA: 26 active, 26 before 11 Dec, newest 2026-12-07
+switchbot:hgw  # cj 5661292 SwitchBot: 91 active, 91 before 11 Dec, newest 2026-12-07
+zepter-eu:hgw  # cj 7341377 Zepter: 83 active, 83 before 11 Dec, newest 2026-12-07
+bcbabycare-us:kgw  # cj 7582444 BC Babycare: 34 active, 34 before 11 Dec, newest 2026-12-07
+destira-us:kgw  # cj 6153681 Destira: 256 active, 256 before 11 Dec, newest 2026-12-07
+diecast:kgw  # cj 2357926 Diecast Models Wholesale: 8608 active, 8608 before 11 Dec, newest 2026-12-07
+dreampairs:kgw  # cj 6258731 Dream Pairs: 313 active, 313 before 11 Dec, newest 2026-12-07
+kaiyababy:kgw  # cj 8022425 Kaiya Baby: 126 active, 126 before 11 Dec, newest 2026-12-07
+xplora:kgw  # cj 5175167 XPLORA UK: 4 active, 4 before 11 Dec, newest 2026-12-07
+coofandy-us:mgw  # cj 7636568 COOFANDY: 94 active, 94 before 11 Dec, newest 2026-12-07
+dreampairs:mgw  # cj 6258731 Dream Pairs: 492 active, 492 before 11 Dec, newest 2026-12-07
+ecosmetics-us:mgw  # cj 5384937 eCosmetics: 3153 active, 3153 before 11 Dec, newest 2026-12-07
+fragranceoutlet-us:mgw  # cj 8022845 Fragrance Outlet: 877 active, 877 before 11 Dec, newest 2026-12-07
+fragranceshop-us:mgw  # cj 7287203 FragranceShop.com: 921 active, 921 before 11 Dec, newest 2026-12-07
+haglofs:mgw  # cj 5531758 Haglofs: 262 active, 262 before 11 Dec, newest 2026-12-07
+jeulia:mgw  # cj 4675103 Jeulia: 230 active, 229 before 11 Dec, newest 2026-12-15
+maceoo:mgw  # cj 5504360 Maceoo: 161 active, 161 before 11 Dec, newest 2026-12-07
+perfumania-us:mgw  # cj 904674 Perfumania: 836 active, 836 before 11 Dec, newest 2026-12-07
+amoremall-us:wgw  # cj 7468134 Amore Mall: 331 active, 331 before 11 Dec, newest 2026-12-07
+dreampairs:wgw  # cj 6258731 Dream Pairs: 1141 active, 1141 before 11 Dec, newest 2026-12-07
+ecosmetics-us:wgw  # cj 5384937 eCosmetics: 19718 active, 19718 before 11 Dec, newest 2026-12-07
+foreo:wgw  # cj 5755636 FOREO: 107 active, 107 before 11 Dec, newest 2026-12-07
+fragranceoutlet-us:wgw  # cj 8022845 Fragrance Outlet: 1567 active, 1567 before 11 Dec, newest 2026-12-07
+fragranceshop-us:wgw  # cj 7287203 FragranceShop.com: 1750 active, 1750 before 11 Dec, newest 2026-12-07
+haglofs:wgw  # cj 5531758 Haglofs: 211 active, 211 before 11 Dec, newest 2026-12-07
+jeulia:wgw  # cj 4675103 Jeulia: 2527 active, 2527 before 11 Dec, newest 2026-12-07
+perfumania-us:wgw  # cj 904674 Perfumania: 1536 active, 1536 before 11 Dec, newest 2026-12-07
+bioethanol-uk:ggw  # daisycon 15514 Bioethanol-fireplace.co.uk: 34 active, 34 before 11 Dec, newest 2026-12-07
+tuinmeubelwereld-nl:ggw  # daisycon 19167 Tuinmeubelwereld: 588 active, 588 before 11 Dec, newest 2026-12-07
+baobab-eu:hgw  # daisycon 18705 Baobab Collection: 173 active, 173 before 11 Dec, newest 2026-12-07
+bioethanol-uk:hgw  # daisycon 15514 Bioethanol-fireplace.co.uk: 338 active, 338 before 11 Dec, newest 2026-12-07
+dillekamille-fr:hgw  # daisycon 7739 Dille Kamille FR: 1365 active, 1365 before 11 Dec, newest 2026-12-07
+dillekamille-nl:hgw  # daisycon 7059 Dille Kamille NL: 1550 active, 1550 before 11 Dec, newest 2026-12-07
+elegantshowers-uk:hgw  # daisycon 21657 Elegant Showers: 1230 active, 1230 before 11 Dec, newest 2026-12-07
+hometex-int:hgw  # daisycon 21120 HOME-TEX: 4797 active, 4797 before 11 Dec, newest 2026-12-07
+kerstland-nl:hgw  # daisycon 22097 Kerstland: 646 active, 646 before 11 Dec, newest 2026-12-07
+laredoute-de:hgw  # daisycon 22318 La Redoute DE: 5625 active, 5625 before 11 Dec, newest 2026-12-07
+laredoute-nl:hgw  # daisycon 16029 La Redoute NL: 6387 active, 6387 before 11 Dec, newest 2026-12-07
+misstowels-nl:hgw  # daisycon 21226 Miss Towels: 2 active, 2 before 11 Dec, newest 2026-12-07
+westwing-de:hgw  # daisycon 20705 Westwing DE: 9946 active, 9946 before 11 Dec, newest 2026-12-07
+westwing-es:hgw  # daisycon 20708 Westwing ES: 5994 active, 5994 before 11 Dec, newest 2026-12-07
+westwing-fr:hgw  # daisycon 20706 Westwing FR: 5991 active, 5991 before 11 Dec, newest 2026-12-07
+westwing-it:hgw  # daisycon 20707 Westwing IT: 5987 active, 5987 before 11 Dec, newest 2026-12-07
+westwing-nl:hgw  # daisycon 17294 Westwing NL: 10177 active, 10177 before 11 Dec, newest 2026-12-07
+woodwick-nl:hgw  # daisycon 21919 WoodWick NL: 158 active, 158 before 11 Dec, newest 2026-12-07
+kidinn:kgw  # daisycon 20605 KidInn: 5029 active, 5029 before 11 Dec, newest 2026-12-07
+invicta-eu:mgw  # daisycon 18836 Invicta Stores: 1601 active, 1601 before 11 Dec, newest 2026-12-07
+opticabassol-uk:mgw  # daisycon 19032 Optica Bassol: 1503 active, 1503 before 11 Dec, newest 2026-12-07
+timberland-uk:mgw  # daisycon 15048 Timberland UK: 579 active, 579 before 11 Dec, newest 2026-12-07
+invicta-eu:wgw  # daisycon 18836 Invicta Stores: 647 active, 647 before 11 Dec, newest 2026-12-07
+opticabassol-uk:wgw  # daisycon 19032 Optica Bassol: 11203 active, 11203 before 11 Dec, newest 2026-12-07
+xpluswear:wgw  # daisycon 20417 Xpluswear: 268 active, 268 before 11 Dec, newest 2026-12-07
+cottonon-uk:kgw  # rakuten 41440 Cotton On: 1035 active, 1035 before 11 Dec, newest 2026-12-07
+cottonon-uk:mgw  # rakuten 41440 Cotton On: 499 active, 499 before 11 Dec, newest 2026-12-07
+ekster-uk:mgw  # rakuten 53020 Ekster UK: 55 active, 55 before 11 Dec, newest 2026-12-07
+whamond-uk:mgw  # rakuten 54390 W. Hamond: 1471 active, 1471 before 11 Dec, newest 2026-12-07
+cottonon-uk:wgw  # rakuten 41440 Cotton On: 1913 active, 1913 before 11 Dec, newest 2026-12-07
+opi-uk:wgw  # rakuten 47972 OPI UK: 236 active, 236 before 11 Dec, newest 2026-12-07
+whamond-uk:wgw  # rakuten 54390 W. Hamond: 7328 active, 7328 before 11 Dec, newest 2026-12-07

@@ -139,7 +139,7 @@ test('L330 («ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 17/12: 105,106,107» and #79): E
   assert.ok(!codesIn(tgw, 'DE', at('2026-12-29T09:00:00Z')).includes('esr-mrch20'), 'ESR: gone after 28 Dec');
   // The wording of the waived delivery charge (never "free delivery", L103), in English and in every language of every site.
   const offersSrc = readFileSync('src/pages/offers.js', 'utf8');
-  assert.match(offersSrc, /if \(p\.freeDelivery\) return tr\('No delivery charge from the retailer when you spend \{0\}', money\(p\.minSpend, p\.currency\)\);/);
+  assert.match(offersSrc, /return hasMinimum\(p\) \? tr\('No delivery charge from the retailer when you spend \{0\}', money\(p\.minSpend, p\.currency\)\) : tr\('No delivery charge from the retailer'\);/);
   for (const code of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']) {
     const dir = `sites/${code}/public/assets/i18n`;
     for (const f of readdirSync(dir)) {
