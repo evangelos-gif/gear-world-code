@@ -1,13 +1,13 @@
 {
- "checked": "2026-12-18",
- "note": "Prices and the day each product was last checked come from the databases of the Gear World sites (read-only SELECTs by product id, 21 Nov 2026, lessons L211: 17 new prices after the refresh of 21 Nov; Wahl, Tom Ford, BOSS beanie and Ghost left the feeds and the Stanley multi-tool was out of stock, replaced by Philips, Narciso Rodriguez, FILA, Jimmy Choo and a Santoro Milan tie set (not Plusshop UK or Bazta UK, whose rows did not refresh before), and the Calvin Klein Bold card holder by the slim Slate Blue one; LEGO Technic 42203 (no price check since 11 Nov) by the Technic Ferrari 488 Pista; 13 Nov 2026: Coes, Bazta UK and the older Joybuy rows replaced on 9 Nov, lessons L109). Rebuild the pages with: node tools/gwh-guides.mjs build. Re-check with: node tools/gwh-guides.mjs check. 25 Nov 2026 (read-only SELECTs, lessons L232): 5 prices follow the sites (Olaplex, Calvin Klein card holder, Playmobil, Cluedo, LEGO AT-AT) and Jimmy Choo Blossom (no price check for 30 days) is replaced by Elie Saab Girl Of Now Shine. 27 Nov 2026 (read-only SELECTs after the refresh of 26-27 Nov, lessons L211): 2 prices follow the sites (Calvin Klein card holder, Peppa Pig playset) and 3 products that left their feeds are replaced: Olaplex Healthy Hair Discovery Set by Aveeno Skin Relief Gift Set, LEGO City Vintage Steam Train by LEGO City Dump Truck & Front End Loader, Rapid R311 by Arrow HTX50. 9 Dec 2026 (read-only SELECTs by product id after the refresh of 7-8 Dec, lessons L109/L211): 14 prices follow the sites (Calvin Klein card holders, backpack and tote, Olight Oclip Pro, Louboutin miniatures, Tikiri, Bluey guitar, Very Hungry Caterpillar, LEGO DUPLO, Peppa Pig, Playmobil, LEGO AT-AT, LEGO Technic Ferrari) and every item takes the day its site last checked it; LEGO City Dump Truck 60494 (no price check since the refresh) is replaced by LEGO Minecraft 21176, and the 3 Baccus products (no price check since 17 Nov, a notice from 17 Dec) by the FILA Frenter Scarf, the Ekster Wallet for AirTag and the Haglöfs ROC Flash Down Jacket, each in the same group (not Coes, still on the not-refreshed list of L109). 14 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy stopped on PRICE after the nightly price refresh of L308): 2 prices follow the sites, Louboutin miniatures £54.52 and Joules Duffle £25.50. 15 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy L323 stopped on 7 PRICE and 5 NOTICE after the night of 15 Dec): 7 prices follow the sites (Calvin Klein card holders, backpack and tote, Bluey guitar, Cluedo, LEGO Minecraft 21176), and 5 products switched off on their sites are replaced in the same group: Narciso Rodriguez Bleu Noir by Bvlgari Man Rain Essence, The Very Hungry Caterpillar pull-along by LEGO DUPLO My First Number Train 10954, the Peppa Pig caravan by Peppa's Bedroom Playset, COBI Boeing 737-8 by the Machine Works 4-Cylinder Engine Kit, and the Osprey Transporter 44L by the Antler 45L Discovery backpack. 18 Dec 2026 (read-only SELECTs by product id; the guard of the Hub live step of 0ef4fbaa stopped on 5 PRICE and 1 NOTICE after the night of 18 Dec): 5 prices follow the sites (Calvin Klein card holders and tote, LEGO DUPLO Number Train 10954, LEGO Star Wars AT-AT 75440), and the K'NEX Creation Zone (switched off on its site) is replaced in the same group by the Science Mad! 50mm Astronomical Telescope.",
+ "checked": "2026-12-21",
+ "note": "Prices and the day each product was last checked come from the databases of the Gear World sites (read-only SELECTs by product id, 21 Nov 2026, lessons L211: 17 new prices after the refresh of 21 Nov; Wahl, Tom Ford, BOSS beanie and Ghost left the feeds and the Stanley multi-tool was out of stock, replaced by Philips, Narciso Rodriguez, FILA, Jimmy Choo and a Santoro Milan tie set (not Plusshop UK or Bazta UK, whose rows did not refresh before), and the Calvin Klein Bold card holder by the slim Slate Blue one; LEGO Technic 42203 (no price check since 11 Nov) by the Technic Ferrari 488 Pista; 13 Nov 2026: Coes, Bazta UK and the older Joybuy rows replaced on 9 Nov, lessons L109). Rebuild the pages with: node tools/gwh-guides.mjs build. Re-check with: node tools/gwh-guides.mjs check. 25 Nov 2026 (read-only SELECTs, lessons L232): 5 prices follow the sites (Olaplex, Calvin Klein card holder, Playmobil, Cluedo, LEGO AT-AT) and Jimmy Choo Blossom (no price check for 30 days) is replaced by Elie Saab Girl Of Now Shine. 27 Nov 2026 (read-only SELECTs after the refresh of 26-27 Nov, lessons L211): 2 prices follow the sites (Calvin Klein card holder, Peppa Pig playset) and 3 products that left their feeds are replaced: Olaplex Healthy Hair Discovery Set by Aveeno Skin Relief Gift Set, LEGO City Vintage Steam Train by LEGO City Dump Truck & Front End Loader, Rapid R311 by Arrow HTX50. 9 Dec 2026 (read-only SELECTs by product id after the refresh of 7-8 Dec, lessons L109/L211): 14 prices follow the sites (Calvin Klein card holders, backpack and tote, Olight Oclip Pro, Louboutin miniatures, Tikiri, Bluey guitar, Very Hungry Caterpillar, LEGO DUPLO, Peppa Pig, Playmobil, LEGO AT-AT, LEGO Technic Ferrari) and every item takes the day its site last checked it; LEGO City Dump Truck 60494 (no price check since the refresh) is replaced by LEGO Minecraft 21176, and the 3 Baccus products (no price check since 17 Nov, a notice from 17 Dec) by the FILA Frenter Scarf, the Ekster Wallet for AirTag and the Haglöfs ROC Flash Down Jacket, each in the same group (not Coes, still on the not-refreshed list of L109). 14 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy stopped on PRICE after the nightly price refresh of L308): 2 prices follow the sites, Louboutin miniatures £54.52 and Joules Duffle £25.50. 15 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy L323 stopped on 7 PRICE and 5 NOTICE after the night of 15 Dec): 7 prices follow the sites (Calvin Klein card holders, backpack and tote, Bluey guitar, Cluedo, LEGO Minecraft 21176), and 5 products switched off on their sites are replaced in the same group: Narciso Rodriguez Bleu Noir by Bvlgari Man Rain Essence, The Very Hungry Caterpillar pull-along by LEGO DUPLO My First Number Train 10954, the Peppa Pig caravan by Peppa's Bedroom Playset, COBI Boeing 737-8 by the Machine Works 4-Cylinder Engine Kit, and the Osprey Transporter 44L by the Antler 45L Discovery backpack. 18 Dec 2026 (read-only SELECTs by product id; the guard of the Hub live step of 0ef4fbaa stopped on 5 PRICE and 1 NOTICE after the night of 18 Dec): 5 prices follow the sites (Calvin Klein card holders and tote, LEGO DUPLO Number Train 10954, LEGO Star Wars AT-AT 75440), and the K'NEX Creation Zone (switched off on its site) is replaced in the same group by the Science Mad! 50mm Astronomical Telescope. 21 Dec 2026 (read-only SELECTs by product id before the Hub release of the /dora/ colours, L344; the guard would have stopped on 4 PRICE after the night of 19 Dec): 4 prices follow the sites (Calvin Klein card holders £17.62 and £24.75, backpack £49.30, tote £73.94); the guide for him now starts from £17.",
  "guides": [
   {
    "slug": "christmas-gifts-for-him",
    "site": "mgw",
    "short": "For him",
-   "title": "Christmas gifts for him, from £19 to £160",
-   "metaTitle": "Christmas Gifts for Him: 12 Ideas from £19 | Gear World Hub",
+   "title": "Christmas gifts for him, from £17 to £160",
+   "metaTitle": "Christmas Gifts for Him: 12 Ideas from £17 | Gear World Hub",
    "description": "Twelve Christmas gifts for him in four budgets, from a beard trimmer to an Emporio Armani watch. Prices from Men's Gear World.",
    "intro": "Twelve gifts for him, picked from the men's products we compare, in four budgets. We have not tested these products. We picked them on brand, materials and price, and every one was in stock when we checked.",
    "tips": [
@@ -38,10 +38,10 @@
      "name": "Calvin Klein Slim Card Holder, Slate Blue",
      "url": "https://mensgearworld.com/product/calvin-klein-men-s-card-holder-wallet-in-slate-blue-stylish-slim-id-card-case-for-minimalist-carry-30175/",
      "why": "A slim card holder that fits a front pocket",
-     "price": 23.3,
+     "price": 17.62,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/6946816/61098360606081/381808/6a59dc0dE539614aa/42b10752b5083d5e.jpg",
-     "checked": "2026-12-18"
+     "checked": "2026-12-19"
     },
     {
      "group": "Under £25",
@@ -108,10 +108,10 @@
      "name": "Calvin Klein Nylon Round Backpack, Black",
      "url": "https://mensgearworld.com/product/calvin-klein-unisex-nylon-round-backpack-black-durable-water-resistant-daypack-for-commuting-and-travel-30128/",
      "why": "An everyday bag for work or the commute",
-     "price": 59.5,
+     "price": 49.3,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/7733248/6207371617508/905592/6a59f010E71c74293/42b10752b5083d5e.png",
-     "checked": "2026-12-15"
+     "checked": "2026-12-19"
     },
     {
      "group": "Under £100",
@@ -221,10 +221,10 @@
      "name": "Calvin Klein Leather Emblem Card Holder, Black",
      "url": "https://womensgearworld.com/product/calvin-klein-women-s-leather-rfid-emblem-cardholder-sleek-black-design-for-secure-minimalist-style-20674/",
      "why": "A small leather piece she will use every day",
-     "price": 26.01,
+     "price": 24.75,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/7536640/61097966612680/315692/6a59e745Eda86095e/42b10752b5083d5e.jpg",
-     "checked": "2026-12-18"
+     "checked": "2026-12-19"
     },
     {
      "group": "Under £50",
@@ -261,10 +261,10 @@
      "name": "Calvin Klein Foil Logo Tote Bag, Tannin",
      "url": "https://womensgearworld.com/product/calvin-klein-women-s-tote-bag-with-foil-logo-in-tannin-stylish-and-spacious-handbag-for-everyday-use-20216/",
      "why": "Big enough for work, the gym or a weekend away",
-     "price": 78.26,
+     "price": 73.94,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/5832704/6207371870275/200747/6a66d6ddE57e49efa/42b10752b5083d5e.jpg",
-     "checked": "2026-12-18"
+     "checked": "2026-12-19"
     },
     {
      "group": "Splurge",

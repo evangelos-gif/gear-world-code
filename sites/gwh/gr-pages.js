@@ -216,9 +216,9 @@ const GR_FOOTER = `<footer class="lg-footer">
 </footer>`;
 const GR_STYLE = `<style>
 .grp-lead{font-size:1.05rem;line-height:1.55;max-width:46rem}
-.grp-meta{color:#5a6472;font-size:.95rem}
+.grp-meta{color:#c9d4e3;font-size:.95rem}
 .grp-grid{list-style:none;margin:1.5rem 0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
-.grp-card{border:1px solid #d5dbe3;border-radius:12px;background:#fff;overflow:hidden}
+.grp-card{border:1px solid #d5dbe3;border-radius:12px;background:#fff;color:#0b2a4a;overflow:hidden}
 .grp-link{display:flex;flex-direction:column;gap:.35rem;height:100%;padding:.75rem;color:inherit;text-decoration:none}
 .grp-photo{display:block;aspect-ratio:1/1;background:#f4f6f9;border-radius:8px;overflow:hidden}
 .grp-photo img{width:100%;height:100%;object-fit:contain}
@@ -233,13 +233,15 @@ const GR_STYLE = `<style>
 .grp-more{max-width:46rem;margin-top:2rem}
 .grp-more ul{padding-left:1.2rem;line-height:1.55}
 .grp-wishes{list-style:none;padding:0}
-.grp-wishes li{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.6rem 0;padding:.6rem .8rem;border:1px solid #d5dbe3;border-radius:10px;background:#fff}
+.grp-wishes li{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.6rem 0;padding:.6rem .8rem;border:1px solid #d5dbe3;border-radius:10px;background:#fff;color:#0b2a4a}
 .grp-wish-for{font-weight:600}
 .grp-copy{border:1px solid #1f5fa8;background:#fff;color:#1f5fa8;border-radius:999px;padding:.25rem .75rem;font:inherit;font-size:.85rem;cursor:pointer}
 .grp-copy:hover,.grp-copy:focus{border-color:#c45a00;color:#c45a00}
 </style>`;
 // The share picture of gearworld.gr (1200×630, L302 og): a page whose first product has no picture shows it.
 export const GR_OG_IMAGE = "/og-gr.jpg";
+// The cached copies of these pages (one an hour) are kept under this version: a new one with every change of the page.
+export const GR_PAGE_CACHE_VERSION = "20261221-l344";
 // «Για τη Βασιλική: «Χρόνια πολλά…»» -> label «Για τη Βασιλική», wish «Χρόνια πολλά…» (the copy button copies the wish).
 export function splitWish(text) {
   let t = String(text || "").normalize("NFC").trim().replace(/^«\s*/, "").replace(/\s*»$/, "");
@@ -357,7 +359,8 @@ export async function grPageResponse(request, env, ctx, isGr, opts = {}) {
   if (!route) return null;
   if (route.kind === "redirect") return Response.redirect(GR_PAGES_ORIGIN + route.to, 301);
   const cache = opts.cache === undefined ? (typeof caches !== "undefined" ? caches.default : null) : opts.cache;
-  const key = new Request(`${GR_PAGES_ORIGIN}/__gr-page${route.path}`, { method: "GET" });
+  // L344: the version is in the key, so a release shows its own page at once, not the copy of the hour before.
+  const key = new Request(`${GR_PAGES_ORIGIN}/__gr-page-${GR_PAGE_CACHE_VERSION}${route.path}`, { method: "GET" });
   let html = null;
   if (cache) { try { const hit = await cache.match(key); if (hit) html = await hit.text(); } catch (_) { html = null; } }
   if (html === null) {
