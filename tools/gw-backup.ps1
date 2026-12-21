@@ -200,7 +200,7 @@ function Format-KeyValue($v) {
 # page is about $KeyPageBytes. Returns @{ ok; rows; pages; why }.
 function Backup-KeyTable([string]$db, [string]$t, [string]$dir) {
     $res = @{ ok = $false; rows = 0; pages = 0; why = '' }
-    $cols = Select-Rows $db ("SELECT name FROM pragma_table_info('{0}') WHERE pk > 0 ORDER BY pk" -f $t)
+    $cols = Select-Rows $db ("SELECT name FROM pragma_table_info('{0}') WHERE pk != 0 ORDER BY pk" -f $t)
     $keys = @()
     if ($null -ne $cols) { foreach ($c in $cols) { $k = [string]$c.name; if ($k -match '^[A-Za-z_][A-Za-z0-9_]*$') { $keys += $k } } }
     if ($keys.Count -eq 0) { $res.why = 'δεν βρήκα το κλειδί του πίνακα'; return $res }
