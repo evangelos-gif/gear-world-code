@@ -197,7 +197,7 @@ function card({ product: p }) {
     <span class="grp-name" translate="no">${escHtml(p.product_name || "")}</span>
     <span class="grp-price">${escHtml(euro(p.price))} <small>τιμή ελέγχου ${escHtml(greekDay(p.checked_at))}</small></span>
     <span class="grp-store">Κατάστημα: <span translate="no">${escHtml(p.retailer || "")}</span> · στέλνει στην Ελλάδα</span>
-    <span class="grp-go">Δείτε το προϊόν</span>
+    <span class="grp-go">Δες το προϊόν</span>
   </a>
 </li>`;
 }
@@ -373,4 +373,75 @@ export async function grPageResponse(request, env, ctx, isGr, opts = {}) {
   return new Response(request.method === "HEAD" ? null : html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600", "Content-Language": "el-GR" }
   });
+}
+
+// GWH-GR-NAMEDAY (L350; GR · Manager 19 Dec 2026, owner «δώσε εντολή στην 4 για το κουτάκι εορτών»): the box «Ποιος
+// γιορτάζει» under the search of gearworld.gr only. The /dora/ pages whose name day is from today to NAMEDAY_DAYS ahead
+// (Athens time), at most NAMEDAY_MAX, by date: «Γιορτάζει ο Χρήστος · 25 Δεκεμβρίου» (on the day «Γιορτάζει σήμερα ο
+// Χρήστος»), the names of the page's intro, «Δες ιδέες δώρου →»; the day after, the card is gone. A small link to /video/
+// under them. Greek, singular, plain <a href> in the server's HTML (Google follows them), no price, no retailer, no
+// /out/ or /go/. Colours from the page's own theme (blue on dark or light), never red or green.
+export const NAMEDAY_DAYS = 21;
+export const NAMEDAY_MAX = 3;
+const GR_MONTHS = ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"];
+const athensDay = now => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Athens", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+// "25 Δεκεμβρίου" → { month: 11, day: 25 } (null when it is not a day of a month).
+export function grDayOf(text) {
+  const m = String(text || "").trim().match(/^(\d{1,2})\s+(\S+)$/);
+  if (!m) return null;
+  const month = GR_MONTHS.indexOf(m[2]);
+  const day = Number(m[1]);
+  return month >= 0 && day >= 1 && day <= 31 ? { month, day } : null;
+}
+// The names of a page («Γιορτάζουν: Χρήστος, Χριστίνα, ...» in its intro).
+export function grNamesOf(page) {
+  const m = String((page && page.intro) || "").match(/Γιορτάζουν:\s*([^.\n]+)/);
+  return m ? m[1].split(/\s*,\s*/).map(x => x.trim()).filter(Boolean) : [];
+}
+// The cards of the box for this moment: [{ slug, path, first, day, days, names }], nearest first.
+export function grNameDayCards(now = new Date(), gifts = GR_GIFT_PAGES) {
+  const today = athensDay(now);
+  const [y, mo, d] = today.split("-").map(Number);
+  const t0 = Date.UTC(y, mo - 1, d);
+  const out = [];
+  for (const g of giftPages(gifts)) {
+    const at = grDayOf(g.day);
+    const names = grNamesOf(g);
+    if (!at || !names.length) continue;
+    let when = Date.UTC(y, at.month, at.day);
+    if (when < t0) when = Date.UTC(y + 1, at.month, at.day);
+    const days = Math.round((when - t0) / 86400000);
+    if (days > NAMEDAY_DAYS) continue;
+    // The name of the page's title (its genitive, «του Γιάννη») among the names: «Γιορτάζει ο Γιάννης», not «Ιωάννης».
+    const gen = n => (/ος$/.test(n) ? n.slice(0, -2) + "ου" : /ς$/.test(n) ? n.slice(0, -1) : n);
+    const first = names.find(n => gen(n) === g.name) || names[0];
+    out.push({ slug: g.slug, path: `/dora/${g.slug}/`, first, day: g.day, days, names });
+  }
+  return out.sort((a, b) => a.days - b.days).slice(0, NAMEDAY_MAX);
+}
+const NAMEDAY_STYLE = `<style>
+.gr-nd{margin:1rem 0 .5rem;padding:.9rem 1rem;border:1px solid var(--line-strong,rgba(255,255,255,.18));border-radius:14px;background:var(--card,#132238);color:var(--text,#f5f7fb)}
+.gr-nd-title{margin:0 0 .6rem;font-size:1.05rem}
+.gr-nd-list{list-style:none;margin:0;padding:0;display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.gr-nd-link{display:flex;flex-direction:column;gap:.25rem;height:100%;padding:.7rem .8rem;border:1px solid var(--line,rgba(255,255,255,.10));border-radius:10px;color:inherit;text-decoration:none}
+.gr-nd-link:hover,.gr-nd-link:focus{background:var(--card-hover,#1a2d48)}
+.gr-nd-who{font-weight:700}
+.gr-nd-names{color:var(--soft,#b4c1d4);font-size:.9rem}
+.gr-nd-go{margin-top:auto;color:var(--blue,#6cb6ff);font-weight:600}
+.gr-nd-note{margin:.6rem 0 0;color:var(--soft,#b4c1d4);font-size:.85rem}
+.gr-nd-video{margin:.35rem 0 0;font-size:.9rem}
+.gr-nd-video a{color:var(--blue,#6cb6ff)}
+</style>`;
+// The box itself ('' when no name day is near).
+export function grNameDayBox(now = new Date(), gifts = GR_GIFT_PAGES) {
+  const cards = grNameDayCards(now, gifts);
+  if (!cards.length) return "";
+  const who = c => (c.days === 0 ? `Γιορτάζει σήμερα ο ${c.first}` : `Γιορτάζει ο ${c.first} · ${c.day}`);
+  const names = c => c.names.slice(0, 4).join(", ") + (c.names.length > 4 ? "…" : "");
+  return `<!-- GWH-GR-NAMEDAY (L350) -->${NAMEDAY_STYLE}<section class="gr-nd" aria-labelledby="grNdTitle">
+<h2 class="gr-nd-title" id="grNdTitle">Ποιος γιορτάζει</h2>
+<ul class="gr-nd-list">${cards.map(c => `<li><a class="gr-nd-link" href="${escHtml(c.path)}"><span class="gr-nd-who">${escHtml(who(c))}</span><span class="gr-nd-names">${escHtml(names(c))}</span><span class="gr-nd-go">Δες ιδέες δώρου →</span></a></li>`).join("")}</ul>
+<p class="gr-nd-note">Ιδέες από καταστήματα που στέλνουν στην Ελλάδα.</p>
+<p class="gr-nd-video"><a href="/video/">Είδες κάτι σε βίντεό μας; Όλα τα προϊόντα εδώ →</a></p>
+</section><!-- GWH-GR-NAMEDAY-END -->`;
 }

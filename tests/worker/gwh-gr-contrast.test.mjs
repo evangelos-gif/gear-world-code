@@ -77,7 +77,7 @@ test('L344: product names, wishes and the meta line reach 4.5:1', async () => {
     ['retailer line', r['.grp-store'].color, '#fff'],
     ['brand', r['.grp-brand'].color, '#fff'],
     ['copy button', r['.grp-copy'].color, '#fff'],
-    ['button «Δείτε το προϊόν»', r['.grp-go'].color, r['.grp-go'].background],
+    ['button «Δες το προϊόν»', r['.grp-go'].color, r['.grp-go'].background],
     ['meta line «Γιορτάζει»', r['.grp-meta'].color, PAGE_BG],
     ['page text', PAGE_TEXT, PAGE_BG]
   ];

@@ -16,7 +16,8 @@ test('L309: the copy script is served (allowlist, L04)', () => {
 });
 
 test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 Dec 2026', () => {
-  assert.deepEqual(giftPages().map(p => p.slug), ['vasilis', 'giannis', 'christos', 'stefanos']);
+  // L350 (21 Dec 2026): /dora/fotis/ of GR · Manager (tab «GR → 4», 17 and 19 Dec) before Γιάννης.
+  assert.deepEqual(giftPages().map(p => p.slug), ['vasilis', 'fotis', 'giannis', 'christos', 'stefanos']);
   for (const p of GR_GIFT_PAGES) {
     assert.ok(p.items.length >= 8 && p.items.length <= 12, p.slug);
     assert.ok(p.description.length <= 155, `${p.slug}: description for Google`);
@@ -29,7 +30,12 @@ test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 
   }
   assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2026-12-14', 42], ['2026-12-07', 15]]);
   for (const w of GR_VIDEO_WEEKS) for (const it of w.items) assert.ok(GR_PAGE_SITES[it.site] && it.id > 0 && it.q && it.max > 0 && it.min > 0 && it.min < it.max && it.sub, `${w.week} ${it.id}`);
-  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
+  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/fotis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
+  // L350: GR · Manager's changes of 19 Dec: christos without the trimmer and the car polish, vasilis without the trimmer.
+  const ids = slug => GR_GIFT_PAGES.find(p => p.slug === slug).items.map(it => it.id);
+  assert.ok(ids('christos').includes(888293) && ids('christos').includes(155796) && !ids('christos').includes(299482) && !ids('christos').includes(462963));
+  assert.ok(ids('vasilis').includes(212381) && !ids('vasilis').includes(299496));
+  assert.equal(ids('fotis').length, 11);
 });
 
 test('L309: a replacement comes from the same subcategory and never below half the price (GR, 11 Dec 2026)', async () => {
