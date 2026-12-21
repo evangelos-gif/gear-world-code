@@ -3,7 +3,7 @@
 // and the wishes with a copy button. The share tags and the Greek page from the server are chat 1's (L305).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GR_GIFT_PAGES, GR_VIDEO_WEEKS, giftPages, videoWeeks, grPagePaths, listedProducts, renderGrPage, grPageFor, splitWish, GR_PAGE_SITES } from '../../sites/gwh/gr-pages.js';
+import { GR_GIFT_PAGES, GR_VIDEO_WEEKS, giftPages, videoWeeks, grPagePaths, listedProducts, renderGrPage, grPageFor, splitWish, GR_PAGE_SITES, GR_VIDEO_MAX } from '../../sites/gwh/gr-pages.js';
 import { readFileSync, existsSync } from 'node:fs';
 
 const BANNED = /\b(shop|shopping|cart|buy now|uk retailers|save \d+%|was £|official|partner|sale|lowest price|% off)\b/i;
@@ -28,14 +28,20 @@ test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 
     }
     assert.ok(!BANNED.test(JSON.stringify(p)), p.slug);
   }
-  assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2026-12-14', 42], ['2026-12-07', 15]]);
+  // L351 (21 Dec 2026): GR · Social's week of 21-27 Dec, 91 products; the week of 14 Dec moves to /video/2026-12-14/.
+  assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2026-12-21', 91], ['2026-12-14', 42], ['2026-12-07', 15]]);
   for (const w of GR_VIDEO_WEEKS) for (const it of w.items) assert.ok(GR_PAGE_SITES[it.site] && it.id > 0 && it.q && it.max > 0 && it.min > 0 && it.min < it.max && it.sub, `${w.week} ${it.id}`);
-  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/fotis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
+  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-14/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/fotis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
   // L350: GR · Manager's changes of 19 Dec: christos without the trimmer and the car polish, vasilis without the trimmer.
   const ids = slug => GR_GIFT_PAGES.find(p => p.slug === slug).items.map(it => it.id);
   assert.ok(ids('christos').includes(888293) && ids('christos').includes(155796) && !ids('christos').includes(299482) && !ids('christos').includes(462963));
   assert.ok(ids('vasilis').includes(212381) && !ids('vasilis').includes(299496));
   assert.equal(ids('fotis').length, 11);
+  // L351: all 91 fit on the page (GR_VIDEO_MAX 96), GR's order kept, no product twice.
+  const w21 = GR_VIDEO_WEEKS.find(w => w.week === '2026-12-21');
+  assert.ok(GR_VIDEO_MAX >= w21.items.length);
+  assert.equal(new Set(w21.items.map(it => `${it.site}:${it.id}`)).size, 91);
+  assert.deepEqual(w21.items.slice(0, 2).map(it => it.id), [1897207, 1523924]);
 });
 
 test('L309: a replacement comes from the same subcategory and never below half the price (GR, 11 Dec 2026)', async () => {
