@@ -3829,6 +3829,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo %* >> "%GW_FAKE_STATE%\calls.log"',
         'echo %* | findstr /C:"d1 list" >nul && goto d1list',
         'echo %* | findstr /C:"sqlite_master" >nul && goto schema',
+        'echo %* | findstr /C:"price_log" >nul && goto keyed',
         'echo %* | findstr /C:"MIN(rowid)" >nul && goto range',
         'echo %* | findstr /C:"BETWEEN" >nul && goto rows',
         'echo unknown command 1>&2',
@@ -3836,8 +3837,11 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         ':d1list',
         'echo [{"uuid":"x","name":"test-db"},{"uuid":"y","name":"test-db2"}]',
         'exit /b 0',
+        ':keyed',
+        'node "%GW_FAKE_STATE%\fake-keyed.js" %*',
+        'exit /b %ERRORLEVEL%',
         ':schema',
-        'echo [{"results":[{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"}],"success":true}]',
+        'echo [{"results":[{"type":"table","name":"price_log","tbl_name":"price_log","sql":"CREATE TABLE price_log (site TEXT, day TEXT, PRIMARY KEY (site, day)) WITHOUT ROWID"},{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"}],"success":true}]',
         'exit /b 0',
         ':range',
         'echo [{"results":[{"a":1,"b":5,"n":5}],"success":true}]',
@@ -3847,6 +3851,24 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'exit /b 0'
     ) -join "`r`n"
     [System.IO.File]::WriteAllText((Join-Path $bBin 'npx.cmd'), $bNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    # L343: a table WITHOUT ROWID of 2,600 rows (keys site, day; Greek and a euro in the rows), answered page by page by
+    # the key the tool sends (BETWEEN the last key and X'FF', without the last key), and no rowid.
+    $fakeKeyed = @(
+        'const a = process.argv.slice(2).join(" ");',
+        'if (/MIN\(rowid\)/.test(a)) { process.stderr.write("no such column: rowid"); process.exit(1); }',
+        'if (/pragma_table_info/.test(a)) { process.stdout.write(JSON.stringify([{ results: [{ name: "site" }, { name: "day" }], success: true }])); process.exit(0); }',
+        'const rows = [];',
+        'for (const site of ["agw", "gr-Ελλάδα"]) for (let i = 0; i < 1300; i++) rows.push({ site, day: "d" + String(i).padStart(5, "0"), note: "Ελλάδα €" });',
+        'const cmp = (x, y) => (x.site < y.site ? -1 : x.site > y.site ? 1 : x.day < y.day ? -1 : x.day > y.day ? 1 : 0);',
+        'rows.sort((x, y) => Buffer.compare(Buffer.from(x.site), Buffer.from(y.site)) || cmp(x, y));',
+        'const lim = Number((a.match(/LIMIT (\d+)/) || [])[1] || 0);',
+        'const m = a.match(/BETWEEN \(CAST\(X.([0-9A-F]+). AS TEXT\), CAST\(X.([0-9A-F]+). AS TEXT\)\) AND \(X.FF., X.FF.\) AND \(site, day\) != /);',
+        'if (/[<>]/.test(a) || !lim || (/WHERE/.test(a) && !m)) { process.stderr.write("bad query: " + a); process.exit(1); }',
+        'let from = 0;',
+        'if (m) { const k = { site: Buffer.from(m[1], "hex").toString("utf8"), day: Buffer.from(m[2], "hex").toString("utf8") }; from = rows.findIndex(r => r.site === k.site && r.day === k.day) + 1; }',
+        'process.stdout.write(JSON.stringify([{ results: rows.slice(from, from + lim), success: true }]));'
+    ) -join "`n"
+    [System.IO.File]::WriteAllText((Join-Path $bState 'fake-keyed.js'), $fakeKeyed + "`n", (New-Object System.Text.UTF8Encoding($false)))
     $oldPath = $env:PATH
     $env:PATH = $bBin + ';' + $oldPath
     $env:GW_FAKE_STATE = $bState
@@ -3871,12 +3893,27 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $d = Join-Path $bTarget 'd1\test-db'
         Check ((Test-Path -LiteralPath (Join-Path $d 'products-0001.json')) -and (Test-Path -LiteralPath (Join-Path $d 'products-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'products_fts_data-0001.json'))) 'backup: table rows in pages, search index tables skipped'
         Check (([System.IO.File]::ReadAllText((Join-Path $d 'schema.sql'))).Contains('CREATE VIRTUAL TABLE products_fts')) 'backup: schema has every table'
-        # L342: Windows PowerShell 5.1 gave the JSON list of databases as ONE object, so 18 databases became one name.
-        Check ($rt.Contains('2 βάσεις: test-db, test-db2')) 'backup plan: every database of the list on its own (L342)'
-        Check ((Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\schema.sql')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\products-0001.json'))) 'backup: the second database is copied too (L342)'
+        # L343: Windows PowerShell 5.1 gave the JSON list of databases as ONE object, so 18 databases became one name.
+        Check ($rt.Contains('2 βάσεις: test-db, test-db2')) 'backup plan: every database of the list on its own (L343)'
+        Check ((Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\schema.sql')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\products-0001.json'))) 'backup: the second database is copied too (L343)'
         $calls = [System.IO.File]::ReadAllText((Join-Path $bState 'calls.log'))
         Check (-not ($calls -match '(?i)INSERT|UPDATE|DELETE|DROP|deploy|time-travel restore')) 'backup: databases only read'
         Check (Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) 'backup: restore instructions written'
+        # L343: the table WITHOUT ROWID in pages by its key: every row once, the Greek and the euro written right (UTF-8).
+        $kp = @(Get-ChildItem -LiteralPath $d -Filter 'price_log-*.json' | Sort-Object Name)
+        $kRows = @(); foreach ($kf in $kp) { $kRows += @((ConvertFrom-Json ([System.IO.File]::ReadAllText($kf.FullName)) | ForEach-Object { $_ })[0].results | ForEach-Object { $_ }) }
+        $kUnique = @($kRows | ForEach-Object { $_.site + '|' + $_.day } | Sort-Object -Unique)
+        Check ($kp.Count -ge 2 -and $kRows.Count -eq 2600 -and $kUnique.Count -eq 2600) ('backup: a table WITHOUT ROWID in pages by its key, every row once (L343): {0} pages, {1} rows, {2} unique' -f $kp.Count, $kRows.Count, $kUnique.Count)
+        $greek = [string]([char]0x0395) + [char]0x03BB + [char]0x03BB + [char]0x03AC + [char]0x03B4 + [char]0x03B1 + ' ' + [char]0x20AC
+        Check ([System.IO.File]::ReadAllText($kp[-1].FullName, [System.Text.Encoding]::UTF8).Contains($greek)) 'backup: Greek letters and the euro written right (wrangler read as UTF-8, L343)'
+        $rt2 = [System.IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)[0].FullName)
+        Check ($rt2.Contains('test-db.price_log: 2600') -and -not $rt2.Contains('ΠΡΟΒΛΗΜΑ')) 'backup report: the keyed table with its rows, no problem (L343)'
+        # L343: -OnlyDatabases: only that database, no folders, feeds or GitHub.
+        $bOnly = Join-Path $work 'bk-drive2\GearWorldBackup'
+        $oc = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -PageRows 3 -NoClipboard -OnlyDatabases 'test-db2' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc = $LASTEXITCODE
+        Check ($oc -eq 0 -and (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db2\price_log-0001.json')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'files'))) 'backup -OnlyDatabases: only that database, no folders (L343)'
+        $oc2 = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -NoClipboard -OnlyDatabases 'no-such-db' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc2 = $LASTEXITCODE
+        Check ($oc2 -eq 2) 'backup -OnlyDatabases with a database that does not exist: nothing, exit 2 (L343)'
         Remove-Item -LiteralPath (Join-Path $bHome 'gear-world-hub\worker.js')
         Check ((Run-B @('-Apply', '-Approve', ('ΕΓΚΡΙΝΩ BACKUP ' + $drive), '-SkipDatabases')) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js'))) 'backup again: a file deleted on the PC stays on the drive'
     } finally {
