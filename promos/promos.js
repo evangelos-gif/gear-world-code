@@ -244,6 +244,18 @@ const EMP_UK = { retailer: 'EMP UK', slug: 'emp', awinMid: 11298, currency: 'GBP
   url: 'https://www.emp.co.uk/clothing-accessories/',
   source: `Awin email "EMP UK (11298): EMP Deals: Vouchers, Discounts & Great Offers!", received 17 Dec 2026 (offers #128; ${OFFERS_1812})` };
 
+// The offer the owner approved on 21 Dec 2026 (lessons L346; chat 3 now does the offers itself, owner 21 Dec 2026).
+// Parabita GR (Women's Gear World: 1,193 products, Greece only, Linkwise programme 164 in
+// tools/import-rules/lib/linkwise-programmes.mjs), Linkwise email of 21 Dec 2026 "New offer & New coupon (Celestino,
+// Parabita)": code FREE, no delivery charge for orders delivered within Greece, until 23 Dec 2026 22:00 Greek time
+// (20:00 UK: `until`). Like iQueens (L290), Linkwise: /go/ makes the deep link from its products' own tracking links.
+// Greek view of WGW only (`countries`); the card says "No delivery charge from the retailer" in the visitor's language,
+// never "free delivery" in our own words (L103, L330). No bar.
+const OFFERS_2112 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 21/12: 155», 21 Dec 2026';
+const PARABITA_GR = { retailer: 'Parabita GR', slug: 'parabita', network: 'linkwise', linkwiseProgramme: 164, currency: 'EUR', sites: ['WGW'],
+  countries: ['GR'], url: 'https://parabita.com/',
+  source: `Linkwise email "New offer & New coupon (Celestino, Parabita)", received 21 Dec 2026 (offers #155; ${OFFERS_2112})` };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -344,7 +356,10 @@ export const PROMOS = [
     start: '2026-12-20', end: '2026-12-21', from: '2026-12-20T17:00:00Z', until: '2026-12-21T09:00:00Z' },
   { ...EMP_UK, id: 'emp-boxingday20', kind: 'code', campaign: 'Boxing Day', code: 'BOXINGDAY20', pct: 20, minSpend: 49.99,
     on: 'almost everything when you spend £49.99 or more (not books, media, tickets, vouchers, items with a donation or some bands)',
-    start: '2026-12-26', end: '2026-12-26' }
+    start: '2026-12-26', end: '2026-12-26' },
+  // The code of 21 Dec 2026 (OFFERS_2112, lessons L346): Greek view of WGW only, until 23 Dec 2026 20:00 UK, no bar.
+  { ...PARABITA_GR, id: 'parabita-free', kind: 'code', campaign: '', code: 'FREE', freeDelivery: true, minSpend: 0,
+    start: '2026-12-21', end: '2026-12-23', until: '2026-12-23T20:00:00Z' }
 ];
 
 export function promosFor(siteCode) {

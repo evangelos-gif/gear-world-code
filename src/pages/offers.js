@@ -31,8 +31,11 @@ const ON_WORDS = new Set(['selected products']);
 function offerText(p) {
   if (p.kind === 'code' || p.kind === 'coupon') {
     // A code that waives the retailer's delivery charge from a spend (lessons L330: NORMA24 DE AFM_VSK_Dez26, from €75),
-    // in the neutral words of L103 (never the words of a shop that ships).
-    if (p.freeDelivery) return tr('No delivery charge from the retailer when you spend {0}', money(p.minSpend, p.currency));
+    // in the neutral words of L103 (never the words of a shop that ships); with no minimum spend, the same words without
+    // one (lessons L346: Parabita GR FREE, Greek view of WGW only).
+    if (p.freeDelivery) {
+      return hasMinimum(p) ? tr('No delivery charge from the retailer when you spend {0}', money(p.minSpend, p.currency)) : tr('No delivery charge from the retailer');
+    }
     if (p.on && ON_WORDS.has(p.on)) return tr(`{0} off ${p.on}`, amount(p));
     // A code for one product line (lessons L196): "15% off iK1S", with the line's name kept as the retailer wrote it.
     if (p.on) return tr('{0} off {1}', amount(p), keepName(p.on));

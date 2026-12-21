@@ -17,6 +17,10 @@
     3. daisycon-feed-download.ps1 for -Daisycon, -Currency GBP (fresh Daisycon feeds, the UK one in pounds), saved as
        DAISYCON_<programme>.csv.gz, the name the sites' sources.json read. Not -Country: that adds "_GB" to the name, and
        on 15 Dec 2026 the 13 Tradeinn shops were left out because their sources still pointed at the older files (L323).
+       Then, with the same phrase (lessons L347, the weekly refresh of 21 Dec 2026: «with one phrase, I cannot wait at the
+       PC»), the other networks: cj-feed-download.ps1 for -Cj, rakuten-feed-download.ps1 for -Rakuten,
+       adtraction-feed-download.ps1 -Step download -Market GB for -Adtraction and linkwise-feed-download.ps1 for -Linkwise,
+       each with its own backup of the old copy (the tools move it to _old\<time>\ and keep it when a new one is too small).
     4. legacy-import-batch.ps1 WITHOUT -Apply: the dry run of -Pairs and -Sites (each new-engine shop on its own, so one
        shop's problem leaves out only that shop).
     5. legacy-import-batch.ps1 -Apply: only the pairs and shops whose dry run ended with exit 0 and, for the new-engine
@@ -29,6 +33,10 @@ param(
     [string]$Advertiser = '',
     [string]$Daisycon = '',
     [string]$DaisyconCurrency = 'GBP',
+    [string]$Cj = '',
+    [string]$Rakuten = '',
+    [string]$Adtraction = '',
+    [string]$Linkwise = '',
     [switch]$NoUpdates,
     [string]$Pairs = 'none',
     [string]$Sites = '',
@@ -93,6 +101,10 @@ function Split-Ids([string]$s, [string]$what) {
 }
 $awinIds = @(Split-Ids $Advertiser '-Advertiser')
 $daisyIds = @(Split-Ids $Daisycon '-Daisycon')
+$cjIds = @(Split-Ids $Cj '-Cj')
+$rakutenIds = @(Split-Ids $Rakuten '-Rakuten')
+$adtractionIds = @(Split-Ids $Adtraction '-Adtraction')
+$linkwiseIds = @(Split-Ids $Linkwise '-Linkwise')
 
 # -Sites 'sgw:20372+86257,tgw:62773' -> one entry per shop ('sgw:20372', 'sgw:86257', 'tgw:62773').
 $siteEntries = @()
@@ -104,10 +116,11 @@ foreach ($e in ($Sites -split ',')) {
     foreach ($id in ($p[1] -split '\+')) { $siteEntries += ('{0}:{1}' -f $p[0], $id) }
 }
 
-# The newest feed file of a new-engine shop in the archive (Awin AWIN_<id>_<feed>.csv.gz or Daisycon DAISYCON_<id>.csv.gz).
+# The newest feed file of a new-engine shop in the archive (Awin AWIN_<id>_<feed>.csv.gz, or DAISYCON_, CJ_, RAKUTEN_,
+# LINKWISE_ or ADTRACTION_<id>.csv.gz, L347).
 function Get-FeedTime([string]$id) {
     if (-not (Test-Path -LiteralPath $Archive)) { return $null }
-    $files = @(Get-ChildItem -LiteralPath $Archive -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^(AWIN_{0}_[0-9]+|DAISYCON_{0})\.csv(\.gz)?$' -f $id) })
+    $files = @(Get-ChildItem -LiteralPath $Archive -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^(AWIN_{0}_[0-9]+|(DAISYCON|CJ|RAKUTEN|LINKWISE|ADTRACTION)_{0})\.csv(\.gz)?$' -f $id) })
     if ($files.Count -eq 0) { return $null }
     return ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
 }
@@ -151,6 +164,7 @@ if ($NoUpdates) { Say '  1. ALL UPDATES: ΟΧΙ απόψε (-NoUpdates): τα si
 else { Say '  1. ALL UPDATES: τα 13 sites και η Group από αυτή την έκδοση (σταματά μόνο του αν λείπει κάτι live, L156).' }
 Say ('  2. Λήψη feeds Awin: {0} καταστήματα ({1}).' -f $awinIds.Count, ($awinIds -join ', '))
 Say ('  3. Λήψη feeds Daisycon ({0}): {1} προγράμματα ({2}).' -f $DaisyconCurrency, $daisyIds.Count, ($daisyIds -join ', '))
+Say ('     Και των άλλων δικτύων (L347): CJ {0}, Rakuten {1}, Adtraction {2}, Linkwise {3}.' -f $cjIds.Count, $rakutenIds.Count, $adtractionIds.Count, $linkwiseIds.Count)
 Say ('  4. Δοκιμή (μόνο ανάγνωση) της εισαγωγής: ζεύγη {0}, καταστήματα νέας μηχανής {1}.' -f $Pairs, $siteEntries.Count)
 Say ('  5. Εισαγωγή μόνο όσων πέρασαν τη δοκιμή, με feed των τελευταίων {0} ωρών. Το καθένα παίρνει πρώτα το δικό του σημείο επαναφοράς.' -f $FreshHours)
 Say ''
@@ -159,7 +173,12 @@ Say '  - Αν το ALL UPDATES δεν τελειώσει ΕΝΤΑΞΕΙ, δεν 
 Say '  - Κατάστημα που απέτυχε στη δοκιμή ή που το feed του δεν κατέβηκε φρέσκο μένει έξω (γράφεται στην αναφορά).'
 Say '  - Αν περνούν λιγότερα από τα μισά, δεν γίνεται καμία εισαγωγή.'
 $missing = @()
-foreach ($t in @('sites-update-all', 'awin-feed-download', 'daisycon-feed-download', 'legacy-import-batch')) {
+$need = @('sites-update-all', 'awin-feed-download', 'daisycon-feed-download', 'legacy-import-batch')
+if ($cjIds.Count -gt 0) { $need += 'cj-feed-download' }
+if ($rakutenIds.Count -gt 0) { $need += 'rakuten-feed-download' }
+if ($adtractionIds.Count -gt 0) { $need += 'adtraction-feed-download' }
+if ($linkwiseIds.Count -gt 0) { $need += 'linkwise-feed-download' }
+foreach ($t in $need) {
     if (-not (Test-Path -LiteralPath (Join-Path $ToolDir ($t + '.ps1')))) { $missing += $t }
 }
 if ($missing.Count -gt 0) { Say ('ΠΡΟΒΛΗΜΑ: λείπουν εργαλεία: {0}. Δεν αλλάζω τίποτα.' -f ($missing -join ', ')) 'Red'; Finish 2 }
@@ -214,6 +233,21 @@ if ($daisyIds.Count -gt 0) {
     Say ('===== 3/5 Λήψη feeds Daisycon ({0}) =====' -f (Get-Date -Format 'HH:mm')) 'Cyan'
     $c3 = Run-Tool 'daisycon-feed-download' @('-Program', ($daisyIds -join ','), '-Currency', $DaisyconCurrency, '-Apply', '-Approve', 'EGKRINO DAISYCON FEED DOWNLOAD', '-OutDir', $OutDir, '-NoClipboard')
     Say ('Λήψη Daisycon: exit {0}' -f $c3)
+}
+
+# 3. The other networks (L347): each tool keeps the old copy, and a download with less than half the products is not used.
+$others = @(
+    @{ ids = $cjIds; name = 'CJ'; tool = 'cj-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO CJ FEED DOWNLOAD' },
+    @{ ids = $rakutenIds; name = 'Rakuten'; tool = 'rakuten-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO RAKUTEN FEED DOWNLOAD' },
+    @{ ids = $adtractionIds; name = 'Adtraction'; tool = 'adtraction-feed-download'; args = @('-Step', 'download', '-Market', 'GB', '-Program'); phrase = 'EGKRINO ADTRACTION FEED DOWNLOAD' },
+    @{ ids = $linkwiseIds; name = 'Linkwise'; tool = 'linkwise-feed-download'; args = @('-Program'); phrase = 'EGKRINO LINKWISE FEED DOWNLOAD' }
+)
+foreach ($o in $others) {
+    if (@($o.ids).Count -eq 0) { continue }
+    Say ''
+    Say ('===== 3/5 Λήψη feeds {0} ({1}) =====' -f $o.name, (Get-Date -Format 'HH:mm')) 'Cyan'
+    $co = Run-Tool $o.tool ($o.args + @((@($o.ids) -join ','), '-Apply', '-Approve', $o.phrase, '-OutDir', $OutDir, '-NoClipboard'))
+    Say ('Λήψη {0}: exit {1}' -f $o.name, $co)
 }
 
 # 4. Dry run
