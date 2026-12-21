@@ -32,7 +32,7 @@ function offerText(p) {
   if (p.kind === 'code' || p.kind === 'coupon') {
     // A code that waives the retailer's delivery charge from a spend (lessons L330: NORMA24 DE AFM_VSK_Dez26, from €75),
     // in the neutral words of L103 (never the words of a shop that ships); with no minimum spend, the same words without
-    // one (lessons L343: Parabita GR FREE, Greek view of WGW only).
+    // one (lessons L344: Parabita GR FREE, Greek view of WGW only).
     if (p.freeDelivery) {
       return hasMinimum(p) ? tr('No delivery charge from the retailer when you spend {0}', money(p.minSpend, p.currency)) : tr('No delivery charge from the retailer');
     }

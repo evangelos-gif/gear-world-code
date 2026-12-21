@@ -1,4 +1,4 @@
-# Weekly refresh, Monday 21 Dec 2026, chat 3 (lessons L344): the shops of the six older sites whose products were last
+# Weekly refresh, Monday 21 Dec 2026, chat 3 (lessons L345): the shops of the six older sites whose products were last
 # dated before 11 Dec 2026 (more than half of the shop's active products), all networks but Linkwise (their own night,
 # Wed 23 Dec), run by tools/overnight-import.ps1 -NoUpdates after fresh Awin, Daisycon, CJ, Rakuten and Adtraction
 # downloads in the same run (L236: a pair whose feed did not come fresh changes nothing). Out: Bloomingdales (Rakuten

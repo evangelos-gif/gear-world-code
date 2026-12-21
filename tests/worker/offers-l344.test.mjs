@@ -1,4 +1,4 @@
-// L343 (21 Dec 2026): offer #155, approved by the owner («ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 21/12: 155»): Parabita GR's code FREE (no
+// L344 (21 Dec 2026): offer #155, approved by the owner («ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 21/12: 155»): Parabita GR's code FREE (no
 // delivery charge within Greece) on Women's Gear World, Greek view only, until 23 Dec 2026 22:00 Greek time (20:00 UK).
 // Linkwise programme 164, like iQueens (L290): no Linkwise code of ours in the repo. A delivery code with no minimum
 // spend has its own words in every language, never "free delivery" in our words (L103, L330).
@@ -15,7 +15,7 @@ const site = async code => (await import(pathToFileURL(`sites/${code}/site.confi
 const at = iso => Date.parse(iso);
 const codesIn = (s, cc, now) => activePromos(s, now, viewFor(s, cc)).map(p => p.id);
 
-test('L343: Parabita GR FREE is in promos.js as the Linkwise email gives it, with the owner\'s phrase as its source', () => {
+test('L344: Parabita GR FREE is in promos.js as the Linkwise email gives it, with the owner\'s phrase as its source', () => {
   const p = PROMOS.find(x => x.id === 'parabita-free');
   assert.ok(p);
   const want = { retailer: 'Parabita GR', network: 'linkwise', linkwiseProgramme: 164, currency: 'EUR', sites: ['WGW'], countries: ['GR'],
@@ -33,7 +33,7 @@ test('L343: Parabita GR FREE is in promos.js as the Linkwise email gives it, wit
   assert.equal(new Set(PROMOS.map(x => x.id)).size, PROMOS.length, 'ids are unique');
 });
 
-test('L343: only in the Greek view of WGW, from 21 Dec until 23 Dec 2026 20:00 UK', async () => {
+test('L344: only in the Greek view of WGW, from 21 Dec until 23 Dec 2026 20:00 UK', async () => {
   const wgw = await site('wgw');
   const dec21 = at('2026-12-21T15:00:00Z');
   assert.ok(codesIn(wgw, 'GR', dec21).includes('parabita-free'));
@@ -43,7 +43,7 @@ test('L343: only in the Greek view of WGW, from 21 Dec until 23 Dec 2026 20:00 U
   assert.ok(!codesIn(wgw, 'GR', at('2026-12-20T12:00:00Z')).includes('parabita-free'), 'not before 21 Dec');
 });
 
-test('L343: a delivery code with no minimum spend has its own words, in every language of every site', () => {
+test('L344: a delivery code with no minimum spend has its own words, in every language of every site', () => {
   const offersSrc = readFileSync('src/pages/offers.js', 'utf8');
   assert.match(offersSrc, /tr\('No delivery charge from the retailer'\)/);
   for (const code of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']) {
@@ -56,5 +56,5 @@ test('L343: a delivery code with no minimum spend has its own words, in every la
     }
   }
   assert.equal(JSON.parse(readFileSync('sites/wgw/public/assets/i18n/el-GR.json', 'utf8'))['No delivery charge from the retailer'], 'Χωρίς κόστος αποστολής από το κατάστημα');
-  assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L343 |'));
+  assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L344 |'));
 });
