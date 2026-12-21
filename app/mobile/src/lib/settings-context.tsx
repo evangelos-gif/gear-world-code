@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 import Constants from 'expo-constants';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { getAppConfig } from './api';
 import { IPHONE_RULES } from './iphone-rules';
 import {
-  IOS_HIDDEN_RETAILERS, iosDeliveryCountry, isCountry, parseAppConfig, setClientVersion, setDeliveryCountry, setHiddenRetailers,
+  IOS_HIDDEN_RETAILERS, iosDeliveryCountry, isCountry, parseAppConfig, setClientPlatform, setClientVersion, setDeliveryCountry, setHiddenRetailers,
   type Country, type MegaStoresMap
 } from './client';
 
@@ -16,6 +17,7 @@ export const COUNTRY_KEY = 'gw-delivery-country';
 export const CONFIG_KEY = 'gw-app-config';
 
 setClientVersion(Constants.expoConfig?.version ?? '');
+setClientPlatform(Platform.OS);
 
 /**
  * Version 1.0.4: the iPhone never reads the Hub's file for the app (Apple's guideline 5.6 review of 7/12/2026); it uses

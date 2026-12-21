@@ -13,7 +13,7 @@ import {
   type Product
 } from '../src/lib/api.ts';
 import {
-  clientHeaders, setClientVersion, isShown, parseAppConfig, setHiddenRetailers, IOS_HIDDEN_RETAILERS, IOS_DELIVERY_COUNTRIES, iosDeliveryCountry, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
+  clientHeaders, setClientVersion, setClientPlatform, isShown, parseAppConfig, setHiddenRetailers, IOS_HIDDEN_RETAILERS, IOS_DELIVERY_COUNTRIES, iosDeliveryCountry, setDeliveryCountry, deliveryCountry, DELIVERY_COUNTRIES,
   COUNTRY_NAMES, MEGA_STORES_URL, megaStoresUrl, hasMegaStoresPage, megaStoreNames
 } from '../src/lib/client.ts';
 import { daysBetween, isFresh, setAlert, checkAlerts, keepSaved, parseAlerts, MAX_ALERTS } from '../src/lib/alerts.ts';
@@ -1386,3 +1386,42 @@ test('new look: one card everywhere with View product and + Save, the picks righ
   // The light (cream) theme stays the first one (owner 6/12/2026: «ΚΡΕΜ ΠΡΩΤΟ»).
   assert.equal(DEFAULT_THEME, 'light');
 });
+
+test('L339 in the app (21/12/2026): Android names itself "GearWorld/<version> Android"; the iPhone keeps its own', () => {
+  setClientVersion('1.0.3');
+  setClientPlatform('android');
+  assert.deepEqual(clientHeaders(), { 'X-GW-Client': 'gear-world-app/1.0.3', 'User-Agent': 'GearWorld/1.0.3 Android' });
+  assert.ok(clientHeaders()['User-Agent'].startsWith('GearWorld/'), 'what the sites\' Cloudflare rule lets through');
+  setClientPlatform('ios');
+  assert.deepEqual(clientHeaders(), { 'X-GW-Client': 'gear-world-app/1.0.3' }, 'the iPhone already sends "GearWorld/<build> CFNetwork"');
+  setClientPlatform('web');
+  assert.equal(clientHeaders()['User-Agent'], undefined);
+  setClientVersion('');
+  const settings = readFileSync(new URL('../src/lib/settings-context.tsx', import.meta.url), 'utf8');
+  assert.match(settings, /setClientPlatform\(Platform\.OS\);/, 'set at start, before any request');
+  // Every request of the app goes through clientHeaders().
+  const api = readFileSync(new URL('../src/lib/api.ts', import.meta.url), 'utf8');
+  assert.equal((api.match(/\bfetch\(/g) ?? []).length, (api.match(/\.\.\.clientHeaders\(\)/g) ?? []).length);
+});
+
+test('L336 in the app (21/12/2026): our sites are "sites" / «ιστοσελίδες», never "Gear Worlds", worlds or «κόσμοι»', () => {
+  const BAD = /Gear Worlds|GEAR WORLDS|EVERY GEAR WORLD|[κΚ]όσμ|ΚΟΣΜ|ΚΌΣΜ|(?<!\p{L})(?:worlds?|WORLDS?|World|Welten?|WELT|mondes?|MONDE|univers|UNIVERS|mondi|mondo|MONDO|mundos?|MUNDO|werelden|wereld|WERELD|botë|BOTË|bota|Bota|lume|lumi|LUME|мир|миры|МИР|раздел|РАЗДЕЛ|świat|ŚWIAT|Świat)(?!\p{L})/u;
+  const GREEK_SITE = /(?<!\p{L})(?:sites?|SITES?)(?!\p{L})/u;
+  const dir = new URL('../src/i18n/', import.meta.url);
+  const check = (where: string, loc: string, v: string) => {
+    const text = v.replace(/\{[A-Za-z]+\}/g, '').replace(/\bGear[- ]World\b(?!s)/g, '');
+    assert.doesNotMatch(text, BAD, `${where} ${loc}: ${v}`);
+    if (loc === 'el-GR') assert.doesNotMatch(text, GREEK_SITE, `${where} el-GR says «ιστοσελίδα», never «site»: ${v}`);
+  };
+  for (const f of ['hub-strings.json', 'season-strings.json']) {
+    const d = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Record<string, Record<string, unknown>>;
+    for (const [loc, texts] of Object.entries(d)) for (const [k, v] of Object.entries(texts)) if (typeof v === 'string') check(`${f} ${k}`, loc, v);
+  }
+  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS]] as const) {
+    for (const [loc, texts] of Object.entries(table as Record<string, Record<string, string>>)) for (const [k, v] of Object.entries(texts)) check(`${name} ${k}`, loc, v);
+  }
+  // The Hub's own words (0ef4fbaa), e.g. the title of the picks and the Christmas slide.
+  assert.equal(LOOK_STRINGS['en-GB'].picksTitle, 'Picked from {count} of our sites');
+  assert.equal(LOOK_STRINGS['el-GR'].picksTitle, 'Επιλογές από {count} ιστοσελίδες μας');
+});
+

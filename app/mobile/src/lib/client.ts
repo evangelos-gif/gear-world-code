@@ -110,11 +110,16 @@ const NEVER_RETAILERS = new Set([
 ]);
 const NEVER_HOSTS = /\/\/(?:www\.)?(?:kotsovolos|public|sephora|e-shop|ab)\.gr(?:[/:?#]|$)/i;
 
-type State = { version: string; country: Country | ''; hidden: Set<string> };
-const state: State = { version: '', country: '', hidden: new Set() };
+type State = { version: string; android: boolean; country: Country | ''; hidden: Set<string> };
+const state: State = { version: '', android: false, country: '', hidden: new Set() };
 
 export function setClientVersion(version: string): void {
   state.version = /^[0-9][0-9A-Za-z.+-]{0,30}$/.test(version) ? version : '';
+}
+
+/** 'android' or 'ios' (react-native's Platform.OS), set once at start. */
+export function setClientPlatform(os: string): void {
+  state.android = os === 'android';
 }
 
 /** '' means automatic: the Hub and the sites use the country the phone is in, as before 1.0.2. */
@@ -126,9 +131,16 @@ export function deliveryCountry(): Country | '' {
   return state.country;
 }
 
-/** Sent with every request, so the Hub and the sites can tell the app apart from a browser. */
+/**
+ * Sent with every request, so the Hub and the sites can tell the app apart from a browser. Android also names itself
+ * "GearWorld/<version> Android" (21/12/2026, L339): the sites' Cloudflare country check lets /api/products through for
+ * a User-Agent that starts with "GearWorld/", as the iPhone's own "GearWorld/<build> CFNetwork" does; Android's default
+ * was "okhttp/4.9.2", which many bots use too.
+ */
 export function clientHeaders(): Record<string, string> {
-  return { 'X-GW-Client': `gear-world-app/${state.version || '0'}` };
+  const h: Record<string, string> = { 'X-GW-Client': `gear-world-app/${state.version || '0'}` };
+  if (state.android) h['User-Agent'] = `GearWorld/${state.version || '0'} Android`;
+  return h;
 }
 
 const norm = (s: string) => s.trim().toLowerCase();
