@@ -23,6 +23,10 @@
   The drive then holds your site settings (.dev.vars, wrangler files) and customer emails (Rewards, Hub sign-ups):
   keep it at home. Run it again any time: it only copies what changed (the databases are read again in full).
 
+  -OnlyDatabases 'gear-world-prices,mega-stores-gear-world-catalog' (L343): ONLY those databases, nothing else (no
+  folders, feeds or GitHub zips); the same phrase. Tables WITHOUT ROWID (price_log 8.6 million rows, price_last,
+  the Mega Stores catalogue) are read in pages by their primary key, ~4 MB a page (-KeyPageBytes).
+
   Report: <home>\gear-world-reports\GW_BACKUP_<time>.txt (also copied to the clipboard)
 #>
 param(
@@ -37,10 +41,15 @@ param(
     [string]$WorkDir = '',
     [string]$OutDir = '',
     [int]$PageRows = 3000,
+    [string]$OnlyDatabases = '',
+    [int]$KeyPageBytes = 4000000,
     [switch]$NoClipboard
 )
 
 $ErrorActionPreference = 'Stop'
+# L343: without this, Invoke-WebRequest on Windows PowerShell 5.1 draws a progress bar for every block and a big zip
+# downloads many times slower (backup 19-20/12: still on the GitHub zips after hours).
+$ProgressPreference = 'SilentlyContinue'
 # HTTPS with TLS 1.2: Windows PowerShell 5.1 may still offer only older TLS, which GitHub and Cloudflare refuse (L106).
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 if (-not $HomeDir) { $HomeDir = $HOME }
@@ -48,6 +57,13 @@ if (-not $OutDir) { $OutDir = Join-Path $HomeDir 'gear-world-reports' }
 if (-not $WorkDir) { $WorkDir = Join-Path $HomeDir 'gear-world-backup-work' }
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $Owner = 'evangelos-gif'
+# L343: -OnlyDatabases: only these databases (names of the d1 list), no folders, feeds or GitHub zips.
+$onlyDbs = @()
+if ($OnlyDatabases) {
+    foreach ($nm in ($OnlyDatabases -split '[,;\s]+')) { if ($nm) { if ($nm -notmatch '^[a-z0-9\-]{2,60}$') { Write-Host ('Λάθος όνομα βάσης: {0}' -f $nm) -ForegroundColor Red; exit 2 }; $onlyDbs += $nm } }
+    $SkipFeeds = $true
+    $SkipGitHub = $true
+}
 $Repos = @('gear-world-code', 'gearworld-media')
 $SkipDirs = @('node_modules', '.wrangler', '.cache', '.npm')
 
@@ -123,10 +139,15 @@ function Invoke-Wrangler([string]$Folder, [string]$Arguments) {
     for ($try = 1; $try -le 3; $try++) {
         $cmdFile = Join-Path $tmp ('gw-wrangler-' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.cmd')
         [System.IO.File]::WriteAllText($cmdFile, ($lines -join "`r`n") + "`r`n", [System.Text.Encoding]::ASCII)
+        # L343: wrangler (Node) writes UTF-8; Windows PowerShell 5.1 read it with the console code page, so euros and Greek
+        # letters of the rows could be written wrong into the backup.
+        $oldEnc = [Console]::OutputEncoding
         try {
+            try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false) } catch { }
             $out = @(& $cmdFile)
             $code = $LASTEXITCODE
         } finally {
+            try { [Console]::OutputEncoding = $oldEnc } catch { }
             Remove-Item -LiteralPath $cmdFile -ErrorAction SilentlyContinue
         }
         $text = (($out | ForEach-Object { "$_" }) -join "`n") -replace '\x1b\[[0-9;]*m', ''
@@ -150,7 +171,77 @@ function Select-Rows([string]$db, [string]$sql) {
     if ($r.code -ne 0) { return $null }
     $j = Get-JsonText $r.text
     if (-not $j) { return $null }
-    try { return @(($j | ConvertFrom-Json)[0].results) } catch { return $null }
+    try { $parsed = ConvertFrom-Json $j; $first = @($parsed | ForEach-Object { $_ })[0]; return @($first.results | ForEach-Object { $_ }) } catch { return $null }
+}
+
+# L343: a big JSON page (more than 2 MB) is too long for ConvertFrom-Json of Windows PowerShell 5.1.
+function Read-BigJson([string]$text) {
+    Add-Type -AssemblyName System.Web.Extensions
+    $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $ser.MaxJsonLength = [int]::MaxValue
+    $ser.RecursionLimit = 100
+    return $ser.DeserializeObject($text)
+}
+# L343: a primary key value as SQL text that survives the .cmd file and cmd.exe: text as hex (no quote, %, & or
+# non-English letter ever reaches the command line), numbers as numbers.
+function Format-KeyValue($v) {
+    if ($null -eq $v) { return $null }
+    if ($v -is [string]) {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($v)
+        $hex = -join ($bytes | ForEach-Object { $_.ToString('X2') })
+        return ("CAST(X'{0}' AS TEXT)" -f $hex)
+    }
+    if ($v -is [int] -or $v -is [long] -or $v -is [int16] -or $v -is [byte]) { return ([long]$v).ToString([System.Globalization.CultureInfo]::InvariantCulture) }
+    if ($v -is [decimal] -or $v -is [double] -or $v -is [single]) { return ([double]$v).ToString('R', [System.Globalization.CultureInfo]::InvariantCulture) }
+    return $null
+}
+# L343: a table WITHOUT ROWID (price_log, price_last, the Mega Stores catalogue) read in pages by its primary key:
+# WHERE (k1, k2, ...) BETWEEN (last values) AND (X'FF', ...) AND (k1, k2, ...) != (last values) ORDER BY k1, k2, ... LIMIT n. The first page (1,000 rows) sets the page size so a
+# page is about $KeyPageBytes. Returns @{ ok; rows; pages; why }.
+function Backup-KeyTable([string]$db, [string]$t, [string]$dir) {
+    $res = @{ ok = $false; rows = 0; pages = 0; why = '' }
+    $cols = Select-Rows $db ("SELECT name FROM pragma_table_info('{0}') WHERE pk != 0 ORDER BY pk" -f $t)
+    $keys = @()
+    if ($null -ne $cols) { foreach ($c in $cols) { $k = [string]$c.name; if ($k -match '^[A-Za-z_][A-Za-z0-9_]*$') { $keys += $k } } }
+    if ($keys.Count -eq 0) { $res.why = 'δεν βρήκα το κλειδί του πίνακα'; return $res }
+    $order = $keys -join ', '
+    $top = (@($keys | ForEach-Object { "X'FF'" })) -join ', '
+    $limit = 1000
+    $where = ''
+    $lastSig = ''
+    for ($guard = 0; $guard -lt 100000; $guard++) {
+        $sql = 'SELECT * FROM {0}{1} ORDER BY {2} LIMIT {3}' -f $t, $where, $order, $limit
+        $x = Invoke-Wrangler $WorkDir ('d1 execute {0} --remote --json --command "{1}"' -f $db, $sql)
+        $j = Get-JsonText $x.text
+        if ($x.code -ne 0 -or -not $j) { $res.why = ('σελίδα {0}: η βάση δεν απάντησε' -f ($res.pages + 1)); return $res }
+        $rows = @()
+        try { $o = Read-BigJson $j; $rows = @($o[0]['results']) } catch { $res.why = ('σελίδα {0}: δεν διαβάστηκε ({1})' -f ($res.pages + 1), $_.Exception.Message); return $res }
+        $n = $rows.Count
+        if ($n -eq 0) { break }
+        $res.pages++
+        $res.rows += $n
+        [System.IO.File]::WriteAllText((Join-Path $dir ('{0}-{1:D4}.json' -f $t, $res.pages)), $j, (New-Object System.Text.UTF8Encoding($false)))
+        if ($n -lt $limit) { break }
+        $last = $rows[$n - 1]
+        $vals = @()
+        foreach ($k in $keys) {
+            $lit = Format-KeyValue $last[$k]
+            if ($null -eq $lit) { $res.why = ('το κλειδί {0} δεν έχει τιμή που να διαβάζεται' -f $k); return $res }
+            $vals += $lit
+        }
+        $sig = $vals -join ','
+        if ($sig -eq $lastSig) { $res.why = 'η σελίδα δεν προχώρησε'; return $res }
+        $lastSig = $sig
+        # No < or > (Invoke-Wrangler refuses them, they redirect in cmd.exe): BETWEEN the last key and X'FF' (a BLOB sorts
+        # after every number and text), without the last key itself.
+        $where = ' WHERE ({0}) BETWEEN ({1}) AND ({2}) AND ({0}) != ({1})' -f $order, $sig, $top
+        if ($res.pages -eq 1) {
+            $per = [Math]::Max(1, [int]($j.Length / $n))
+            $limit = [Math]::Max(500, [Math]::Min(50000, [int]($KeyPageBytes / $per)))
+        }
+    }
+    $res.ok = $true
+    return $res
 }
 
 Write-Host ''
@@ -184,6 +275,7 @@ $copies = @()
 # is backed up without changing this script.
 $namePattern = '^(gear-world|gearworld|construction-gear|constraction-gear|mens-gear|womens-gear|kids-gear|home-gear|garden-gear|technology-gear|car-gear|travel-gear|gaming-gear)|^[a-z]+-gear-world'
 foreach ($d in @(Get-ChildItem -LiteralPath $HomeDir -Directory -Force -ErrorAction SilentlyContinue | Sort-Object Name)) {
+    if ($onlyDbs.Count -gt 0) { break }
     if ($d.Name -notmatch $namePattern) { continue }
     if ($d.FullName -eq $WorkDir) { continue }
     $copies += @{ src = $d.FullName; dst = (Join-Path (Join-Path $Target 'files') $d.Name); kind = 'folder'; files = @() }
@@ -221,8 +313,17 @@ if (-not $SkipGitHub) {
     Say '== GitHub (μόνο ανάγνωση) =='
     foreach ($r in $Repos) {
         try {
-            $list = @(Invoke-RestMethod -UseBasicParsing -Uri ('https://api.github.com/repos/{0}/{1}/branches?per_page=100' -f $Owner, $r) -Headers @{ 'User-Agent' = 'gear-world-backup' })
-            $branches[$r] = $list
+            # L343: Windows PowerShell 5.1 hands a JSON array back as ONE object, so @(Invoke-RestMethod ...) was a list of
+            # one item (all the branches together) and every zip failed. Each page is unrolled (| ForEach-Object) and the
+            # pages are read until one has fewer than 100 (gear-world-code has more than 250 branches).
+            $list = New-Object System.Collections.Generic.List[object]
+            for ($pg = 1; $pg -le 30; $pg++) {
+                $resp = Invoke-RestMethod -UseBasicParsing -Uri ('https://api.github.com/repos/{0}/{1}/branches?per_page=100&page={2}' -f $Owner, $r, $pg) -Headers @{ 'User-Agent' = 'gear-world-backup' }
+                $items = @($resp | ForEach-Object { $_ })
+                foreach ($it in $items) { if ($it -and $it.name) { $list.Add($it) } }
+                if ($items.Count -lt 100) { break }
+            }
+            $branches[$r] = $list.ToArray()
             Say ('  {0}: {1} κλάδοι' -f $r, $list.Count)
         } catch {
             Say ('  {0}: δεν μπόρεσα να διαβάσω τους κλάδους ({1})' -f $r, $_.Exception.Message) 'Yellow'
@@ -244,7 +345,16 @@ if (-not $SkipDatabases) {
         if ($r.code -ne 0 -or -not $j) {
             Say '  Δεν μπόρεσα να διαβάσω τις βάσεις (σύνδεση στο Cloudflare;). Οι βάσεις παραλείπονται.' 'Yellow'
         } else {
-            foreach ($x in @($j | ConvertFrom-Json)) { if ($x.name -match '^[a-z0-9\-]{2,60}$') { $dbs += [string]$x.name } }
+            # L343: unroll the JSON array (Windows PowerShell 5.1 gives it as ONE object, and every database name was
+            # joined into one: "1 βάσεις: mega-stores-gear-world-catalog gear-world-prices ...").
+            $parsed = ConvertFrom-Json $j
+            foreach ($x in @($parsed | ForEach-Object { $_ })) { $nm = [string]$x.name; if ($nm -match '^[a-z0-9\-]{2,60}$') { $dbs += $nm } }
+            if ($onlyDbs.Count -gt 0) {
+                $missing = @($onlyDbs | Where-Object { $dbs -notcontains $_ })
+                if ($missing.Count -gt 0) { Say ('  Δεν βρίσκω τις βάσεις: {0}. Δεν άλλαξε τίποτα.' -f ($missing -join ', ')) 'Red'; Finish 2 }
+                $dbs = @($onlyDbs)
+                Say '  ΜΟΝΟ αυτές οι βάσεις (-OnlyDatabases): χωρίς φακέλους, feeds και GitHub (L343).'
+            }
             Say ('  {0} βάσεις: {1}' -f $dbs.Count, ($dbs -join ', '))
             Say '  Οι γραμμές τους διαβάζονται με SELECT (λίγα λεπτά για τις μεγάλες).'
         }
@@ -269,7 +379,7 @@ if (-not (Test-Path -LiteralPath $Target)) { New-Item -ItemType Directory -Path 
 
 # 5. Copy (robocopy: only new or changed files; never deletes on the drive).
 Say ''
-Say '== Αντιγραφή αρχείων ==' 'Cyan'
+Say ('== Αντιγραφή αρχείων == ({0})' -f (Get-Date -Format 'HH:mm')) 'Cyan'
 foreach ($c in $copies) {
     if (-not (Test-Path -LiteralPath $c.dst)) { New-Item -ItemType Directory -Path $c.dst -Force | Out-Null }
     $a = @($c.src, $c.dst)
@@ -281,33 +391,10 @@ foreach ($c in $copies) {
     else { Say ('  OK  {0}' -f $c.dst) }
 }
 
-# 6. GitHub zips.
-if (-not $SkipGitHub) {
-    Say ''
-    Say '== GitHub ==' 'Cyan'
-    foreach ($r in $branches.Keys) {
-        $dir = Join-Path (Join-Path $Target 'github') $r
-        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        $manifest = New-Object System.Collections.Generic.List[string]
-        foreach ($b in $branches[$r]) {
-            $name = [string]$b.name
-            $file = Join-Path $dir (($name -replace '[^A-Za-z0-9._-]', '_') + '.zip')
-            try {
-                Invoke-WebRequest -UseBasicParsing -OutFile $file -Uri ('https://codeload.github.com/{0}/{1}/zip/refs/heads/{2}' -f $Owner, $r, $name)
-                $manifest.Add(('{0}  {1}' -f $name, $b.commit.sha))
-            } catch {
-                $problems++; Say ('  ΠΡΟΒΛΗΜΑ: {0} {1}' -f $r, $name) 'Red'
-            }
-        }
-        [System.IO.File]::WriteAllText((Join-Path $dir 'branches.txt'), (($manifest -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
-        Say ('  OK  {0}: {1} κλάδοι' -f $r, $manifest.Count)
-    }
-}
-
-# 7. Databases: schema + every table as JSON pages (SELECT only).
+# 6. Databases (before the GitHub zips, L343): schema + every table as JSON pages (SELECT only).
 if ($dbs.Count -gt 0) {
     Say ''
-    Say '== Βάσεις D1 ==' 'Cyan'
+    Say ('== Βάσεις D1 == ({0})' -f (Get-Date -Format 'HH:mm')) 'Cyan'
     foreach ($db in $dbs) {
         $dir = Join-Path (Join-Path $Target 'd1') $db
         if (Test-Path -LiteralPath $dir) { Remove-Item -LiteralPath $dir -Recurse -Force }
@@ -333,12 +420,12 @@ if ($dbs.Count -gt 0) {
             $range = Select-Rows $db ("SELECT MIN(rowid) AS a, MAX(rowid) AS b, COUNT(*) AS n FROM {0}" -f $t)
             $page = 0
             if ($null -eq $range) {
-                # WITHOUT ROWID table: read it in one go (these are small).
-                $x = Invoke-Wrangler $WorkDir ('d1 execute {0} --remote --json --command "SELECT * FROM {1}"' -f $db, $t)
-                $j = Get-JsonText $x.text
-                if ($x.code -ne 0 -or -not $j) { $problems++; Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1}' -f $db, $t) 'Red'; continue }
-                [System.IO.File]::WriteAllText((Join-Path $dir ('{0}-0001.json' -f $t)), $j, (New-Object System.Text.UTF8Encoding($false)))
-                $tables++
+                # L343: a table WITHOUT ROWID (no rowid to page by): in pages by its primary key. In one go, price_log
+                # (8.6 million rows), price_last and the Mega Stores catalogue were too big (backup of 20/12/2026).
+                $kt = Backup-KeyTable $db $t $dir
+                if (-not $kt.ok) { $problems++; Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1}: {2} ({3} γραμμές σε {4} σελίδες γράφτηκαν)' -f $db, $t, $kt.why, $kt.rows, $kt.pages) 'Red'; continue }
+                Say ('  {0}.{1}: {2} γραμμές σε {3} σελίδες (κλειδί)' -f $db, $t, $kt.rows, $kt.pages)
+                $rowsTotal += $kt.rows; $tables++
                 continue
             }
             $n = [int]$range[0].n
@@ -356,6 +443,44 @@ if ($dbs.Count -gt 0) {
             $rowsTotal += $n; $tables++
         }
         Say ('  OK  {0}: {1} πίνακες, {2} γραμμές' -f $db, $tables, $rowsTotal)
+    }
+}
+
+# 7. GitHub zips (after the databases: the code is also on GitHub itself, the databases are not).
+if (-not $SkipGitHub) {
+    Say ''
+    Say ('== GitHub == ({0})' -f (Get-Date -Format 'HH:mm')) 'Cyan'
+    foreach ($r in $branches.Keys) {
+        $dir = Join-Path (Join-Path $Target 'github') $r
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $manifest = New-Object System.Collections.Generic.List[string]
+        # L343: a branch whose last commit is the same as in the last backup (branches.txt) keeps its zip: only new or
+        # changed branches are downloaded again (each zip of gear-world-code is ~30 MB).
+        $known = @{}
+        $mf = Join-Path $dir 'branches.txt'
+        if (Test-Path -LiteralPath $mf) {
+            foreach ($ln in [System.IO.File]::ReadAllLines($mf)) { $pp = $ln -split '\s+'; if ($pp.Count -ge 2) { $known[$pp[0]] = $pp[1] } }
+        }
+        $kept = 0; $got = 0
+        foreach ($b in @($branches[$r])) {
+            $name = [string]$b.name
+            # L343: the media repository keeps videos; only its main branch is zipped (each zip is GBs).
+            if ($r -eq 'gearworld-media' -and $name -ne 'main') { continue }
+            $sha = [string]$b.commit.sha
+            $file = Join-Path $dir (($name -replace '[^A-Za-z0-9._-]', '_') + '.zip')
+            if ($sha -and $known.ContainsKey($name) -and $known[$name] -eq $sha -and (Test-Path -LiteralPath $file)) {
+                $manifest.Add(('{0}  {1}' -f $name, $sha)); $kept++
+                continue
+            }
+            try {
+                Invoke-WebRequest -UseBasicParsing -OutFile $file -Uri ('https://codeload.github.com/{0}/{1}/zip/refs/heads/{2}' -f $Owner, $r, $name)
+                $manifest.Add(('{0}  {1}' -f $name, $sha)); $got++
+            } catch {
+                $problems++; Say ('  ΠΡΟΒΛΗΜΑ: {0} {1}' -f $r, $name) 'Red'
+            }
+        }
+        [System.IO.File]::WriteAllText($mf, (($manifest -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
+        Say ('  OK  {0}: {1} κλάδοι ({2} νέα ή αλλαγμένα, {3} ίδια με την προηγούμενη φορά)' -f $r, $manifest.Count, $got, $kept)
     }
 }
 
