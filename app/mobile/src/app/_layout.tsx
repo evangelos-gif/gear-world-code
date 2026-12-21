@@ -11,7 +11,10 @@ import { I18nProvider, useI18n } from '@/i18n';
 import '@/lib/price-task';
 import { SavedProvider } from '@/lib/saved-context';
 import { newestCodeOnFirstStart } from '@/lib/first-start-update';
-import { SettingsProvider, useSettings } from '@/lib/settings-context';
+import { isReminderUrl } from '@/lib/reminders';
+import { openInBrowser } from '@/lib/open';
+import { readReminders, scheduleReminders } from '@/lib/remind-notify';
+import { phoneRegion, SettingsProvider, useSettings } from '@/lib/settings-context';
 import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { WorldsProvider } from '@/lib/worlds-context';
 import { useColors } from '@/theme';
@@ -46,11 +49,19 @@ function Screens() {
   );
 }
 
-/** A tapped price alert opens its saved product (also when the tap started the app). */
+/**
+ * A tapped price alert opens its saved product (also when the tap started the app). A tapped «Θύμισέ μου» reminder
+ * (21/12/2026) opens its gift ideas, our own page only, in the phone's browser.
+ */
 function OpenFromNotification() {
   useEffect(() => {
     const open = (n: Notifications.Notification) => {
-      const key = n.request.content.data?.key;
+      const data = n.request.content.data;
+      if (data?.kind === 'reminder') {
+        if (isReminderUrl(data.url)) void openInBrowser(data.url);
+        return;
+      }
+      const key = data?.key;
       if (typeof key === 'string' && /^[A-Z]{3}:[0-9A-Za-z_-]{1,40}$/.test(key)) router.push({ pathname: '/product', params: { key } });
     };
     // Never stops the app: where notifications are not available (the web preview), nothing opens from one.
@@ -65,6 +76,20 @@ function OpenFromNotification() {
   return null;
 }
 
+/**
+ * «Θύμισέ μου»: the reminders are planned again at every start and when the language or the delivery country changes,
+ * so the next two years are always there and the words and pages follow the settings. Never asks for a permission.
+ */
+function PlanReminders() {
+  const { locale, ready } = useI18n();
+  const { country, ready: settingsReady } = useSettings();
+  useEffect(() => {
+    if (!ready || !settingsReady) return;
+    readReminders().then(list => scheduleReminders(list, locale, country || phoneRegion())).catch(() => undefined);
+  }, [locale, country, ready, settingsReady]);
+  return null;
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
@@ -76,6 +101,7 @@ export default function RootLayout() {
                 <HideSplashWhenReady>
                   <Screens />
                   <OpenFromNotification />
+                  <PlanReminders />
                 </HideSplashWhenReady>
               </SavedProvider>
             </WorldsProvider>

@@ -12,6 +12,7 @@ import { SearchBox } from '@/components/search-box';
 import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
 import { MegaStoresBar } from '@/components/mega-stores-bar';
+import { RemindBar } from '@/components/remind-bar';
 import { MegaStoresCard } from '@/components/mega-stores-card';
 import { IPHONE_SET_COUNTRY, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
 import { COUNTRY_NAMES, isCountry } from '@/lib/client';
@@ -101,6 +102,7 @@ export default function Home() {
           {/* Mega Stores, high on Home with its own button (owner 27/11/2026); it opens the browser («Α»). On the iPhone
               (from 1.0.6, owner 18/12/2026) a plain bar with no retailer names in its place; 1.0.4 and 1.0.5 had nothing. */}
           {SHOWS_MEGA_STORES ? <MegaStoresCard /> : <MegaStoresBar />}
+          <RemindBar />
 
           {shownDeals.length ? (
             <View style={s.section} onLayout={remember('deals')}>

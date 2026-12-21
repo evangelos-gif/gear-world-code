@@ -1,5 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Screen, Txt } from '@/components/ui';
@@ -59,6 +60,12 @@ export default function Settings() {
             {/* iPhone 1.0.4: only the United Kingdom and Greece, no "automatic" (owner 10/12/2026). */}
             {!IPHONE_SET_COUNTRY && <Row label={t('deliverAuto')} selected={country === ''} onPress={() => setCountry('')} />}
             {(IPHONE_SET_COUNTRY ? IOS_DELIVERY_COUNTRIES : DELIVERY_COUNTRIES).map(c => <Row key={c} label={COUNTRY_NAMES[c]} selected={country === c} onPress={() => setCountry(c)} />)}
+          </View>
+
+          {/* «Θύμισέ μου» (owner 21/12/2026): also here, next to the other choices kept on this phone. */}
+          <Txt v="h2">{t('remindTitle')}</Txt>
+          <View style={s.card}>
+            <Row label={t('remindBarText')} icon="chevron-forward" onPress={() => router.push('/remind')} />
           </View>
 
           <Txt v="h2">{t('legal')}</Txt>
