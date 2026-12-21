@@ -931,8 +931,8 @@ test('updates and notifications: remote updates per version, local alerts only, 
   const app = JSON.parse(read('../app.json')).expo;
   const eas = JSON.parse(read('../eas.json'));
   const pkg = JSON.parse(read('../package.json'));
-  assert.equal(app.version, '1.0.7');
-  assert.equal(pkg.version, '1.0.7');
+  assert.equal(app.version, '1.0.8');
+  assert.equal(pkg.version, '1.0.8');
   assert.deepEqual(app.runtimeVersion, { policy: 'appVersion' }, 'an update reaches only phones with the same app version');
   assert.equal(app.updates.url, undefined, 'the Expo project address is added on the PC by gw-app-dev, never kept in the repo');
   assert.equal(eas.build.production.channel, 'production');
@@ -964,7 +964,7 @@ test('1.0.4 iPhone: no remote updates, no file from our server that changes what
     const ios = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown>; version: string };
     assert.equal(ios.updates.enabled, false, 'the iPhone build: EXUpdatesEnabled = false');
     assert.equal(ios.updates.checkAutomatically, 'NEVER');
-    assert.equal(ios.version, '1.0.7', 'the version in app.json');
+    assert.equal(ios.version, '1.0.8', 'the version in app.json');
     process.env.EAS_BUILD_PLATFORM = 'android';
     const android = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown> };
     assert.equal(android.updates.enabled, undefined, 'Android keeps its remote updates for fixes');

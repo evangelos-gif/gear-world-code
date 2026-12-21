@@ -38,6 +38,9 @@ Tap "+ Save" on any product to keep it in the My list tab, with its photo and pr
 A LOWER PRICE ON A SAVED PRODUCT
 On a saved product, tap "Tell me about a lower price". Your phone checks that product and lets you know when the retailer's price is lower. No account: your list stays on your phone.
 
+REMIND ME
+Add up to 5 name days, birthdays or anniversaries. Your iPhone reminds you 7 days before and on the day, in the morning, with gift ideas from our sites. What you write stays on your iPhone.
+
 SEARCH WITH A PHOTO
 Seen something you like? Take a photo or pick one from your gallery, and Gear World finds similar products across all our sites. Your photo is made smaller on your phone and sent once to our server, where Cloudflare Workers AI recognises the product. It is not saved.
 
@@ -64,24 +67,23 @@ Website: https://gearworldhub.com
 ## Copyright
 2026 Evangelos Kalogerakis
 
-## What's New in This Version (1.0.7)
-More delivery countries: besides the United Kingdom and Greece, you can now choose Cyprus, Poland, the United States or Germany in Settings. The app also uses the same words as our websites: our 13 Gear World websites are called "sites".
+## What's New in This Version (1.0.8)
+Remind me: add up to 5 name days, birthdays or anniversaries, and your iPhone reminds you 7 days before and on the day, with gift ideas from our sites. What you write stays on your iPhone.
 
-(1.0.6: the Mega Stores bar on Home.)
+(1.0.7: more delivery countries.)
 
 ## App Review notes
-Gear World 1.0.7: notes for App Review
+Gear World 1.0.8: notes for App Review
 
 Gear World is a free price-comparison app run by Evangelos Kalogerakis, United Kingdom (contact@gearworldhub.com). It shows products from the retailers on our 13 Gear World websites and sells nothing: "View at <retailer>" opens the retailer's page in Safari through an affiliate link (Awin or CJ), and the purchase happens there. "Visit <website>" on a Gear World page opens that Gear World website in Safari. No account, sign-in, payments, in-app purchases, ads or tracking.
 
 Availability and delivery country
-Products depend only on the delivery country, never on location or IP address: United Kingdom, Greece, Cyprus, Poland, United States or Germany (the countries of our Android app). The first default is the iPhone's region setting when it is one of these, else the United Kingdom. Home shows it under the search field; tap it, or open Settings, to change it. With United States you see retailers that deliver there; choose United Kingdom to see what UK users see. Today the app is offered in the UK and Greece; after 1.0.7 we add the other four.
+Products depend only on the delivery country, never on location or IP address: United Kingdom, Greece, Cyprus, Poland, United States or Germany (the countries of our Android app). The first default is the iPhone's region setting when it is one of these, else the United Kingdom. Home shows it under the search field; tap it, or open Settings, to change it. With United States you see retailers that deliver there. The app is offered in these six countries.
 
-Changes since 1.0.6 (two changes)
-1. Delivery country: four more countries in Settings. The list is in the app; nothing comes from our server.
-2. Words: our 13 websites are called "sites", as on gearworldhub.com, in all 12 languages. Nothing else changed.
+Changes since 1.0.7 (one change): "Remind me"
+Up to 5 name days (a Greek calendar in the app), birthdays, anniversaries or other days. The iPhone itself shows a local notification 7 days before and on the day at 9:00. No push, no server, no push token; what is written stays on the iPhone. Notifications are asked for only when "Remind me" is tapped. A tap opens gift ideas on our own website in Safari.
 
-Guideline 5.6 (as in 1.0.4 to 1.0.6, approved 17 to 20 December 2026)
+Guideline 5.6 (as in 1.0.4 to 1.0.7)
 Nothing in Gear World is hidden, and no feature can be switched on or off from our server. The iPhone app has no over-the-air updates (Expo Updates is off in this iOS build), reads no settings file from our server, has no "Automatic" (location-based) delivery country, and has no seasonal pictures (a fixed "Many retailers, one search" panel stays), no Mega Stores card with retailer names and no retailer codes section. From our websites come only content: the list of our sites, products, prices, stock and the picks on Home. A product shows only if its retailer delivers to the delivery country.
 
 How to review (no sign-in)
@@ -90,12 +92,13 @@ How to review (no sign-in)
 3. Further down, our 13 sites. Open one (for example Technology): its products, with Category and Sort.
 4. Open a product: price, who sells it ("not by Gear World"), stock at that retailer, Share, "View at <retailer>" and "+ Save".
 5. Turn on Airplane Mode and open the My list tab: the saved product opens with its photo and price. Turn Airplane Mode off.
-6. On a saved product, tap "Tell me about a lower price" and allow notifications. The iPhone checks that price when the app opens and in the background, and shows a local notification only if the retailer's price is lower, so you will probably not see one during review.
-7. "Search by photo": take or choose a photo of a product. The app first says that the photo is made smaller on the iPhone and sent once to our server, where Cloudflare Workers AI recognises the product; it is not stored.
+6. On a saved product, tap "Tell me about a lower price" and allow notifications. The iPhone checks that price when the app opens and in the background, and notifies only if the retailer's price is lower.
+7. "Search by photo": the app first says that the photo is made smaller and sent once to our server, where Cloudflare Workers AI recognises the product; it is not stored.
 8. "Search by voice" uses Apple speech recognition while you speak.
-9. Settings: 12 languages, Appearance (Light, Dark, Same as the phone), Delivery country (six countries), privacy policy, terms, affiliate disclosure, contact.
+9. Home, "Remind me": Add a reminder, Birthday, For whom "Test", a month and a day, then "Remind me" and allow notifications. Edit and Delete are on each reminder.
+10. Settings: 12 languages, Appearance (Light, Dark, Same as the phone), Delivery country (six countries), privacy policy, terms, affiliate disclosure, contact.
 
-Permissions are asked only when a feature is used: camera or photos, microphone and speech recognition, notifications. No location.
+Permissions are asked only when a feature is used: camera or photos, microphone and speech recognition, notifications (price alert or "Remind me"). No location.
 
 If one of our websites is briefly busy, the app says so and tries it again later; its results may be missing meanwhile.
 
