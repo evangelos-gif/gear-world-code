@@ -180,7 +180,9 @@ function Read-BigJson([string]$text) {
     $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
     $ser.MaxJsonLength = [int]::MaxValue
     $ser.RecursionLimit = 100
-    return $ser.DeserializeObject($text)
+    # The comma keeps the list whole: PowerShell unrolls an array a function returns, so a list of one answer became the
+    # answer itself and $o[0] found nothing (L343, the first test run on Windows).
+    return ,($ser.DeserializeObject($text))
 }
 # L343: a primary key value as SQL text that survives the .cmd file and cmd.exe: text as hex (no quote, %, & or
 # non-English letter ever reaches the command line), numbers as numbers.
@@ -215,7 +217,7 @@ function Backup-KeyTable([string]$db, [string]$t, [string]$dir) {
         $j = Get-JsonText $x.text
         if ($x.code -ne 0 -or -not $j) { $res.why = ('σελίδα {0}: η βάση δεν απάντησε' -f ($res.pages + 1)); return $res }
         $rows = @()
-        try { $o = Read-BigJson $j; $rows = @($o[0]['results']) } catch { $res.why = ('σελίδα {0}: δεν διαβάστηκε ({1})' -f ($res.pages + 1), $_.Exception.Message); return $res }
+        try { $o = Read-BigJson $j; $first = $o; if ($o -is [System.Array]) { $first = $o[0] }; $rows = @($first['results']) } catch { $res.why = ('σελίδα {0}: δεν διαβάστηκε ({1})' -f ($res.pages + 1), $_.Exception.Message); return $res }
         $n = $rows.Count
         if ($n -eq 0) { break }
         $res.pages++
