@@ -19,6 +19,7 @@ import { daysBetween, isFresh, setAlert, checkAlerts, keepSaved, parseAlerts, MA
 import { RELEASE_KEYS, RELEASE_STRINGS } from '../src/i18n/release-strings.ts';
 import { FEATURE_KEYS, FEATURE_STRINGS } from '../src/i18n/feature-strings.ts';
 import { LOOK_KEYS, LOOK_STRINGS } from '../src/i18n/look-strings.ts';
+import { REMIND_STRINGS } from '../src/i18n/remind-strings.ts';
 import { picksPage, PICKS_PER_PAGE } from '../src/lib/picks-pages.ts';
 import { wordCut, textEm } from '../src/lib/name-lines.ts';
 import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, withAppMark, MAX_SAVED } from '../src/lib/saved.ts';
@@ -950,9 +951,9 @@ test('updates and notifications: remote updates per version, local alerts only, 
   assert.ok(app.plugins.includes('./plugins/portrait-optional'));
   assert.match(read('../plugins/portrait-optional.js'), /android\.hardware\.screen\.portrait[\s\S]*'android:required': 'false'/);
   for (const k of ['expo-updates', 'expo-notifications', 'expo-background-task', 'expo-task-manager']) assert.ok(pkg.dependencies[k], k);
-  // The notification permission is asked only when someone turns on a price alert.
+  // The notification permission is asked only when someone turns on a price alert, or taps «Θύμισέ μου» (21/12/2026).
   const ask = files('../src/').filter(f => /Notifications\.requestPermissionsAsync|allowNotifications\(/.test(readFileSync(f, 'utf8')));
-  assert.deepEqual(ask.map(f => f.split(/[\\/]src[\\/]/)[1]).sort(), ['lib/notify.ts', 'lib/saved-context.tsx']);
+  assert.deepEqual(ask.map(f => f.split(/[\\/]src[\\/]/)[1]).sort(), ['app/remind.tsx', 'lib/notify.ts', 'lib/saved-context.tsx']);
   assert.match(read('../src/lib/saved-context.tsx'), /toggleAlert = useCallback\(async[\s\S]*allowNotifications\(locale\)/);
   // The background check is defined when the app's code loads.
   assert.match(read('../src/app/_layout.tsx'), /import '@\/lib\/price-task';/);
@@ -1267,7 +1268,7 @@ test('L336 in the app (21/12/2026): our sites are "sites" / «ιστοσελίδ
     const d = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Record<string, Record<string, unknown>>;
     for (const [loc, texts] of Object.entries(d)) for (const [k, v] of Object.entries(texts)) if (typeof v === 'string') check(`${f} ${k}`, loc, v);
   }
-  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS]] as const) {
+  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS], ['remind', REMIND_STRINGS]] as const) {
     for (const [loc, texts] of Object.entries(table as Record<string, Record<string, string>>)) for (const [k, v] of Object.entries(texts)) check(`${name} ${k}`, loc, v);
   }
   // The Hub's own words (0ef4fbaa), e.g. the title of the picks and the Christmas slide.
@@ -1275,3 +1276,126 @@ test('L336 in the app (21/12/2026): our sites are "sites" / «ιστοσελίδ
   assert.equal(LOOK_STRINGS['el-GR'].picksTitle, 'Επιλογές από {count} ιστοσελίδες μας');
 });
 
+
+// «Θύμισέ μου» / "Remind me" (owner 21/12/2026, chat 1 block ~15:20): name days, birthdays, anniversaries, on the phone only.
+test('Remind me: Orthodox Easter and the movable name days', async () => {
+  const { orthodoxEaster, nameDayIn, nameDay, isoDay, NAME_DAYS, DORA_PAGES, findNames, plain } = await import('../src/lib/namedays.ts');
+  const easter: Record<number, string> = { 2021: '2021-05-02', 2022: '2022-04-24', 2023: '2023-04-16', 2024: '2024-05-05', 2025: '2025-04-20', 2026: '2026-04-12', 2027: '2027-05-02', 2028: '2028-04-16' };
+  for (const [y, day] of Object.entries(easter)) assert.equal(isoDay(orthodoxEaster(Number(y))), day, `Easter ${y}`);
+  const on = (id: string, y: number) => isoDay(nameDayIn(nameDay(id)!, y));
+  // Saint George: 23 April, or Easter Monday when 23 April is on or before Easter Sunday.
+  assert.equal(on('giorgos', 2026), '2026-04-23');
+  assert.equal(on('giorgos', 2023), '2023-04-23', '23 April was Thomas Sunday, after Easter');
+  assert.equal(on('giorgos', 2024), '2024-05-06');
+  assert.equal(on('giorgos', 2021), '2021-05-03');
+  assert.equal(on('giorgos', 2022), '2022-04-25');
+  assert.equal(on('georgia', 2027), '2027-05-03');
+  // Saint Mark: 25 April, or Easter Tuesday when 25 April is on or before Easter Monday.
+  assert.equal(on('markos', 2026), '2026-04-25');
+  assert.equal(on('markos', 2022), '2022-04-26');
+  assert.equal(on('markos', 2027), '2027-05-04');
+  assert.equal(on('lazaros', 2026), '2026-04-04', 'Saturday of Lazarus');
+  assert.equal(on('thomas', 2026), '2026-04-19', 'Thomas Sunday');
+  assert.equal(on('anastasis', 2026), '2026-04-12');
+  assert.equal(on('pigi', 2026), '2026-04-17', 'Life-giving Spring, the Friday after Easter');
+  assert.equal(on('foteini', 2026), '2026-05-10', 'Sunday of the Samaritan woman');
+  assert.equal(on('thodoris', 2026), '2026-02-28', 'Saturday of Saint Theodore, first week of Lent');
+  assert.equal(on('vasilis', 2027), '2027-01-01');
+  assert.equal(on('christos', 2026), '2026-12-25');
+  // The list: ids unique, Latin ids, Greek names, every page of /dora/ used and only those.
+  assert.ok(NAME_DAYS.length >= 75);
+  assert.equal(new Set(NAME_DAYS.map(n => n.id)).size, NAME_DAYS.length);
+  for (const n of NAME_DAYS) {
+    assert.match(n.id, /^[a-z]{3,20}$/);
+    assert.match(n.el, /^[\u0370-\u03ff\u1f00-\u1fff]+$/u, n.id);
+    if ('m' in n.when) assert.ok(n.when.d <= new Date(Date.UTC(2024, n.when.m, 0)).getUTCDate(), n.id);
+    if (n.dora) assert.ok(DORA_PAGES.includes(n.dora), n.id);
+  }
+  for (const p of DORA_PAGES) assert.ok(NAME_DAYS.some(n => n.dora === p), p);
+  // The search: Greek with or without accents, the church name, Latin letters.
+  assert.deepEqual(findNames('γιωργ').map(n => n.id), ['giorgos']);
+  assert.deepEqual(findNames('Γεώργιος').map(n => n.id), ['giorgos']);
+  assert.deepEqual(findNames('Giorg').map(n => n.id), ['giorgos']);
+  assert.ok(findNames('μαρ').some(n => n.id === 'maria'));
+  assert.deepEqual(findNames(''), []);
+  assert.equal(plain('Ζωή ΣΟΦΊΑ ς'), 'ζωη σοφια σ');
+});
+
+test('Remind me: checking, storing and planning the reminders', async () => {
+  const R = await import('../src/lib/reminders.ts');
+  const { isoDay } = await import('../src/lib/namedays.ts');
+  const ok = R.validReminder({ id: 'abcd1234', kind: 'birthday', who: '  Μαμά\n<b>  ', m: 12, d: 30 });
+  assert.deepEqual(ok, { id: 'abcd1234', kind: 'birthday', who: 'Μαμά b', m: 12, d: 30 });
+  assert.equal(R.validReminder({ id: 'abcd1234', kind: 'birthday', who: '', m: 12, d: 30 }), null, 'no one');
+  assert.equal(R.validReminder({ id: 'abcd1234', kind: 'birthday', who: 'X', m: 2, d: 30 }), null, '30 February');
+  assert.ok(R.validReminder({ id: 'abcd1234', kind: 'birthday', who: 'X', m: 2, d: 29 }), '29 February');
+  assert.equal(R.validReminder({ id: 'abcd1234', kind: 'other', who: 'X', m: 1, d: 1 }), null, 'other needs its words');
+  assert.equal(R.validReminder({ id: 'abcd1234', kind: 'nameday', who: 'X', name: 'nobody' }), null);
+  assert.deepEqual(R.validReminder({ id: 'abcd1234', kind: 'nameday', who: 'Νίκος', name: 'nikos', m: 3, d: 3 }), { id: 'abcd1234', kind: 'nameday', who: 'Νίκος', name: 'nikos' });
+  assert.equal(R.validReminder({ id: 'AB', kind: 'birthday', who: 'X', m: 1, d: 1 }), null, 'bad id');
+  assert.equal(R.cleanText('x'.repeat(50), R.WHO_MAX).length, R.WHO_MAX);
+  // Stored list: good ones only, each id once, at most 5.
+  const many = Array.from({ length: 8 }, (_, i) => ({ id: `id00000${i}`, kind: 'birthday', who: `P${i}`, m: 1, d: i + 1 }));
+  assert.equal(R.parseReminders(JSON.stringify(many)).length, R.MAX_REMINDERS);
+  assert.equal(R.parseReminders(JSON.stringify([many[0], many[0], { bad: 1 }])).length, 1);
+  assert.deepEqual(R.parseReminders('not json'), []);
+  assert.deepEqual(R.parseReminders(null), []);
+  assert.match(R.newReminderId(1797800000000, 0.5), /^[a-z0-9]{4,24}$/);
+  // Next day: today counts; 29 February is 28 February in a year without it.
+  const today = { y: 2026, m: 12, d: 21 };
+  assert.equal(isoDay(R.nextEvent(ok!, today)!), '2026-12-30');
+  assert.equal(isoDay(R.nextEvent({ id: 'abcd1234', kind: 'birthday', who: 'X', m: 12, d: 21 }, today)!), '2026-12-21');
+  assert.equal(isoDay(R.nextEvent({ id: 'abcd1234', kind: 'birthday', who: 'X', m: 2, d: 29 }, today)!), '2027-02-28');
+  assert.equal(isoDay(R.nextEvent({ id: 'abcd1234', kind: 'nameday', who: 'X', name: 'giorgos' }, today)!), '2027-05-03');
+  // The plan: the next two days, 7 days before and on the day, at 9:00 of the phone; only what is still to come.
+  const plan = R.planReminders([ok!], today, 10);
+  assert.deepEqual(plan.map(p => `${isoDay(p.at)} ${p.soon ? 7 : 0}`), ['2026-12-23 7', '2026-12-30 0', '2027-12-23 7', '2027-12-30 0']);
+  assert.ok(plan.every(p => p.id.startsWith(R.REMIND_PREFIX) && p.id.length < 64));
+  assert.equal(new Set(plan.map(p => p.id)).size, plan.length);
+  assert.deepEqual(R.planReminders([ok!], { y: 2026, m: 12, d: 23 }, 10).map(p => isoDay(p.at)), ['2026-12-30', '2027-12-23', '2027-12-30'], 'today after 9:00: not today');
+  assert.deepEqual(R.planReminders([ok!], { y: 2026, m: 12, d: 23 }, 8).map(p => isoDay(p.at))[0], '2026-12-23', 'today before 9:00: today');
+  assert.ok(R.planReminders(many as never, today, 10).length <= R.MAX_REMINDERS * 4, 'iPhone keeps at most 64 scheduled notifications');
+  // Where a tap goes: our own pages, always utm_source=app&utm_medium=reminder.
+  const nd = (name: string) => ({ id: 'abcd1234', kind: 'nameday' as const, who: 'X', name });
+  assert.equal(R.giftUrl(nd('vasilis'), 'GR'), 'https://gearworld.gr/dora/vasilis/?utm_source=app&utm_medium=reminder');
+  assert.equal(R.giftUrl(nd('stefania'), 'CY'), 'https://gearworld.gr/dora/stefanos/?utm_source=app&utm_medium=reminder');
+  assert.equal(R.giftUrl(nd('maria'), 'GR'), 'https://gearworld.gr/?utm_source=app&utm_medium=reminder#gifts', 'no page for Maria yet');
+  assert.equal(R.giftUrl(nd('vasilis'), 'GB'), 'https://gearworldhub.com/?utm_source=app&utm_medium=reminder#gifts');
+  assert.equal(R.giftUrl(ok!, 'PL'), 'https://gearworldhub.com/?utm_source=app&utm_medium=reminder#gifts');
+  for (const u of [R.giftUrl(nd('giannis'), 'GR'), R.giftUrl(ok!, 'GR'), R.giftUrl(ok!, 'US')]) assert.ok(R.isReminderUrl(u), u);
+  for (const u of ['https://evil.example/?utm_source=app&utm_medium=reminder', 'https://gearworld.gr/out/1', 'javascript:alert(1)', 7]) assert.equal(R.isReminderUrl(u), false, String(u));
+});
+
+test('Remind me: texts in 12 languages, no price and no selling words, local notifications only', async () => {
+  const { REMIND_KEYS, REMIND_STRINGS } = await import('../src/i18n/remind-strings.ts');
+  assert.deepEqual(Object.keys(REMIND_STRINGS).sort(), LOCALES.map(l => l.code).sort());
+  const vars = (s: string) => (s.match(/\{[a-z]+\}/g) ?? []).sort().join(',');
+  for (const [loc, texts] of Object.entries(REMIND_STRINGS)) {
+    for (const k of REMIND_KEYS) {
+      const v = (texts as Record<string, string>)[k];
+      assert.ok(typeof v === 'string' && v.trim().length > 0, `${loc} ${k}`);
+      assert.equal(vars(v), vars(REMIND_STRINGS['en-GB'][k]), `${loc} ${k}: the same {…} as English`);
+      assert.doesNotMatch(v, /\b(shop|shopping|cart|buy now|sale|lowest price|deals?)\b|SALE|%|£|€|\$|Gear World sells/i, `${loc} ${k}: ${v}`);
+    }
+  }
+  assert.equal(REMIND_STRINGS['el-GR'].remindTitle, 'Θύμισέ μου');
+  assert.equal(REMIND_STRINGS['en-GB'].remindTitle, 'Remind me');
+  // Local only: no push token anywhere, no server, the permission asked only when «Θύμισέ μου» is tapped.
+  const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  const all = readdirSync(new URL('../src/lib/', import.meta.url)).map(f => src(`lib/${f}`)).join('\n') + src('app/_layout.tsx') + src('app/remind.tsx');
+  assert.doesNotMatch(all, /getExpoPushTokenAsync|getDevicePushTokenAsync|addPushTokenListener/);
+  const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
+  const plugin = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');
+  assert.equal(plugin[1].enableRemoteNotifications, false);
+  const notify = src('lib/remind-notify.ts');
+  assert.match(notify, /SchedulableTriggerInputTypes\.DATE/);
+  assert.doesNotMatch(notify, /fetch\(|requestPermissionsAsync|allowNotifications/, 'scheduling never asks and never sends');
+  assert.doesNotMatch(src('app/_layout.tsx'), /allowNotifications|requestPermissionsAsync/, 'nothing is asked at start');
+  const screen = src('app/remind.tsx');
+  assert.equal((screen.match(/allowNotifications\(/g) ?? []).length, 1, 'asked once, on «Θύμισέ μου»');
+  assert.doesNotMatch(screen, /fetch\(|api\./, 'the screen sends nothing');
+  // Home and Settings open it; a tapped reminder opens only our own pages.
+  assert.match(src('app/(tabs)/index.tsx'), /<RemindBar \/>/);
+  assert.match(src('app/(tabs)/settings.tsx'), /router\.push\('\/remind'\)/);
+  assert.match(src('app/_layout.tsx'), /isReminderUrl\(data\.url\)/);
+});
