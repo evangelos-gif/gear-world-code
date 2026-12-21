@@ -3901,11 +3901,17 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check (Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) 'backup: restore instructions written'
         # L343: the table WITHOUT ROWID in pages by its key: every row once, the Greek and the euro written right (UTF-8).
         $kp = @(Get-ChildItem -LiteralPath $d -Filter 'price_log-*.json' | Sort-Object Name)
+        if ($kp.Count -lt 2) {
+            # What the tool said about the table, so a failure on Windows shows why.
+            $bkRep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+            if ($bkRep.Count) { foreach ($ln in [System.IO.File]::ReadAllLines($bkRep[0].FullName)) { if ($ln -match 'ΠΡΟΒΛΗΜΑ|price_log') { Write-Host ('    report: ' + $ln) } } }
+            foreach ($ln in @([System.IO.File]::ReadAllLines((Join-Path $bState 'calls.log')) | Where-Object { $_ -match 'price_log' } | Select-Object -Last 4)) { Write-Host ('    call: ' + $ln) }
+        }
         $kRows = @(); foreach ($kf in $kp) { $kRows += @((ConvertFrom-Json ([System.IO.File]::ReadAllText($kf.FullName)) | ForEach-Object { $_ })[0].results | ForEach-Object { $_ }) }
         $kUnique = @($kRows | ForEach-Object { $_.site + '|' + $_.day } | Sort-Object -Unique)
         Check ($kp.Count -ge 2 -and $kRows.Count -eq 2600 -and $kUnique.Count -eq 2600) ('backup: a table WITHOUT ROWID in pages by its key, every row once (L343): {0} pages, {1} rows, {2} unique' -f $kp.Count, $kRows.Count, $kUnique.Count)
         $greek = [string]([char]0x0395) + [char]0x03BB + [char]0x03BB + [char]0x03AC + [char]0x03B4 + [char]0x03B1 + ' ' + [char]0x20AC
-        Check ([System.IO.File]::ReadAllText($kp[-1].FullName, [System.Text.Encoding]::UTF8).Contains($greek)) 'backup: Greek letters and the euro written right (wrangler read as UTF-8, L343)'
+        Check ($kp.Count -gt 0 -and [System.IO.File]::ReadAllText($kp[-1].FullName, [System.Text.Encoding]::UTF8).Contains($greek)) 'backup: Greek letters and the euro written right (wrangler read as UTF-8, L343)'
         $rt2 = [System.IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)[0].FullName)
         Check ($rt2.Contains('test-db.price_log: 2600') -and -not $rt2.Contains('ΠΡΟΒΛΗΜΑ')) 'backup report: the keyed table with its rows, no problem (L343)'
         # L343: -OnlyDatabases: only that database, no folders, feeds or GitHub.
