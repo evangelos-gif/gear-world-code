@@ -116,7 +116,7 @@ const NO_CODES = ['VGW'];
 // Since L335 (18 Dec 2026) the UK view (and Google's crawlers, which get it) has one code more on HGW (Bensons for Beds
 // MATTS10) and on MGW (EMP UK BOXINGDAY20): codes for the UK only, never in the all view, an unknown country included.
 const UK_ONLY = n => ({ GB: n, Googlebot: n, 'Googlebot US': n });
-// Since L344 (21 Dec 2026) WGW's Greek view has 4: Parabita GR FREE, a Linkwise shop of Greece only, too.
+// Since L346 (21 Dec 2026) WGW's Greek view has 4: Parabita GR FREE, a Linkwise shop of Greece only, too.
 const WORDS_IN = { WGW: { GR: ['{0} active codes', '4'] }, MGW: { GR: ['{0} active codes', '2'], ...UK_ONLY(['{0} active codes', '3']) },
   HGW: { DE: ['{0} active codes', '3'], ...UK_ONLY(['{0} active codes and offers', '7']) },
   AGW: { US: ['1 active code', ''] }, TGW: Object.fromEntries(ESR.map(c => [c, ['1 active code', '']])), ZGW: { US: ['1 active code', ''] },

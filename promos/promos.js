@@ -244,7 +244,7 @@ const EMP_UK = { retailer: 'EMP UK', slug: 'emp', awinMid: 11298, currency: 'GBP
   url: 'https://www.emp.co.uk/clothing-accessories/',
   source: `Awin email "EMP UK (11298): EMP Deals: Vouchers, Discounts & Great Offers!", received 17 Dec 2026 (offers #128; ${OFFERS_1812})` };
 
-// The offer the owner approved on 21 Dec 2026 (lessons L344; chat 3 now does the offers itself, owner 21 Dec 2026).
+// The offer the owner approved on 21 Dec 2026 (lessons L346; chat 3 now does the offers itself, owner 21 Dec 2026).
 // Parabita GR (Women's Gear World: 1,193 products, Greece only, Linkwise programme 164 in
 // tools/import-rules/lib/linkwise-programmes.mjs), Linkwise email of 21 Dec 2026 "New offer & New coupon (Celestino,
 // Parabita)": code FREE, no delivery charge for orders delivered within Greece, until 23 Dec 2026 22:00 Greek time
@@ -357,7 +357,7 @@ export const PROMOS = [
   { ...EMP_UK, id: 'emp-boxingday20', kind: 'code', campaign: 'Boxing Day', code: 'BOXINGDAY20', pct: 20, minSpend: 49.99,
     on: 'almost everything when you spend £49.99 or more (not books, media, tickets, vouchers, items with a donation or some bands)',
     start: '2026-12-26', end: '2026-12-26' },
-  // The code of 21 Dec 2026 (OFFERS_2112, lessons L344): Greek view of WGW only, until 23 Dec 2026 20:00 UK, no bar.
+  // The code of 21 Dec 2026 (OFFERS_2112, lessons L346): Greek view of WGW only, until 23 Dec 2026 20:00 UK, no bar.
   { ...PARABITA_GR, id: 'parabita-free', kind: 'code', campaign: '', code: 'FREE', freeDelivery: true, minSpend: 0,
     start: '2026-12-21', end: '2026-12-23', until: '2026-12-23T20:00:00Z' }
 ];

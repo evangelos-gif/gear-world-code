@@ -17,7 +17,7 @@
     3. daisycon-feed-download.ps1 for -Daisycon, -Currency GBP (fresh Daisycon feeds, the UK one in pounds), saved as
        DAISYCON_<programme>.csv.gz, the name the sites' sources.json read. Not -Country: that adds "_GB" to the name, and
        on 15 Dec 2026 the 13 Tradeinn shops were left out because their sources still pointed at the older files (L323).
-       Then, with the same phrase (lessons L345, the weekly refresh of 21 Dec 2026: «with one phrase, I cannot wait at the
+       Then, with the same phrase (lessons L347, the weekly refresh of 21 Dec 2026: «with one phrase, I cannot wait at the
        PC»), the other networks: cj-feed-download.ps1 for -Cj, rakuten-feed-download.ps1 for -Rakuten,
        adtraction-feed-download.ps1 -Step download -Market GB for -Adtraction and linkwise-feed-download.ps1 for -Linkwise,
        each with its own backup of the old copy (the tools move it to _old\<time>\ and keep it when a new one is too small).
@@ -117,7 +117,7 @@ foreach ($e in ($Sites -split ',')) {
 }
 
 # The newest feed file of a new-engine shop in the archive (Awin AWIN_<id>_<feed>.csv.gz, or DAISYCON_, CJ_, RAKUTEN_,
-# LINKWISE_ or ADTRACTION_<id>.csv.gz, L345).
+# LINKWISE_ or ADTRACTION_<id>.csv.gz, L347).
 function Get-FeedTime([string]$id) {
     if (-not (Test-Path -LiteralPath $Archive)) { return $null }
     $files = @(Get-ChildItem -LiteralPath $Archive -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^(AWIN_{0}_[0-9]+|(DAISYCON|CJ|RAKUTEN|LINKWISE|ADTRACTION)_{0})\.csv(\.gz)?$' -f $id) })
@@ -164,7 +164,7 @@ if ($NoUpdates) { Say '  1. ALL UPDATES: ΟΧΙ απόψε (-NoUpdates): τα si
 else { Say '  1. ALL UPDATES: τα 13 sites και η Group από αυτή την έκδοση (σταματά μόνο του αν λείπει κάτι live, L156).' }
 Say ('  2. Λήψη feeds Awin: {0} καταστήματα ({1}).' -f $awinIds.Count, ($awinIds -join ', '))
 Say ('  3. Λήψη feeds Daisycon ({0}): {1} προγράμματα ({2}).' -f $DaisyconCurrency, $daisyIds.Count, ($daisyIds -join ', '))
-Say ('     Και των άλλων δικτύων (L345): CJ {0}, Rakuten {1}, Adtraction {2}, Linkwise {3}.' -f $cjIds.Count, $rakutenIds.Count, $adtractionIds.Count, $linkwiseIds.Count)
+Say ('     Και των άλλων δικτύων (L347): CJ {0}, Rakuten {1}, Adtraction {2}, Linkwise {3}.' -f $cjIds.Count, $rakutenIds.Count, $adtractionIds.Count, $linkwiseIds.Count)
 Say ('  4. Δοκιμή (μόνο ανάγνωση) της εισαγωγής: ζεύγη {0}, καταστήματα νέας μηχανής {1}.' -f $Pairs, $siteEntries.Count)
 Say ('  5. Εισαγωγή μόνο όσων πέρασαν τη δοκιμή, με feed των τελευταίων {0} ωρών. Το καθένα παίρνει πρώτα το δικό του σημείο επαναφοράς.' -f $FreshHours)
 Say ''
@@ -235,7 +235,7 @@ if ($daisyIds.Count -gt 0) {
     Say ('Λήψη Daisycon: exit {0}' -f $c3)
 }
 
-# 3. The other networks (L345): each tool keeps the old copy, and a download with less than half the products is not used.
+# 3. The other networks (L347): each tool keeps the old copy, and a download with less than half the products is not used.
 $others = @(
     @{ ids = $cjIds; name = 'CJ'; tool = 'cj-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO CJ FEED DOWNLOAD' },
     @{ ids = $rakutenIds; name = 'Rakuten'; tool = 'rakuten-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO RAKUTEN FEED DOWNLOAD' },
