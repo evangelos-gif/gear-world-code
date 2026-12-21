@@ -27,9 +27,9 @@ test('L346: Parabita GR FREE is in promos.js as the Linkwise email gives it, wit
   assert.match(p.url, /^https:\/\/parabita\.com\//);
   assert.ok(!/go\.linkwi\.se|CD\d{3,}/.test(JSON.stringify(p)), 'no Linkwise code of ours in the repo (L226)');
   // The deep link is made from the products' own Linkwise link of programme 164 (the code lives only there).
-  const deep = linkwiseDeepLink('https://go.linkwi.se/z/164-0/CD12345/?lnkurl=https%3A%2F%2Fparabita.com%2Fproducts%2Fx', 164, p.url);
-  assert.equal(deep.toString(), 'https://go.linkwi.se/z/164-0/CD12345/?lnkurl=https%3A%2F%2Fparabita.com%2F');
-  assert.equal(linkwiseDeepLink('https://go.linkwi.se/z/14111-0/CD12345/?lnkurl=x', 164, p.url), null, 'another programme: no link');
+  const deep = linkwiseDeepLink('https://go.linkwi.se/z/164-0/CD123/?lnkurl=https%3A%2F%2Fparabita.com%2Fproducts%2Fx', 164, p.url);
+  assert.equal(deep.toString(), 'https://go.linkwi.se/z/164-0/CD123/?lnkurl=https%3A%2F%2Fparabita.com%2F');
+  assert.equal(linkwiseDeepLink('https://go.linkwi.se/z/14111-0/CD123/?lnkurl=x', 164, p.url), null, 'another programme: no link');
   assert.equal(new Set(PROMOS.map(x => x.id)).size, PROMOS.length, 'ids are unique');
 });
 
