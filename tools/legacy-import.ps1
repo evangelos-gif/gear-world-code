@@ -28,6 +28,7 @@ param(
     [string]$WorkDir = '',
     [string]$OutDir = '',
     [switch]$CategoriesOnly,
+    [switch]$HideMissing,
     [switch]$NoClipboard
 )
 
@@ -290,6 +291,11 @@ $newSubsN = 0
 $catN = 0
 if ($d.Count -ge 8) { $recatN = [int]$d[6]; $newSubsN = [int]$d[7] }
 if ($d.Count -ge 9) { $catN = [int]$d[8] }
+# -HideMissing (lessons L355, owner's decision): the shop really got smaller (its smaller feed was accepted with
+# -AcceptSmaller, L354), so the products missing from the feed are hidden even when they are more than half of the
+# shop's active products. Without it that many missing products mean a broken download and nothing is hidden.
+$hideMissingNote = $false
+if ($HideMissing -and -not $AddOnly -and -not $CategoriesOnly -and $goneN -gt 0 -and -not $hideGone) { $hideGone = $true; $hideMissingNote = $true }
 # -CategoriesOnly (lessons L223): only the place (category, subcategory) of the products already on the site changes,
 # and the ones the rules now leave out are hidden. No new products, no prices: a few thousand writes instead of a refresh.
 if ($CategoriesOnly) {
@@ -307,6 +313,9 @@ if ($AddOnly) {
     Say ('Σύγκριση με τη βάση: {0} νέα, {1} ενημέρωση τιμής/στοιχείων, {2} επιστρέφουν, {3} δεν είναι πια στο feed ή εξαντλήθηκαν.' -f $d[0], $d[1], $d[2], $goneN)
     if ($goneN -gt 0 -and -not $hideGone) {
         Say ('ΠΡΟΣΟΧΗ: λείπουν πάνω από τα μισά από τα {0} ενεργά προϊόντα. Μάλλον το feed δεν κατέβηκε ολόκληρο, οπότε ΔΕΝ θα κρυφτούν.' -f $d[4]) 'Yellow'
+    }
+    if ($hideMissingNote) {
+        Say ('Λείπουν {0} από τα {1} ενεργά προϊόντα, αλλά το κατάστημα πράγματι μίκρυνε (-HideMissing, L355, δική σου απόφαση): θα κρυφτούν, με αρχείο επαναφοράς.' -f $goneN, $d[4]) 'Yellow'
     }
 }
 if ($recatN -gt 0) { Say ('Υποκατηγορίες: {0} προϊόντα {1} παίρνουν τα ονόματα υποκατηγοριών που έχει ήδη το site (L56).' -f $recatN, $RetailerName) }

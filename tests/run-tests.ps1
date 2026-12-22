@@ -8446,6 +8446,8 @@ try {
     if ($ovRep.Count -gt 0) { $ovAccText = [System.IO.File]::ReadAllText($ovRep[$ovRep.Count - 1].FullName, [System.Text.Encoding]::UTF8) }
     Check ($ovAccText.Contains('L354): awin 116033, rakuten 44648, cj 5030015 (')) 'overnight import -AcceptSmaller (L354): the plan names every accepted shop, and one not downloaded tonight'
     Check ((Run-OV @('-NoUpdates', '-IdsFromPairs', '-AcceptSmaller', 'bol:123', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import -AcceptSmaller (L354): a wrong entry stops before anything runs'
+    $liSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'legacy-import.ps1'))
+    Check ($liSrc.Contains('[switch]$HideMissing') -and $liSrc.Contains('if ($HideMissing -and -not $AddOnly -and -not $CategoriesOnly -and $goneN -gt 0 -and -not $hideGone) { $hideGone = $true') -and $liSrc.Contains('-HideMissing, L355')) 'legacy-import -HideMissing (L355): the products missing from a really smaller feed are hidden only with the owner''s switch, never in an add-only or categories-only run'
     foreach ($asTool in @('rakuten-feed-download', 'cj-feed-download')) {
         $asSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($asTool + '.ps1')))
         Check ($asSrc.Contains('[string]$AcceptSmaller') -and $asSrc.Contains('$acceptIds -contains') -and $asSrc.Contains('-AcceptSmaller, L354') -and $asSrc.Contains('$newRows -lt ($oldRows / 2)')) ('{0} (L354): below half the rows the old copy stays, unless the owner accepts that shop with -AcceptSmaller' -f $asTool)
