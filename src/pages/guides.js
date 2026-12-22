@@ -30,6 +30,7 @@ export function guideProductIds(guide) {
     if (b.type === 'offers') for (const r of b.rows) for (const id of Object.values(r.offers)) ids.add(Number(id));
     if (b.type === 'picks') for (const it of b.items) for (const id of it.ids) ids.add(Number(id));
     if (b.type === 'table') for (const row of b.rows) for (const c of row) if (c && c.lowest) for (const id of c.lowest) ids.add(Number(id));
+    if (b.type === 'kit') for (const t of b.tiers) for (const it of t.items) ids.add(Number(it.id));
   }
   return [...ids].filter(id => Number.isSafeInteger(id) && id > 0);
 }
@@ -163,6 +164,41 @@ ${items.map(({ it, n, p }) => html`<section class="guide-pick">
 </section>`)}`;
 }
 
+// L349 (owner, 19 Dec 2026, «Σετ» on Construction Gear World): a kit is a list of items from ONE retailer in three tiers
+// (Essential, Standard, Premium). Every item shows its price and the day it was checked, from the database, and the tier
+// its total. A tier is shown only when EVERY item is listed, in stock, still at that retailer and in the kit's currency:
+// one item gone hides the whole tier (no total of a kit that cannot be bought). Never a saving, a percentage or a
+// "bundle price": the total is the sum of the prices on the page. The links open our product pages, never /out/.
+export function kitTier(byId, b, tier) {
+  const rows = tier.items.map(it => ({ it, p: live(byId, it.id) }));
+  const ok = rows.length > 0 && rows.every(({ p }) => p && String(p.retailer) === String(b.retailer)
+    && String(p.currency || '').toUpperCase() === String(b.currency || 'GBP').toUpperCase());
+  const total = ok ? Math.round(rows.reduce((a, { p }) => a + Number(p.price), 0) * 100) / 100 : 0;
+  return { ok, rows, total };
+}
+
+function kitBlock(site, byId, b) {
+  const tiers = b.tiers.map(t => ({ t, ...kitTier(byId, b, t) }));
+  const shown = tiers.filter(x => x.ok);
+  const missing = tiers.filter(x => !x.ok).map(x => x.t.name);
+  const day = p => String(p.last_seen_at || '').slice(0, 10);
+  return html`<h2>${b.heading}</h2>
+<p class="guide-note">Every item of this kit is from <span translate="no">${b.retailer}</span>. Prices are per item, from our last check of each one.</p>
+${shown.map(({ t, rows, total }) => html`<section class="guide-kit" data-tier="${t.name}">
+  <h3>${t.name}</h3>
+  ${t.intro ? html`<p>${t.intro}</p>` : ''}
+  <div class="compare-scroll" role="region" aria-label="${t.name}" tabindex="0">
+  <table class="compare-table guide-table">
+    <thead><tr><th scope="col">Item</th><th scope="col">Product</th><th scope="col">Price</th><th scope="col">Price checked</th></tr></thead>
+    <tbody>${rows.map(({ it, p }) => html`<tr><th scope="row">${it.label}</th><td>${photo(p, 'guide-thumb', 56)}<a href="${productPath(p)}" translate="no">${p.product_name}</a></td><td>${priceLink(site, p)}</td><td>${/^\d{4}-\d{2}-\d{2}$/.test(day(p)) ? formatDate(`${day(p)} 12:00:00`, site.locale) : ''}</td></tr>`)}</tbody>
+    <tfoot><tr><th scope="row" colspan="2">Total of these ${rows.length} items</th><td translate="no">${priceTag(site, total, b.currency || 'GBP')}</td><td></td></tr></tfoot>
+  </table>
+  </div>
+</section>`)}
+${missing.length ? html`<p class="guide-note">${missing.join(', ')}: not shown now, because one of its items is not available at <span translate="no">${b.retailer}</span> at the moment.</p>` : ''}
+${(b.notes || []).map(n => html`<p class="guide-note">${n}</p>`)}`;
+}
+
 function textBlock(b) {
   return html`<h2>${b.heading}</h2>${b.paragraphs.map(t => html`<p>${t}</p>`)}`;
 }
@@ -178,6 +214,7 @@ export function guidePage(site, guide, products) {
     if (b.type === 'offers') return offersBlock(site, byId, b);
     if (b.type === 'picks') return picksBlock(site, byId, b);
     if (b.type === 'text') return textBlock(b);
+    if (b.type === 'kit') return kitBlock(site, byId, b);
     return '';
   });
   const body = html`

@@ -43,18 +43,21 @@ function guideWords(g) {
     if (b.type === 'offers') { out.push(...b.columns, ...(b.notes || [])); for (const r of b.rows) out.push(...r.cells); }
     if (b.type === 'table') for (const row of b.rows) for (const c of row) out.push(typeof c === 'string' ? c : (c && c.text) || '');
     if (b.type === 'picks') for (const it of b.items) out.push(it.pros, it.cons, it.forWho, it.skip);
+    if (b.type === 'kit') { out.push(...(b.notes || [])); for (const t of b.tiers) { out.push(t.name, t.intro || ''); for (const it of t.items) out.push(it.label); } }
   }
   return out;
 }
 
 test('guides: WGW, AGW and CGW have one each; every product id they show has the price it was written with', () => {
-  assert.deepEqual(Object.values(SITES).map(s => s.guides.map(g => g.slug)), [['perfume-gift-sets-under-30'], ['battery-charger-or-jump-starter'], ['makita-vs-dewalt']]);
+  assert.deepEqual(Object.values(SITES).map(s => s.guides.map(g => g.slug)), [['perfume-gift-sets-under-30'], ['battery-charger-or-jump-starter'], ['makita-vs-dewalt', 'arc-flash-kit', 'new-starter-site-kit']]);
   assert.ok(!tgw.guides, 'a site without guides has none');
   for (const site of Object.values(SITES)) {
     for (const g of site.guides) {
       assert.match(g.slug, /^[a-z0-9-]{1,80}$/);
       assert.match(g.written, /^\d{4}-\d{2}-\d{2}$/);
       assert.ok(g.description.length <= 160, `${g.slug}: meta description ${g.description.length} characters`);
+      // L349: a kit has no written prices (its prices and totals are only the database's, per item and per tier).
+      if (g.blocks.some(b => b.type === 'kit')) continue;
       for (const id of guideProductIds(g)) assert.ok(Number(g.prices[id]) > 0, `${site.code} ${g.slug}: price for ${id}`);
     }
   }
@@ -240,4 +243,79 @@ test('guides: a guide with fewer than 3 products shown is noindex,follow and lea
   sql.exec("UPDATE products SET updated_at = '2026-10-20 10:00:00'");
   assert.ok((await (await get('/guides/')).text()).includes(`href="${guidePath(g)}"`));
   assert.ok((await (await get('/sitemap-static.xml')).text()).includes(`/guides/${g.slug}/`));
+});
+
+// ---------------------------------------------------------------- L349: kits («Σετ», owner 19 Dec 2026) --
+const kitGuides = cgw.guides.filter(g => g.blocks.some(b => b.type === 'kit'));
+function kitProducts(g, change = {}) {
+  return guideProductIds(g).flatMap(id => {
+    const c = change[id] || {};
+    if (c.gone) return [];
+    return [{ id, product_name: `Item ${id}`, product_slug: `item-${id}`, retailer: c.retailer || 'GS Workwear', price: c.price ?? 10 + (id % 7),
+      currency: c.currency || 'GBP', image_url: `https://img.example/${id}.jpg`, in_stock: c.out ? 0 : 1, last_seen_at: c.seen || '2026-12-17 02:00:00' }];
+  });
+}
+const tiersOf = html => [...html.matchAll(/<section class="guide-kit" data-tier="([^"]+)">/g)].map(m => m[1]);
+
+test('L349 kits: two kits of Construction Gear World, three tiers each, every item at GS Workwear, no written price', () => {
+  assert.deepEqual(kitGuides.map(g => g.slug), ['arc-flash-kit', 'new-starter-site-kit']);
+  for (const g of kitGuides) {
+    const kit = g.blocks.find(b => b.type === 'kit');
+    assert.equal(kit.retailer, 'GS Workwear');
+    assert.equal(kit.currency, 'GBP');
+    assert.deepEqual(kit.tiers.map(t => t.name), ['Essential', 'Standard', 'Premium']);
+    for (const t of kit.tiers) {
+      assert.ok(t.items.length >= 4, `${g.slug} ${t.name}`);
+      for (const it of t.items) assert.ok(Number.isSafeInteger(it.id) && it.id > 0 && it.label, `${g.slug} ${t.name}`);
+    }
+    assert.deepEqual(g.prices, {});
+    assert.ok(g.description.length <= 160, g.slug);
+  }
+  // The new starter kit has the six items in every tier: helmet, boots, hi-vis, gloves, glasses, ear defenders.
+  const starter = kitGuides[1].blocks.find(b => b.type === 'kit');
+  for (const t of starter.tiers) assert.equal(t.items.length, 6);
+  // The arc flash kit says where the rating comes from, and is not advice.
+  const arc = kitGuides[0].blocks.find(b => b.type === 'kit');
+  assert.ok(arc.notes.some(n => /cal\/cm²/.test(n) && /risk assessment/.test(n) && /EN 61482-1-2/.test(n)));
+  assert.ok(arc.notes.some(n => /not advice/.test(n)));
+});
+
+test('L349 kits: each item with its price and the day it was checked, each tier with its total; only our product pages', () => {
+  const g = kitGuides[0];
+  const products = kitProducts(g);
+  const html = render(cgw, g, products);
+  assert.deepEqual(tiersOf(html), ['Essential', 'Standard', 'Premium']);
+  const kit = g.blocks.find(b => b.type === 'kit');
+  const byId = new Map(products.map(p => [p.id, p]));
+  for (const t of kit.tiers) {
+    const sum = Math.round(t.items.reduce((a, it) => a + byId.get(it.id).price, 0) * 100) / 100;
+    const sec = html.split(`data-tier="${t.name}"`)[1].split('</section>')[0];
+    assert.ok(sec.includes(`Total of these ${t.items.length} items`), t.name);
+    assert.ok(sec.includes(`data-price="${sum.toFixed(2)}"`), `${t.name}: total ${sum}`);
+    assert.equal((sec.match(/17 Dec 2026/g) || []).length, t.items.length, `${t.name}: the check day of every item`);
+    for (const it of t.items) assert.ok(sec.includes(`href="/product/item-${it.id}-${it.id}/"`), `${t.name}: ${it.id}`);
+  }
+  assert.ok(!/\/out\//.test(html), 'never /out/');
+  assert.ok(!/sav(e|ing)|%|discount|bundle price|\bsale\b|\bshops?\b|\bdeals?\b|lowest price|official|partner/i.test(html.split('<main')[1].split('</main>')[0].replace(/<[^>]+>/g, ' ')), 'no saving, percentage or L107 words');
+  assert.match(html, /<meta name="robots" content="index,follow">/);
+});
+
+test('L349 kits: one item gone, out of stock, at another retailer or in another currency hides its whole tier, never a partial total', () => {
+  const g = kitGuides[1];
+  const kit = g.blocks.find(b => b.type === 'kit');
+  const [ess, std, pre] = kit.tiers.map(t => t.items[0].id);
+  const cases = [
+    [{ [ess]: { gone: true } }, ['Standard', 'Premium']],
+    [{ [std]: { out: true } }, ['Essential', 'Premium']],
+    [{ [pre]: { retailer: 'Another Retailer' } }, ['Essential', 'Standard']],
+    [{ [ess]: { currency: 'EUR' }, [pre]: { gone: true } }, ['Standard']]
+  ];
+  for (const [change, shown] of cases) {
+    const html = render(cgw, g, kitProducts(g, change));
+    assert.deepEqual(tiersOf(html), shown, JSON.stringify(change));
+    assert.ok(/: not shown now, because one of its items is not available at <span translate="no">GS Workwear<\/span> at the moment\./.test(html));
+  }
+  const none = render(cgw, g, []);
+  assert.deepEqual(tiersOf(none), []);
+  assert.match(none, /<meta name="robots" content="noindex,follow">/);
 });

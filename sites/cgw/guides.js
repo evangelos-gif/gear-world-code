@@ -122,5 +122,107 @@ export default [
         ]
       }
     ]
+  },
+  // L349 (owner, 19 Dec 2026): «Σετ» on Construction Gear World, two kits, each from ONE retailer (GS Workwear) in three
+  // tiers. Product ids chosen on 21 Dec 2026 from the live database (read-only SELECTs: active, in stock, GBP, GS Workwear,
+  // a single item, not a pack or a case). A tier shows only while all its items do (src/pages/guides.js kitTier).
+  {
+    slug: 'arc-flash-kit',
+    title: 'Arc flash PPE kit in three tiers',
+    description: 'Arc flash PPE in three tiers (Essential, Standard, Premium), all from GS Workwear: the price of each item, the day we checked it and the total.',
+    written: '2026-12-21',
+    prices: {},
+    lead: [
+      'Three arc flash kits, from a coverall with an arc flash helmet, gloves and a balaclava, to a full set of layers with arc protection.',
+      'Every item is from GS Workwear, so the whole kit comes from one place. Each tier shows the price of every item, the day we last checked it and the total of the items.'
+    ],
+    howWeChose: 'We have not tested these products, and we do not score them. We picked items with arc protection that GS Workwear lists, in three tiers, and every item was in stock when we checked it. The price shown for clothing is for the size we last checked: open each item to choose your size.',
+    blocks: [
+      {
+        type: 'kit',
+        heading: 'The three arc flash kits',
+        retailer: 'GS Workwear',
+        currency: 'GBP',
+        tiers: [
+          { name: 'Essential', items: [
+            { label: 'Coverall with arc protection', id: 110942 },
+            { label: 'Arc flash helmet with visor', id: 116555 },
+            { label: 'Arc flash gloves', id: 116709 },
+            { label: 'Balaclava with arc protection', id: 117851 }
+          ] },
+          { name: 'Standard', items: [
+            { label: 'Trousers with arc protection', id: 110947 },
+            { label: 'Polo shirt with arc protection', id: 110952 },
+            { label: 'Sweatshirt with arc protection', id: 110941 },
+            { label: 'Arc flash helmet with visor', id: 116555 },
+            { label: 'Arc flash gloves', id: 116709 },
+            { label: 'Balaclava with arc protection', id: 117851 }
+          ] },
+          { name: 'Premium', items: [
+            { label: 'Hi-vis coverall with arc protection', id: 118111 },
+            { label: 'Woven jacket with arc protection', id: 110939 },
+            { label: 'Base layer top with arc protection', id: 117674 },
+            { label: 'Base layer long johns with arc protection', id: 117740 },
+            { label: 'Arc protection hood', id: 119781 },
+            { label: 'Arc flash helmet with visor', id: 116555 },
+            { label: 'Arc flash gloves', id: 116709 }
+          ] }
+        ],
+        notes: [
+          'Clothing with arc protection must match the incident energy of your task, in cal/cm², which comes from the arc flash risk assessment of your site. Check the arc rating (ATPV or EBT) and the class (EN 61482-1-2 Class 1 or Class 2) on the page of every item before you buy.',
+          'This kit is not advice for any task. Your employer or the principal contractor decides the PPE for each job.'
+        ]
+      }
+    ]
+  },
+  {
+    slug: 'new-starter-site-kit',
+    title: 'New starter site kit: helmet, boots, hi-vis, gloves, glasses and ear defenders',
+    description: 'A first PPE kit for a new starter on site, in three tiers, all from GS Workwear: the price of each item, the day we checked it and the total.',
+    written: '2026-12-21',
+    prices: {},
+    lead: [
+      'The six items most sites ask a new starter to bring on the first day: a safety helmet, safety boots, a hi-vis vest, work gloves, safety glasses and ear defenders.',
+      'Every item is from GS Workwear, so the whole kit comes from one place. Each tier shows the price of every item, the day we last checked it and the total of the items.'
+    ],
+    howWeChose: 'We have not tested these products, and we do not score them. We picked one item of each kind that GS Workwear lists, in three tiers, and every item was in stock when we checked it. The price shown for boots, vests and gloves is for the size we last checked: open each item to choose your size.',
+    blocks: [
+      {
+        type: 'kit',
+        heading: 'The three new starter kits',
+        retailer: 'GS Workwear',
+        currency: 'GBP',
+        tiers: [
+          { name: 'Essential', items: [
+            { label: 'Safety helmet', id: 105678 },
+            { label: 'Safety boots', id: 105832 },
+            { label: 'Hi-vis vest', id: 119216 },
+            { label: 'Work gloves', id: 105864 },
+            { label: 'Safety glasses', id: 116451 },
+            { label: 'Ear defenders', id: 251615 }
+          ] },
+          { name: 'Standard', items: [
+            { label: 'Safety helmet', id: 117246 },
+            { label: 'Waterproof safety boots', id: 107004 },
+            { label: 'Hi-vis vest', id: 118212 },
+            { label: 'Cut-resistant gloves', id: 116667 },
+            { label: 'Safety glasses', id: 117123 },
+            { label: 'Ear defenders', id: 117386 }
+          ] },
+          { name: 'Premium', items: [
+            { label: 'Safety helmet', id: 118764 },
+            { label: 'Safety boots', id: 117003 },
+            { label: 'Hi-vis tool vest', id: 107887 },
+            { label: 'Cut-resistant gloves', id: 116671 },
+            { label: 'Safety glasses', id: 118329 },
+            { label: 'Ear defenders', id: 117167 }
+          ] }
+        ],
+        notes: [
+          'Your site may ask for a set standard, for example S3 boots, EN ISO 20471 Class 2 hi-vis or a helmet with a chin strap. Check the site rules and your induction pack before you buy.',
+          'This kit is not advice for any task. Your employer or the principal contractor decides the PPE for each job.'
+        ]
+      }
+    ]
   }
 ];
