@@ -2961,6 +2961,29 @@ Check ($rcText.Contains('batch with its plans') -and $rcText.Contains('inventory
 & $exe -NoProfile -ExecutionPolicy Bypass -File $rcTool -Since 'yesterday' -OutDir $rcOut -NoClipboard | Out-Null
 Check ($LASTEXITCODE -eq 2) 'reports-to-clipboard: a wrong -Since stops'
 
+# 8c5. import-why.ps1 (lessons L352): read-only reasons for pairs a night run left out.
+Write-Host 'import-why.ps1'
+$iwTool = Join-Path (Join-Path $repo 'tools') 'import-why.ps1'
+$iwOut = Join-Path $work 'iw-out'
+$iwArch = Join-Path $work 'iw-archive'
+New-Item -ItemType Directory -Path $iwOut, $iwArch -Force | Out-Null
+& $exe -NoProfile -ExecutionPolicy Bypass -File $iwTool -Archive (Join-Path $work 'iw-none') -OutDir $iwOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 2) 'import-why: no feed folder, stops and changes nothing'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $iwTool -Archive $iwArch -OutDir $iwOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 2) 'import-why: no OVERNIGHT_IMPORT report, stops'
+[System.IO.File]::WriteAllText((Join-Path $iwArch 'AWIN_116033_1001.csv.gz'), 'x', (New-Object System.Text.UTF8Encoding($false)))
+(Get-Item -LiteralPath (Join-Path $iwArch 'AWIN_116033_1001.csv.gz')).LastWriteTime = (Get-Date).AddHours(-50)
+$iwRep = '  ' + [string][char]0x03AD + [string][char]0x03BE + [string][char]0x03C9 + ': bazta-ie:wgw: exit 10'
+[System.IO.File]::WriteAllText((Join-Path $iwOut 'OVERNIGHT_IMPORT_20261222_030200.txt'), ("x`r`n" + $iwRep + "`r`n"), (New-Object System.Text.UTF8Encoding($true)))
+& $exe -NoProfile -ExecutionPolicy Bypass -File $iwTool -Archive $iwArch -OutDir $iwOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0) 'import-why: reads the newest OVERNIGHT_IMPORT report, exit 0'
+$iwAll = @(Get-ChildItem -LiteralPath $iwOut -File -Filter 'IMPORT_WHY_*.txt')
+$iwText = ''
+if ($iwAll.Count -eq 1) { $iwText = [System.IO.File]::ReadAllText($iwAll[0].FullName, [System.Text.Encoding]::UTF8) }
+Check ($iwText.Contains('bazta-ie -> WGW') -and $iwText.Contains('AWIN_116033_1001.csv.gz')) 'import-why: lists the pair and its feed file'
+Check ($iwText.Contains([string][char]0x03A0 + [string][char]0x0391 + [string][char]0x039B + [string][char]0x0399 + [string][char]0x039F)) 'import-why: an old feed file is marked (Greek kept)'
+Check (@(Get-ChildItem -LiteralPath $iwArch -File).Count -eq 1) 'import-why: the feed folder is left as it was'
+
 # 8c5. cj-feed-download.ps1 (CJ Affiliate catalogues, lessons L86) with a fake CJ API (Windows only: DPAPI token file)
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'cj-feed-download.ps1 (fake CJ API)'
