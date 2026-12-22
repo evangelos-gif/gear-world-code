@@ -1,0 +1,53 @@
+// L353 (22 Dec 2026): the download lists of a night run come from the rules of its pairs, never typed by hand.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { feedIdsForPairs, readPairs } from '../../tools/pairs-feed-ids.mjs';
+
+function archive(names) {
+  const dir = mkdtempSync(join(tmpdir(), 'gw-ids-test-'));
+  for (const n of names) writeFileSync(join(dir, n), 'x');
+  return dir;
+}
+
+test('L353: pairs from a list or a file:, comments and repeats left out', () => {
+  assert.deepEqual(readPairs('bazta-ie:wgw, BAZTA-IE:wgw bad westwing-de:hgw x:tgw'), ['bazta-ie:wgw', 'westwing-de:hgw']);
+  const dir = mkdtempSync(join(tmpdir(), 'gw-pairs-'));
+  try {
+    writeFileSync(join(dir, 'p.txt'), '# head\nbazta-ie:wgw  # Awin 116033\n\nkarcher:hgw\n');
+    assert.deepEqual(readPairs('file:p.txt', dir), ['bazta-ie:wgw', 'karcher:hgw']);
+    assert.throws(() => readPairs('file:none.txt', dir), /no pairs file/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const tue = readPairs('file:tools/massive/refresh-weekly-1222.txt', process.cwd());
+  assert.ok(tue.length > 20 && tue.includes('bazta-ie:wgw') && tue.includes('westwing-de:hgw'), 'the retry list of 22 Dec 2026');
+});
+
+test('L353: each network from the files the rule reads; files no downloader writes are listed apart', async () => {
+  const dir = archive(['AWIN_116033_102157.csv.gz', 'AWIN_116033_111945.csv.gz', 'DAISYCON_20705.csv.gz', 'DAISYCON_15138_DE.csv.gz',
+    'DAISYCON_15138.csv.gz', '19475-retail-en_GB.csv.gz', 'CJ_5030015.csv.gz']);
+  try {
+    const ids = await feedIdsForPairs(['bazta-ie:wgw', 'bazta-ie:mgw', 'westwing-de:hgw', 'wb-drmartens-de:mgw', 'fila:wgw', 'karcher:hgw', 'natkina:wgw', 'no-such-rule-xyz:wgw'], { archive: dir });
+    assert.deepEqual(ids.awin, ['81625', '116033'], 'Bazta IE from its files (once), Natkina from its rule (no file yet)');
+    assert.deepEqual(ids.daisycon, ['20705']);
+    assert.deepEqual(ids.cj, ['5030015']);
+    assert.deepEqual(ids.other.map(o => o.key).sort(), ['fila', 'no-such-rule-xyz', 'wb-drmartens-de']);
+    assert.match(ids.other.find(o => o.key === 'wb-drmartens-de').why, /DAISYCON_15138_DE/);
+    assert.match(ids.other.find(o => o.key === 'fila').why, /19475-retail-en_GB/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('L353: the command line prints ASCII-only JSON (Windows PowerShell 5.1 reads it in the console code page)', () => {
+  const dir = archive(['19475-retail-en_GB.csv.gz']);
+  try {
+    const out = execFileSync(process.execPath, ['tools/pairs-feed-ids.mjs', '--pairs', 'fila:wgw,bazta-ie:wgw', '--archive', dir], { encoding: 'utf8' });
+    assert.ok(/^[\x20-\x7e]*$/.test(out), 'ASCII only');
+    const j = JSON.parse(out);
+    assert.equal(j.pairs, 2);
+    assert.deepEqual(j.awin, ['116033']);
+    assert.match(j.other[0].why, /διαβάζει/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L353 |'));
+});

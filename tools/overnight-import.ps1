@@ -21,6 +21,10 @@
        PC»), the other networks: cj-feed-download.ps1 for -Cj, rakuten-feed-download.ps1 for -Rakuten,
        adtraction-feed-download.ps1 -Step download -Market GB for -Adtraction and linkwise-feed-download.ps1 for -Linkwise,
        each with its own backup of the old copy (the tools move it to _old\<time>\ and keep it when a new one is too small).
+       With -IdsFromPairs (lessons L353, 22 Dec 2026: 48 of 108 Awin numbers typed by hand next to the pairs were wrong and
+       84 shops stayed out) the download lists come from the rules of the -Pairs themselves (tools/pairs-feed-ids.mjs, read
+       only): the network and id of each rule and the files it reads. A pair whose rule reads a file no downloader of the
+       night writes (a "<id>-retail-en_GB" file, a Daisycon file per country) is named in the plan and stays out.
     4. legacy-import-batch.ps1 WITHOUT -Apply: the dry run of -Pairs and -Sites (each new-engine shop on its own, so one
        shop's problem leaves out only that shop).
     5. legacy-import-batch.ps1 -Apply: only the pairs and shops whose dry run ended with exit 0 and, for the new-engine
@@ -39,6 +43,7 @@ param(
     [string]$Linkwise = '',
     [switch]$NoUpdates,
     [string]$Pairs = 'none',
+    [switch]$IdsFromPairs,
     [string]$Sites = '',
     [int]$FreshHours = 30,
     [switch]$PaidPlan,
@@ -106,6 +111,24 @@ $rakutenIds = @(Split-Ids $Rakuten '-Rakuten')
 $adtractionIds = @(Split-Ids $Adtraction '-Adtraction')
 $linkwiseIds = @(Split-Ids $Linkwise '-Linkwise')
 
+# -IdsFromPairs (L353): the download lists from the rules of the pairs (read-only helper), added to any typed list.
+$otherPairs = @()
+if ($IdsFromPairs) {
+    if (-not $Pairs -or $Pairs -eq 'none') { Say '-IdsFromPairs θέλει και -Pairs. Τίποτα δεν άλλαξε.' 'Red'; Finish 2 }
+    $helper = Join-Path $PSScriptRoot 'pairs-feed-ids.mjs'
+    $idsText = ''
+    try { $idsText = (& node $helper '--pairs' $Pairs '--archive' $Archive '--root' (Split-Path -Parent $PSScriptRoot)) -join '' } catch { $idsText = '' }
+    if ($LASTEXITCODE -ne 0 -or -not $idsText) { Say 'Δεν βγήκαν οι λίστες λήψης από τα ζεύγη (L353). Τίποτα δεν άλλαξε.' 'Red'; Finish 2 }
+    $ids = $idsText | ConvertFrom-Json
+    foreach ($x in @($ids.awin)) { if ($awinIds -notcontains [string]$x) { $awinIds += [string]$x } }
+    foreach ($x in @($ids.daisycon)) { if ($daisyIds -notcontains [string]$x) { $daisyIds += [string]$x } }
+    foreach ($x in @($ids.cj)) { if ($cjIds -notcontains [string]$x) { $cjIds += [string]$x } }
+    foreach ($x in @($ids.rakuten)) { if ($rakutenIds -notcontains [string]$x) { $rakutenIds += [string]$x } }
+    foreach ($x in @($ids.adtraction)) { if ($adtractionIds -notcontains [string]$x) { $adtractionIds += [string]$x } }
+    foreach ($x in @($ids.linkwise)) { if ($linkwiseIds -notcontains [string]$x) { $linkwiseIds += [string]$x } }
+    $otherPairs = @($ids.other | Where-Object { $_ })
+}
+
 # -Sites 'sgw:20372+86257,tgw:62773' -> one entry per shop ('sgw:20372', 'sgw:86257', 'tgw:62773').
 $siteEntries = @()
 foreach ($e in ($Sites -split ',')) {
@@ -165,6 +188,10 @@ else { Say '  1. ALL UPDATES: τα 13 sites και η Group από αυτή τη
 Say ('  2. Λήψη feeds Awin: {0} καταστήματα ({1}).' -f $awinIds.Count, ($awinIds -join ', '))
 Say ('  3. Λήψη feeds Daisycon ({0}): {1} προγράμματα ({2}).' -f $DaisyconCurrency, $daisyIds.Count, ($daisyIds -join ', '))
 Say ('     Και των άλλων δικτύων (L347): CJ {0}, Rakuten {1}, Adtraction {2}, Linkwise {3}.' -f $cjIds.Count, $rakutenIds.Count, $adtractionIds.Count, $linkwiseIds.Count)
+if ($IdsFromPairs) {
+    Say '     Οι λίστες λήψης βγήκαν από τους κανόνες των ζευγών (L353), όχι γραμμένες με το χέρι.'
+    foreach ($o in $otherPairs) { Say ('     ΕΞΩ (θέλει δική του λήψη): {0}: {1}' -f $o.key, $o.why) }
+}
 Say ('  4. Δοκιμή (μόνο ανάγνωση) της εισαγωγής: ζεύγη {0}, καταστήματα νέας μηχανής {1}.' -f $Pairs, $siteEntries.Count)
 Say ('  5. Εισαγωγή μόνο όσων πέρασαν τη δοκιμή, με feed των τελευταίων {0} ωρών. Το καθένα παίρνει πρώτα το δικό του σημείο επαναφοράς.' -f $FreshHours)
 Say ''

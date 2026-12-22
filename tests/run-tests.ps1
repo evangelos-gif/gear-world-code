@@ -8354,6 +8354,23 @@ try {
     Check ([array]::IndexOf($ovOrder, 'linkwise-feed-download') -lt [array]::IndexOf($ovOrder, 'legacy-import-batch')) 'overnight import: every download before the dry run'
     Check ($c.Contains('legacy-import-batch apply=True approve=EGKRINO ALL IMPORTS') -and $c.Contains('sites=agw:20228,sgw:20607,sgw:85619 paid=True')) 'overnight import: a shop of the new engine with a fresh LINKWISE_ file (SGW 85619 here) is imported'
     Check ((Run-OV @('-Cj', '12a4', '-Apply', '-Approve', 'EGKRINO ALL UPDATES ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import: a wrong number in -Cj stops before anything runs'
+    # 22 Dec 2026 (L353): with -IdsFromPairs the download lists come from the rules of the pairs (tools/pairs-feed-ids.mjs,
+    # a stand-in here that prints what the real one prints), added to the typed lists; a pair with its own files is named.
+    $ovIdsFake = "process.stdout.write('{`"pairs`":3,`"awin`":[`"116033`",`"20228`"],`"daisycon`":[`"20705`"],`"cj`":[],`"rakuten`":[`"44648`"],`"adtraction`":[],`"linkwise`":[],`"other`":[{`"key`":`"fila`",`"why`":`"\\u03b4\\u03b9\\u03b1\\u03b2\\u03ac\\u03b6\\u03b5\\u03b9 19475-retail-en_GB.csv.gz`"}]}');"
+    [System.IO.File]::WriteAllText((Join-Path $ovTools 'pairs-feed-ids.mjs'), $ovIdsFake, (New-Object System.Text.UTF8Encoding($false)))
+    Get-ChildItem -LiteralPath $ovOut -File -Filter 'OVERNIGHT_IMPORT_*.txt' | Remove-Item
+    $code = Run-OV @('-NoUpdates', '-IdsFromPairs', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')
+    $c = OV-Calls
+    Check ($code -eq 0) 'overnight import -IdsFromPairs: exit 0'
+    Check ($c.Contains('awin-feed-download apply=True') -and $c.Contains('adv=20228,85621,116033 ')) 'overnight import -IdsFromPairs: the Awin numbers of the rules are added to the typed ones, each once'
+    Check ($c.Contains('prog=20607,20705 ')) 'overnight import -IdsFromPairs: the Daisycon programmes of the rules are added'
+    Check ($c.Contains('rakuten-feed-download apply=True') -and $c.Contains('adv=44648 ')) 'overnight import -IdsFromPairs: a Rakuten shop of the pairs is downloaded too'
+    $ovRep = @(Get-ChildItem -LiteralPath $ovOut -File -Filter 'OVERNIGHT_IMPORT_*.txt' | Sort-Object LastWriteTime)
+    $ovRepText = ''
+    if ($ovRep.Count -gt 0) { $ovRepText = [System.IO.File]::ReadAllText($ovRep[$ovRep.Count - 1].FullName, [System.Text.Encoding]::UTF8) }
+    Check ($ovRepText.Contains('fila: ' + [string][char]0x03B4 + [string][char]0x03B9 + [string][char]0x03B1 + [string][char]0x03B2 + [string][char]0x03AC + [string][char]0x03B6 + [string][char]0x03B5 + [string][char]0x03B9 + ' 19475-retail-en_GB')) 'overnight import -IdsFromPairs: a pair with its own files is named in the report (Greek kept)'
+    Remove-Item -LiteralPath (Join-Path $ovTools 'pairs-feed-ids.mjs') -Force
+    Check ((Run-OV @('-NoUpdates', '-IdsFromPairs', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import -IdsFromPairs: without the lists nothing runs'
     # 16 Dec 2026 (L323): ATP Autoteile DE stopped at SQL file 172 of 251 on "File could not be uploaded ... InternalError".
     foreach ($ovSite in @('agw', 'bgw', 'sgw', 'tgw', 'vgw', 'pgw', 'zgw')) {
         $ovT = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($ovSite + '-cloudflare.ps1')))

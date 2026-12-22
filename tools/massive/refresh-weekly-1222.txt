@@ -1,0 +1,82 @@
+# Weekly refresh, retry of Tuesday 22 Dec 2026, chat 3 (lessons L353): the pairs of refresh-weekly-1221.txt that stayed out
+# on 21 Dec only because the download lists typed by hand next to that file were wrong (48 of 108 Awin numbers, 7 of 68
+# Daisycon, 1 of 19 Adtraction), found by tools/import-why.ps1 (L352). Run with tools/overnight-import.ps1 -NoUpdates
+# -IdsFromPairs: the download lists come from these rules. Left out, with the reason (no feed can refresh them tonight):
+#   bioethanol-uk: Daisycon 15514: κανένα feed (HTTP 204)
+#   extremecomfort: Awin 122644: όχι στη λίστα της Awin
+#   fila: Awin 19475: δεν είμαστε πια στη λίστα της Awin
+#   homespace: διαβάζει 129637-retail-en_GB (δική του λήψη)
+#   karcher: CJ 5030015: ήρθαν 489 προϊόντα αντί για 1.037, κρατήθηκε το παλιό (απόφαση)
+#   otra: Awin 96299: όχι στη λίστα της Awin
+#   sleepandbeyond-us: Awin 91147: όχι στη λίστα της Awin
+#   tsarbomba-us: Awin 109230: όχι στη λίστα της Awin
+#   wa-vincasa-de: Daisycon 20840: κανένα feed (HTTP 204)
+#   wb-drmartens-de: διαβάζει DAISYCON_15138_DE (λήψη ανά χώρα)
+#   wb-drmartens-nl: διαβάζει DAISYCON_15138_NL (λήψη ανά χώρα)
+#   wc-ogstreetwear-us: Awin 131731: όχι στη λίστα της Awin
+#   wc-serwall-us: Awin 107462: όχι στη λίστα της Awin
+#   wd-biocheminee-fr: Daisycon 15521: κανένα feed (HTTP 204)
+#   wd-bioetanol-es: Daisycon 20104: κανένα feed (HTTP 204)
+#   wd-bioetanolo-it: Daisycon 20103: κανένα feed (HTTP 204)
+#   we-vincasa-fr: Daisycon 20838: κανένα feed (HTTP 204)
+#   we-vincasa-uk: Daisycon 20839: κανένα feed (HTTP 204)
+#   wh-didriksons-uk: Awin 127569: όχι στη λίστα της Awin
+wa-princesspolly-us:wgw  # rakuten 44648 Princess Polly US: 3737 active, 3737 before 11 Dec
+wd-kuishi-uk:hgw  # awin 111020 Kuishi UK: 92 active, 92 before 11 Dec
+we-ningo-us:cgw  # awin 130241 NinGo US: 38 active, 38 before 11 Dec
+we-lightsin-uk:hgw  # awin 106979 Lightsin UK: 325 active, 325 before 11 Dec
+we-papersmiths-uk:hgw  # awin 116341 Papersmiths UK: 360 active, 360 before 11 Dec
+we-rollda-us:mgw  # awin 130239 Rollda US: 5 active, 5 before 11 Dec
+wh-houkematools-nl:cgw  # daisycon 18769 HoukemaTools NL: 955 active, 955 before 11 Dec
+ha-gbyarn-uk:hgw  # awin 114768 The Great British Yarn Company: 126 active, 126 before 11 Dec
+onlinebedrooms-uk:hgw  # adtraction 2066244013 Online Bedrooms: 151 active, 151 before 11 Dec
+grabo:cgw  # awin 129497 GRABO: 48 active, 48 before 11 Dec
+walabot-us:cgw  # awin 69986 Walabot: 6 active, 6 before 11 Dec
+wuben-us:cgw  # awin 92053 WUBEN: 35 active, 35 before 11 Dec
+bazta-ie:ggw  # awin 116033 Bazta IE: 28 active, 28 before 11 Dec
+cheapfurniture:ggw  # awin 107998 Cheap Furniture Warehouse: 118 active, 118 before 11 Dec
+everywherechair-us:ggw  # awin 88003 Everywhere Chair: 111 active, 111 before 11 Dec
+wa-wildguarder-us:ggw  # awin 126831 WILDGUARDER US: 5 active, 5 before 11 Dec
+bazta-ie:hgw  # awin 116033 Bazta IE: 1147 active, 1147 before 11 Dec
+buture-us:hgw  # awin 83139 Buture: 30 active, 30 before 11 Dec
+cheapfurniture:hgw  # awin 107998 Cheap Furniture Warehouse: 1341 active, 1341 before 11 Dec
+inspecial-home-us:hgw  # awin 84569 INSPECIAL HOME: 221 active, 221 before 11 Dec
+meeden-us:hgw  # awin 98529 MEEDEN: 178 active, 178 before 11 Dec
+narwal-eu:hgw  # awin 131578 Narwal EU: 8 active, 8 before 11 Dec
+superarearugs-us:hgw  # awin 88509 Super Area Rugs: 172 active, 172 before 11 Dec
+wa-cosori-de:hgw  # awin 112896 COSORI DE: 21 active, 21 before 11 Dec
+wa-houseoflamps-us:hgw  # awin 130277 House of Lamps US: 435 active, 435 before 11 Dec
+wa-kochblume-de:hgw  # awin 78872 Kochblume DE: 105 active, 105 before 11 Dec
+bazta-ie:kgw  # awin 116033 Bazta IE: 2261 active, 2261 before 11 Dec
+chessstore-us:kgw  # awin 88289 The Chess Store: 150 active, 150 before 11 Dec
+nortiv8-us:kgw  # awin 76026 NORTIV 8: 4 active, 4 before 11 Dec
+reima-us:kgw  # awin 92285 Reima: 234 active, 234 before 11 Dec
+robotime-us:kgw  # awin 93543 Robotime: 318 active, 318 before 11 Dec
+upper-us:kgw  # awin 97753 UPPER: 22 active, 22 before 11 Dec
+bazta-ie:mgw  # awin 116033 Bazta IE: 590 active, 590 before 11 Dec
+buycoolshirts-us:mgw  # awin 77304 Buycoolshirts: 535 active, 535 before 11 Dec
+catfootwear:mgw  # awin 125736 CAT Footwear: 80 active, 80 before 11 Dec
+chamaripa-us:mgw  # awin 90789 Chamaripa: 280 active, 280 before 11 Dec
+efootwear-us:mgw  # awin 90809 eFootwear: 533 active, 533 before 11 Dec
+nortiv8-us:mgw  # awin 76026 NORTIV 8: 98 active, 98 before 11 Dec
+wa-brunomarc-us:mgw  # awin 76024 Bruno Marc US: 267 active, 267 before 11 Dec
+wc-hottperfume-us:mgw  # awin 87957 HottPerfume US: 222 active, 222 before 11 Dec
+aljazeera:wgw  # awin 128425 Al Jazeera Perfumes: 156 active, 156 before 11 Dec
+bazta-ie:wgw  # awin 116033 Bazta IE: 2620 active, 2620 before 11 Dec
+catfootwear:wgw  # awin 125736 CAT Footwear: 4 active, 4 before 11 Dec
+chamaripa-us:wgw  # awin 90789 Chamaripa: 56 active, 56 before 11 Dec
+dima-eyewear-us:wgw  # awin 128033 Dima Eyewear: 440 active, 440 before 11 Dec
+efootwear-us:wgw  # awin 90809 eFootwear: 480 active, 480 before 11 Dec
+kixies-us:wgw  # awin 93483 Kixies: 80 active, 80 before 11 Dec
+luxefashion:wgw  # awin 126787 Luxefashion Clothing: 12240 active, 12239 before 11 Dec
+macian:wgw  # awin 113756 Macian: 17 active, 17 before 11 Dec
+natkina:wgw  # awin 81625 Natkina: 543 active, 543 before 11 Dec
+needsnolabel:wgw  # awin 78586 Needs No Label: 112 active, 112 before 11 Dec
+nortiv8-us:wgw  # awin 76026 NORTIV 8: 35 active, 35 before 11 Dec
+silvercloud:wgw  # awin 102901 Silver Cloud Beauty: 51 active, 51 before 11 Dec
+westwing-de:hgw  # daisycon 20705 Westwing DE: 9946 active, 9946 before 11 Dec
+westwing-es:hgw  # daisycon 20708 Westwing ES: 5994 active, 5994 before 11 Dec
+westwing-fr:hgw  # daisycon 20706 Westwing FR: 5991 active, 5991 before 11 Dec
+westwing-it:hgw  # daisycon 20707 Westwing IT: 5987 active, 5987 before 11 Dec
+woodwick-nl:hgw  # daisycon 21919 WoodWick NL: 158 active, 158 before 11 Dec
+xpluswear:wgw  # daisycon 20417 Xpluswear: 268 active, 268 before 11 Dec
