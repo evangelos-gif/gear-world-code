@@ -30,6 +30,7 @@ param(
     [string]$Archive = '',
     [string]$KeyFile = '',
     [string]$BaseUrl = 'https://productdata.awin.com',
+    [string]$AcceptSmaller = '',
     [string]$OutDir = '',
     [switch]$NoClipboard
 )
@@ -107,6 +108,9 @@ if ($Apply) {
 $host1 = ([uri]$BaseUrl).Host
 if ($host1 -ne 'productdata.awin.com' -and $host1 -ne '127.0.0.1') { Say 'Μη αναμενόμενη διεύθυνση λήψης.' 'Red'; Finish 2 }
 $ids = @($Advertiser | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{2,9}$') { Say ('Λάθος αριθμός καταστήματος: {0}' -f $_) 'Red'; Finish 2 }; $_ })
+# -AcceptSmaller (L354): the shops (Awin number or feed number) whose smaller feed the owner accepts, because the shop
+# really has fewer products now; for every other shop a download with less than half the rows keeps the old copy.
+$acceptIds = @(($AcceptSmaller -split '[,\s]+') | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{2,9}$') { Say ('Λάθος αριθμός στο -AcceptSmaller: {0}' -f $_) 'Red'; Finish 2 }; $_ })
 $refreshIds = @($Refresh -split '[,\s]+' | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{2,9}$') { Say ('Λάθος αριθμός καταστήματος στο -Refresh: {0}' -f $_) 'Red'; Finish 2 }; $_ })
 if (-not (Test-Path -LiteralPath $Archive)) { Say ('Δεν βρήκα τον φάκελο των feeds: {0}' -f $Archive) 'Red'; Finish 2 }
 
@@ -233,8 +237,12 @@ foreach ($t in $todo) {
         $oldRows = [int](((([string]($oc -join ' ')).Trim() -split '\s+') | Select-Object -Last 1))
     }
     if ($oldRows -ge 100 -and $newRows -lt ($oldRows / 2)) {
-        Say ('{0}: ήρθαν {1} γραμμές, ενώ το παλιό είχε {2}. Μάλλον κάτι πήγε στραβά, κράτησα το παλιό (το νέο έμεινε ως .part για έλεγχο).' -f $t.name, $newRows, $oldRows) 'Yellow'
-        continue
+        if ($acceptIds -contains [string]$t.id -or $acceptIds -contains [string]$t.fid) {
+            Say ('{0}: ήρθαν {1} γραμμές, ενώ το παλιό είχε {2}. Το δέχομαι, όπως το αποφάσισες (-AcceptSmaller, L354).' -f $t.name, $newRows, $oldRows) 'Yellow'
+        } else {
+            Say ('{0}: ήρθαν {1} γραμμές, ενώ το παλιό είχε {2}. Μάλλον κάτι πήγε στραβά, κράτησα το παλιό (το νέο έμεινε ως .part για έλεγχο).' -f $t.name, $newRows, $oldRows) 'Yellow'
+            continue
+        }
     }
     if (Test-Path -LiteralPath $t.local) {
         if (-not (Test-Path -LiteralPath $oldDir)) { New-Item -ItemType Directory -Path $oldDir -Force | Out-Null }

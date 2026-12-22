@@ -25,6 +25,10 @@
        84 shops stayed out) the download lists come from the rules of the -Pairs themselves (tools/pairs-feed-ids.mjs, read
        only): the network and id of each rule and the files it reads. A pair whose rule reads a file no downloader of the
        night writes (a "<id>-retail-en_GB" file, a Daisycon file per country) is named in the plan and stays out.
+       -AcceptSmaller 'awin:131578,rakuten:44648,cj:5030015' (lessons L354, 22 Dec 2026): the shops whose smaller feed the
+       owner accepts because the shop really has fewer products now (Princess Polly 14,376 of 32,848, Narwal 28 of 132,
+       Karcher 489 of 1,037 after the Christmas season). Without it a download with less than half the rows keeps the
+       old copy, the shop's feed stays old and the shop stays out. The plan lists them before the phrase.
     4. legacy-import-batch.ps1 WITHOUT -Apply: the dry run of -Pairs and -Sites (each new-engine shop on its own, so one
        shop's problem leaves out only that shop).
     5. legacy-import-batch.ps1 -Apply: only the pairs and shops whose dry run ended with exit 0 and, for the new-engine
@@ -44,6 +48,7 @@ param(
     [switch]$NoUpdates,
     [string]$Pairs = 'none',
     [switch]$IdsFromPairs,
+    [string]$AcceptSmaller = '',
     [string]$Sites = '',
     [int]$FreshHours = 30,
     [switch]$PaidPlan,
@@ -129,6 +134,20 @@ if ($IdsFromPairs) {
     $otherPairs = @($ids.other | Where-Object { $_ })
 }
 
+# -AcceptSmaller 'awin:131578,rakuten:44648,cj:5030015' (L354): the owner's decision that these shops' smaller feed is
+# right; each download tool gets its own numbers.
+$acceptAwin = @(); $acceptCj = @(); $acceptRakuten = @(); $acceptNames = @()
+foreach ($x in ($AcceptSmaller -split ',')) {
+    $t = $x.Trim().ToLower()
+    if (-not $t) { continue }
+    if ($t -notmatch '^(awin|cj|rakuten):([0-9]{2,12})$') { Say ('Λάθος στο -AcceptSmaller: {0} (γράφεται awin:<αριθμός>, cj:<αριθμός> ή rakuten:<αριθμός>). Τίποτα δεν άλλαξε.' -f $x) 'Red'; Finish 2 }
+    $net = $Matches[1]; $num = $Matches[2]
+    if ($net -eq 'awin') { $acceptAwin += $num; $inList = ($awinIds -contains $num) }
+    elseif ($net -eq 'cj') { $acceptCj += $num; $inList = ($cjIds -contains $num) }
+    else { $acceptRakuten += $num; $inList = ($rakutenIds -contains $num) }
+    if ($inList) { $acceptNames += ('{0} {1}' -f $net, $num) } else { $acceptNames += ('{0} {1} (δεν είναι στη λίστα λήψης απόψε)' -f $net, $num) }
+}
+
 # -Sites 'sgw:20372+86257,tgw:62773' -> one entry per shop ('sgw:20372', 'sgw:86257', 'tgw:62773').
 $siteEntries = @()
 foreach ($e in ($Sites -split ',')) {
@@ -192,6 +211,7 @@ if ($IdsFromPairs) {
     Say '     Οι λίστες λήψης βγήκαν από τους κανόνες των ζευγών (L353), όχι γραμμένες με το χέρι.'
     foreach ($o in $otherPairs) { Say ('     ΕΞΩ (θέλει δική του λήψη): {0}: {1}' -f $o.key, $o.why) }
 }
+if ($acceptNames.Count -gt 0) { Say ('     Μικρότερο feed που δέχεσαι (δική σου απόφαση, L354): {0}. Για όλα τα άλλα, αν έρθουν λιγότερα από τα μισά, μένει το παλιό.' -f ($acceptNames -join ', ')) }
 Say ('  4. Δοκιμή (μόνο ανάγνωση) της εισαγωγής: ζεύγη {0}, καταστήματα νέας μηχανής {1}.' -f $Pairs, $siteEntries.Count)
 Say ('  5. Εισαγωγή μόνο όσων πέρασαν τη δοκιμή, με feed των τελευταίων {0} ωρών. Το καθένα παίρνει πρώτα το δικό του σημείο επαναφοράς.' -f $FreshHours)
 Say ''
@@ -249,7 +269,9 @@ $c2 = 0
 if ($awinIds.Count -gt 0) {
     Say ''
     Say ('===== 2/5 Λήψη feeds Awin ({0}) =====' -f (Get-Date -Format 'HH:mm')) 'Cyan'
-    $c2 = Run-Tool 'awin-feed-download' @('-Advertiser', ($awinIds -join ','), '-Apply', '-Approve', 'EGKRINO FEED DOWNLOAD', '-OutDir', $OutDir, '-NoClipboard')
+    $awinArgs = @('-Advertiser', ($awinIds -join ','), '-Apply', '-Approve', 'EGKRINO FEED DOWNLOAD', '-OutDir', $OutDir, '-NoClipboard')
+    if ($acceptAwin.Count -gt 0) { $awinArgs += @('-AcceptSmaller', ($acceptAwin -join ',')) }
+    $c2 = Run-Tool 'awin-feed-download' $awinArgs
     Say ('Λήψη Awin: exit {0}' -f $c2)
 }
 
@@ -264,16 +286,18 @@ if ($daisyIds.Count -gt 0) {
 
 # 3. The other networks (L347): each tool keeps the old copy, and a download with less than half the products is not used.
 $others = @(
-    @{ ids = $cjIds; name = 'CJ'; tool = 'cj-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO CJ FEED DOWNLOAD' },
-    @{ ids = $rakutenIds; name = 'Rakuten'; tool = 'rakuten-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO RAKUTEN FEED DOWNLOAD' },
-    @{ ids = $adtractionIds; name = 'Adtraction'; tool = 'adtraction-feed-download'; args = @('-Step', 'download', '-Market', 'GB', '-Program'); phrase = 'EGKRINO ADTRACTION FEED DOWNLOAD' },
-    @{ ids = $linkwiseIds; name = 'Linkwise'; tool = 'linkwise-feed-download'; args = @('-Program'); phrase = 'EGKRINO LINKWISE FEED DOWNLOAD' }
+    @{ ids = $cjIds; name = 'CJ'; tool = 'cj-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO CJ FEED DOWNLOAD'; accept = $acceptCj },
+    @{ ids = $rakutenIds; name = 'Rakuten'; tool = 'rakuten-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO RAKUTEN FEED DOWNLOAD'; accept = $acceptRakuten },
+    @{ ids = $adtractionIds; name = 'Adtraction'; tool = 'adtraction-feed-download'; args = @('-Step', 'download', '-Market', 'GB', '-Program'); phrase = 'EGKRINO ADTRACTION FEED DOWNLOAD'; accept = @() },
+    @{ ids = $linkwiseIds; name = 'Linkwise'; tool = 'linkwise-feed-download'; args = @('-Program'); phrase = 'EGKRINO LINKWISE FEED DOWNLOAD'; accept = @() }
 )
 foreach ($o in $others) {
     if (@($o.ids).Count -eq 0) { continue }
     Say ''
     Say ('===== 3/5 Λήψη feeds {0} ({1}) =====' -f $o.name, (Get-Date -Format 'HH:mm')) 'Cyan'
-    $co = Run-Tool $o.tool ($o.args + @((@($o.ids) -join ','), '-Apply', '-Approve', $o.phrase, '-OutDir', $OutDir, '-NoClipboard'))
+    $oArgs = $o.args + @((@($o.ids) -join ','), '-Apply', '-Approve', $o.phrase, '-OutDir', $OutDir, '-NoClipboard')
+    if (@($o.accept).Count -gt 0) { $oArgs += @('-AcceptSmaller', (@($o.accept) -join ',')) }
+    $co = Run-Tool $o.tool $oArgs
     Say ('Λήψη {0}: exit {1}' -f $o.name, $co)
 }
 

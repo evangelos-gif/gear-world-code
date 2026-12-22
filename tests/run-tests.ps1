@@ -2561,6 +2561,19 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $b = [System.IO.File]::ReadAllBytes($new)
         Check ($b[0] -eq 0x1f -and $b[1] -eq 0x8b) 'feed download: the new feed is in place'
         Check (@(Get-ChildItem -LiteralPath (Join-Path $fdArch '_old') -Recurse -File -Filter 'AWIN_30645_116078.csv.gz').Count -eq 1) 'feed download: the old copy is kept in _old'
+        # 22 Dec 2026 (L354): a feed with less than half the rows of the old copy keeps the old copy, unless the owner
+        # accepts that shop's smaller feed with -AcceptSmaller (Narwal EU: 28 rows of 132, the shop really has 28 now).
+        $bigCsv = "aw_product_id,product_name,merchant_deep_link,search_price`n" + ((1..150 | ForEach-Object { '{0},Item {0},https://www.coes.co.uk/products/i{0},10' -f $_ }) -join "`n") + "`n"
+        $bigFs = [System.IO.File]::Create($new)
+        $bigGz = New-Object System.IO.Compression.GZipStream($bigFs, [System.IO.Compression.CompressionMode]::Compress)
+        $bigBytes = [System.Text.Encoding]::UTF8.GetBytes($bigCsv)
+        $bigGz.Write($bigBytes, 0, $bigBytes.Length); $bigGz.Close(); $bigFs.Close()
+        $bigHash = (Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash
+        Check ((Run-Fd @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ FEED DOWNLOAD')) -eq 0 -and (Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash -eq $bigHash -and (Test-Path -LiteralPath ($new + '.part'))) 'feed download (L354): 2 rows instead of 150 keep the old copy, the new one stays as .part'
+        Check ((Run-Fd @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ FEED DOWNLOAD', '-AcceptSmaller', 'x1')) -eq 2 -and (Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash -eq $bigHash) 'feed download (L354): a wrong number in -AcceptSmaller stops and changes nothing'
+        Check ((Run-Fd @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ FEED DOWNLOAD', '-AcceptSmaller', '30645')) -eq 0 -and (Get-FileHash -LiteralPath $new -Algorithm SHA256).Hash -ne $bigHash) 'feed download -AcceptSmaller (L354): the smaller feed of the accepted shop is used'
+        $fdAcc = [System.IO.File]::ReadAllText((@(Get-ChildItem -LiteralPath $fdOut -Filter '*.txt' | Sort-Object LastWriteTime) | Select-Object -Last 1).FullName)
+        Check ($fdAcc.Contains('-AcceptSmaller, L354') -and $fdAcc.Contains('πριν 150')) 'feed download -AcceptSmaller (L354): the report says the smaller feed was accepted'
         $all = (@(Get-ChildItem -LiteralPath $fdOut -Filter '*.txt') | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join ' '
         Check (-not $all.Contains($fdKey)) 'feed download: the key is in no report'
         Check ((Run-Fd @('-AllJoined')) -eq 0) 'feed download -AllJoined: exit 0'
@@ -8285,9 +8298,10 @@ foreach ($d in @($ovTools, $ovOut, $ovArch)) { New-Item -ItemType Directory -For
 Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') 'overnight-import.ps1') -Destination $ovTools
 $ovFake = @'
 param([string]$Step, [switch]$Apply, [string]$Approve, [string]$OutDir, [switch]$NoClipboard, [string]$Advertiser, [string]$Program,
-      [string]$Country, [string]$Currency, [string]$Pairs, [string]$Sites, [int]$FreshHours, [switch]$PaidPlan, [string]$Market)
+      [string]$Country, [string]$Currency, [string]$Pairs, [string]$Sites, [int]$FreshHours, [switch]$PaidPlan, [string]$Market,
+      [string]$AcceptSmaller)
 $name = [System.IO.Path]::GetFileNameWithoutExtension($MyInvocation.MyCommand.Path)
-Add-Content -LiteralPath $env:GW_OV_LOG -Value ('{0} apply={1} approve={2} pairs={3} sites={4} paid={5} country={6} currency={7} adv={8} prog={9} step={10} market={11}' -f $name, $Apply, $Approve, $Pairs, $Sites, $PaidPlan, $Country, $Currency, $Advertiser, $Program, $Step, $Market)
+Add-Content -LiteralPath $env:GW_OV_LOG -Value ('{0} apply={1} approve={2} pairs={3} sites={4} paid={5} country={6} currency={7} adv={8} prog={9} step={10} market={11} accept={12}' -f $name, $Apply, $Approve, $Pairs, $Sites, $PaidPlan, $Country, $Currency, $Advertiser, $Program, $Step, $Market, $AcceptSmaller)
 if ($name -eq 'sites-update-all' -and $env:GW_OV_UPDATE_EXIT) { exit ([int]$env:GW_OV_UPDATE_EXIT) }
 if ($name -eq 'legacy-import-batch') {
     $lines = @('IMPORT BATCH')
@@ -8369,6 +8383,27 @@ try {
     $ovRepText = ''
     if ($ovRep.Count -gt 0) { $ovRepText = [System.IO.File]::ReadAllText($ovRep[$ovRep.Count - 1].FullName, [System.Text.Encoding]::UTF8) }
     Check ($ovRepText.Contains('fila: ' + [string][char]0x03B4 + [string][char]0x03B9 + [string][char]0x03B1 + [string][char]0x03B2 + [string][char]0x03AC + [string][char]0x03B6 + [string][char]0x03B5 + [string][char]0x03B9 + ' 19475-retail-en_GB')) 'overnight import -IdsFromPairs: a pair with its own files is named in the report (Greek kept)'
+    $ovPrevAwin = @($c -split "`r?`n" | Where-Object { $_ -like 'awin-feed-download *' }) -join ''
+    Check ($ovPrevAwin.EndsWith('accept=')) 'overnight import: without -AcceptSmaller no tool is told to accept a smaller feed'
+    # 22 Dec 2026 (L354): -AcceptSmaller 'awin:..,rakuten:..,cj:..' gives each download tool the shops whose smaller feed
+    # the owner accepts, names them in the plan, and a wrong entry stops before anything runs.
+    Get-ChildItem -LiteralPath $ovOut -File -Filter 'OVERNIGHT_IMPORT_*.txt' | Remove-Item
+    $code = Run-OV @('-NoUpdates', '-IdsFromPairs', '-AcceptSmaller', 'awin:116033, rakuten:44648,cj:5030015', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')
+    $c = OV-Calls
+    $ovAwinLine = @($c -split "`r?`n" | Where-Object { $_ -like 'awin-feed-download *' }) -join ''
+    $ovRakLine = @($c -split "`r?`n" | Where-Object { $_ -like 'rakuten-feed-download *' }) -join ''
+    Check ($code -eq 0 -and $ovAwinLine.EndsWith('accept=116033') -and $ovRakLine.EndsWith('accept=44648')) 'overnight import -AcceptSmaller (L354): the Awin and Rakuten tools get their own accepted shops'
+    $ovDcLine = @($c -split "`r?`n" | Where-Object { $_ -like 'daisycon-feed-download *' }) -join ''
+    Check ($ovDcLine.EndsWith('accept=')) 'overnight import -AcceptSmaller (L354): a tool without -AcceptSmaller gets none'
+    $ovRep = @(Get-ChildItem -LiteralPath $ovOut -File -Filter 'OVERNIGHT_IMPORT_*.txt' | Sort-Object LastWriteTime)
+    $ovAccText = ''
+    if ($ovRep.Count -gt 0) { $ovAccText = [System.IO.File]::ReadAllText($ovRep[$ovRep.Count - 1].FullName, [System.Text.Encoding]::UTF8) }
+    Check ($ovAccText.Contains('L354): awin 116033, rakuten 44648, cj 5030015 (')) 'overnight import -AcceptSmaller (L354): the plan names every accepted shop, and one not downloaded tonight'
+    Check ((Run-OV @('-NoUpdates', '-IdsFromPairs', '-AcceptSmaller', 'bol:123', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import -AcceptSmaller (L354): a wrong entry stops before anything runs'
+    foreach ($asTool in @('rakuten-feed-download', 'cj-feed-download')) {
+        $asSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($asTool + '.ps1')))
+        Check ($asSrc.Contains('[string]$AcceptSmaller') -and $asSrc.Contains('$acceptIds -contains') -and $asSrc.Contains('-AcceptSmaller, L354') -and $asSrc.Contains('$newRows -lt ($oldRows / 2)')) ('{0} (L354): below half the rows the old copy stays, unless the owner accepts that shop with -AcceptSmaller' -f $asTool)
+    }
     Remove-Item -LiteralPath (Join-Path $ovTools 'pairs-feed-ids.mjs') -Force
     Check ((Run-OV @('-NoUpdates', '-IdsFromPairs', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import -IdsFromPairs: without the lists nothing runs'
     # 16 Dec 2026 (L323): ATP Autoteile DE stopped at SQL file 172 of 251 on "File could not be uploaded ... InternalError".

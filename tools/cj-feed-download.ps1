@@ -45,6 +45,7 @@ param(
     [string]$PropertyId = '101917444',
     [string]$Api = 'https://ads.api.cj.com/query',
     [int]$PauseMs = 1000,
+    [string]$AcceptSmaller = '',
     [string]$OutDir = '',
     [switch]$NoClipboard
 )
@@ -150,6 +151,8 @@ if ($apiHost -ne 'ads.api.cj.com' -and $apiHost -ne '127.0.0.1') { Say 'Μη α�
 $lookupHost = ([uri]$LookupApi).Host
 if ($lookupHost -ne 'advertiser-lookup.api.cj.com' -and $lookupHost -ne '127.0.0.1') { Say 'Μη αναμενόμενη διεύθυνση του CJ (lookup).' 'Red'; Finish 2 }
 $ids = @($Advertiser | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{3,12}$') { Say ('Λάθος αριθμός καταστήματος CJ: {0}' -f $_) 'Red'; Finish 2 }; $_ })
+# -AcceptSmaller (L354): the CJ shops whose smaller catalogue the owner accepts (the shop really has fewer products now).
+$acceptIds = @(($AcceptSmaller -split '[,\s]+') | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{3,12}$') { Say ('Λάθος αριθμός στο -AcceptSmaller: {0}' -f $_) 'Red'; Finish 2 }; $_ })
 if ($ids.Count -lt 1) { Say 'Δεν δόθηκε κατάστημα του CJ.' 'Red'; Finish 2 }
 if ($Cid -notmatch '^[\d,\s]+$' -or $PropertyId -notmatch '^\d{3,12}$') { Say 'Λάθος CID ή PID.' 'Red'; Finish 2 }
 if ($Search -and $Search -notmatch '^[a-z0-9-]{3,40}$') { Say ('Λάθος όνομα αναζήτησης: {0} (π.χ. kids-winter-boots)' -f $Search) 'Red'; Finish 2 }
@@ -325,8 +328,12 @@ foreach ($a in @($D.advertisers)) {
     $oldRows = -1
     if (Test-Path -LiteralPath $final) { $oldRows = [int]((Count-Rows $final)[1]) }
     if ($oldRows -ge 100 -and $newRows -lt ($oldRows / 2)) {
-        Say ('{0}: ήρθαν {1} προϊόντα, ενώ το παλιό είχε {2}. Μάλλον κάτι πήγε στραβά, κράτησα το παλιό (το νέο έμεινε ως .part για έλεγχο).' -f $a.advertiser, $newRows, $oldRows) 'Yellow'
-        continue
+        if ($acceptIds -contains [string]$a.advertiser) {
+            Say ('{0}: ήρθαν {1} προϊόντα, ενώ το παλιό είχε {2}. Το δέχομαι, όπως το αποφάσισες (-AcceptSmaller, L354).' -f $a.advertiser, $newRows, $oldRows) 'Yellow'
+        } else {
+            Say ('{0}: ήρθαν {1} προϊόντα, ενώ το παλιό είχε {2}. Μάλλον κάτι πήγε στραβά, κράτησα το παλιό (το νέο έμεινε ως .part για έλεγχο).' -f $a.advertiser, $newRows, $oldRows) 'Yellow'
+            continue
+        }
     }
     if (Test-Path -LiteralPath $final) {
         if (-not (Test-Path -LiteralPath $oldDir)) { New-Item -ItemType Directory -Path $oldDir -Force | Out-Null }

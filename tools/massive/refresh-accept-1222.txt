@@ -1,0 +1,11 @@
+# Shops whose feed really got smaller, Tuesday 22 Dec 2026, chat 3 (lessons L354). The downloads keep the old copy when a
+# new feed has less than half the rows, so these three stayed out of the weekly refresh with an old feed (L236).
+# Checked in chat 3 from the .part files of 21-22 Dec (same columns, real products): Princess Polly US 14,376 rows of
+# 32,848 (2,616 cards on WGW instead of 3,737), Narwal EU feed 119140 28 rows of 132 (Awin itself lists 28 products),
+# Karcher UK 489 of 1,037 (106 cards on HGW instead of 172, 187 on GGW instead of 253). Run with tools/overnight-import.ps1
+# -NoUpdates -IdsFromPairs -AcceptSmaller 'awin:131578,rakuten:44648,cj:5030015'. What is no longer in a feed is hidden
+# by the import, with its restore file.
+wa-princesspolly-us:wgw
+narwal-eu:hgw
+karcher:hgw
+karcher:ggw

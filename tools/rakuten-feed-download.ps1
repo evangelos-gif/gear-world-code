@@ -40,6 +40,7 @@ param(
     [int]$Port = 22,
     [int]$MaxMb = 150,
     [int]$SampleMax = 15,
+    [string]$AcceptSmaller = '',
     [string]$OutDir = '',
     [switch]$NoClipboard
 )
@@ -165,6 +166,8 @@ if ($Apply) {
     if ($gwDisk.Ok) { Say $gwDisk.Message } else { Say $gwDisk.Message 'Red'; Finish 21 }
 }
 $ids = @($Advertiser | ForEach-Object { $_ -split '[,\s]+' } | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{2,10}$') { Say ('Λάθος αριθμός καταστήματος (MID) του Rakuten: {0}' -f $_) 'Red'; Finish 2 }; $_ })
+# -AcceptSmaller (L354): the MIDs whose smaller catalogue the owner accepts (the shop really has fewer products now).
+$acceptIds = @(($AcceptSmaller -split '[,\s]+') | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{2,10}$') { Say ('Λάθος αριθμός στο -AcceptSmaller: {0}' -f $_) 'Red'; Finish 2 }; $_ })
 if (-not (Test-Path -LiteralPath $Archive)) { Say ('Δεν βρήκα τον φάκελο των feeds: {0}' -f $Archive) 'Red'; Finish 2 }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Say 'Δεν βρήκα το Node.js σε αυτόν τον υπολογιστή.' 'Red'; Finish 2 }
 
@@ -304,8 +307,12 @@ foreach ($f in $good) {
     $oldRows = -1
     if (Test-Path -LiteralPath $final) { $oldRows = [int]((Count-Rows $final)[1]) }
     if ($oldRows -ge 100 -and $newRows -lt ($oldRows / 2)) {
-        Say ('MID {0}: ήρθαν {1} προϊόντα, ενώ το παλιό είχε {2}. Μάλλον κάτι πήγε στραβά, κράτησα το παλιό (το νέο έμεινε ως .part για έλεγχο).' -f $f.mid, $newRows, $oldRows) 'Yellow'
-        continue
+        if ($acceptIds -contains [string]$f.mid) {
+            Say ('MID {0}: ήρθαν {1} προϊόντα, ενώ το παλιό είχε {2}. Το δέχομαι, όπως το αποφάσισες (-AcceptSmaller, L354).' -f $f.mid, $newRows, $oldRows) 'Yellow'
+        } else {
+            Say ('MID {0}: ήρθαν {1} προϊόντα, ενώ το παλιό είχε {2}. Μάλλον κάτι πήγε στραβά, κράτησα το παλιό (το νέο έμεινε ως .part για έλεγχο).' -f $f.mid, $newRows, $oldRows) 'Yellow'
+            continue
+        }
     }
     if (Test-Path -LiteralPath $final) {
         if (-not (Test-Path -LiteralPath $oldDir)) { New-Item -ItemType Directory -Path $oldDir -Force | Out-Null }
