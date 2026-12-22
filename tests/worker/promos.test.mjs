@@ -57,7 +57,9 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     // 18 Dec 2026 (L335): Bensons' mattresses page, EMP's page of its Awin email.
     'Bensons for Beds': /^https:\/\/www\.bensonsforbeds\.co\.uk\//, 'EMP UK': /^https:\/\/www\.emp\.co\.uk\//,
     // 21 Dec 2026 (L346): a Linkwise programme, the shop's home page (the email gave none), as its products' links say.
-    'Parabita GR': /^https:\/\/parabita\.com\// };
+    'Parabita GR': /^https:\/\/parabita\.com\//,
+    // 22 Dec 2026 (offer #167): the shop's home page (its email gave asviva.de/sale, a page of the L107 words).
+    'AsVIVA DE': /^https:\/\/www\.asviva\.de\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);

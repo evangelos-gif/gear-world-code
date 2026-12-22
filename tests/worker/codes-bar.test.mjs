@@ -56,12 +56,13 @@ const but = c => OWN.filter(x => x !== c);
 // and iQueens GR).
 // L330 (17 Dec 2026): TGW in Germany, Austria, Belgium, Spain and the Netherlands (ESR DE MRCH20, where it delivers), ZGW
 // and KGW in the US (Bonne et Filou XMAS26, Dream Pairs BLC008).
+// 22 Dec 2026 (offer #167, «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 22/12: 167»): SGW in Germany (AsVIVA DE NEUSTART, from 28 Dec 2026).
 const ESR = ['DE', 'AT', 'BE', 'ES', 'NL'];
 const SHOWN = { CGW: seeing(OWN), AGW: seeing(but('US')), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(but('DE')),
   KGW: seeing(OWN.filter(c => !['ES', 'US'].includes(c))), WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN.filter(c => !ESR.includes(c))),
-  PGW: seeing(OWN), MGW: seeing(OWN.filter(c => !['ES', 'GR'].includes(c))), SGW: seeing(but('IE')), ZGW: seeing(['PL', 'GR', ...NEW_OPEN]) };
+  PGW: seeing(OWN), MGW: seeing(OWN.filter(c => !['ES', 'GR'].includes(c))), SGW: seeing(OWN.filter(c => !['IE', 'DE'].includes(c))), ZGW: seeing(['PL', 'GR', ...NEW_OPEN]) };
 // The views of their own with codes of their own (L324, L330): [site, country].
-const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR'], ...ESR.map(c => ['TGW', c]), ['ZGW', 'US'], ['KGW', 'US']];
+const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR'], ...ESR.map(c => ['TGW', c]), ['ZGW', 'US'], ['KGW', 'US'], ['SGW', 'DE']];
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -120,7 +121,7 @@ const UK_ONLY = n => ({ GB: n, Googlebot: n, 'Googlebot US': n });
 const WORDS_IN = { WGW: { GR: ['{0} active codes', '4'] }, MGW: { GR: ['{0} active codes', '2'], ...UK_ONLY(['{0} active codes', '3']) },
   HGW: { DE: ['{0} active codes', '3'], ...UK_ONLY(['{0} active codes and offers', '7']) },
   AGW: { US: ['1 active code', ''] }, TGW: Object.fromEntries(ESR.map(c => [c, ['1 active code', '']])), ZGW: { US: ['1 active code', ''] },
-  KGW: { US: ['1 active code', ''] } };
+  KGW: { US: ['1 active code', ''] }, SGW: { DE: ['1 active code', ''] } };
 
 // All 13 site configs, by code, with their folder.
 async function allSites() {

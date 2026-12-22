@@ -255,6 +255,14 @@ const OFFERS_2112 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 21/12
 const PARABITA_GR = { retailer: 'Parabita GR', slug: 'parabita', network: 'linkwise', linkwiseProgramme: 164, currency: 'EUR', sites: ['WGW'],
   countries: ['GR'], url: 'https://parabita.com/',
   source: `Linkwise email "New offer & New coupon (Celestino, Parabita)", received 21 Dec 2026 (offers #155; ${OFFERS_2112})` };
+// AsVIVA DE (Sporty Gear World: home fitness machines, Germany only, in German), Awin email of 22 Dec 2026: "vom
+// 28.12.2026 bis 03.01.2027 läuft bei AsVIVA der „Neujahrs-Start“ ... Zusätzlich 5 % auf die Bestellung mit dem Code
+// NEUSTART" (the code is in Awin's offers and earns commission). Until 3 Jan 2027 23:59 German time (22:59 UTC: `until`).
+// For Germany (`countries`). The shop's own "bis zu 40 %" is never written (L107); no campaign line, no bar.
+const OFFERS_2212 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 22/12: 167», 22 Dec 2026';
+const ASVIVA_DE = { retailer: 'AsVIVA DE', slug: 'asviva', awinMid: 11908, currency: 'EUR', sites: ['SGW'], countries: ['DE'],
+  url: 'https://www.asviva.de/',
+  source: `Awin email "AsVIVA DE (11908): Neujahrs-Start: bis zu 40 % + 5 % mit NEUSTART", received 22 Dec 2026 (offers #167; ${OFFERS_2212})` };
 
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
@@ -359,7 +367,10 @@ export const PROMOS = [
     start: '2026-12-26', end: '2026-12-26' },
   // The code of 21 Dec 2026 (OFFERS_2112, lessons L346): Greek view of WGW only, until 23 Dec 2026 20:00 UK, no bar.
   { ...PARABITA_GR, id: 'parabita-free', kind: 'code', campaign: '', code: 'FREE', freeDelivery: true, minSpend: 0,
-    start: '2026-12-21', end: '2026-12-23', until: '2026-12-23T20:00:00Z' }
+    start: '2026-12-21', end: '2026-12-23', until: '2026-12-23T20:00:00Z' },
+  // The code of 22 Dec 2026 (OFFERS_2212): German view of SGW only, 28 Dec 2026 to 3 Jan 2027 23:59 German time, no bar.
+  { ...ASVIVA_DE, id: 'asviva-neustart', kind: 'code', campaign: '', code: 'NEUSTART', pct: 5, minSpend: 0,
+    start: '2026-12-28', end: '2027-01-03', until: '2027-01-03T22:59:00Z' }
 ];
 
 export function promosFor(siteCode) {
