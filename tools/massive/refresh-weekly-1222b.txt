@@ -1,0 +1,157 @@
+# Weekly refresh, night 2, brought forward to Tuesday 22 Dec 2026 at the owner's wish ("simera? eho ora"), chat 3 (L347).
+# The 145 Linkwise pairs of refresh-weekly-1223.txt (Linkwise GR shops of the six older sites, dated before 11 Dec 2026),
+# plus three pairs that stayed out of night 1 for their own reason (refresh-weekly-1222.txt header):
+#   wb-guzzini-eu:hgw   Daisycon 21196 sells in euros: tonight's only Daisycon programme, downloaded with -DaisyconCurrency EUR.
+#   wb-drmartens-de:mgw, wb-drmartens-nl:mgw   read DAISYCON_15138_DE / _NL: downloaded per country (daisycon-feed-download
+#   -Program 15138 -Country 'DE,NL') in the same paste, before this run; the plan lists them as needing their own download.
+# Run: tools/overnight-import.ps1 -NoUpdates -IdsFromPairs -Pairs 'file:tools/massive/refresh-weekly-1222b.txt'
+#   -DaisyconCurrency EUR -Advertiser '119599,102433' -Cj '7263737' (the new shops Flava Car Scents, VANKYO and SteelSeries:
+#   download only, their rules come after; L353, L354).
+lw-10981:hgw  # linkwise 10981 Yolenis GR: 7 active, 7 before 11 Dec, newest 2026-11-30
+lw-10814:hgw  # linkwise 10814 Spitishop GR: 40855 active, 40855 before 11 Dec, newest 2026-12-10
+lw-11532:hgw  # linkwise 11532 24home.gr GR: 20179 active, 20179 before 11 Dec, newest 2026-12-10
+lw-11839:hgw  # linkwise 11839 Cozy cotton GR: 587 active, 587 before 11 Dec, newest 2026-12-10
+lw-11998:hgw  # linkwise 11998 UrbanHouse GR: 1059 active, 1059 before 11 Dec, newest 2026-12-10
+lw-12149:hgw  # linkwise 12149 Kouzinika GR: 4116 active, 4116 before 11 Dec, newest 2026-12-10
+lw-12218:hgw  # linkwise 12218 Anesis Home GR: 36058 active, 36058 before 11 Dec, newest 2026-12-10
+lw-12237:hgw  # linkwise 12237 Primato GR: 10 active, 10 before 11 Dec, newest 2026-12-10
+lw-12315:hgw  # linkwise 12315 MagicStore GR: 946 active, 946 before 11 Dec, newest 2026-12-10
+lw-12563:hgw  # linkwise 12563 Sticky GR: 9888 active, 9888 before 11 Dec, newest 2026-12-10
+lw-12569:hgw  # linkwise 12569 esmarket GR: 6096 active, 6096 before 11 Dec, newest 2026-12-10
+lw-12650:hgw  # linkwise 12650 HouseArt GR: 13613 active, 13613 before 11 Dec, newest 2026-12-10
+lw-13195:hgw  # linkwise 13195 EtherealHome GR: 2456 active, 2456 before 11 Dec, newest 2026-12-10
+lw-13584:hgw  # linkwise 13584 WAT Object GR: 925 active, 925 before 11 Dec, newest 2026-12-10
+lw-10600:kgw  # linkwise 10600 Kosmima24 GR: 2714 active, 2714 before 11 Dec, newest 2026-12-10
+lw-10784:kgw  # linkwise 10784 Moustakas Toys GR: 6626 active, 6626 before 11 Dec, newest 2026-12-10
+lw-11307:kgw  # linkwise 11307 Toys.gr GR: 4274 active, 4274 before 11 Dec, newest 2026-12-10
+lw-11562:kgw  # linkwise 11562 Agnotis GR: 32 active, 32 before 11 Dec, newest 2026-12-10
+lw-11764:kgw  # linkwise 11764 Energiers GR: 3179 active, 3179 before 11 Dec, newest 2026-12-10
+lw-11834:kgw  # linkwise 11834 Eleftheriou Online GR: 1063 active, 1063 before 11 Dec, newest 2026-12-10
+lw-11949:kgw  # linkwise 11949 Dpam GR: 4834 active, 4834 before 11 Dec, newest 2026-12-10
+lw-12023:kgw  # linkwise 12023 NstNastasia GR: 1621 active, 1621 before 11 Dec, newest 2026-12-10
+lw-12056:kgw  # linkwise 12056 Superpanes GR: 221 active, 221 before 11 Dec, newest 2026-12-10
+lw-12345:kgw  # linkwise 12345 Pitsiriki GR: 5359 active, 5359 before 11 Dec, newest 2026-12-10
+lw-12401:kgw  # linkwise 12401 Kiriakos Gofas Jewelry GR: 2261 active, 2261 before 11 Dec, newest 2026-12-10
+lw-13255:kgw  # linkwise 13255 Serafino Shoes GR: 1735 active, 1735 before 11 Dec, newest 2026-12-10
+lw-13506:kgw  # linkwise 13506 Bla Bla Toys GR: 11234 active, 11234 before 11 Dec, newest 2026-12-10
+lw-13649:kgw  # linkwise 13649 Politikos GR: 2616 active, 2616 before 11 Dec, newest 2026-12-10
+lw-13779:kgw  # linkwise 13779 Mamouth GR: 4416 active, 4416 before 11 Dec, newest 2026-12-10
+lw-408:kgw  # linkwise 408 Cilek GR: 754 active, 754 before 11 Dec, newest 2026-12-10
+lw-10553:mgw  # linkwise 10553 Prince Oliver GR: 1348 active, 1348 before 11 Dec, newest 2026-12-10
+lw-10600:mgw  # linkwise 10600 Kosmima24 GR: 1636 active, 1636 before 11 Dec, newest 2026-12-10
+lw-11565:mgw  # linkwise 11565 CasualShoes GR: 1373 active, 1373 before 11 Dec, newest 2026-12-10
+lw-11641:mgw  # linkwise 11641 Tsakiris Mallas GR: 2247 active, 2247 before 11 Dec, newest 2026-12-10
+lw-11667:mgw  # linkwise 11667 New Cult GR: 1573 active, 1573 before 11 Dec, newest 2026-12-10
+lw-12071:mgw  # linkwise 12071 Tsoukalas GR: 91 active, 91 before 11 Dec, newest 2026-12-10
+lw-12261:mgw  # linkwise 12261 Markakis GR: 3114 active, 3114 before 11 Dec, newest 2026-12-10
+lw-12338:mgw  # linkwise 12338 Clodist GR: 1613 active, 1613 before 11 Dec, newest 2026-12-10
+lw-12401:mgw  # linkwise 12401 Kiriakos Gofas Jewelry GR: 3243 active, 3243 before 11 Dec, newest 2026-12-10
+lw-12575:mgw  # linkwise 12575 Parex GR: 1218 active, 1218 before 11 Dec, newest 2026-12-10
+lw-12615:mgw  # linkwise 12615 Vavoulas GR: 453 active, 453 before 11 Dec, newest 2026-12-10
+lw-12779:mgw  # linkwise 12779 Yfantidis GR: 205 active, 205 before 11 Dec, newest 2026-12-10
+lw-12799:mgw  # linkwise 12799 Me and Joe GR: 180 active, 180 before 11 Dec, newest 2026-12-10
+lw-12858:mgw  # linkwise 12858 Abadianakis GR: 753 active, 753 before 11 Dec, newest 2026-12-10
+lw-12873:mgw  # linkwise 12873 X-Ray Shoes GR: 438 active, 438 before 11 Dec, newest 2026-12-10
+lw-12903:mgw  # linkwise 12903 Hionidis GR: 2610 active, 2610 before 11 Dec, newest 2026-12-10
+lw-12954:mgw  # linkwise 12954 Projectshops GR: 3968 active, 3968 before 11 Dec, newest 2026-12-10
+lw-13258:mgw  # linkwise 13258 Step Store GR: 5 active, 5 before 11 Dec, newest 2026-12-10
+lw-13541:mgw  # linkwise 13541 Explicit Poets GR: 63 active, 63 before 11 Dec, newest 2026-12-10
+lw-13578:mgw  # linkwise 13578 Red Raven Eyewear GR: 246 active, 246 before 11 Dec, newest 2026-12-10
+lw-13625:mgw  # linkwise 13625 Silenzio GR: 6187 active, 6187 before 11 Dec, newest 2026-12-10
+lw-13628:mgw  # linkwise 13628 Central GR: 1565 active, 1565 before 11 Dec, newest 2026-12-10
+lw-13631:mgw  # linkwise 13631 Wizzy GR: 1350 active, 1350 before 11 Dec, newest 2026-12-10
+lw-13637:mgw  # linkwise 13637 BIGBLU GR: 1775 active, 1775 before 11 Dec, newest 2026-12-10
+lw-13649:mgw  # linkwise 13649 Politikos GR: 7199 active, 7199 before 11 Dec, newest 2026-12-10
+lw-13700:mgw  # linkwise 13700 TOBROS GR: 2593 active, 2593 before 11 Dec, newest 2026-12-10
+lw-293:mgw  # linkwise 293 John-Andy GR: 461 active, 461 before 11 Dec, newest 2026-12-10
+lw-10483:wgw  # linkwise 10483 Theodoras Jewellery GR: 382 active, 382 before 11 Dec, newest 2026-12-10
+lw-10600:wgw  # linkwise 10600 Kosmima24 GR: 20092 active, 20092 before 11 Dec, newest 2026-12-10
+lw-10818:wgw  # linkwise 10818 Letif GR: 1033 active, 1033 before 11 Dec, newest 2026-12-10
+lw-11355:wgw  # linkwise 11355 E-string GR: 661 active, 661 before 11 Dec, newest 2026-12-10
+lw-11388:wgw  # linkwise 11388 Pharm24 GR: 8732 active, 8732 before 11 Dec, newest 2026-12-10
+lw-11432:wgw  # linkwise 11432 ToRouxo.gr GR: 98 active, 98 before 11 Dec, newest 2026-12-10
+lw-11442:wgw  # linkwise 11442 IzyShoes GR: 763 active, 763 before 11 Dec, newest 2026-12-10
+lw-11537:wgw  # linkwise 11537 YOUTH LAB. GR: 80 active, 80 before 11 Dec, newest 2026-12-10
+lw-11593:wgw  # linkwise 11593 Celestino GR: 4090 active, 4090 before 11 Dec, newest 2026-12-10
+lw-11609:wgw  # linkwise 11609 Pharmacy Onlineshop GR: 3328 active, 3328 before 11 Dec, newest 2026-12-10
+lw-11641:wgw  # linkwise 11641 Tsakiris Mallas GR: 5560 active, 5560 before 11 Dec, newest 2026-12-10
+lw-11676:wgw  # linkwise 11676 Cherrybox GR: 3195 active, 3195 before 11 Dec, newest 2026-12-10
+lw-11708:wgw  # linkwise 11708 Pink Woman GR: 1434 active, 1434 before 11 Dec, newest 2026-12-10
+lw-11714:wgw  # linkwise 11714 Happy Sizes GR: 732 active, 732 before 11 Dec, newest 2026-12-10
+lw-11782:wgw  # linkwise 11782 Hotstyle GR: 313 active, 313 before 11 Dec, newest 2026-12-10
+lw-11815:wgw  # linkwise 11815 Verorama GR: 9799 active, 9799 before 11 Dec, newest 2026-12-10
+lw-11834:wgw  # linkwise 11834 Eleftheriou Online GR: 30454 active, 30454 before 11 Dec, newest 2026-12-10
+lw-11920:wgw  # linkwise 11920 AmorAmor GR: 5085 active, 5085 before 11 Dec, newest 2026-12-10
+lw-11983:wgw  # linkwise 11983 Envie Shoes GR: 2088 active, 2088 before 11 Dec, newest 2026-12-10
+lw-11999:wgw  # linkwise 11999 mat fashion GR: 2041 active, 2041 before 11 Dec, newest 2026-12-10
+lw-12011:wgw  # linkwise 12011 FunkyBuddha GR: 2568 active, 2568 before 11 Dec, newest 2026-12-10
+lw-12115:wgw  # linkwise 12115 Handmade my day GR: 501 active, 501 before 11 Dec, newest 2026-12-10
+lw-12137:wgw  # linkwise 12137 Perfect Dress GR: 827 active, 827 before 11 Dec, newest 2026-12-10
+lw-12306:wgw  # linkwise 12306 Asimenio GR: 266 active, 266 before 11 Dec, newest 2026-12-10
+lw-12321:wgw  # linkwise 12321 attrattivo GR: 1501 active, 1501 before 11 Dec, newest 2026-12-10
+lw-12401:wgw  # linkwise 12401 Kiriakos Gofas Jewelry GR: 15130 active, 15130 before 11 Dec, newest 2026-12-10
+lw-12425:wgw  # linkwise 12425 Galerie de beaute GR: 14161 active, 14161 before 11 Dec, newest 2026-12-10
+lw-12549:wgw  # linkwise 12549 Bettinastores GR: 1 active, 1 before 11 Dec, newest 2026-12-10
+lw-12573:wgw  # linkwise 12573 Potrefashion GR: 2058 active, 2058 before 11 Dec, newest 2026-12-10
+lw-12606:wgw  # linkwise 12606 Anatomic Footwear GR: 394 active, 394 before 11 Dec, newest 2026-12-10
+lw-12723:wgw  # linkwise 12723 ALE GR: 1146 active, 1146 before 11 Dec, newest 2026-12-10
+lw-12746:wgw  # linkwise 12746 Gerovital GR: 86 active, 86 before 11 Dec, newest 2026-12-10
+lw-12761:wgw  # linkwise 12761 Babylon Fashion GR: 1645 active, 1645 before 11 Dec, newest 2026-12-10
+lw-12802:wgw  # linkwise 12802 Migato GR: 2790 active, 2790 before 11 Dec, newest 2026-12-10
+lw-12844:wgw  # linkwise 12844 Zoniou GR: 9600 active, 9600 before 11 Dec, newest 2026-12-10
+lw-12954:wgw  # linkwise 12954 Projectshops GR: 5228 active, 5228 before 11 Dec, newest 2026-12-10
+lw-12972:wgw  # linkwise 12972 Sante Shoes GR: 932 active, 932 before 11 Dec, newest 2026-12-10
+lw-13002:wgw  # linkwise 13002 Onlineshoes.gr GR: 576 active, 576 before 11 Dec, newest 2026-12-10
+lw-13012:wgw  # linkwise 13012 The Fashion Project GR: 3204 active, 3204 before 11 Dec, newest 2026-12-10
+lw-13083:wgw  # linkwise 13083 PieDini GR: 1930 active, 1930 before 11 Dec, newest 2026-12-10
+lw-13100:wgw  # linkwise 13100 Myaroma.gr GR: 1146 active, 1146 before 11 Dec, newest 2026-12-10
+lw-13136:wgw  # linkwise 13136 Tzimas Cosmetics GR: 117 active, 117 before 11 Dec, newest 2026-12-10
+lw-13166:wgw  # linkwise 13166 e-kellys GR: 684 active, 684 before 11 Dec, newest 2026-12-10
+lw-13189:wgw  # linkwise 13189 Inizio GR: 589 active, 589 before 11 Dec, newest 2026-12-10
+lw-13198:wgw  # linkwise 13198 Joanna Misseli GR: 121 active, 121 before 11 Dec, newest 2026-12-10
+lw-13208:wgw  # linkwise 13208 Accessoire GR: 352 active, 352 before 11 Dec, newest 2026-12-10
+lw-13210:wgw  # linkwise 13210 Quickgel GR: 429 active, 429 before 11 Dec, newest 2026-12-10
+lw-13240:wgw  # linkwise 13240 Natural Click GR: 263 active, 263 before 11 Dec, newest 2026-12-10
+lw-13274:wgw  # linkwise 13274 Sou GR: 739 active, 739 before 11 Dec, newest 2026-12-10
+lw-13283:wgw  # linkwise 13283 AMMA GR: 365 active, 365 before 11 Dec, newest 2026-12-10
+lw-13292:wgw  # linkwise 13292 Be Queen Pro GR: 1029 active, 1029 before 11 Dec, newest 2026-12-10
+lw-13306:wgw  # linkwise 13306 Anna Raxevsky GR: 3259 active, 3259 before 11 Dec, newest 2026-12-10
+lw-13331:wgw  # linkwise 13331 KYANA GR: 204 active, 204 before 11 Dec, newest 2026-12-10
+lw-13333:wgw  # linkwise 13333 Dust and Cream GR: 842 active, 842 before 11 Dec, newest 2026-12-10
+lw-13361:wgw  # linkwise 13361 Living Cruelty Free GR: 955 active, 955 before 11 Dec, newest 2026-12-10
+lw-13365:wgw  # linkwise 13365 Pinguino GR: 241 active, 241 before 11 Dec, newest 2026-12-10
+lw-13371:wgw  # linkwise 13371 Orogenio GR: 3847 active, 3847 before 11 Dec, newest 2026-12-10
+lw-13432:wgw  # linkwise 13432 Eccentrico GR: 359 active, 359 before 11 Dec, newest 2026-12-10
+lw-13513:wgw  # linkwise 13513 Theros Jewels GR: 347 active, 347 before 11 Dec, newest 2026-12-10
+lw-13527:wgw  # linkwise 13527 Aroma City GR: 321 active, 321 before 11 Dec, newest 2026-12-10
+lw-13535:wgw  # linkwise 13535 Marie Raxevsky GR: 318 active, 318 before 11 Dec, newest 2026-12-10
+lw-13562:wgw  # linkwise 13562 Zeta Curves GR: 598 active, 598 before 11 Dec, newest 2026-12-10
+lw-13613:wgw  # linkwise 13613 Morena Spain GR: 1 active, 1 before 11 Dec, newest 2026-12-10
+lw-13640:wgw  # linkwise 13640 Hawkins GR: 417 active, 417 before 11 Dec, newest 2026-12-10
+lw-13649:wgw  # linkwise 13649 Politikos GR: 7755 active, 7755 before 11 Dec, newest 2026-12-10
+lw-13659:wgw  # linkwise 13659 Tataropoulos GR: 473 active, 473 before 11 Dec, newest 2026-12-10
+lw-13664:wgw  # linkwise 13664 Closet22 GR: 2680 active, 2680 before 11 Dec, newest 2026-12-10
+lw-13670:wgw  # linkwise 13670 AVGERINOS GR: 51 active, 51 before 11 Dec, newest 2026-12-10
+lw-13686:wgw  # linkwise 13686 AXNARI FASHION GR: 1335 active, 1335 before 11 Dec, newest 2026-12-10
+lw-13695:wgw  # linkwise 13695 Pure Natural GR: 320 active, 320 before 11 Dec, newest 2026-12-10
+lw-13728:wgw  # linkwise 13728 Vamp Lingerie GR: 1177 active, 1177 before 11 Dec, newest 2026-12-10
+lw-13746:wgw  # linkwise 13746 Aroma Oneirou GR: 3927 active, 3927 before 11 Dec, newest 2026-12-10
+lw-13752:wgw  # linkwise 13752 DRESS UP GR: 3502 active, 3502 before 11 Dec, newest 2026-12-10
+lw-13754:wgw  # linkwise 13754 Stradivarius GR: 1976 active, 1976 before 11 Dec, newest 2026-12-10
+lw-13758:wgw  # linkwise 13758 Stan and Stefan GR: 3528 active, 3528 before 11 Dec, newest 2026-12-10
+lw-13781:wgw  # linkwise 13781 Carelife GR: 2379 active, 2379 before 11 Dec, newest 2026-12-10
+lw-13794:wgw  # linkwise 13794 ZABOO.GR GR: 2812 active, 2812 before 11 Dec, newest 2026-12-10
+lw-164:wgw  # linkwise 164 Parabita GR: 1193 active, 1193 before 11 Dec, newest 2026-12-10
+lw-23:wgw  # linkwise 23 La Redoute GR: 2495 active, 2495 before 11 Dec, newest 2026-12-10
+lw-361:wgw  # linkwise 361 Zizel GR: 7755 active, 7755 before 11 Dec, newest 2026-12-10
+lw-381:wgw  # linkwise 381 Lingerie Center GR: 532 active, 532 before 11 Dec, newest 2026-12-10
+lw-435:wgw  # linkwise 435 Mustshoes GR: 266 active, 266 before 11 Dec, newest 2026-12-10
+lw-13604:kgw  # linkwise 13604 epapoutsia.gr GR: 14729 active, 8528 before 11 Dec, newest 2026-12-17
+lw-13607:kgw  # linkwise 13607 Modivo GR: 29824 active, 17126 before 11 Dec, newest 2026-12-17
+lw-11427:mgw  # linkwise 11427 Blooza GR: 14899 active, 8346 before 11 Dec, newest 2026-12-17
+lw-11757:mgw  # linkwise 11757 Classico GR: 1353 active, 721 before 11 Dec, newest 2026-12-17
+lw-11890:wgw  # linkwise 11890 SimpleWear GR: 6687 active, 3952 before 11 Dec, newest 2026-12-17
+lw-12653:wgw  # linkwise 12653 Kostis Jewellery GR: 2602 active, 1301 before 11 Dec, newest 2026-12-17
+wb-guzzini-eu:hgw
+wb-drmartens-de:mgw
+wb-drmartens-nl:mgw
