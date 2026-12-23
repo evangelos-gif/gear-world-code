@@ -21,6 +21,7 @@ import { FEATURE_KEYS, FEATURE_STRINGS } from '../src/i18n/feature-strings.ts';
 import { LOOK_KEYS, LOOK_STRINGS } from '../src/i18n/look-strings.ts';
 import { REMIND_STRINGS } from '../src/i18n/remind-strings.ts';
 import { BLOG_KEYS, BLOG_STRINGS } from '../src/i18n/blog-strings.ts';
+import { UPDATE_KEYS, UPDATE_STRINGS } from '../src/i18n/update-strings.ts';
 import { picksPage, PICKS_PER_PAGE } from '../src/lib/picks-pages.ts';
 import { wordCut, textEm } from '../src/lib/name-lines.ts';
 import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, withAppMark, MAX_SAVED } from '../src/lib/saved.ts';
@@ -1273,7 +1274,7 @@ test('L336 in the app (21/12/2026): our sites are "sites" / «ιστοσελίδ
     const d = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Record<string, Record<string, unknown>>;
     for (const [loc, texts] of Object.entries(d)) for (const [k, v] of Object.entries(texts)) if (typeof v === 'string') check(`${f} ${k}`, loc, v);
   }
-  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS], ['remind', REMIND_STRINGS], ['blog', BLOG_STRINGS]] as const) {
+  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS], ['remind', REMIND_STRINGS], ['blog', BLOG_STRINGS], ['update', UPDATE_STRINGS]] as const) {
     for (const [loc, texts] of Object.entries(table as Record<string, Record<string, string>>)) for (const [k, v] of Object.entries(texts)) check(`${name} ${k}`, loc, v);
   }
   // The Hub's own words (0ef4fbaa), e.g. the title of the picks and the Christmas slide.
@@ -1433,4 +1434,41 @@ test('Blog bar: our own blog only, Greece and Cyprus at gearworld.gr, texts in 1
   assert.match(home, /<RemindBar \/>\s*<BlogBar \/>/, 'the bar sits under «Θύμισέ μου» on Home');
   const bar = readFileSync(new URL('../src/components/blog-bar.tsx', import.meta.url), 'utf8');
   assert.match(bar, /openInBrowser\(blogUrl\(/, 'the blog opens in the browser, never a WebView');
+});
+
+// «Νέα έκδοση έτοιμη» (owner 23/12/2026: «γιατί όχι με το πρώτο άνοιγμα, δεν ζητάει update;»).
+test('Update bar: Android only, shows a downloaded update, restarts only on a tap', async () => {
+  const { updateBarWanted, shouldCheckOnResume, fetchQuietly, RESUME_CHECK_MS } = await import('../src/lib/update-ready.ts');
+  const base = { os: 'android', dev: false, isEnabled: true, isUpdatePending: true };
+  assert.equal(updateBarWanted(base), true);
+  assert.equal(updateBarWanted({ ...base, os: 'ios' }), false, 'never on the iPhone');
+  assert.equal(updateBarWanted({ ...base, dev: true }), false);
+  assert.equal(updateBarWanted({ ...base, isEnabled: false }), false);
+  assert.equal(updateBarWanted({ ...base, isUpdatePending: false }), false);
+  assert.equal(RESUME_CHECK_MS, 30 * 60 * 1000);
+  assert.equal(shouldCheckOnResume(0, 5), true);
+  assert.equal(shouldCheckOnResume(1000, 1000 + RESUME_CHECK_MS - 1), false);
+  assert.equal(shouldCheckOnResume(1000, 1000 + RESUME_CHECK_MS), true);
+  const calls: string[] = [];
+  const u = (available: boolean, fail = false) => ({
+    checkForUpdateAsync: async () => { calls.push('check'); if (fail) throw new Error('offline'); return { isAvailable: available }; },
+    fetchUpdateAsync: async () => { calls.push('fetch'); return { isNew: true }; }
+  });
+  assert.equal(await fetchQuietly(u(true)), true);
+  assert.equal(await fetchQuietly(u(false)), false);
+  assert.equal(await fetchQuietly(u(true, true)), false);
+  assert.deepEqual(calls, ['check', 'fetch', 'check', 'check']);
+  assert.deepEqual(Object.keys(UPDATE_STRINGS).sort(), LOCALES.map(l => l.code).sort());
+  for (const [loc, texts] of Object.entries(UPDATE_STRINGS)) for (const k of UPDATE_KEYS) {
+    const v = (texts as Record<string, string>)[k];
+    assert.ok(typeof v === 'string' && v.trim().length > 0, `${loc} ${k}`);
+  }
+  assert.equal(UPDATE_STRINGS['el-GR'].updateReady, 'Νέα έκδοση έτοιμη');
+  const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  const bar = src('components/update-bar.tsx');
+  assert.match(bar, /Platform\.OS === 'android'/, 'Android only');
+  assert.equal((bar.match(/reloadAsync\(/g) ?? []).length, 1, 'one restart, from the tap only');
+  assert.match(bar, /onPress=\{\(\) => \{ Updates\.reloadAsync\(\)/, 'the restart is the tap');
+  assert.doesNotMatch(src('lib/update-ready.ts'), /reloadAsync/, 'the quiet check never restarts');
+  assert.match(src('app/(tabs)/index.tsx'), /<\/BrandBar>\s*<UpdateBar \/>/, 'at the top of Home');
 });

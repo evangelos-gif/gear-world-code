@@ -13,6 +13,7 @@ import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
 import { RemindBar } from '@/components/remind-bar';
 import { BlogBar } from '@/components/blog-bar';
+import { UpdateBar } from '@/components/update-bar';
 import { MegaStoresCard } from '@/components/mega-stores-card';
 import { BrandBar, Chip, Screen, Txt } from '@/components/ui';
 import { WorldCard } from '@/components/world-card';
@@ -64,6 +65,7 @@ export default function Home() {
           accessibilityLabel="Gear World" />
         <LanguageButton />
       </BrandBar>
+      <UpdateBar />
       <ScrollView
         ref={scroll}
         contentContainerStyle={s.scroll}
