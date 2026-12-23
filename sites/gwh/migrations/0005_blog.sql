@@ -15,6 +15,8 @@ CREATE TABLE IF NOT EXISTS blog_articles (
   published_at TEXT NOT NULL,                   -- YYYY-MM-DD: shown from that day (London)
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   translation_of TEXT,                          -- the slug of the English article, for a translation; else NULL
+  image TEXT NOT NULL DEFAULT '',               -- our own picture: /hub-cgw.jpg or https://<our domain>/....jpg|png|webp; '' = none
+  image_alt TEXT NOT NULL DEFAULT '',           -- what the picture shows, at most 150
   author TEXT NOT NULL DEFAULT 'Gear World',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (lang, slug)

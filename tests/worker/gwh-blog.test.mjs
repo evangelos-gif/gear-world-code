@@ -9,7 +9,7 @@ import { DatabaseSync } from 'node:sqlite';
 import hub, { grSitemapXml } from '../../sites/gwh/worker.js';
 import {
   blogLink, inlineHtml, bodyHtml, cleanArticle, blogRoute, blogResponse, blogSitemapPaths, listArticles, getArticle, londonDay,
-  BLOG_DOMAINS, BLOG_LIMITS, BLOG_TABLE, BLOG_CACHE_VERSION
+  blogImage, productRefs, blogProducts, cardProduct, deliversTo, blogEdition, BLOG_DOMAINS, BLOG_LIMITS, BLOG_TABLE, BLOG_CACHE_VERSION
 } from '../../sites/gwh/blog.js';
 
 const MIGRATION = readFileSync('sites/gwh/migrations/0005_blog.sql', 'utf8');
@@ -25,8 +25,8 @@ function memD1(seed = true) {
   });
   return { sql, prepare: t => stmt(t), get reads() { return reads; } };
 }
-const add = (db, row) => db.sql.prepare(`INSERT INTO blog_articles (lang, slug, title, summary, body, status, published_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-  .run(row.lang, row.slug, row.title, row.summary ?? '', row.body ?? '', row.status ?? 'published', row.published_at ?? '2026-12-23', row.updated_at ?? '2026-12-23 09:00:00');
+const add = (db, row) => db.sql.prepare(`INSERT INTO blog_articles (lang, slug, title, summary, body, status, published_at, updated_at, translation_of, image, image_alt) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+  .run(row.lang, row.slug, row.title, row.summary ?? '', row.body ?? '', row.status ?? 'published', row.published_at ?? '2026-12-23', row.updated_at ?? '2026-12-23 09:00:00', row.translation_of ?? null, row.image ?? '', row.image_alt ?? '');
 const NOW = new Date('2026-12-23T15:00:00Z');
 const req = (url, method = 'GET') => {
   const r = new Request(url, { method, headers: { 'User-Agent': 'Mozilla/5.0' } });
@@ -195,7 +195,7 @@ test('L359: the table, its tool and the Hub release tool', () => {
   assert.match(code, /CREATE TABLE IF NOT EXISTS blog_articles \(/);
   assert.ok(!/\b(DROP|DELETE|UPDATE|ALTER|INSERT)\b/i.test(code), 'additive only');
   assert.equal(BLOG_TABLE, 'blog_articles');
-  for (const f of ['lang', 'slug', 'title', 'summary', 'body', 'status', 'published_at', 'updated_at', 'translation_of', 'author']) assert.match(code, new RegExp(`\\n\\s+${f} TEXT`), f);
+  for (const f of ['lang', 'slug', 'title', 'summary', 'body', 'status', 'published_at', 'updated_at', 'translation_of', 'author', 'image', 'image_alt']) assert.match(code, new RegExp(`\\n\\s+${f} TEXT`), f);
   assert.match(code, /CHECK \(status IN \('draft', 'published', 'hidden'\)\)/);
   assert.match(code, /UNIQUE \(lang, slug\)/);
   const raw = readFileSync('tools/gwh-blog-d1.ps1');
@@ -216,4 +216,132 @@ test('L359: the table, its tool and the Hub release tool', () => {
   // The fixed texts of the blog: no L107 word.
   const blog = readFileSync('sites/gwh/blog.js', 'utf8');
   for (const w of [/\bshop/i, /\bsale\b/i, /\bofficial\b/i, /\bpartner/i, /buy now/i, /lowest price/i, /% off/i]) assert.ok(!w.test(blog.replace(/\/\/[^\n]*/g, '')), String(w));
+});
+
+// ---- Owner, 23 Dec 2026 13:15 («και βγαίνουν live σήμερα»): pictures, product cards, translations hidden ----
+function product(site, id, extra = {}) {
+  const domains = { cgw: 'constructiongearworld.com', tgw: 'technologygearworld.com', hgw: 'homegearworld.com' };
+  return {
+    id, product_name: `Product ${id} <b>`, retailer: 'GS Workwear', price: 1234.5, currency: 'GBP', stock_status: 'in_stock',
+    image_url: `https://img.test/${id}.jpg`, delivers_to: ['GB'], checked_at: '2026-12-22',
+    product_url: `https://${domains[site]}/product/p-${id}/`, ...extra
+  };
+}
+function fakeSites(catalogue) {
+  const calls = [];
+  const fetcher = async url => {
+    const u = new URL(url);
+    calls.push(u);
+    const site = Object.keys(catalogue).find(k => u.hostname === catalogue[k].domain);
+    const rows = site ? catalogue[site].rows : [];
+    const ids = String(u.searchParams.get('ids') || '').split(',').map(Number);
+    return new Response(JSON.stringify({ ok: true, products: rows.filter(p => ids.includes(p.id)) }), { headers: { 'Content-Type': 'application/json' } });
+  };
+  return { fetcher, calls };
+}
+
+test('L359: the picture of an article is ours only (a Hub file or an https address of our domains, jpg/png/webp)', () => {
+  assert.equal(blogImage('/hub-cgw.jpg'), '/hub-cgw.jpg');
+  assert.equal(blogImage('/guides/x/photo.webp'), '/guides/x/photo.webp');
+  assert.equal(blogImage('https://www.technologygearworld.com/assets/a.png'), 'https://www.technologygearworld.com/assets/a.png');
+  for (const no of ['', '/x.svg', '/../x.jpg', '//evil.com/a.jpg', '/a b.jpg', 'https://evil.com/a.jpg', 'http://gearworldhub.com/a.jpg', 'https://gearworldhub.com/a.jpg?x=1',
+    'https://technologygearworld.com/out/1.jpg', 'javascript:alert(1)//.jpg', '/hub-cgw.jpg" onerror="x']) assert.equal(blogImage(no), '', no);
+});
+
+test('L359: the picture shows at the top of the article, in the list, in og:image and in the schema; none = the default picture', async () => {
+  const db = memD1();
+  add(db, { lang: 'en', slug: 'with-photo', title: 'With a photo', image: '/hub-cgw.jpg', image_alt: 'Hi-vis on a site <b>', published_at: '2026-12-22' });
+  add(db, { lang: 'en', slug: 'bad-photo', title: 'Bad photo', image: 'https://evil.com/x.jpg' });
+  add(db, { lang: 'el', slug: 'me-foto', title: 'Με φωτογραφία', image: 'https://homegearworld.com/assets/x.webp', image_alt: 'Σαλόνι' });
+  const env = { gear_world_registry: db };
+  const get = async (url, isGr = false) => (await blogResponse(req(url), env, ctx, isGr, { cache: null, now: NOW })).text();
+  const list = await get('https://gearworldhub.com/blog/');
+  assert.match(list, /<span class="gwb-thumb"><img src="\/hub-cgw\.jpg" alt="Hi-vis on a site &lt;b&gt;" loading="lazy" decoding="async"><\/span><h2>With a photo<\/h2>/);
+  assert.match(list, /"image":"https:\/\/gearworldhub\.com\/hub-cgw\.jpg"/);
+  const a = await get('https://gearworldhub.com/blog/with-photo/');
+  assert.match(a, /<figure class="gwb-hero"><img src="\/hub-cgw\.jpg" alt="Hi-vis on a site &lt;b&gt;" decoding="async"><\/figure>/);
+  assert.match(a, /<meta property="og:image" content="https:\/\/gearworldhub\.com\/hub-cgw\.jpg">/);
+  assert.match(a, /"image":"https:\/\/gearworldhub\.com\/hub-cgw\.jpg"/);
+  const bad = await get('https://gearworldhub.com/blog/bad-photo/');
+  assert.ok(!/evil\.com|<figure class="gwb-hero"/.test(bad), 'another site\'s picture never shows');
+  assert.match(bad, /<meta property="og:image" content="https:\/\/gearworldhub\.com\/og-hub\.jpg">/);
+  const gr = await get('https://gearworld.gr/blog/me-foto/', true);
+  assert.match(gr, /<meta property="og:image" content="https:\/\/homegearworld\.com\/assets\/x\.webp">/);
+  assert.match(gr, /<img src="https:\/\/homegearworld\.com\/assets\/x\.webp" alt="Σαλόνι"/);
+});
+
+test('L359: [[product:cgw-119212]] becomes a card read live from its site (GB for the Hub, GR for gearworld.gr); gone, out of stock, not delivering or /out/ = nothing', async () => {
+  const en = blogEdition('en');
+  const el = blogEdition('el');
+  assert.deepEqual(productRefs('a\n[[product:cgw-1]]\n[[product:cgw-1]]\n [[product:tgw-2]] \n[[product:xxx-3]]\ntext [[product:cgw-4]]\n[[product:hgw-0]]'),
+    [{ site: 'cgw', id: 1 }, { site: 'tgw', id: 2 }], 'own line, our 13 codes, once each');
+  assert.equal(productRefs(Array.from({ length: 40 }, (_, i) => `[[product:cgw-${i + 1}]]`).join('\n')).length, BLOG_LIMITS.cards);
+  assert.ok(deliversTo(['UK'], 'GB') && deliversTo(['EU'], 'GR') && !deliversTo(['EU'], 'GB') && deliversTo(['WORLD'], 'GR') && !deliversTo(['GB'], 'GR'));
+  const ok = product('cgw', 1);
+  assert.ok(cardProduct(ok, 'cgw', en));
+  for (const [name, p] of [['out of stock', { stock_status: 'out_of_stock' }], ['only Greece', { delivers_to: ['GR'] }], ['euros on the Hub', { currency: 'EUR' }],
+    ['/out/ address', { product_url: 'https://constructiongearworld.com/out/1' }], ['another site\'s page', { product_url: 'https://evil.com/product/p-1/' }], ['no check day', { checked_at: '' }], ['no price', { price: 0 }]]) {
+    assert.equal(cardProduct({ ...ok, ...p }, 'cgw', en), false, name);
+  }
+  const { fetcher, calls } = fakeSites({
+    cgw: { domain: 'constructiongearworld.com', rows: [product('cgw', 1), product('cgw', 2, { stock_status: 'out_of_stock' }), product('cgw', 5, { delivers_to: ['GR'], currency: 'EUR', price: 19.9 })] },
+    tgw: { domain: 'technologygearworld.com', rows: [product('tgw', 3, { stock_status: 'check_retailer' })] }
+  });
+  const body = 'Intro.\n[[product:cgw-1]]\n[[product:cgw-2]]\n[[product:tgw-3]]\n[[product:cgw-404]]\n\nMiddle.\n\n[[product:cgw-5]]\nEnd.';
+  const found = await blogProducts(productRefs(body), en, fetcher);
+  assert.deepEqual([...found.keys()].sort(), ['cgw:1', 'tgw:3']);
+  assert.ok(calls.every(u => u.searchParams.get('deliver_to') === 'GB' && u.pathname === '/api/products'), 'the Hub\'s cards: the UK view');
+  assert.equal(calls.length, 2, 'one question per site');
+  const h = bodyHtml(body, en, found);
+  assert.match(h, /<p>Intro\.<\/p>\n<ul class="gwb-cards"><li class="gwb-card"><a class="gwb-plink" href="https:\/\/constructiongearworld\.com\/product\/p-1\/">/);
+  assert.equal((h.match(/class="gwb-card"/g) || []).length, 2, 'one grid of the two that may show');
+  assert.equal((h.match(/class="gwb-cards"/g) || []).length, 1);
+  assert.match(h, /<span class="gwb-pname" translate="no">Product 1 &lt;b&gt;<\/span><span class="gwb-price">£1,234\.50 <small>Price checked 22 December 2026<\/small><\/span><span class="gwb-store">Retailer: <span translate="no">GS Workwear<\/span><\/span><span class="gwb-go">See the product<\/span>/);
+  assert.match(h, /referrerpolicy="no-referrer"/);
+  assert.ok(!/\[\[product|cgw-404|cgw-5|\/out\/|\/go\//.test(h), 'no code, no hidden product, no retailer link');
+  assert.match(h, /<p>Middle\.<\/p>\n<p>End\.<\/p>$/, 'cgw-5 does not deliver to the UK: nothing where it was');
+  // gearworld.gr: Greece, euros, the Greek page of the product.
+  const gr = fakeSites({ cgw: { domain: 'constructiongearworld.com', rows: [product('cgw', 5, { delivers_to: ['GR'], currency: 'EUR', price: 19.9 }), product('cgw', 1)] } });
+  const fgr = await blogProducts(productRefs('[[product:cgw-5]]\n[[product:cgw-1]]'), el, gr.fetcher);
+  assert.ok(gr.calls.every(u => u.searchParams.get('deliver_to') === 'GR'));
+  const hg = bodyHtml('[[product:cgw-5]]\n[[product:cgw-1]]', el, fgr);
+  assert.match(hg, /href="https:\/\/constructiongearworld\.com\/product\/p-5\/\?lang=el"/);
+  assert.match(hg, /19,90 € <small>τιμή ελέγχου 22\/12\/2026<\/small>/);
+  assert.match(hg, /Κατάστημα: <span translate="no">GS Workwear<\/span>[\s\S]*Δες το προϊόν/);
+  assert.equal((hg.match(/class="gwb-card"/g) || []).length, 1, 'the UK-only product: no card in Greece');
+  // A site that does not answer: no cards, the article still opens.
+  const down = await blogProducts(productRefs('[[product:cgw-1]]'), en, async () => { throw new Error('down'); });
+  assert.equal(down.size, 0);
+});
+
+test('L359: the article page reads its products live (once per 5 minutes) and shows the cards', async () => {
+  const db = memD1();
+  add(db, { lang: 'en', slug: 'kit', title: 'Site kit', body: 'Our picks:\n[[product:cgw-1]]\n[[product:cgw-2]]', published_at: '2026-12-22' });
+  const { fetcher, calls } = fakeSites({ cgw: { domain: 'constructiongearworld.com', rows: [product('cgw', 1), product('cgw', 2)] } });
+  const store = new Map();
+  const cache = { match: async k => (store.has(k.url) ? store.get(k.url).clone() : undefined), put: async (k, v) => { store.set(k.url, v); } };
+  const env = { gear_world_registry: db };
+  const t = await (await blogResponse(req('https://gearworldhub.com/blog/kit/'), env, ctx, false, { cache, now: NOW, fetcher })).text();
+  assert.equal((t.match(/class="gwb-card"/g) || []).length, 2);
+  await blogResponse(req('https://gearworldhub.com/blog/kit/'), env, ctx, false, { cache, now: NOW, fetcher });
+  assert.equal(calls.length, 1, 'the second visit asks no site');
+  const list = await (await blogResponse(req('https://gearworldhub.com/blog/'), env, ctx, false, { cache: null, now: NOW, fetcher })).text();
+  assert.ok(!/class="gwb-card"/.test(list) && calls.length === 1, 'the list asks no site');
+});
+
+test('L359 (Blog · Άρθρα, 13:15): a translation (translation_of) is in no list, page or map, gearworld.gr included, until the translations step', async () => {
+  const db = memD1();
+  add(db, { lang: 'en', slug: 'gifts', title: 'Gifts' });
+  add(db, { lang: 'el', slug: 'gifts', title: 'Δώρα (μετάφραση)', translation_of: 'gifts' });
+  add(db, { lang: 'de', slug: 'geschenke', title: 'Geschenke', translation_of: 'gifts' });
+  add(db, { lang: 'el', slug: 'dika-mas', title: 'Δικό μας ελληνικό', translation_of: '' });
+  const env = { gear_world_registry: db };
+  const gr = await (await blogResponse(req('https://gearworld.gr/blog/'), env, ctx, true, { cache: null, now: NOW })).text();
+  assert.ok(gr.includes('Δικό μας ελληνικό') && !gr.includes('μετάφραση'), 'an empty translation_of is not a translation');
+  assert.equal((await blogResponse(req('https://gearworld.gr/blog/gifts/'), env, ctx, true, { cache: null, now: NOW })).status, 404);
+  assert.deepEqual(await blogSitemapPaths(env, 'el', NOW), ['/blog/', '/blog/dika-mas/']);
+  assert.equal(cleanArticle({ lang: 'en', slug: 'x', title: 'X', status: 'published', published_at: '2026-12-01', translation_of: 'y' }, 'en', '2026-12-23'), null);
+  const en = await (await blogResponse(req('https://gearworldhub.com/blog/'), env, ctx, false, { cache: null, now: NOW })).text();
+  assert.ok(en.includes('Gifts') && !en.includes('Geschenke'));
+  assert.equal((await blogResponse(req('https://gearworldhub.com/blog/geschenke/'), env, ctx, false, { cache: null, now: NOW })).status, 404);
 });

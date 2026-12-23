@@ -14,14 +14,26 @@
 //   'hidden' answer 404; a wrong slug, language or date never shows; long texts are cut at the limits below;
 // - the pages are noindex while the blog has no article, kept 5 minutes (one D1 read per page and data centre at most
 //   every 5 minutes), and a busy database answers 503 «try again», never another page.
-// English rows (lang 'en') are the Hub's, Greek rows (lang 'el') gearworld.gr's. Other languages (translations of an
-// English article, translation_of = its slug) are kept for a later step and are not shown yet.
+// English rows (lang 'en') are the Hub's, Greek rows (lang 'el') gearworld.gr's. A translation (translation_of = the slug
+// of the English article) shows nowhere yet, in no list, page or map, gearworld.gr included (Blog · Άρθρα, 13:15): the
+// translations step (Thu 24 Dec 2026) gives them gearworldhub.com/blog/<lang>/<slug>/ with hreflang.
+// Owner, 23 Dec 2026 13:15 («και βγαίνουν live σήμερα», with pictures):
+// - image / image_alt: a picture of ours only (a file of the Hub such as /hub-cgw.jpg, or an https address of our own
+//   domains), .jpg .jpeg .png or .webp; at the top of the article, in the list, in og:image and in the schema;
+// - a line [[product:cgw-119212]] on its own: a card of that product, read live from its site as the /dora/ pages do
+//   (photo, name, price, the day of the price check, the retailer, a link to the product's page on our site, never /out/
+//   or /go/); several such lines in a row make one grid; a product that is gone, out of stock or does not deliver to the
+//   blog's country (en = GB, el = GR) shows nothing, not even its code.
+
+import { GR_PAGE_SITES, euro, greekDay } from "./gr-pages.js";
+import { HUB_USER_AGENT } from "./security.js";
+import { photosBlocked } from "./photos-blocked.js";
 
 export const BLOG_TABLE = "blog_articles";
 export const BLOG_CACHE_SECONDS = 300;
 // A new version with every change of the pages, so a release never shows the copy of the 5 minutes before (L344).
 export const BLOG_CACHE_VERSION = "20261223-l359";
-export const BLOG_LIMITS = Object.freeze({ title: 120, summary: 300, body: 20000, list: 60 });
+export const BLOG_LIMITS = Object.freeze({ title: 120, summary: 300, body: 20000, list: 60, alt: 150, cards: 24 });
 export const BLOG_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 export const BLOG_STATUSES = Object.freeze(["draft", "published", "hidden"]);
 // Our own addresses: the only hosts a link of an article may lead to (www. allowed).
@@ -39,6 +51,7 @@ const EDITIONS = Object.freeze({
     h1: "Gear World blog", title: "Gear World blog: guides and tips", crumbHome: "Home", crumb: "Blog",
     lead: "Guides and tips from Gear World, the price comparison of our 13 sites.",
     empty: "The first articles are on their way.", all: "All articles", updated: "Updated", by: "By",
+    country: "GB", currency: "GBP", checked: "Price checked", store: "Retailer", view: "See the product",
     gone: "This article is not available.", goneLead: "It may have been moved or taken down.",
     busy: "The blog is busy right now. Please try again in a minute.",
     months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -61,6 +74,7 @@ const EDITIONS = Object.freeze({
     h1: "Το blog του Gear World", title: "Το blog του Gear World: οδηγοί και συμβουλές", crumbHome: "Αρχική", crumb: "Blog",
     lead: "Οδηγοί και συμβουλές από το Gear World, τη σύγκριση τιμών των 13 ιστοσελίδων μας.",
     empty: "Τα πρώτα άρθρα έρχονται σύντομα.", all: "Όλα τα άρθρα", updated: "Ενημερώθηκε", by: "Από",
+    country: "GR", currency: "EUR", checked: "τιμή ελέγχου", store: "Κατάστημα", view: "Δες το προϊόν",
     gone: "Αυτό το άρθρο δεν είναι διαθέσιμο.", goneLead: "Μπορεί να μετακινήθηκε ή να αποσύρθηκε.",
     busy: "Το blog είναι απασχολημένο αυτή τη στιγμή. Δοκιμάστε ξανά σε ένα λεπτό.",
     months: ["Ιανουαρίου", "Φεβρουαρίου", "Μαρτίου", "Απριλίου", "Μαΐου", "Ιουνίου", "Ιουλίου", "Αυγούστου", "Σεπτεμβρίου", "Οκτωβρίου", "Νοεμβρίου", "Δεκεμβρίου"],
@@ -103,6 +117,20 @@ export function blogLink(href) {
   if (/^\/+(?:out|go)(?:\/|$)/i.test(path.replace(/\\/g, "/"))) return "";
   return u.toString();
 }
+// The picture of an article: a file of the Hub ("/hub-cgw.jpg") or an https address of our own domains, a .jpg, .jpeg,
+// .png or .webp, nothing else ('' when it is not one). The page uses it as it is; og:image gets the full address.
+const IMAGE_PATH = /^\/(?!\/)[A-Za-z0-9._~\/-]{1,200}\.(?:jpe?g|png|webp)$/i;
+export function blogImage(src) {
+  const t = String(src || "").trim();
+  if (!t) return "";
+  if (t.startsWith("/")) return IMAGE_PATH.test(t) && !/\.\.|\/\//.test(t) ? t : "";
+  const href = blogLink(t);
+  if (!href) return "";
+  const u = new URL(href);
+  return !u.search && !u.hash && IMAGE_PATH.test(u.pathname) && !/\.\.|\/\//.test(u.pathname) ? u.toString() : "";
+}
+const absolute = (src, ed) => (src.startsWith("/") ? ed.origin + src : src);
+
 // One line of text with its links: [text](https://…) and bare https://… addresses (ours only become links).
 const LINK = /\[([^\]\n]{1,200})\]\((https?:\/\/[^\s()<>]{1,600})\)|(https?:\/\/[^\s<>()\[\]]{1,600})/g;
 export function inlineHtml(text) {
@@ -127,31 +155,116 @@ export function inlineHtml(text) {
   }
   return out + escHtml(s.slice(last));
 }
-// The body of an article: paragraphs, «## » subheadings and «- » bullets, nothing else.
-export function bodyHtml(text) {
+// ---- Product cards ([[product:cgw-119212]], read live from the sites like the /dora/ pages) ----
+export const PRODUCT_LINE = /^\[\[product:([a-z]{3})-(\d{1,12})\]\]$/;
+// The products an article names, in order, once each, at most BLOG_LIMITS.cards (only the 13 sites' codes).
+export function productRefs(text) {
+  const out = [];
+  const seen = new Set();
+  for (const line of plainText(text, BLOG_LIMITS.body).split("\n")) {
+    const m = PRODUCT_LINE.exec(line.trim());
+    if (!m || !GR_PAGE_SITES[m[1]]) continue;
+    const id = Number(m[2]);
+    const key = `${m[1]}:${id}`;
+    if (!Number.isSafeInteger(id) || id <= 0 || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ site: m[1], id });
+    if (out.length >= BLOG_LIMITS.cards) break;
+  }
+  return out;
+}
+const EU = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
+export function deliversTo(list, cc) {
+  const codes = (Array.isArray(list) ? list : []).map(c => String(c || "").trim().toUpperCase());
+  return codes.includes(cc) || (cc === "GB" && codes.includes("UK")) || codes.includes("WORLD") || (codes.includes("EU") && EU.has(cc));
+}
+// A product that may have a card in this edition: its site's own product page (never /out/ or /go/), in the edition's
+// currency, in stock or "check at the retailer", delivering to the edition's country, with a day of the price check.
+export function cardProduct(p, site, ed) {
+  if (!p || photosBlocked(p.retailer)) return false;
+  let page;
+  try { page = new URL(String(p.product_url || "")); } catch (_) { return false; }
+  const host = page.hostname.toLowerCase().replace(/^www\./, "");
+  if (page.protocol !== "https:" || host !== GR_PAGE_SITES[site] || /\/(out|go)\//i.test(page.pathname)) return false;
+  return deliversTo(p.delivers_to, ed.country) && String(p.currency || "").toUpperCase() === ed.currency && Number(p.price) > 0 &&
+    String(p.stock_status || "") !== "out_of_stock" && Boolean(greekDay(p.checked_at)) && String(p.product_name || "").trim() !== "";
+}
+// The cards' products: one question per site (GET /api/products?ids=, the edition's country), a slow site never holds
+// the page more than 4.5 seconds, a site that does not answer gives no cards. Map "site:id" -> product.
+export async function blogProducts(refs, ed, fetcher = fetch) {
+  const bySite = new Map();
+  for (const r of refs) {
+    if (!bySite.has(r.site)) bySite.set(r.site, []);
+    bySite.get(r.site).push(r.id);
+  }
+  const found = new Map();
+  await Promise.all([...bySite].map(async ([site, ids]) => {
+    const url = new URL("/api/products", `https://${GR_PAGE_SITES[site]}`);
+    url.searchParams.set("ids", ids.join(","));
+    url.searchParams.set("limit", String(ids.length));
+    url.searchParams.set("deliver_to", ed.country);
+    url.searchParams.set("badges", "1");
+    url.searchParams.set("translate", "0");
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    try {
+      const r = await fetcher(url.toString(), { headers: { Accept: "application/json", "User-Agent": HUB_USER_AGENT }, signal: controller.signal });
+      if (!r || !r.ok) return;
+      const body = await r.json();
+      for (const p of Array.isArray(body && body.products) ? body.products : []) {
+        const id = Number(p && p.id);
+        if (ids.includes(id) && cardProduct(p, site, ed)) found.set(`${site}:${id}`, p);
+      }
+    } catch (_) { /* no cards from this site */ } finally {
+      clearTimeout(timer);
+    }
+  }));
+  return found;
+}
+function money(n, ed) {
+  const v = Number(n);
+  if (ed.currency === "EUR") return euro(v);
+  const [whole, cents] = v.toFixed(2).split(".");
+  return `£${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.${cents}`;
+}
+function productCard(p, ed) {
+  const page = new URL(String(p.product_url));
+  if (ed.lang === "el") page.searchParams.set("lang", "el");
+  const img = /^https:\/\//.test(String(p.image_url || "")) ? `<span class="gwb-photo"><img src="${escHtml(p.image_url)}" alt="${escHtml(oneLine(p.product_name, 200))}" width="320" height="320" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>` : "";
+  const day = ed.lang === "el" ? greekDay(p.checked_at) : blogDay(String(p.checked_at).slice(0, 10), ed);
+  return `<li class="gwb-card"><a class="gwb-plink" href="${escHtml(page.toString())}">${img}<span class="gwb-pname" translate="no">${escHtml(oneLine(p.product_name, 200))}</span><span class="gwb-price">${escHtml(money(p.price, ed))} <small>${escHtml(ed.checked)} ${escHtml(day)}</small></span><span class="gwb-store">${escHtml(ed.store)}: <span translate="no">${escHtml(oneLine(p.retailer, 80))}</span></span><span class="gwb-go">${escHtml(ed.view)}</span></a></li>`;
+}
+
+// The body of an article: paragraphs, «## » subheadings, «- » bullets and product cards, nothing else. products: the
+// Map of blogProducts (a card line whose product is not in it shows nothing).
+export function bodyHtml(text, ed = EDITIONS.en, products = new Map()) {
   const lines = plainText(text, BLOG_LIMITS.body).split("\n");
   const out = [];
   let para = [];
   let list = [];
-  const flush = () => {
-    if (para.length) out.push(`<p>${para.map(inlineHtml).join(" ")}</p>`);
-    if (list.length) out.push(`<ul>${list.map(x => `<li>${inlineHtml(x)}</li>`).join("")}</ul>`);
-    para = [];
-    list = [];
-  };
+  let cards = [];
+  const flushPara = () => { if (para.length) out.push(`<p>${para.map(inlineHtml).join(" ")}</p>`); para = []; };
+  const flushList = () => { if (list.length) out.push(`<ul>${list.map(x => `<li>${inlineHtml(x)}</li>`).join("")}</ul>`); list = []; };
+  const flushCards = () => { if (cards.length) out.push(`<ul class="gwb-cards">${cards.join("")}</ul>`); cards = []; };
+  const flush = () => { flushPara(); flushList(); flushCards(); };
+  let shown = 0;
   for (const raw of lines) {
-    const line = raw.replace(/\s+$/, "");
-    const t = line.trim();
+    const t = raw.replace(/\s+$/, "").trim();
+    const c = PRODUCT_LINE.exec(t);
+    if (c) {
+      flushPara();
+      flushList();
+      const p = GR_PAGE_SITES[c[1]] ? products.get(`${c[1]}:${Number(c[2])}`) : null;
+      if (p && shown < BLOG_LIMITS.cards) { cards.push(productCard(p, ed)); shown++; }
+      continue;
+    }
     if (!t) { flush(); continue; }
+    flushCards();
     const h = /^#{2,3}\s+(.+)$/.exec(t);
     if (h) { flush(); out.push(`<h2>${inlineHtml(h[1].trim())}</h2>`); continue; }
     const b = /^[-•*]\s+(.+)$/.exec(t);
-    if (b) {
-      if (para.length) { out.push(`<p>${para.map(inlineHtml).join(" ")}</p>`); para = []; }
-      list.push(b[1].trim());
-      continue;
-    }
-    if (list.length) { out.push(`<ul>${list.map(x => `<li>${inlineHtml(x)}</li>`).join("")}</ul>`); list = []; }
+    if (b) { flushPara(); list.push(b[1].trim()); continue; }
+    flushList();
     para.push(t);
   }
   flush();
@@ -173,6 +286,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 // A row as it may be shown, or null (wrong language, slug, status, date, or no title).
 export function cleanArticle(row, lang, today) {
   if (!row || row.lang !== lang || !BLOG_SLUG.test(String(row.slug || ""))) return null;
+  // A translation: not shown before the translations step (Blog · Άρθρα, 13:15).
+  if (String(row.translation_of ?? "").trim()) return null;
   if (row.status !== "published") return null;
   const day = String(row.published_at || "").slice(0, 10);
   if (!DAY.test(day) || day > today) return null;
@@ -181,7 +296,8 @@ export function cleanArticle(row, lang, today) {
   const updated = String(row.updated_at || "").slice(0, 10);
   return {
     slug: row.slug, title, summary: oneLine(row.summary, BLOG_LIMITS.summary), body: row.body === undefined ? undefined : String(row.body ?? ""),
-    published: day, updated: DAY.test(updated) && updated > day ? updated : "", author: oneLine(row.author, 80) || "Gear World"
+    published: day, updated: DAY.test(updated) && updated > day ? updated : "", author: oneLine(row.author, 80) || "Gear World",
+    image: blogImage(row.image), imageAlt: oneLine(row.image_alt, BLOG_LIMITS.alt)
   };
 }
 
@@ -190,7 +306,7 @@ const missingTable = err => /no such table/i.test(String((err && err.message) ||
 export async function listArticles(db, lang, today, limit = BLOG_LIMITS.list) {
   if (!db) return [];
   try {
-    const r = await db.prepare(`SELECT lang, slug, title, summary, status, published_at, updated_at, author FROM ${BLOG_TABLE} WHERE lang = ? AND status = 'published' AND published_at <= ? ORDER BY published_at DESC, id DESC LIMIT ?`)
+    const r = await db.prepare(`SELECT lang, slug, title, summary, status, published_at, updated_at, author, image, image_alt, translation_of FROM ${BLOG_TABLE} WHERE lang = ? AND status = 'published' AND published_at <= ? AND (translation_of IS NULL OR translation_of = '') ORDER BY published_at DESC, id DESC LIMIT ?`)
       .bind(lang, today, limit).all();
     return ((r && r.results) || []).map(x => cleanArticle(x, lang, today)).filter(Boolean);
   } catch (err) {
@@ -201,7 +317,7 @@ export async function listArticles(db, lang, today, limit = BLOG_LIMITS.list) {
 export async function getArticle(db, lang, slug, today) {
   if (!db || !BLOG_SLUG.test(String(slug || ""))) return null;
   try {
-    const row = await db.prepare(`SELECT lang, slug, title, summary, body, status, published_at, updated_at, author FROM ${BLOG_TABLE} WHERE lang = ? AND slug = ? AND status = 'published' AND published_at <= ? LIMIT 1`)
+    const row = await db.prepare(`SELECT lang, slug, title, summary, body, status, published_at, updated_at, author, image, image_alt, translation_of FROM ${BLOG_TABLE} WHERE lang = ? AND slug = ? AND status = 'published' AND published_at <= ? AND (translation_of IS NULL OR translation_of = '') LIMIT 1`)
       .bind(lang, slug, today).first();
     return cleanArticle(row, lang, today);
   } catch (err) {
@@ -238,8 +354,23 @@ const BLOG_STYLE = `<style>
 .gwb-body ul{padding-left:1.2rem}
 .gwb-body a{color:#6cb6ff}
 .gwb-back{margin-top:2rem}
+.gwb-thumb{display:block;aspect-ratio:16/9;margin:-1rem -1.1rem .8rem;border-radius:12px 12px 0 0;overflow:hidden;background:#f4f6f9}
+.gwb-thumb img,.gwb-hero img{width:100%;height:100%;object-fit:cover;display:block}
+.gwb-hero{max-width:46rem;margin:1rem 0 1.5rem;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#132238}
+.gwb-cards{list-style:none;margin:1.5rem 0;padding:0;display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.gwb-card{border:1px solid #d5dbe3;border-radius:12px;background:#fff;color:#0b2a4a;overflow:hidden}
+.gwb-plink{display:flex;flex-direction:column;gap:.35rem;height:100%;padding:.75rem;color:inherit;text-decoration:none}
+.gwb-photo{display:block;aspect-ratio:1/1;background:#f4f6f9;border-radius:8px;overflow:hidden}
+.gwb-photo img{width:100%;height:100%;object-fit:contain}
+.gwb-pname{font-weight:600;line-height:1.3}
+.gwb-price{font-size:1.15rem;font-weight:700;color:#0b2a4a}
+.gwb-price small{display:block;font-size:.75rem;font-weight:400;color:#5a6472}
+.gwb-store{font-size:.85rem;color:#3d4652}
+.gwb-go{margin-top:auto;align-self:flex-start;background:#1f5fa8;color:#fff;border-radius:999px;padding:.45rem .9rem;font-weight:600;font-size:.9rem}
+.gwb-plink:hover .gwb-go,.gwb-plink:focus .gwb-go{background:#c45a00}
+.gwb-body .gwb-cards a{color:inherit}
 </style>`;
-function shell(ed, { title, description, path, robots, body, crumb, ld, ogType = "website" }) {
+function shell(ed, { title, description, path, robots, body, crumb, ld, ogType = "website", image = "" }) {
   const url = ed.origin + path;
   const json = ld ? JSON.stringify(ld).replace(/</g, "\\u003c").replace(/-->/g, "--\\u003e") : "";
   return `<!doctype html>
@@ -257,7 +388,7 @@ function shell(ed, { title, description, path, robots, body, crumb, ld, ogType =
 <meta property="og:title" content="${escHtml(title)}">
 <meta property="og:description" content="${escHtml(description)}">
 <meta property="og:url" content="${escHtml(url)}">
-<meta property="og:image" content="${ed.origin}${ed.lang === "el" ? "/og-gr.jpg" : "/og-hub.jpg"}">
+<meta property="og:image" content="${escHtml(image ? absolute(image, ed) : `${ed.origin}${ed.lang === "el" ? "/og-gr.jpg" : "/og-hub.jpg"}`)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/legal/legal.css?v=20261022">
 ${BLOG_STYLE}
@@ -277,10 +408,10 @@ ${ed.footer}
 `;
 }
 export function blogIndexHtml(ed, articles) {
-  const items = articles.map(a => `<li class="gwb-item"><a href="/blog/${escHtml(a.slug)}/"><h2>${escHtml(a.title)}</h2>${a.summary ? `<p>${escHtml(a.summary)}</p>` : ""}<span class="gwb-date"><time datetime="${a.published}">${escHtml(blogDay(a.published, ed))}</time></span></a></li>`);
+  const items = articles.map(a => `<li class="gwb-item"><a href="/blog/${escHtml(a.slug)}/">${a.image ? `<span class="gwb-thumb"><img src="${escHtml(a.image)}" alt="${escHtml(a.imageAlt)}" loading="lazy" decoding="async"></span>` : ""}<h2>${escHtml(a.title)}</h2>${a.summary ? `<p>${escHtml(a.summary)}</p>` : ""}<span class="gwb-date"><time datetime="${a.published}">${escHtml(blogDay(a.published, ed))}</time></span></a></li>`);
   const ld = articles.length ? {
     "@context": "https://schema.org", "@type": "Blog", name: ed.h1, url: `${ed.origin}/blog/`, inLanguage: ed.htmlLang,
-    blogPost: articles.map(a => ({ "@type": "BlogPosting", headline: a.title, url: `${ed.origin}/blog/${a.slug}/`, datePublished: a.published }))
+    blogPost: articles.map(a => ({ "@type": "BlogPosting", headline: a.title, url: `${ed.origin}/blog/${a.slug}/`, datePublished: a.published, ...(a.image ? { image: absolute(a.image, ed) } : {}) }))
   } : null;
   return shell(ed, {
     title: ed.title, description: ed.lead, path: "/blog/", robots: articles.length ? "index,follow" : "noindex,follow", ld,
@@ -290,7 +421,7 @@ export function blogIndexHtml(ed, articles) {
   ${items.length ? `<ul class="gwb-list">\n${items.join("\n")}\n</ul>` : `<p class="gwb-lead">${escHtml(ed.empty)}</p>`}`
   });
 }
-export function blogArticleHtml(ed, a) {
+export function blogArticleHtml(ed, a, products = new Map()) {
   const path = `/blog/${a.slug}/`;
   const meta = [`<time datetime="${a.published}">${escHtml(blogDay(a.published, ed))}</time>`];
   if (a.updated) meta.push(`${escHtml(ed.updated)} <time datetime="${a.updated}">${escHtml(blogDay(a.updated, ed))}</time>`);
@@ -299,16 +430,17 @@ export function blogArticleHtml(ed, a) {
     "@context": "https://schema.org", "@type": "BlogPosting", headline: a.title, description: a.summary || undefined,
     datePublished: a.published, dateModified: a.updated || a.published, inLanguage: ed.htmlLang,
     author: { "@type": "Organization", name: a.author }, publisher: { "@type": "Organization", name: "Gear World" },
-    mainEntityOfPage: ed.origin + path
+    mainEntityOfPage: ed.origin + path, ...(a.image ? { image: absolute(a.image, ed) } : {})
   };
   return shell(ed, {
-    title: `${a.title} | Gear World`, description: a.summary || a.title, path, robots: "index,follow", ld, ogType: "article",
+    title: `${a.title} | Gear World`, description: a.summary || a.title, path, robots: "index,follow", ld, ogType: "article", image: a.image,
     crumb: `<a href="/blog/">${escHtml(ed.crumb)}</a> <span aria-hidden="true">/</span> <span>${escHtml(a.title)}</span>`,
     body: `<article>
   <h1>${escHtml(a.title)}</h1>
   <p class="gwb-meta">${meta.join(" · ")}</p>
+  ${a.image ? `<figure class="gwb-hero"><img src="${escHtml(a.image)}" alt="${escHtml(a.imageAlt)}" decoding="async"></figure>` : ""}
   <div class="gwb-body">
-${bodyHtml(a.body)}
+${bodyHtml(a.body, ed, products)}
   </div>
   <p class="gwb-back"><a href="/blog/">← ${escHtml(ed.all)}</a></p>
 </article>`
@@ -363,7 +495,8 @@ export async function blogResponse(request, env, ctx, isGr, opts = {}) {
       text = blogIndexHtml(ed, await listArticles(db, ed.lang, today));
     } else {
       const a = await getArticle(db, ed.lang, route.slug, today);
-      if (a) text = blogArticleHtml(ed, a);
+      const refs = a ? productRefs(a.body) : [];
+      if (a) text = blogArticleHtml(ed, a, refs.length ? await blogProducts(refs, ed, opts.fetcher || fetch) : new Map());
       else { text = notFoundHtml(ed, route.path); status = 404; }
     }
   } catch (err) {
