@@ -1006,23 +1006,27 @@ function Test-Site([string]$base, [bool]$isLive) {
     $deBfHtml = $enc8.GetString($deBf.bytes)
     if ($deBf.status -eq 200 -and $deBfHtml.Contains('<a href="https://megastoresgearworld.com/de/" translate="no">Mega Stores</a>') -and -not $deBfHtml.Contains('data-delivers="GB"')) { Say '  /black-friday/ από Γερμανία (L232): ΕΝΤΑΞΕΙ - η γραμμή ανοίγει το megastoresgearworld.com/de/, τίποτα του UK' $Ok }
     else { Say ('  /black-friday/ από Γερμανία (L232): ΠΡΟΒΛΗΜΑ - απάντηση {0}' -f $deBf.status) $Bad }
-    # L218: the row of the Gear World app (Google Play badge) stays for the UK, Greece and the US (it is in the file, hidden
-    # until hub-v2.js shows it) and is taken out for Germany, where the app is not on Google Play. Its link is never opened.
+    # L218: the row of the Gear World app stays for the UK, Greece and the US with the Google Play badge (it is in the file,
+    # hidden until hub-v2.js shows it). L357 (23 Dec 2026): Germany now has the row too, with the App Store badge only (the
+    # app is on the German App Store, not on Google Play there). Its links are never opened.
     $deHome = Get-Web ($base + '/?gwcheck=' + $stamp) 'DE'
     $deHtml = $enc8.GetString($deHome.bytes)
     $appUk = $html.Contains('id="gwh2App"')
     $appGr = $grHtml.Contains('id="gwh2App"')
     $appUs = $usHtml.Contains('id="gwh2App"')
     $appDe = $deHtml.Contains('id="gwh2App"')
-    if ($appUk -and $appGr -and $appUs -and $deHome.status -eq 200 -and -not $appDe) { Say '  Γραμμή «Gear World app» με το κουμπί Google Play (L218): ΕΝΤΑΞΕΙ - UK, Ελλάδα, ΗΠΑ ναι, Γερμανία όχι' $Ok }
-    else { Say ('  Γραμμή «Gear World app» (L218): ΠΡΟΒΛΗΜΑ - UK: {0}, Ελλάδα: {1}, ΗΠΑ: {2}, Γερμανία: {3} (απάντηση {4})' -f $appUk, $appGr, $appUs, $appDe, $deHome.status) $Bad }
-    # L332: the App Store badge in the row: the UK and Greek App Store in the link for the UK and Greece, none for the US
-    # (the app is not on the App Store there). Its link is never opened.
+    $playUs = $usHtml.Contains('https://play.google.com/store/apps/details?id=com.gearworldhub.app')
+    $playDe = $deHtml.Contains('play.google.com')
+    if ($appUk -and $appGr -and $appUs -and $playUs -and $deHome.status -eq 200 -and $appDe -and -not $playDe) { Say '  Γραμμή «Gear World app» (L218, L357): ΕΝΤΑΞΕΙ - UK, Ελλάδα, ΗΠΑ με Google Play· Γερμανία μόνο με App Store' $Ok }
+    else { Say ('  Γραμμή «Gear World app» (L218, L357): ΠΡΟΒΛΗΜΑ - UK: {0}, Ελλάδα: {1}, ΗΠΑ: {2} (Google Play: {3}), Γερμανία: {4} (Google Play: {5}, απάντηση {6})' -f $appUk, $appGr, $appUs, $playUs, $appDe, $playDe, $deHome.status) $Bad }
+    # L332, L357: the App Store badge in the row, each country with its own App Store in the link: the UK, Greece, the US
+    # and Germany (L357, 23 Dec 2026: the app is on the App Store in GB, GR, CY, PL, US and DE). Its link is never opened.
     $storeUk = $html.Contains('https://apps.apple.com/gb/app/gear-world/id6826229215')
     $storeGr = $grHtml.Contains('https://apps.apple.com/gr/app/gear-world/id6826229215')
-    $storeUs = $usHtml.Contains('apps.apple.com')
-    if ($storeUk -and $storeGr -and -not $storeUs) { Say '  Κουμπί App Store (L332): ΕΝΤΑΞΕΙ - UK και Ελλάδα με το δικό τους App Store, ΗΠΑ χωρίς' $Ok }
-    else { Say ('  Κουμπί App Store (L332): ΠΡΟΒΛΗΜΑ - UK: {0}, Ελλάδα: {1}, ΗΠΑ με App Store: {2}' -f $storeUk, $storeGr, $storeUs) $Bad }
+    $storeUs = $usHtml.Contains('https://apps.apple.com/us/app/gear-world/id6826229215')
+    $storeDe = $deHtml.Contains('https://apps.apple.com/de/app/gear-world/id6826229215')
+    if ($storeUk -and $storeGr -and $storeUs -and $storeDe) { Say '  Κουμπί App Store (L332, L357): ΕΝΤΑΞΕΙ - UK, Ελλάδα, ΗΠΑ και Γερμανία, η καθεμία με το δικό της App Store' $Ok }
+    else { Say ('  Κουμπί App Store (L332, L357): ΠΡΟΒΛΗΜΑ - UK: {0}, Ελλάδα: {1}, ΗΠΑ: {2}, Γερμανία: {3}' -f $storeUk, $storeGr, $storeUs, $storeDe) $Bad }
     $grBf = Get-Web ($base + '/black-friday/?gwcheck=' + $stamp) 'GR'
     $grBfHtml = $enc8.GetString($grBf.bytes)
     $grBfOk = ($grBf.status -eq 200 -and $grBfHtml.Contains('class="gd-note rt-country"') -and $grBfHtml.Contains('<a href="https://megastoresgearworld.com/gr/" translate="no">Mega Stores</a>') -and -not $grBfHtml.Contains('data-delivers="GB"') -and $grBfHtml.Contains('<h1>Black Friday 2026 on Gear World</h1>'))
