@@ -5,6 +5,7 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProductCard } from '@/components/product-card';
+import { SearchAlertSave } from '@/components/search-alert-save';
 import { SearchBox } from '@/components/search-box';
 import { Dropdown, ErrorBox, Loading, Screen, TopBar, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
@@ -117,6 +118,9 @@ export default function SearchScreen() {
             </View>
           ) : null}
           {result.partial ? <Txt v="small" style={s.partial}>{t('partial')}</Txt> : null}
+          {/* «Ψάξε για μένα» (owner 23/12/2026): a typed search can be saved; the phone runs it again in the background. A
+              photo search is not offered: the background runs the same text search as this screen, one request. */}
+          {!photo && used === q && q.length >= 2 ? <SearchAlertSave query={used} result={result} /> : null}
           {Object.keys(result.counts).length > 1 ? (
             <Dropdown label={t('worldLabel')} value={filter} onChange={setFilter}
               options={[{ value: '', label: `${t('allFilter')} (${result.products.length})` },

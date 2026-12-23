@@ -13,6 +13,7 @@ import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
 import { MegaStoresBar } from '@/components/mega-stores-bar';
 import { RemindBar } from '@/components/remind-bar';
+import { SearchAlertBar } from '@/components/search-alert-bar';
 import { MegaStoresCard } from '@/components/mega-stores-card';
 import { IPHONE_SET_COUNTRY, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
 import { COUNTRY_NAMES, isCountry } from '@/lib/client';
@@ -103,6 +104,8 @@ export default function Home() {
               (from 1.0.6, owner 18/12/2026) a plain bar with no retailer names in its place; 1.0.4 and 1.0.5 had nothing. */}
           {SHOWS_MEGA_STORES ? <MegaStoresCard /> : <MegaStoresBar />}
           <RemindBar />
+          {/* «Ψάξε για μένα» (owner 23/12/2026): the saved searches, like «Θύμισέ μου». */}
+          <SearchAlertBar />
 
           {shownDeals.length ? (
             <View style={s.section} onLayout={remember('deals')}>

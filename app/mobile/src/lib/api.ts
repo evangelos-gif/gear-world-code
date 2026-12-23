@@ -171,11 +171,16 @@ export function errorKey(e: unknown): 'busyError' | 'loadError' {
   return isBusy(e) ? 'busyError' : 'loadError';
 }
 
-export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12000): Promise<T> {
-  const canRetry = !init.method || init.method.toUpperCase() === 'GET';
+/**
+ * `retry: false` (the «Ψάξε για μένα» background search, 23/12/2026): one request at most, never asked again; a site
+ * that asked to wait is still not asked at all.
+ */
+export async function fetchJson<T>(url: string, init: RequestInit = {}, timeoutMs = 12000, retry = true): Promise<T> {
+  const isRead = !init.method || init.method.toUpperCase() === 'GET';
+  const canRetry = retry && isRead;
   const host = hostOf(url);
   const until = busyUntil.get(host) ?? 0;
-  if (canRetry && until > Date.now()) throw new ApiError('busy', 503, until - Date.now());
+  if (isRead && until > Date.now()) throw new ApiError('busy', 503, until - Date.now());
   for (let attempt = 0; ; attempt++) {
     try {
       return await fetchJsonOnce<T>(url, init, timeoutMs);
@@ -230,12 +235,13 @@ export async function getWorlds(): Promise<World[]> {
 // ---------- Search across all worlds (the Hub search) ----------
 
 type HubSearchResponse = {
-  ok: boolean; error?: string; count?: number; partial?: boolean; failed_sites?: string[];
+  ok: boolean; error?: string; count?: number; partial?: boolean; failed_sites?: string[]; country_code?: string;
   sites?: Record<string, number>;
   results?: Record<string, unknown>[];
 };
 
-export type SearchResult = { products: Product[]; counts: Record<string, number>; partial: boolean };
+/** `country`: the country the Hub answered for (its country_code), '' when it did not say. */
+export type SearchResult = { products: Product[]; counts: Record<string, number>; partial: boolean; country?: string };
 
 export function parseHubResult(r: Record<string, unknown>): Product | null {
   const base = safeBase(r.site_url);
@@ -285,7 +291,8 @@ export function parseSearch(data: HubSearchResponse, chosenCountry: string = '')
   // The counts per Gear World are of the products shown, so a world filter never says more than it shows (10/12/2026).
   const counts: Record<string, number> = {};
   for (const p of products) counts[p.worldKey] = (counts[p.worldKey] ?? 0) + 1;
-  return { products, counts, partial: Boolean(data.partial) };
+  const country = str(data.country_code).toUpperCase();
+  return { products, counts, partial: Boolean(data.partial), country: /^[A-Z]{2}$/.test(country) ? country : '' };
 }
 
 /** The Hub search; with a chosen delivery country (1.0.2) the Hub is told it, otherwise it uses where the phone is. */
@@ -295,8 +302,9 @@ export function searchUrl(query: string): string {
   return `${HUB_URL}/api/search?q=${encodeURIComponent(q)}${country ? `&country=${country}` : ''}`;
 }
 
-export async function searchAll(query: string): Promise<SearchResult> {
-  return parseSearch(await fetchJson<HubSearchResponse>(searchUrl(query), {}, 20000), deliveryCountry());
+/** `once` (the «Ψάξε για μένα» background search): one request, never asked again; the same address and answer. */
+export async function searchAll(query: string, opts: { once?: boolean } = {}): Promise<SearchResult> {
+  return parseSearch(await fetchJson<HubSearchResponse>(searchUrl(query), {}, 20000, !opts.once), deliveryCountry());
 }
 
 // ---------- «Picked from N Gear Worlds» (the Hub's new look, 7/12/2026, lessons L282) ----------
