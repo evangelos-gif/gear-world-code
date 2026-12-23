@@ -812,6 +812,9 @@ if ($exists) {
     $bdir = Join-Path (Split-Path -Parent $Target) 'backups'
     if (-not (Test-Path -LiteralPath $bdir)) { New-Item -ItemType Directory -Path $bdir -Force | Out-Null }
     $backup = Join-Path $bdir ('mobile-' + $stamp)
+    # A push key file (gw-app-push-setup, normally already deleted) never goes into a backup.
+    $pushKey = Join-Path $Target 'gw-fcm-v1-key.json'
+    if (Test-Path -LiteralPath $pushKey) { Remove-Item -LiteralPath $pushKey -Force; Say 'Σβήστηκε ένα αρχείο κλειδιού push (gw-fcm-v1-key.json) πριν από το backup.' 'Yellow' }
     Move-Item -LiteralPath $Target -Destination $backup
     Say ('Backup: ο παλιός φάκελος μετακινήθηκε στο {0}' -f $backup) 'Green'
 }

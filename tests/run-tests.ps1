@@ -37,13 +37,31 @@ Write-Host 'Syntax and encoding'
 $psFiles = @(Get-ChildItem -LiteralPath $repo -Recurse -File -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '[\\/](\.git|node_modules|\.wrangler)[\\/]' })
 foreach ($f in $psFiles) {
     $tokens = $null; $errors = $null
-    [void][System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors)
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$tokens, [ref]$errors)
     Check ($errors.Count -eq 0) ('parses: ' + $f.Name)
     $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
     $hasBom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
     $nonAscii = $false
     foreach ($b in $bytes) { if ($b -gt 127) { $nonAscii = $true; break } }
     Check ((-not $nonAscii) -or $hasBom) ('UTF-8 BOM when non-ASCII: ' + $f.Name)
+    Check (-not [regex]::IsMatch([System.Text.Encoding]::UTF8.GetString($bytes), '(?<!\r)\n')) ('CRLF line endings: ' + $f.Name)
+    # Windows PowerShell 5.1 syntax only (PowerShell 7 would parse these, 5.1 would not or would fail at run time)
+    $bad = @()
+    foreach ($tk in $tokens) {
+        $k = $tk.Kind.ToString()
+        if (@('AndAnd', 'OrOr', 'QuestionQuestion', 'QuestionQuestionEquals', 'QuestionDot', 'QuestionLBracket') -contains $k) { $bad += $tk.Text }
+        if ($k -eq 'Parameter' -and @('-AsHashtable', '-Parallel', '-AdditionalChildPath') -contains $tk.Text) { $bad += $tk.Text }
+    }
+    if ($ast) {
+        foreach ($n in $ast.FindAll({ param($x) $x.GetType().Name -eq 'TernaryExpressionAst' }, $true)) { $bad += 'ternary' }
+        foreach ($c in $ast.FindAll({ param($x) $x -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+            if ($c.GetCommandName() -eq 'Join-Path') {
+                $positional = @($c.CommandElements | Select-Object -Skip 1 | Where-Object { -not ($_ -is [System.Management.Automation.Language.CommandParameterAst]) })
+                if ($positional.Count -gt 2) { $bad += 'Join-Path with 3 paths' }
+            }
+        }
+    }
+    Check ($bad.Count -eq 0) ('Windows PowerShell 5.1 syntax only: ' + $f.Name + $(if ($bad.Count -gt 0) { ' (' + ($bad -join ', ') + ')' } else { '' }))
 }
 
 # 2. No secrets or Cloudflare IDs committed
@@ -711,6 +729,217 @@ if ($isWin) {
         Remove-Item Env:\GW_FAKE_STATE, Env:\GW_FAKE_NOLOGIN, Env:\GW_FAKE_AAB_STATUS, Env:\GW_FAKE_AAB_URL, Env:\GW_FAKE_UPDATE_FAIL -ErrorAction SilentlyContinue
     }
 }
+
+# 10. gw-app-push-setup.ps1 + gw-app-push-key.cjs (Android push, FCM V1) with a FAKE firebase-tools, npx and npm.
+# Nothing is sent anywhere. Runs wherever Node.js is installed (fakes are .cmd on Windows, sh scripts elsewhere).
+Write-Host 'gw-app-push-setup.ps1 (fake firebase-tools, fake eas, fake npm)'
+$pushTool = Join-Path $repo 'tools\gw-app-push-setup.ps1'
+$pushHelper = Join-Path $repo 'tools\gw-app-push-key.cjs'
+$pushSrc = [System.IO.File]::ReadAllText($pushTool)
+$helperSrc = [System.IO.File]::ReadAllText($pushHelper)
+
+# Static checks
+$sdkLines = @($pushSrc -split "`r?`n" | Where-Object { $_ -match 'apps:sdkconfig' -and $_ -match 'Invoke-Fb' })
+Check ($sdkLines.Count -ge 1 -and @($sdkLines | Where-Object { $_ -match '--json' }).Count -eq 0) 'push: apps:sdkconfig is never given --json'
+$pTokens = $null; $pErrors = $null
+$pAst = [System.Management.Automation.Language.Parser]::ParseFile($pushTool, [ref]$pTokens, [ref]$pErrors)
+$finallyDeletes = @($pAst.FindAll({ param($x) $x -is [System.Management.Automation.Language.TryStatementAst] -and $x.Finally -and $x.Finally.Extent.Text -match 'Remove-Item -LiteralPath \$KeyFile' }, $true))
+Check ($finallyDeletes.Count -eq 1) 'push: the key file is deleted in a finally block'
+Check (-not ($pushSrc -match 'ReadAllText\(\$KeyFile|Get-Content[^\r\n]*\$KeyFile|ReadAllBytes\(\$KeyFile')) 'push: PowerShell never reads the key file'
+$idHits = @()
+foreach ($src in @($pushSrc, $helperSrc)) {
+    foreach ($p in @('gw-app-push-(?!x{6})[a-z0-9]{6}(?![a-z0-9])', '\b\d:\d{6,}:android:[0-9a-f]{6,}', 'AIza[0-9A-Za-z_\-]{30,}', '\b\d{12}\b', 'firebase-adminsdk-[a-z0-9]{5}@')) {
+        if ($src -match $p) { $idHits += $p }
+    }
+}
+Check ($idHits.Count -eq 0) ('push: no hard-coded project, app, number or key ids' + $(if ($idHits.Count) { ' (' + ($idHits -join ', ') + ')' } else { '' }))
+Check ($pushSrc.Contains("'ΕΓΚΡΙΝΩ GEAR WORLD PUSH FIREBASE'") -and $pushSrc.Contains("'ΕΓΚΡΙΝΩ GEAR WORLD PUSH FCM KEY'") -and $pushSrc.Contains("'ΕΓΚΡΙΝΩ GEAR WORLD PUSH POLICY EXCEPTION'")) 'push: the three approval phrases'
+Check ($pushSrc.Contains('Αντιγράφηκε στο πρόχειρο. Πήγαινε στη συζήτηση με το Claude «{0}» και πάτα Ctrl+V.') -and $pushSrc.Contains("'5 · Εφαρμογή'")) 'push: report ends with the clipboard line for «5 · Εφαρμογή»'
+Check ((Test-Path -LiteralPath (Join-Path $repo 'app\mobile\.gitignore')) -and ([System.IO.File]::ReadAllText((Join-Path $repo 'app\mobile\.gitignore')) -match '(?m)^gw-fcm-v1-key\.json\s*$')) 'push: the app .gitignore keeps the key file out of EAS uploads'
+
+if (Get-Command node -ErrorAction SilentlyContinue) {
+    & node --check $pushHelper
+    Check ($LASTEXITCODE -eq 0) 'push: node --check gw-app-push-key.cjs'
+
+    $pw = Join-Path $work 'push'
+    $pwRoot = Join-Path $pw 'gear-world-app'
+    $pwApp = Join-Path $pwRoot 'mobile'
+    $pwState = Join-Path $pwRoot 'push-firebase.json'
+    $pwTools = Join-Path $pw 'gear-world-tools'
+    $pwOut = Join-Path $pw 'out'
+    $pwFake = Join-Path $pw 'fake-state'
+    $pwBin = Join-Path $pw 'bin'
+    $pwKey = Join-Path $pwApp 'gw-fcm-v1-key.json'
+    $pwMarker = Join-Path $pwRoot 'push-policy-override.json'
+    $fx = Join-Path $repo 'tests\fixtures\push'
+    New-Item -ItemType Directory -Path $pwApp, $pwFake, $pwBin -Force | Out-Null
+    $appJson = [System.IO.File]::ReadAllText((Join-Path $repo 'app\mobile\app.json')).Replace('"slug": "gear-world",', '"slug": "gear-world", "extra": { "eas": { "projectId": "test-project-id-123" } },')
+    [System.IO.File]::WriteAllText((Join-Path $pwApp 'app.json'), $appJson)
+    # An app folder copied from an older version: its .gitignore does not have the key line yet.
+    [System.IO.File]::WriteAllText((Join-Path $pwApp '.gitignore'), "node_modules/`n.expo/`n")
+    if ($isWin) {
+        [System.IO.File]::WriteAllText((Join-Path $pwBin 'npx.cmd'), ('@node "' + (Join-Path $fx 'fake-npx.cjs') + '" %*' + "`r`n"), [System.Text.Encoding]::ASCII)
+        [System.IO.File]::WriteAllText((Join-Path $pwBin 'npm.cmd'), ('@node "' + (Join-Path $fx 'fake-npm.cjs') + '" %*' + "`r`n"), [System.Text.Encoding]::ASCII)
+    } else {
+        foreach ($pair in @(@('npx', 'fake-npx.cjs'), @('npm', 'fake-npm.cjs'))) {
+            $sh = Join-Path $pwBin $pair[0]
+            [System.IO.File]::WriteAllText($sh, ('#!/bin/sh' + "`n" + 'exec node "' + (Join-Path $fx $pair[1]) + '" "$@"' + "`n"))
+            & chmod +x $sh
+        }
+    }
+    $pwOldPath = $env:PATH
+    $env:PATH = $pwBin + [System.IO.Path]::PathSeparator + $pwOldPath
+    $env:GW_FAKE_STATE = $pwFake
+    $pwCalls = Join-Path $pwFake 'calls.log'
+    function Run-Push([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $pushTool, '-AppDir', $pwApp, '-StateFile', $pwState, '-ToolsDir', $pwTools, '-OutDir', $pwOut, '-NoClipboard', '-RetrySeconds', '0', '-RetryMinutes', '0.02') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function PushCalls { if (Test-Path -LiteralPath $pwCalls) { return [System.IO.File]::ReadAllText($pwCalls) } else { return '' } }
+    function ClearPushCalls { [System.IO.File]::WriteAllText($pwCalls, '') }
+    function LastPush { $r = @(Get-ChildItem -LiteralPath $pwOut -Filter 'GW_APP_PUSH_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1); if ($r.Count -eq 1) { return [System.IO.File]::ReadAllText($r[0].FullName) } else { return '' } }
+    function FakeText([string]$n) { $f = Join-Path $pwFake $n; if (Test-Path -LiteralPath $f) { return ([System.IO.File]::ReadAllText($f)).Trim() } else { return '' } }
+    function DebugDirsGone { foreach ($m in [regex]::Matches((PushCalls), 'debug=([^|\r\n]+?) \|')) { $d = $m.Groups[1].Value.Trim(); if (-not $d -or (Test-Path -LiteralPath $d)) { return $false } }; return $true }
+    $okFb = 'ΕΓΚΡΙΝΩ GEAR WORLD PUSH FIREBASE'
+    $okKey = 'ΕΓΚΡΙΝΩ GEAR WORLD PUSH FCM KEY'
+    $okPolicy = 'ΕΓΚΡΙΝΩ GEAR WORLD PUSH POLICY EXCEPTION'
+    try {
+        # Mode 1: read-only, nothing installed yet
+        $appBefore = Get-TreeHash $pwApp
+        Check ((Run-Push @()) -eq 0) 'push check: exit 0'
+        $r1 = LastPush
+        Check ($r1.Contains('Μόνο έλεγχος (χωρίς -Apply): δεν άλλαξε τίποτα.') -and $r1.Contains('https://expo.dev/accounts/gear-world/projects/gear-world/credentials')) 'push check: says nothing changed and gives the expo.dev credentials link'
+        Check ($r1 -match 'firebase-tools (16\.0\.1|15\.40\.0)') 'push check: names the firebase-tools version for this Node.js'
+        Check ((Get-TreeHash $pwApp) -eq $appBefore -and -not (Test-Path -LiteralPath $pwState) -and -not (Test-Path -LiteralPath $pwTools) -and -not (Test-Path -LiteralPath (Join-Path $pwRoot 'backups'))) 'push check: changes nothing (app folder, state, tools, backups)'
+        Check (-not ((PushCalls) -match 'NPM |projects:create|apps:create|env:set|credentials|FIREBASE login')) 'push check: no install, no project, no upload, no sign-in'
+        Check (-not $r1.Contains('plain-value-never-shown')) 'push check: values of EAS variables are never shown'
+
+        # Wrong combinations and phrases change nothing
+        Check ((Run-Push @('-Firebase')) -eq 2) 'push: -Firebase without -Apply is refused'
+        Check ((Run-Push @('-Apply')) -eq 2 -and (Run-Push @('-Apply', '-Firebase', '-FcmKey')) -eq 2) 'push: -Apply needs exactly one of -Firebase / -FcmKey'
+        Check ((Run-Push @('-Apply', '-Firebase', '-AllowKeyOnce', '-Approve', $okFb)) -eq 2) 'push: -AllowKeyOnce only with -FcmKey'
+        Check ((Run-Push @('-Apply', '-Firebase', '-Approve', 'ΕΓΚΡΙΝΩ GEAR WORLD PUSH')) -eq 1) 'push firebase: wrong phrase stops'
+        Check ((Run-Push @('-Apply', '-Firebase', '-Approve', $okKey)) -eq 1) 'push firebase: the key phrase is not the Firebase phrase'
+        Check (-not (Test-Path -LiteralPath $pwState) -and -not (Test-Path -LiteralPath $pwTools) -and -not (Test-Path -LiteralPath (Join-Path $pwRoot 'backups')) -and -not ((PushCalls) -match 'NPM |FIREBASE login|env:set')) 'push firebase wrong phrase: nothing installed, written or sent'
+        $env:GW_FAKE_NOLOGIN = '1'
+        Check ((Run-Push @('-Apply', '-Firebase', '-Approve', $okFb)) -eq 4 -and -not (Test-Path -LiteralPath $pwTools)) 'push firebase: not signed in to Expo gives exit 4 before any change'
+        Remove-Item Env:\GW_FAKE_NOLOGIN
+
+        # Mode 2: Terms of Service not accepted yet -> link, the project id is kept for the retry
+        $env:GW_FAKE_TOS = '1'
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-Firebase', '-Approve', 'egkrino gear world push firebase')) -eq 5) 'push firebase (Latin phrase): Terms not accepted gives exit 5'
+        $rTos = LastPush
+        Check ($rTos.Contains('https://console.firebase.google.com/?forceCheckTos=true')) 'push firebase: Terms link in the report'
+        $firstId = ''
+        if (Test-Path -LiteralPath $pwState) { $firstId = [string]([System.IO.File]::ReadAllText($pwState) | ConvertFrom-Json).projectId }
+        Check ($firstId -match '^gw-app-push-[a-z0-9]{6}$') 'push firebase: random project id gw-app-push-xxxxxx written before creating it'
+        Check (@(Get-ChildItem -LiteralPath (Join-Path $pwRoot 'backups') -Filter 'push-before-firebase-*.json' -ErrorAction SilentlyContinue).Count -eq 1) 'push firebase: dated before-state written first'
+        $nc = PushCalls
+        Check ($nc -match ('NPM --prefix \S*firebase-tools-(16\.0\.1|15\.40\.0) install firebase-tools@(16\.0\.1|15\.40\.0) --no-audit --no-fund')) 'push firebase: pinned firebase-tools installed into gear-world-tools'
+        Check ($nc.IndexOf('FIREBASE login') -ge 0 -and $nc.IndexOf('FIREBASE login') -lt $nc.IndexOf('projects:create')) 'push firebase: firebase login before the project'
+        Check ($nc -match ('projects:create ' + $firstId + ' -n Gear World App --non-interactive --json')) 'push firebase: projects:create with the name, non-interactive, JSON'
+        Check ((DebugDirsGone) -and -not ((PushCalls) -match 'debug= \|')) 'push firebase: every firebase run had FIREBASE_DEBUG_PATH in a temp folder, now deleted'
+
+        # Owner accepts the Terms, runs the same command again
+        [System.IO.File]::WriteAllText((Join-Path $pwFake 'tos-ok.txt'), 'yes')
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-Firebase', '-Approve', $okFb)) -eq 0) 'push firebase after the Terms: exit 0'
+        $nc = PushCalls
+        $st = [System.IO.File]::ReadAllText($pwState) | ConvertFrom-Json
+        Check ([string]$st.projectId -eq $firstId -and $nc -match ('projects:addfirebase ' + $firstId)) 'push firebase: the same project is continued (addfirebase)'
+        Check ($nc -match ('apps:create ANDROID Gear World Android --package-name com\.gearworldhub\.app --project ' + $firstId + ' --non-interactive --json')) 'push firebase: Android app registered for com.gearworldhub.app'
+        Check ($nc -match 'apps:sdkconfig ANDROID \S+ --project \S+ --out \S+google-services\.json --non-interactive' -and -not ($nc -match 'SDKCONFIG_WITH_JSON')) 'push firebase: sdkconfig to a file, never with --json'
+        Check ($nc -match 'ENVSET_FILE ok' -and $nc -match 'env:set --name GOOGLE_SERVICES_JSON --type file --value \S+ --visibility secret --environment production --environment preview --non-interactive') 'push firebase: uploaded as a secret file variable for production and preview'
+        Check ($nc -match 'NPX --yes eas-cli@latest env:set[^\r\n]*\| cwd=\S*[\\/]gear-world-app[\\/]mobile \| novcs=1') 'push firebase: env:set runs in the app folder'
+        $gsPath = FakeText 'envset-path.txt'
+        Check ($gsPath -and -not (Test-Path -LiteralPath $gsPath) -and (DebugDirsGone)) 'push firebase: google-services.json and the debug log are deleted'
+        Check ([string]$st.status -eq 'done' -and [string]$st.appId -match ':android:' -and [string]$st.packageName -eq 'com.gearworldhub.app' -and [string]$st.account -eq 'owner@example.com' -and $st.googleServicesJsonUploaded) 'push firebase: ids, account and date in push-firebase.json'
+        $r2 = LastPush
+        Check (-not $r2.Contains($firstId) -and -not $r2.Contains([string]$st.appId) -and -not $r2.Contains((FakeText 'last-api-key.txt')) -and $r2.Contains('gw-app-push-…' + $firstId.Substring($firstId.Length - 2))) 'push firebase: report shows the ids masked, never the API key'
+        Check ($r2.Contains('owner@example.com')) 'push firebase: report shows the signed-in account'
+        Check ($r2.Contains('env:delete --variable-name GOOGLE_SERVICES_JSON') -and $r2.Contains('https://console.firebase.google.com/') -and $r2.Contains('/credentials') -and $r2.Contains('https://console.cloud.google.com/iam-admin/serviceaccounts')) 'push firebase: rollback steps in the report'
+        Remove-Item Env:\GW_FAKE_TOS
+
+        # Same command again: nothing new is created
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-Firebase', '-Approve', $okFb)) -eq 0 -and -not ((PushCalls) -match 'projects:create|apps:create|NPM ')) 'push firebase again: reuses the project, the app and firebase-tools'
+        $env:GW_FAKE_PKG = 'com.example.other'
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-Firebase', '-Approve', $okFb)) -eq 6 -and -not ((PushCalls) -match 'env:set')) 'push firebase: a google-services.json for another package is never uploaded'
+        Remove-Item Env:\GW_FAKE_PKG
+
+        # Mode 1 after the setup
+        ClearPushCalls
+        Check ((Run-Push @()) -eq 0) 'push check after setup: exit 0'
+        $r3 = LastPush
+        Check ($r3.Contains('ως owner@example.com') -and $r3.Contains('production ΝΑΙ, preview ΝΑΙ') -and $r3.Contains('ΕΓΚΡΙΝΩ GEAR WORLD PUSH FCM KEY')) 'push check after setup: account, variable and next step'
+        $env:GW_FAKE_POLICY = 'legacy'
+        ClearPushCalls
+        Check ((Run-Push @('-PolicyCheck')) -eq 0 -and (LastPush).Contains('POLICY BLOCKS')) 'push -PolicyCheck: reports the blocking policy'
+        Check (-not ((PushCalls) -match 'ENABLE|API POST|API DELETE|KEY_CREATED|credentials')) 'push -PolicyCheck: read-only (no API enabled, nothing created)'
+
+        # Mode 3: key, with a blocking policy and without -AllowKeyOnce
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-FcmKey', '-KeyApprove', 'yes')) -eq 1 -and -not ((PushCalls) -match 'ENABLE|KEY_CREATED|credentials')) 'push key: wrong phrase changes nothing'
+        Check ((Run-Push @('-Apply', '-FcmKey', '-KeyApprove', $okKey)) -eq 3) 'push key with a blocking policy: exit 3'
+        Check (-not ((PushCalls) -match 'KEY_CREATED|OVERRIDE_CREATED|NPX --yes eas-cli@latest credentials') -and -not (Test-Path -LiteralPath $pwKey) -and (LastPush).Contains('-AllowKeyOnce')) 'push key blocked: no key, no exception, says how to go on'
+        Check ([System.IO.File]::ReadAllText((Join-Path $pwApp '.gitignore')) -match '(?m)^gw-fcm-v1-key\.json$') 'push key: key file added to the app .gitignore'
+        Remove-Item Env:\GW_FAKE_POLICY
+
+        # Mode 3: key made, eas credentials sees it, the file is deleted
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-FcmKey', '-KeyApprove', 'EGKRINO GEAR WORLD PUSH FCM KEY')) -eq 0) 'push key (Latin phrase): exit 0'
+        $nc = PushCalls
+        Check ($nc -match 'ENABLE iam\.googleapis\.com' -and $nc -match 'ENABLE fcm\.googleapis\.com' -and $nc -match 'ENABLE orgpolicy\.googleapis\.com') 'push key: iam, fcm and orgpolicy APIs enabled'
+        Check ($nc -match 'KEY_CREATED' -and $nc -match 'KEY_SEEN' -and $nc -match 'NPX --yes eas-cli@latest credentials -p android \| cwd=\S*[\\/]gear-world-app[\\/]mobile \| novcs=1') 'push key: eas credentials -p android runs in the app folder with the key there'
+        Check (-not (Test-Path -LiteralPath $pwKey) -and (LastPush).Contains('σβήστηκε: δεν υπάρχει πια')) 'push key: key file deleted and the report confirms it'
+        $r4 = LastPush
+        Check (-not $r4.Contains((FakeText 'last-private-key.txt')) -and -not $r4.Contains((FakeText 'last-key-data.txt')) -and $r4 -match 'KEY_OK: [^\r\n]*[0-9a-f]{6}') 'push key: report has KEY_OK and the key prefix, never the key'
+        Check ($r4.Contains('Google Service Account') -and $r4.Contains('Manage your Google Service Account Key for Push Notifications (FCM V1)') -and $r4.Contains('Exit')) 'push key: menu choices for eas credentials shown first'
+        Check (@(Get-ChildItem -LiteralPath (Join-Path $pwRoot 'backups') -Filter 'push-before-fcmkey-*.json').Count -ge 1) 'push key: dated before-state written first'
+        $env:GW_FAKE_CRED_FAIL = '1'
+        Check ((Run-Push @('-Apply', '-FcmKey', '-KeyApprove', $okKey)) -eq 9 -and -not (Test-Path -LiteralPath $pwKey)) 'push key: eas credentials fails -> exit 9, key file still deleted'
+        Remove-Item Env:\GW_FAKE_CRED_FAIL
+        [System.IO.File]::WriteAllText($pwKey, 'left over')
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-FcmKey', '-KeyApprove', $okKey)) -eq 0 -and (PushCalls) -match 'KEY_SEEN' -and -not (Test-Path -LiteralPath $pwKey)) 'push key: a left-over key file is deleted first (never read), then a new one'
+
+        # Mode 4: project-only exception
+        $env:GW_FAKE_POLICY = 'both'
+        $env:GW_FAKE_PROPAGATE = '1'
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-FcmKey', '-AllowKeyOnce', '-KeyApprove', $okKey, '-PolicyApprove', 'wrong')) -eq 1 -and -not ((PushCalls) -match 'ENABLE|OVERRIDE|KEY_CREATED')) 'push exception: wrong policy phrase changes nothing'
+        Check ((Run-Push @('-Apply', '-FcmKey', '-AllowKeyOnce', '-KeyApprove', 'wrong', '-PolicyApprove', $okPolicy)) -eq 1 -and -not ((PushCalls) -match 'ENABLE|OVERRIDE|KEY_CREATED')) 'push exception: wrong key phrase changes nothing'
+        Check ((Run-Push @('-Apply', '-FcmKey', '-AllowKeyOnce', '-KeyApprove', $okKey, '-PolicyApprove', $okPolicy)) -eq 0) 'push exception: exit 0'
+        $nc = PushCalls
+        Check (([regex]::Matches($nc, 'OVERRIDE_CREATED \S+ \{"rules":\[\{"enforce":false\}\]\}')).Count -eq 2 -and ([regex]::Matches($nc, 'OVERRIDE_DELETED')).Count -eq 2) 'push exception: set for both constraints and removed again'
+        Check ($nc.IndexOf('OVERRIDE_DELETED') -gt $nc.IndexOf('KEY_CREATED') -and $nc -match 'KEY_SEEN' -and (LastPush).Contains('POLICY_RESTORED') -and -not (Test-Path -LiteralPath $pwMarker) -and -not (Test-Path -LiteralPath $pwKey)) 'push exception: key made, policy restored, nothing left'
+        $env:GW_FAKE_NO_ADMIN = '1'
+        ClearPushCalls
+        Check ((Run-Push @('-Apply', '-FcmKey', '-AllowKeyOnce', '-KeyApprove', $okKey, '-PolicyApprove', $okPolicy)) -eq 6) 'push exception without Organization Policy Administrator: exit 6'
+        $r5 = LastPush
+        Check ($r5.Contains('https://console.cloud.google.com/iam-admin/iam') -and $r5.Contains('Organization Policy Administrator') -and -not ((PushCalls) -match 'KEY_CREATED|credentials|setIamPolicy') -and -not (Test-Path -LiteralPath $pwKey)) 'push exception: IAM link and role shown, no role given, no key'
+        Remove-Item Env:\GW_FAKE_NO_ADMIN, Env:\GW_FAKE_POLICY, Env:\GW_FAKE_PROPAGATE
+        Check (@(Get-ChildItem -LiteralPath $pwOut -Filter 'GW_APP_PUSH_*.txt').Count -ge 5) 'push: reports written'
+
+        # gw-app-dev -Apply never moves a key file into its backup
+        $kdTarget = Join-Path (Join-Path $pw 'dev-app') 'mobile'
+        $kdArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $repo 'tools\gw-app-dev.ps1'), '-Target', $kdTarget, '-OutDir', $pwOut, '-SkipNodeCheck', '-SkipInstall', '-NoStart', '-NoClipboard', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ GEAR WORLD APP SETUP')
+        & $exe @kdArgs | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $kdTarget 'gw-fcm-v1-key.json'), '{"type":"service_account"}')
+        & $exe @kdArgs | Out-Null
+        $kdLeft = @(Get-ChildItem -LiteralPath (Join-Path $pw 'dev-app') -Recurse -Filter 'gw-fcm-v1-key.json' -ErrorAction SilentlyContinue)
+        Check ($LASTEXITCODE -eq 0 -and $kdLeft.Count -eq 0) 'app dev: a key file is deleted, never moved into the backup'
+    } finally {
+        $env:PATH = $pwOldPath
+        Remove-Item Env:\GW_FAKE_STATE, Env:\GW_FAKE_NOLOGIN, Env:\GW_FAKE_TOS, Env:\GW_FAKE_PKG, Env:\GW_FAKE_POLICY, Env:\GW_FAKE_PROPAGATE, Env:\GW_FAKE_CRED_FAIL, Env:\GW_FAKE_NO_ADMIN -ErrorAction SilentlyContinue
+    }
+} else {
+    Write-Host '  (Node.js not installed: push tests skipped)' -ForegroundColor Yellow
+}
+
 
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 

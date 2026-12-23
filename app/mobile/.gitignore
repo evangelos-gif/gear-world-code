@@ -4,3 +4,7 @@ web-build/
 expo-env.d.ts
 node_modules/
 *.tsbuildinfo
+
+# Gear World push (tools/gw-app-push-setup.ps1): the FCM key and Google config never go into the repo or an EAS upload
+gw-fcm-v1-key.json
+google-services.json

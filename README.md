@@ -29,6 +29,7 @@
 | `tools/gw-feed-gaps.ps1` | Ψάχνει σε όλα τα feeds του Awin archive πόσα προϊόντα ταιριάζουν στις φτωχές κατηγορίες κάθε site, ανά κατάστημα, με δείγματα | 🟢 Όχι |
 | `tools/tgw-cloudflare.ps1` | Βήματα Cloudflare του TGW: έλεγχος, D1, δοκιμαστική διεύθυνση, φόρτωση προϊόντων, σύνδεση domain (launch) | 🟢 `check` όχι · 🔴 τα άλλα μόνο με `-Apply` και πληκτρολογημένη φράση έγκρισης |
 | `tools/gwh-tgw-link.ps1` | Βάζει το TGW στο Gear World Hub: κάρτα στην αρχική (11 γλώσσες) και γραμμή στη λίστα sites της D1 του hub, για την αναζήτηση | 🟢 χωρίς `-Apply` μόνο ελέγχει · 🔴 με `-Apply` και `ΕΓΚΡΙΝΩ TGW HUB LINK`, με backup και σημείο επαναφοράς πρώτα |
+| `tools/gw-app-push-setup.ps1` (+ `gw-app-push-key.cjs`) | Push ειδοποιήσεις Android της εφαρμογής (FCM V1 για Expo): έργο Firebase, `GOOGLE_SERVICES_JSON` στο EAS, κλειδί FCM V1 μέσω `eas credentials` | 🟢 χωρίς `-Apply` μόνο ελέγχει (και `-PolicyCheck`) · 🔴 `-Apply -Firebase` με `ΕΓΚΡΙΝΩ GEAR WORLD PUSH FIREBASE`, `-Apply -FcmKey` με `ΕΓΚΡΙΝΩ GEAR WORLD PUSH FCM KEY` (+ `-AllowKeyOnce` με `ΕΓΚΡΙΝΩ GEAR WORLD PUSH POLICY EXCEPTION`), με κατάσταση-πριν και οδηγίες επαναφοράς |
 | `tools/gw-run.ps1` | Κατεβάζει μία κλειδωμένη έκδοση του repo και τρέχει ένα εργαλείο από αυτήν | 🟢 Όχι (μόνο αρχεία στο %TEMP%) |
 | `tools/qa-gate.mjs`, `tools/layout-check.mjs` | Έλεγχοι ποιότητας ενός site (τρέχουν και αυτόματα σε κάθε αλλαγή) | 🟢 Όχι |
 
