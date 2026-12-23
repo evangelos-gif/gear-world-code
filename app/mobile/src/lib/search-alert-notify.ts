@@ -12,9 +12,10 @@ import {
 } from './search-alerts';
 
 // «Ψάξε για μένα» / "Search for me" (owner 23/12/2026): local notifications only, like the price alerts (notify.ts) and
-// «Θύμισέ μου» (remind-notify.ts). Made on the phone, never sent through a server: the app has no push keys
-// (enableRemoteNotifications stays false), and the list stays on the phone. Nothing here asks for a permission: the
-// question comes only when the person saves their first search (components/search-alert-save.tsx).
+// «Θύμισέ μου» (remind-notify.ts). Made on the phone, never sent through a server: no push token is used here, and the
+// list stays on the phone. The Gear World push of 1.0.9 is separate (push.ts) and never carries the saved searches.
+// Nothing here asks for a permission: the question comes only when the person saves their first search
+// (components/search-alert-save.tsx).
 export const SEARCH_CHANNEL = 'search-alerts';
 
 export async function readSearchAlerts(): Promise<SearchAlert[]> {

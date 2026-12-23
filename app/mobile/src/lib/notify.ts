@@ -6,8 +6,10 @@ import type { LocaleCode } from '@/i18n/core';
 import type { PriceAlert } from './alerts';
 import { formatDay, formatPrice } from './format';
 
-// Local notifications only (version 1.0.2): made on the phone, never sent through a server, so the app has no push
-// keys and asks for nothing at start. The permission is asked only when the person turns on a price alert.
+// Local notifications only (version 1.0.2): price alerts are made on the phone, never sent through a server, and the
+// app asks for nothing at start. The permission is asked only when the person turns on a price alert. The Gear World
+// push messages of 1.0.9 are separate (push.ts, push-core.ts): they come from our server only after the switch in
+// Settings is on; nothing here asks for a push token.
 export const ALERT_CHANNEL = 'price-alerts';
 
 // A notification that arrives while the app is open is shown too, without sound or app badge.

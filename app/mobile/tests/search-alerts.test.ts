@@ -296,7 +296,7 @@ test('Search for me: texts in 12 languages, same placeholders, no price, selling
   assert.match(index, /\.\.\.\(SEARCH_ALERT_STRINGS\[code\] \?\? \{\}\)/);
 });
 
-test('Search for me: local only, one background task, asked on the first save, JS only (Android OTA, 1.0.3)', () => {
+test('Search for me: local only, one background task, asked on the first save, JS only (in the 1.0.9 store build)', () => {
   // One task name: the price task runs the saved searches too, and stays registered while either is kept.
   const task = src('lib/price-task.ts');
   const all = readdirSync(new URL('../src/lib/', import.meta.url)).map(f => src(`lib/${f}`)).join('\n');
@@ -314,9 +314,11 @@ test('Search for me: local only, one background task, asked on the first save, J
     assert.doesNotMatch(src(f), /syncBackgroundTask/, `${f}: uses syncBackgroundFromStore`);
     assert.match(src(f), /syncBackgroundFromStore\(\)/, f);
   }
-  // Local notifications only: no push token, no server, the permission only with the first saved search.
+  // Local notifications only: no push token (the Gear World push of 1.0.9 is lib/push.ts alone), no server, the
+  // permission only with the first saved search.
   const notify = src('lib/search-alert-notify.ts');
-  assert.doesNotMatch(all, /getExpoPushTokenAsync|getDevicePushTokenAsync|addPushTokenListener/);
+  const notPush = readdirSync(new URL('../src/lib/', import.meta.url)).filter(f => f !== 'push.ts').map(f => src(`lib/${f}`)).join('\n');
+  assert.doesNotMatch(notPush, /getExpoPushTokenAsync|getDevicePushTokenAsync|addPushTokenListener/);
   assert.doesNotMatch(notify, /requestPermissionsAsync|allowNotifications|fetch\(/, 'the background never asks and sends only the search');
   assert.match(notify, /searchAll\(query, \{ once: true \}\)/, 'one request, the search screen\'s search');
   assert.match(notify, /identifier: `\$\{SEARCH_NOTIFY_PREFIX\}\$\{alert\.id\}`/, 'one notification per saved search');
@@ -340,11 +342,10 @@ test('Search for me: local only, one background task, asked on the first save, J
     assert.match(code, /themed\(C => StyleSheet\.create/, f);
     assert.doesNotMatch(code, /#[0-9a-f]{3,8}\b|rgba?\(|\b(red|green)\b/i, `${f}: colours come from the theme`);
   }
-  // JS only: an Android update over the air for 1.0.3; app.json, eas.json and the packages stay as they are.
+  // JS only, no new package; it goes out with the 1.0.9 store build (owner 23/12/2026: push needs a new store build).
   const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8')).expo;
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(app.version, '1.0.3');
-  assert.equal(pkg.version, '1.0.3');
-  assert.equal(app.plugins.find((x: unknown) => Array.isArray(x) && x[0] === 'expo-notifications')[1].enableRemoteNotifications, false);
+  assert.equal(app.version, '1.0.9');
+  assert.equal(pkg.version, '1.0.9');
   for (const f of ['search-alerts.ts', 'search-alert-notify.ts']) assert.doesNotMatch(src(`lib/${f}`), /from '(?!@\/|\.|expo-notifications'|react-native'|@react-native-async-storage\/async-storage')/, `${f}: no new package`);
 });

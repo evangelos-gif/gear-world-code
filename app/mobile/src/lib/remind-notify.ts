@@ -10,8 +10,8 @@ import { canNotify } from './notify';
 import { giftUrl, parseReminders, planReminders, REMIND_HOUR, REMIND_PREFIX, REMINDERS_KEY, today, type Planned, type Reminder } from './reminders';
 
 // «Θύμισέ μου» / "Remind me" (owner 21/12/2026): local notifications only, like the price alerts (notify.ts). The phone
-// itself shows them on the day it was given; nothing goes through a server, the app has no push keys
-// (enableRemoteNotifications stays false), and the list stays on the phone.
+// itself shows them on the day it was given; nothing goes through a server, no push token is used here, and the list
+// stays on the phone. The Gear World push of 1.0.9 is separate (push.ts) and never carries the reminders.
 export const REMIND_CHANNEL = 'reminders';
 
 export async function readReminders(): Promise<Reminder[]> {
