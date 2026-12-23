@@ -110,6 +110,37 @@ export function serializePushState(s: PushState): string {
   return JSON.stringify(parsePushState(JSON.stringify(s)));
 }
 
+// ---------- The one-time card on Home (owner 23/12/2026: «προρυθμισμένο», the customer turns it off if they want) ----------
+// On the first opening of 1.0.9 (after installing or updating), once per install, Home shows a card with the consent
+// words and the four topics already on; nothing is switched on until the person taps «Ναι, θέλω ειδοποιήσεις» (the
+// phone's own question comes only then). «Όχι τώρα» or closing it keeps the switch off, and the card never comes back
+// by itself. Until it is answered nothing is registered and no token is asked for: the switch is still off.
+
+export const PUSH_CARD_KEY = 'gw-push-card-v1';
+export type CardAnswer = '' | 'yes' | 'no';
+
+/** The topics the card starts with: all four on (pre-set); the person can turn any off before saying yes. */
+export const CARD_TOPICS: readonly PushTopic[] = [...PUSH_TOPICS];
+
+export function parseCardAnswer(raw: unknown): CardAnswer {
+  return raw === 'yes' || raw === 'no' ? raw : '';
+}
+
+/** The card shows only while it was never answered (here or by the Settings switch) and push is off and possible. */
+export function cardWanted(answer: CardAnswer, s: Pick<PushState, 'on'>, available: boolean, storeShots = false): boolean {
+  return available && !storeShots && answer === '' && !s.on;
+}
+
+/** The first answer stays: the card's yes or no, or the first use of the Settings switch. */
+export function cardAnswerAfter(current: CardAnswer, switchedOnNow: boolean): CardAnswer {
+  return current || (switchedOnNow ? 'yes' : 'no');
+}
+
+/** The card's yes: the switch on with the topics as they were left on the card. */
+export function acceptedOnCard(s: PushState, topics: readonly PushTopic[]): PushState {
+  return { ...s, on: true, topics: cleanTopics(topics) };
+}
+
 /** Turning the switch on: the topics chosen before stay; when none were left, all four are on again. */
 export function switchedOn(s: PushState): PushState {
   return { ...s, on: true, topics: s.topics.length ? cleanTopics(s.topics) : [...PUSH_TOPICS] };

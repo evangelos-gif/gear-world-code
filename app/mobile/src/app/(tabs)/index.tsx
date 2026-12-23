@@ -14,6 +14,7 @@ import { LanguageButton } from '@/components/language-button';
 import { MegaStoresBar } from '@/components/mega-stores-bar';
 import { RemindBar } from '@/components/remind-bar';
 import { SearchAlertBar } from '@/components/search-alert-bar';
+import { PushCard } from '@/components/push-card';
 import { MegaStoresCard } from '@/components/mega-stores-card';
 import { IPHONE_SET_COUNTRY, SHOWS_MEGA_STORES, useSettings } from '@/lib/settings-context';
 import { COUNTRY_NAMES, isCountry } from '@/lib/client';
@@ -163,6 +164,8 @@ export default function Home() {
           <Footer />
         </View>
       </ScrollView>
+      {/* «Ειδοποιήσεις Gear World» (owner 23/12/2026, 1.0.9): the one-time card, shown once per install. */}
+      <PushCard />
     </Screen>
   );
 }

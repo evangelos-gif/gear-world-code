@@ -9,15 +9,15 @@ import { storedLocale, translate } from '@/i18n';
 import type { LocaleCode } from '@/i18n/core';
 import { clientHeaders, deliveryCountry } from './client';
 import {
-  hubAccepted, parsePushState, PUSH_CHANNELS, PUSH_KEY, pushCountry, serializePushState, switchedOn, syncPush, withTopic,
-  type PushContext, type PushState, type PushTopic
+  acceptedOnCard, cardAnswerAfter, cardWanted, hubAccepted, parseCardAnswer, parsePushState, PUSH_CARD_KEY, PUSH_CHANNELS, PUSH_KEY,
+  pushCountry, serializePushState, switchedOn, syncPush, withTopic, type CardAnswer, type PushContext, type PushState, type PushTopic
 } from './push-core';
 import { phoneRegion } from './settings-context';
 
 // «Ειδοποιήσεις Gear World» (owner 23/12/2026, version 1.0.9): the phone's side of the push messages; the rules are in
 // push-core.ts. This is the only file that asks for a push token (getDevicePushTokenAsync, getExpoPushTokenAsync,
-// addPushTokenListener), and only while the switch in Settings is on. The permission is asked only from that switch
-// (turnPushOn), after the consent words in Settings. The local notifications (notify.ts, remind-notify.ts,
+// addPushTokenListener), and only while the switch is on. The permission is asked only by turnPushOn: from the yes of
+// the one-time card on Home (components/push-card.tsx) or from the switch in Settings, each after its consent words. The local notifications (notify.ts, remind-notify.ts,
 // search-alert-notify.ts) stay as they are.
 
 /** A request to the Hub waits at most this long; then it counts as "not yet" (next start). */
@@ -34,6 +34,27 @@ export async function readPush(): Promise<PushState> {
 
 async function writePush(s: PushState): Promise<void> {
   await AsyncStorage.setItem(PUSH_KEY, serializePushState(s)).catch(() => undefined);
+}
+
+export async function readCardAnswer(): Promise<CardAnswer> {
+  try { return parseCardAnswer(await AsyncStorage.getItem(PUSH_CARD_KEY)); } catch { return ''; }
+}
+
+/** The first answer is kept (the card's, or the first use of the Settings switch): the card never comes back. */
+async function answerCard(on: boolean): Promise<void> {
+  const now = await readCardAnswer();
+  const next = cardAnswerAfter(now, on);
+  if (next !== now) await AsyncStorage.setItem(PUSH_CARD_KEY, next).catch(() => undefined);
+}
+
+/** The store screenshots build (EXPO_PUBLIC_STORE_SHOTS=1) never shows the card. */
+const STORE_SHOTS = process.env.EXPO_PUBLIC_STORE_SHOTS === '1';
+
+/** The one-time card on Home: only while it was never answered and the switch is off (reads only, asks nothing). */
+export async function pushCardWanted(): Promise<boolean> {
+  if (!pushAvailable()) return false;
+  const [answer, state] = await Promise.all([readCardAnswer(), readPush()]);
+  return cardWanted(answer, state, true, STORE_SHOTS);
 }
 
 /** Push needs a store or test build: not the web preview, not Expo Go (it has no push on Android since SDK 53). */
@@ -199,11 +220,15 @@ async function change(fn: (s: PushState) => PushState, hint: PushHint): Promise<
 }
 
 /**
- * The switch in Settings turned on: the channels first, then the phone's question (asked here only, once, if it was
- * never answered), then the token and the Hub. The switch stays on when the person says no to the phone: Settings then
- * shows that notifications are off on this phone, with the button to its settings.
+ * The yes of the card (with the topics left on it) or the switch in Settings turned on: the channels first, then the
+ * phone's question (asked here only, once, if it was never answered; Android below 13 has none), then the token and the
+ * Hub. The switch stays on when the person says no to the phone: then the card and Settings show that notifications are
+ * off on this phone, with the button to its settings.
  */
-export async function turnPushOn(hint: PushHint & { locale: LocaleCode }): Promise<PushChange & { permission: PushPermission }> {
+export async function turnPushOn(
+  hint: PushHint & { locale: LocaleCode }, cardTopics?: readonly PushTopic[]
+): Promise<PushChange & { permission: PushPermission }> {
+  await answerCard(true);
   await ensurePushChannels(hint.locale);
   let permission = await pushPermission();
   if (!permission.granted && permission.canAskAgain) {
@@ -212,11 +237,15 @@ export async function turnPushOn(hint: PushHint & { locale: LocaleCode }): Promi
       permission = { granted: asked.granted, canAskAgain: asked.canAskAgain };
     } catch { /* stays as it was */ }
   }
-  return { ...(await change(switchedOn, hint)), permission };
+  return { ...(await change(s => (cardTopics ? acceptedOnCard(s, cardTopics) : switchedOn(s)), hint)), permission };
 }
 
-/** The switch turned off: the Hub is asked to forget this phone, and the token is dropped. */
-export function turnPushOff(hint: PushHint): Promise<PushChange> {
+/**
+ * «Όχι τώρα» on the card (or closing it), or the switch turned off: the switch stays off, the card never comes back by
+ * itself, the Hub is asked to forget this phone and the token is dropped (if there was one).
+ */
+export async function turnPushOff(hint: PushHint): Promise<PushChange> {
+  await answerCard(false);
   return change(s => ({ ...s, on: false }), hint);
 }
 

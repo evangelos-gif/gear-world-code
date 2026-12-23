@@ -6,12 +6,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 import {
+  acceptedOnCard, CARD_TOPICS, cardAnswerAfter, cardWanted, parseCardAnswer, PUSH_CARD_KEY,
   bodyKey, cleanTimeZone, cleanTopics, DEFAULT_PUSH, hubAccepted, isExpoToken, needsRegister, parsePushState, PUSH_CHANNELS,
   PUSH_TOPICS, pushCountry, pushHosts, pushPath, pushTarget, pushWanted, REFRESH_MS, REGISTER_URL, registerBody, safePushUrl,
   serializePushState, switchedOn, syncPush, TOPIC_CHANNEL, UNREGISTER_URL, withTopic, type PushDeps, type PushState
 } from '../src/lib/push-core.ts';
 import { PUSH_KEYS, PUSH_STRINGS } from '../src/i18n/push-strings.ts';
 import { LOCALES } from '../src/i18n/core.ts';
+import { APP_STRINGS } from '../src/i18n/app-strings.ts';
 
 const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
 const src = (f: string) => read(`../src/${f}`);
@@ -409,11 +411,14 @@ test('push: the token is asked only in lib/push.ts, only after the switch; the p
   // A new token from the phone is used only while the switch is on, and never asks for one itself (no loop).
   assert.match(push, /addPushTokenListener\(device => \{[\s\S]*?if \(!s\.on\) return;[\s\S]*?\}\)\);/);
   assert.doesNotMatch(push.slice(push.indexOf('addPushTokenListener(')), /getDevicePushTokenAsync|getExpoPushTokenAsync/);
-  // The permission question: once in push.ts, inside turnPushOn, after the channels; turnPushOn only from the switch.
+  // The permission question: once in push.ts, inside turnPushOn, after the channels; turnPushOn only from the card's
+  // yes and the Settings switch.
   assert.equal((push.match(/requestPermissionsAsync\(/g) ?? []).length, 1);
-  const on = push.slice(push.indexOf('export async function turnPushOn'), push.indexOf('export function turnPushOff'));
+  const on = push.slice(push.indexOf('export async function turnPushOn'), push.indexOf('export async function turnPushOff'));
   assert.match(on, /await ensurePushChannels\(hint\.locale\);[\s\S]*?Notifications\.requestPermissionsAsync\(\)/);
-  assert.deepEqual(all.filter(f => /turnPushOn\(/.test(src(f))).sort(), ['components/push-settings.tsx', 'lib/push.ts']);
+  assert.match(on, /requestPermissionsAsync/);
+  assert.deepEqual(all.filter(f => /turnPushOn\(/.test(src(f))).map(f => f.replace(/\\/g, '/')).sort(),
+    ['components/push-card.tsx', 'components/push-settings.tsx', 'lib/push.ts']);
   const card = src('components/push-settings.tsx');
   assert.match(card, /if \(on\) \{[\s\S]*?const r = await turnPushOn\(hint\);/);
   assert.doesNotMatch(card, /requestPermissionsAsync|allowNotifications|getExpoPushTokenAsync/);
@@ -544,4 +549,112 @@ test('Firebase stays quiet until the switch: no token at start (auto-init off), 
   assert.match(src('lib/push-core.ts'), /if \(s\.token \|\| s\.drop\.length\) await d\.stopTokenRefresh\(\);/);
   const all: string[] = readdirSync(new URL('../src/', import.meta.url), { recursive: true }).map(String).filter(f => /\.tsx?$/.test(f));
   assert.deepEqual(all.filter(f => /setAutoServerRegistrationEnabledAsync|unregisterForNotificationsAsync/.test(src(f))).map(f => f.replace(/\\/g, '/')), ['lib/push.ts']);
+});
+
+// «προρυθμισμένο» (owner 23/12/2026): the one-time card on Home, with the four topics already on.
+test('push card: shows once per install while unanswered and off; the topics start on; «Όχι τώρα» stays', () => {
+  assert.equal(PUSH_CARD_KEY, 'gw-push-card-v1');
+  assert.deepEqual([...CARD_TOPICS], ['articles', 'gifts', 'news', 'campaigns'], 'all four on (pre-set)');
+  // When it shows: never answered, the switch off, a real build (not the web, not Expo Go), not the screenshots build.
+  assert.equal(cardWanted('', DEFAULT_PUSH, true), true, 'the first opening of 1.0.9 (installed or updated)');
+  assert.equal(cardWanted('no', DEFAULT_PUSH, true), false, '«Όχι τώρα» or closed: never again by itself');
+  assert.equal(cardWanted('yes', DEFAULT_PUSH, true), false, 'answered yes: never again');
+  assert.equal(cardWanted('', switchedOn(DEFAULT_PUSH), true), false, 'already on from Settings: no card');
+  assert.equal(cardWanted('', DEFAULT_PUSH, false), false, 'no push here (web, Expo Go)');
+  assert.equal(cardWanted('', DEFAULT_PUSH, true, true), false, 'never in the store screenshots');
+  assert.equal(parseCardAnswer('no'), 'no');
+  assert.equal(parseCardAnswer('yes'), 'yes');
+  assert.equal(parseCardAnswer(null), '');
+  assert.equal(parseCardAnswer('maybe'), '');
+  // The first answer stays: «Όχι τώρα» then the Settings switch on is still "answered", and the card does not return.
+  assert.equal(cardAnswerAfter('', false), 'no');
+  assert.equal(cardAnswerAfter('', true), 'yes');
+  assert.equal(cardAnswerAfter('no', true), 'no');
+  assert.equal(cardAnswerAfter('yes', false), 'yes');
+  for (const a of ['no', 'yes'] as const) for (const on of [true, false]) assert.equal(cardWanted(cardAnswerAfter(a, on), DEFAULT_PUSH, true), false);
+  // The yes keeps the topics as they were left on the card.
+  assert.deepEqual(acceptedOnCard(DEFAULT_PUSH, ['campaigns', 'news']), { ...DEFAULT_PUSH, on: true, topics: ['news', 'campaigns'] });
+  assert.deepEqual(acceptedOnCard(DEFAULT_PUSH, CARD_TOPICS).topics, [...PUSH_TOPICS]);
+});
+
+test('push card: nothing is asked or registered before its yes; «Όχι τώρα» and closing switch off and are kept', async () => {
+  // Unanswered card = the switch is still off: no permission look, no token, nothing sent.
+  const p = fakePhone();
+  await syncPush(p.deps);
+  await syncPush(p.deps);
+  assert.deepEqual(p.log, []);
+  const card = src('components/push-card.tsx');
+  const push = src('lib/push.ts');
+  // The card only reads whether it should show; it asks nothing at all until the yes.
+  assert.match(card, /useEffect\(\(\) => \{\s*let live = true;\s*whenScreenShown\(\)[\s\S]*?\.then\(\(\) => pushCardWanted\(\)\)\s*\.then\(w => \{ if \(live && w\) setOpen\(true\); \}\)/,
+    'only after the splash screen has gone, and only when it should show');
+  assert.match(src('app/_layout.tsx'), /SplashScreen\.hideAsync\(\)\.catch\(\(\) => undefined\)\.finally\(markScreenShown\)/);
+  const { markScreenShown, whenScreenShown } = await import('../src/lib/screen-shown.ts');
+  let seen = false;
+  const waiting = whenScreenShown().then(() => { seen = true; });
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(seen, false, 'waits for the splash screen');
+  markScreenShown();
+  await waiting;
+  assert.equal(seen, true);
+  await whenScreenShown();
+  assert.doesNotMatch(card, /requestPermissionsAsync|getPermissionsAsync|getExpoPushTokenAsync|getDevicePushTokenAsync|syncPushNow|allowNotifications/);
+  const wanted = push.slice(push.indexOf('export async function pushCardWanted'), push.indexOf('/** Push needs a store'));
+  assert.match(wanted, /cardWanted\(answer, state, true, STORE_SHOTS\)/);
+  assert.doesNotMatch(wanted, /Notifications\.|turnPushOn|change\(|setItem/, 'reading only');
+  assert.match(push, /const STORE_SHOTS = process\.env\.EXPO_PUBLIC_STORE_SHOTS === '1';/);
+  // The topics start all on; the yes turns push on with them (channels, then the phone's question, then the Hub).
+  assert.match(card, /useState<PushTopic\[\]>\(\[\.\.\.CARD_TOPICS\]\)/);
+  assert.equal((card.match(/turnPushOn\(/g) ?? []).length, 1);
+  assert.match(card, /const yes = async \(\) => \{[\s\S]*?await turnPushOn\(hint, topics\);/);
+  assert.match(push, /return \{ \.\.\.\(await change\(s => \(cardTopics \? acceptedOnCard\(s, cardTopics\) : switchedOn\(s\)\), hint\)\), permission \};/);
+  // A no to the phone after the yes: the existing «off on this phone» words and the button to the phone's settings.
+  assert.match(card, /if \(r\.permission\.granted\) setOpen\(false\); else setBlocked\(true\);/);
+  assert.match(card, /t\('alertsOff'\)[\s\S]*?t\('openSettings'\)[\s\S]*?Linking\.openSettings\(\)/);
+  // «Όχι τώρα», the back button and a tap outside: off, and answered for good.
+  assert.match(card, /const notNow = \(\) => \{\s*setOpen\(false\);\s*void turnPushOff\(hint\);/);
+  assert.match(card, /const close = blocked \? \(\) => setOpen\(false\) : notNow;/);
+  assert.match(card, /onRequestClose=\{close\}/);
+  assert.match(card, /<Pressable style=\{s\.flex\} onPress=\{busy \? undefined : close\}/);
+  assert.match(card, /onPress=\{notNow\}/);
+  assert.match(push, /export async function turnPushOff\(hint: PushHint\): Promise<PushChange> \{\s*await answerCard\(false\);/);
+  assert.match(push, /\): Promise<PushChange & \{ permission: PushPermission \}> \{\s*await answerCard\(true\);\s*await ensurePushChannels/);
+  assert.match(push, /async function answerCard\(on: boolean\)[\s\S]*?cardAnswerAfter\(now, on\);[\s\S]*?AsyncStorage\.setItem\(PUSH_CARD_KEY, next\)/);
+  // The order on the card: title, consent words, the four switches, the big yes, the small «Όχι τώρα».
+  const order = ["t('pushTitle')", "t('pushCardText')", 'CARD_TOPICS.map', "label={t('pushCardYes')}", "t('pushCardNotNow')}</Txt>"].map(x => card.indexOf(x));
+  assert.ok(order.every((x, i) => x > 0 && (i === 0 || x > order[i - 1])), `order ${order}`);
+  assert.match(card, /<Button icon="notifications-outline" label=\{t\('pushCardYes'\)\} busy=\{busy\} disabled=\{topics\.length === 0\}/);
+  // On Home only (once per install: the stored answer), styled with the theme's colours.
+  assert.match(src('app/(tabs)/index.tsx'), /<PushCard \/>\s*<\/Screen>/);
+  assert.doesNotMatch(src('app/_layout.tsx'), /PushCard/);
+  assert.match(card, /themed\(C => StyleSheet\.create/);
+  assert.doesNotMatch(card, /#[0-9a-f]{3,8}\b|rgba?\(|\b(red|green)\b/i, 'colours come from the theme');
+  // The Settings switch also counts as the answer, and shows the real state.
+  assert.match(src('components/push-settings.tsx'), /value=\{state\.on\}/);
+});
+
+test('push card texts: 12 languages, the kinds of message and the Settings word, the decided Greek and English', () => {
+  const el = PUSH_STRINGS['el-GR'];
+  const en = PUSH_STRINGS['en-GB'];
+  assert.equal(el.pushTitle, 'Ειδοποιήσεις Gear World');
+  assert.equal(el.pushCardYes, 'Ναι, θέλω ειδοποιήσεις');
+  assert.equal(el.pushCardNotNow, 'Όχι τώρα');
+  assert.equal(en.pushCardYes, 'Yes, I want notifications');
+  assert.equal(en.pushCardNotNow, 'Not now');
+  assert.match(el.pushCardText, /ιδέες, νέα άρθρα και οδηγούς, καμπάνιες, νέα και ευχές/);
+  assert.match(el.pushCardText, /όποτε θέλετε από τις Ρυθμίσεις/);
+  assert.match(en.pushCardText, /ideas, new articles and guides, campaigns, news and greetings/);
+  assert.match(en.pushCardText, /at any time in Settings/);
+  for (const l of LOCALES) {
+    const texts = PUSH_STRINGS[l.code];
+    for (const k of ['pushCardText', 'pushCardYes', 'pushCardNotNow', 'pushCardClose', 'pushCardPickOne'] as const) {
+      assert.ok(texts[k].trim().length > 0, `${l.code} ${k}`);
+      if (l.code !== 'en-GB') assert.notEqual(texts[k], en[k], `${l.code} ${k}: translated`);
+    }
+    // "…in Settings": the name of the app's own Settings tab in that language.
+    const tab = String(APP_STRINGS[l.code].settings).toLowerCase();
+    assert.ok(texts.pushCardText.toLowerCase().includes(tab.slice(0, Math.max(5, tab.length - 2))), `${l.code}: names ${tab}`);
+    assert.match(texts.pushCardText, /Gear World/);
+    assert.ok(texts.pushCardYes.length <= 32, `${l.code}: a short yes`);
+  }
 });

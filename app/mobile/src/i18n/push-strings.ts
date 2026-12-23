@@ -2,14 +2,17 @@
 // with the same "you" as «Ψάξε για μένα» in each language (Greek formal «σας»). The consent words (pushConsent) show in
 // Settings before the phone asks for the permission (Apple 4.5.4): ideas, campaigns, news and greetings from Gear World,
 // only while the switch is on, and they can be turned off there at any time. «Νέα και ευχές από το Gear World» (owner
-// 23/12/2026: «Καλά Χριστούγεννα κτλ.») is the fourth topic. A text here never says shop, shopping, cart, buy now,
+// 23/12/2026: «Καλά Χριστούγεννα κτλ.») is the fourth topic. The one-time card on Home (pushCard*, owner 23/12/2026:
+// «προρυθμισμένο») lists the same kinds of message and says they can be turned off at any time in Settings (the word of
+// the Settings tab in each language); nothing comes until the person says yes on it. A text here never says shop, shopping, cart, buy now,
 // sale, official, partner, lowest price, "Save N%", "Was £", "% off" or "-N%", in any language (L107); in Greek a
 // website is «ιστοσελίδα», never «sites» or «κόσμοι» (L336). The channel names are the ones the phone shows in its
 // own notification settings (gw-topics, gw-campaigns).
 export const PUSH_KEYS = [
   'pushTitle', 'pushConsent', 'pushMaster', 'pushTopicArticles', 'pushTopicArticlesHint', 'pushTopicGifts',
   'pushTopicGiftsHint', 'pushTopicNews', 'pushTopicNewsHint', 'pushTopicCampaigns', 'pushTopicCampaignsHint',
-  'pushChannelTopics', 'pushChannelCampaigns', 'pushNoToken', 'pushNoPlay', 'pushPrivacy'
+  'pushChannelTopics', 'pushChannelCampaigns', 'pushNoToken', 'pushNoPlay', 'pushPrivacy',
+  'pushCardText', 'pushCardYes', 'pushCardNotNow', 'pushCardClose', 'pushCardPickOne'
 ] as const;
 
 export type PushKey = (typeof PUSH_KEYS)[number];
@@ -31,7 +34,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Gear World campaigns',
     pushNoToken: 'This phone is not connected for notifications yet. The app tries again the next time you open it.',
     pushNoPlay: 'Phones without Google Play services cannot get these notifications.',
-    pushPrivacy: 'For these notifications the app sends Gear World only a notification code of this phone, its language, country and time zone, and the topics you chose.'
+    pushPrivacy: 'For these notifications the app sends Gear World only a notification code of this phone, its language, country and time zone, and the topics you chose.',
+    pushCardText: 'Gear World can send you notifications with ideas, new articles and guides, campaigns, news and greetings. Choose below what you would like. They come only if you say yes, and you can turn them off at any time in Settings.',
+    pushCardYes: 'Yes, I want notifications',
+    pushCardNotNow: 'Not now',
+    pushCardClose: 'Close',
+    pushCardPickOne: 'Choose at least one topic.'
   },
   'el-GR': {
     pushTitle: 'Ειδοποιήσεις Gear World',
@@ -49,7 +57,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Καμπάνιες Gear World',
     pushNoToken: 'Το κινητό δεν έχει συνδεθεί ακόμα για ειδοποιήσεις. Η εφαρμογή θα δοκιμάσει ξανά την επόμενη φορά που θα την ανοίξετε.',
     pushNoPlay: 'Κινητά χωρίς τις υπηρεσίες Google Play δεν μπορούν να λάβουν αυτές τις ειδοποιήσεις.',
-    pushPrivacy: 'Για αυτές τις ειδοποιήσεις η εφαρμογή στέλνει στο Gear World μόνο έναν κωδικό ειδοποιήσεων του κινητού, τη γλώσσα, τη χώρα και τη ζώνη ώρας του, και τα θέματα που διαλέξατε.'
+    pushPrivacy: 'Για αυτές τις ειδοποιήσεις η εφαρμογή στέλνει στο Gear World μόνο έναν κωδικό ειδοποιήσεων του κινητού, τη γλώσσα, τη χώρα και τη ζώνη ώρας του, και τα θέματα που διαλέξατε.',
+    pushCardText: 'Το Gear World μπορεί να σας στέλνει ειδοποιήσεις με ιδέες, νέα άρθρα και οδηγούς, καμπάνιες, νέα και ευχές. Διαλέξτε παρακάτω τι θέλετε. Έρχονται μόνο αν πείτε ναι, και μπορείτε να τις κλείσετε όποτε θέλετε από τις Ρυθμίσεις.',
+    pushCardYes: 'Ναι, θέλω ειδοποιήσεις',
+    pushCardNotNow: 'Όχι τώρα',
+    pushCardClose: 'Κλείσιμο',
+    pushCardPickOne: 'Διαλέξτε τουλάχιστον ένα θέμα.'
   },
   'de-DE': {
     pushTitle: 'Mitteilungen von Gear World',
@@ -67,7 +80,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Gear World-Kampagnen',
     pushNoToken: 'Dieses Handy ist noch nicht für Mitteilungen verbunden. Die App versucht es beim nächsten Öffnen erneut.',
     pushNoPlay: 'Handys ohne Google Play-Dienste können diese Mitteilungen nicht erhalten.',
-    pushPrivacy: 'Für diese Mitteilungen sendet die App an Gear World nur einen Mitteilungscode dieses Handys, seine Sprache, sein Land und seine Zeitzone sowie die gewählten Themen.'
+    pushPrivacy: 'Für diese Mitteilungen sendet die App an Gear World nur einen Mitteilungscode dieses Handys, seine Sprache, sein Land und seine Zeitzone sowie die gewählten Themen.',
+    pushCardText: 'Gear World kann Ihnen Mitteilungen mit Ideen, neuen Artikeln und Ratgebern, Kampagnen, Neuigkeiten und Grüßen senden. Wählen Sie unten, was Sie möchten. Sie kommen nur, wenn Sie Ja sagen, und Sie können sie jederzeit in den Einstellungen ausschalten.',
+    pushCardYes: 'Ja, ich möchte Mitteilungen',
+    pushCardNotNow: 'Nicht jetzt',
+    pushCardClose: 'Schließen',
+    pushCardPickOne: 'Wählen Sie mindestens ein Thema.'
   },
   'fr-FR': {
     pushTitle: 'Notifications Gear World',
@@ -85,7 +103,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Campagnes Gear World',
     pushNoToken: "Ce téléphone n'est pas encore connecté aux notifications. L'application réessaiera à sa prochaine ouverture.",
     pushNoPlay: 'Les téléphones sans les services Google Play ne peuvent pas recevoir ces notifications.',
-    pushPrivacy: "Pour ces notifications, l'application envoie à Gear World uniquement un code de notification de ce téléphone, sa langue, son pays et son fuseau horaire, ainsi que les thèmes choisis."
+    pushPrivacy: "Pour ces notifications, l'application envoie à Gear World uniquement un code de notification de ce téléphone, sa langue, son pays et son fuseau horaire, ainsi que les thèmes choisis.",
+    pushCardText: "Gear World peut vous envoyer des notifications avec des idées, de nouveaux articles et guides, des campagnes, des nouvelles et des vœux. Choisissez ci-dessous ce que vous souhaitez. Elles n'arrivent que si vous dites oui, et vous pouvez les désactiver à tout moment dans les Paramètres.",
+    pushCardYes: 'Oui, je veux des notifications',
+    pushCardNotNow: 'Pas maintenant',
+    pushCardClose: 'Fermer',
+    pushCardPickOne: 'Choisissez au moins un thème.'
   },
   'it-IT': {
     pushTitle: 'Notifiche Gear World',
@@ -103,7 +126,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Campagne Gear World',
     pushNoToken: "Questo telefono non è ancora collegato alle notifiche. L'app riproverà alla prossima apertura.",
     pushNoPlay: 'I telefoni senza i servizi Google Play non possono ricevere queste notifiche.',
-    pushPrivacy: "Per queste notifiche l'app invia a Gear World solo un codice di notifica di questo telefono, la sua lingua, il paese e il fuso orario, e gli argomenti che hai scelto."
+    pushPrivacy: "Per queste notifiche l'app invia a Gear World solo un codice di notifica di questo telefono, la sua lingua, il paese e il fuso orario, e gli argomenti che hai scelto.",
+    pushCardText: 'Gear World può inviarti notifiche con idee, nuovi articoli e guide, campagne, novità e auguri. Scegli qui sotto cosa desideri. Arrivano solo se dici di sì e puoi disattivarle in qualsiasi momento nelle Impostazioni.',
+    pushCardYes: 'Sì, voglio le notifiche',
+    pushCardNotNow: 'Non ora',
+    pushCardClose: 'Chiudi',
+    pushCardPickOne: 'Scegli almeno un argomento.'
   },
   'es-ES': {
     pushTitle: 'Notificaciones de Gear World',
@@ -121,7 +149,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Campañas de Gear World',
     pushNoToken: 'Este móvil aún no está conectado a las notificaciones. La app lo intentará de nuevo la próxima vez que la abras.',
     pushNoPlay: 'Los móviles sin los servicios de Google Play no pueden recibir estas notificaciones.',
-    pushPrivacy: 'Para estas notificaciones, la app envía a Gear World solo un código de notificación de este móvil, su idioma, país y zona horaria, y los temas que elegiste.'
+    pushPrivacy: 'Para estas notificaciones, la app envía a Gear World solo un código de notificación de este móvil, su idioma, país y zona horaria, y los temas que elegiste.',
+    pushCardText: 'Gear World puede enviarte notificaciones con ideas, artículos y guías nuevos, campañas, novedades y felicitaciones. Elige abajo lo que quieras. Solo llegan si dices que sí, y puedes desactivarlas en cualquier momento en Ajustes.',
+    pushCardYes: 'Sí, quiero notificaciones',
+    pushCardNotNow: 'Ahora no',
+    pushCardClose: 'Cerrar',
+    pushCardPickOne: 'Elige al menos un tema.'
   },
   'pt-PT': {
     pushTitle: 'Notificações da Gear World',
@@ -139,7 +172,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Campanhas da Gear World',
     pushNoToken: 'Este telemóvel ainda não está ligado às notificações. A app tenta de novo da próxima vez que a abrir.',
     pushNoPlay: 'Telemóveis sem os serviços Google Play não podem receber estas notificações.',
-    pushPrivacy: 'Para estas notificações, a app envia à Gear World apenas um código de notificação deste telemóvel, o idioma, o país e o fuso horário, e os temas que escolheu.'
+    pushPrivacy: 'Para estas notificações, a app envia à Gear World apenas um código de notificação deste telemóvel, o idioma, o país e o fuso horário, e os temas que escolheu.',
+    pushCardText: 'A Gear World pode enviar-lhe notificações com ideias, novos artigos e guias, campanhas, novidades e votos. Escolha abaixo o que pretende. Só chegam se disser que sim, e pode desligá-las a qualquer momento nas Definições.',
+    pushCardYes: 'Sim, quero notificações',
+    pushCardNotNow: 'Agora não',
+    pushCardClose: 'Fechar',
+    pushCardPickOne: 'Escolha pelo menos um tema.'
   },
   'nl-NL': {
     pushTitle: 'Meldingen van Gear World',
@@ -157,7 +195,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Gear World-campagnes',
     pushNoToken: 'Deze telefoon is nog niet verbonden voor meldingen. De app probeert het opnieuw als je hem weer opent.',
     pushNoPlay: 'Telefoons zonder Google Play-services kunnen deze meldingen niet ontvangen.',
-    pushPrivacy: 'Voor deze meldingen stuurt de app Gear World alleen een meldingscode van deze telefoon, de taal, het land en de tijdzone, en de onderwerpen die je koos.'
+    pushPrivacy: 'Voor deze meldingen stuurt de app Gear World alleen een meldingscode van deze telefoon, de taal, het land en de tijdzone, en de onderwerpen die je koos.',
+    pushCardText: 'Gear World kan je meldingen sturen met ideeën, nieuwe artikelen en gidsen, campagnes, nieuws en wensen. Kies hieronder wat je wilt. Ze komen alleen als je ja zegt, en je kunt ze altijd uitzetten in Instellingen.',
+    pushCardYes: 'Ja, ik wil meldingen',
+    pushCardNotNow: 'Niet nu',
+    pushCardClose: 'Sluiten',
+    pushCardPickOne: 'Kies minstens één onderwerp.'
   },
   'sq-AL': {
     pushTitle: 'Njoftimet e Gear World',
@@ -175,7 +218,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Fushatat e Gear World',
     pushNoToken: 'Ky telefon nuk është lidhur ende për njoftime. Aplikacioni do të provojë përsëri herën tjetër që e hapni.',
     pushNoPlay: "Telefonat pa shërbimet e Google Play nuk mund t'i marrin këto njoftime.",
-    pushPrivacy: 'Për këto njoftime aplikacioni i dërgon Gear World vetëm një kod njoftimesh të këtij telefoni, gjuhën, vendin dhe zonën kohore, si dhe temat që zgjodhët.'
+    pushPrivacy: 'Për këto njoftime aplikacioni i dërgon Gear World vetëm një kod njoftimesh të këtij telefoni, gjuhën, vendin dhe zonën kohore, si dhe temat që zgjodhët.',
+    pushCardText: "Gear World mund t'ju dërgojë njoftime me ide, artikuj dhe udhëzues të rinj, fushata, lajme dhe urime. Zgjidhni më poshtë çfarë dëshironi. Ato vijnë vetëm nëse thoni po, dhe mund t'i çaktivizoni në çdo kohë te Cilësimet.",
+    pushCardYes: 'Po, dua njoftime',
+    pushCardNotNow: 'Jo tani',
+    pushCardClose: 'Mbyll',
+    pushCardPickOne: 'Zgjidhni të paktën një temë.'
   },
   'ro-RO': {
     pushTitle: 'Notificări Gear World',
@@ -193,7 +241,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Campanii Gear World',
     pushNoToken: 'Acest telefon nu este încă conectat pentru notificări. Aplicația va încerca din nou data viitoare când o deschideți.',
     pushNoPlay: 'Telefoanele fără serviciile Google Play nu pot primi aceste notificări.',
-    pushPrivacy: 'Pentru aceste notificări, aplicația trimite către Gear World doar un cod de notificare al acestui telefon, limba, țara și fusul orar, precum și subiectele alese.'
+    pushPrivacy: 'Pentru aceste notificări, aplicația trimite către Gear World doar un cod de notificare al acestui telefon, limba, țara și fusul orar, precum și subiectele alese.',
+    pushCardText: 'Gear World vă poate trimite notificări cu idei, articole și ghiduri noi, campanii, noutăți și urări. Alegeți mai jos ce doriți. Ele vin doar dacă spuneți da și le puteți dezactiva oricând din Setări.',
+    pushCardYes: 'Da, vreau notificări',
+    pushCardNotNow: 'Nu acum',
+    pushCardClose: 'Închide',
+    pushCardPickOne: 'Alegeți cel puțin un subiect.'
   },
   'ru-RU': {
     pushTitle: 'Уведомления Gear World',
@@ -211,7 +264,12 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Кампании Gear World',
     pushNoToken: 'Этот телефон пока не подключён к уведомлениям. Приложение попробует снова, когда вы откроете его в следующий раз.',
     pushNoPlay: 'Телефоны без сервисов Google Play не могут получать эти уведомления.',
-    pushPrivacy: 'Для этих уведомлений приложение отправляет Gear World только код уведомлений этого телефона, его язык, страну и часовой пояс, а также выбранные вами темы.'
+    pushPrivacy: 'Для этих уведомлений приложение отправляет Gear World только код уведомлений этого телефона, его язык, страну и часовой пояс, а также выбранные вами темы.',
+    pushCardText: 'Gear World может присылать вам уведомления с идеями, новыми статьями и руководствами, кампаниями, новостями и поздравлениями. Выберите ниже, что вам интересно. Они приходят, только если вы согласитесь, и вы можете отключить их в любое время в Настройках.',
+    pushCardYes: 'Да, хочу уведомления',
+    pushCardNotNow: 'Не сейчас',
+    pushCardClose: 'Закрыть',
+    pushCardPickOne: 'Выберите хотя бы одну тему.'
   },
   'pl-PL': {
     pushTitle: 'Powiadomienia Gear World',
@@ -229,6 +287,11 @@ export const PUSH_STRINGS: Record<string, Record<PushKey, string>> = {
     pushChannelCampaigns: 'Kampanie Gear World',
     pushNoToken: 'Ten telefon nie jest jeszcze połączony z powiadomieniami. Aplikacja spróbuje ponownie przy następnym otwarciu.',
     pushNoPlay: 'Telefony bez usług Google Play nie mogą otrzymywać tych powiadomień.',
-    pushPrivacy: 'Na potrzeby tych powiadomień aplikacja wysyła do Gear World tylko kod powiadomień tego telefonu, jego język, kraj i strefę czasową oraz wybrane przez Ciebie tematy.'
+    pushPrivacy: 'Na potrzeby tych powiadomień aplikacja wysyła do Gear World tylko kod powiadomień tego telefonu, jego język, kraj i strefę czasową oraz wybrane przez Ciebie tematy.',
+    pushCardText: 'Gear World może wysyłać Ci powiadomienia z pomysłami, nowymi artykułami i poradnikami, kampaniami, nowościami i życzeniami. Wybierz poniżej, co chcesz. Przychodzą tylko wtedy, gdy się zgodzisz, a wyłączyć je możesz w każdej chwili w Ustawieniach.',
+    pushCardYes: 'Tak, chcę powiadomienia',
+    pushCardNotNow: 'Nie teraz',
+    pushCardClose: 'Zamknij',
+    pushCardPickOne: 'Wybierz co najmniej jeden temat.'
   }
 };
