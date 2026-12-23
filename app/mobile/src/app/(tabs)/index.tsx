@@ -13,6 +13,7 @@ import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
 import { RemindBar } from '@/components/remind-bar';
 import { BlogBar } from '@/components/blog-bar';
+import { SearchAlertBar } from '@/components/search-alert-bar';
 import { UpdateBar } from '@/components/update-bar';
 import { MegaStoresCard } from '@/components/mega-stores-card';
 import { BrandBar, Chip, Screen, Txt } from '@/components/ui';
@@ -95,6 +96,8 @@ export default function Home() {
           <MegaStoresCard />
           <RemindBar />
           <BlogBar />
+          {/* «Ψάξε για μένα» (owner 23/12/2026): the saved searches, like «Θύμισέ μου». */}
+          <SearchAlertBar />
 
           {shownDeals.length ? (
             <View style={s.section} onLayout={remember('deals')}>

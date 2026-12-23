@@ -14,6 +14,7 @@ import { newestCodeOnFirstStart } from '@/lib/first-start-update';
 import { isReminderUrl } from '@/lib/reminders';
 import { openInBrowser } from '@/lib/open';
 import { readReminders, scheduleReminders } from '@/lib/remind-notify';
+import { isAlertQuery } from '@/lib/search-alerts';
 import { phoneRegion, SettingsProvider, useSettings } from '@/lib/settings-context';
 import { ThemeProvider, useTheme } from '@/lib/theme-context';
 import { WorldsProvider } from '@/lib/worlds-context';
@@ -49,7 +50,8 @@ function Screens() {
 
 /**
  * A tapped price alert opens its saved product (also when the tap started the app). A tapped «Θύμισέ μου» reminder
- * (21/12/2026) opens its gift ideas, our own page only, in the phone's browser.
+ * (21/12/2026) opens its gift ideas, our own page only, in the phone's browser. A tapped «Ψάξε για μένα» notification
+ * (23/12/2026) opens the app's search screen for its words.
  */
 function OpenFromNotification() {
   useEffect(() => {
@@ -57,6 +59,10 @@ function OpenFromNotification() {
       const data = n.request.content.data;
       if (data?.kind === 'reminder') {
         if (isReminderUrl(data.url)) void openInBrowser(data.url);
+        return;
+      }
+      if (data?.kind === 'search-alert') {
+        if (isAlertQuery(data.q)) router.push({ pathname: '/search', params: { q: data.q } });
         return;
       }
       const key = data?.key;

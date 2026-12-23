@@ -6,7 +6,7 @@ import type { LocaleCode } from '@/i18n/core';
 import { setAlert, type AlertMap } from './alerts';
 import { productsById, type Product } from './api';
 import { allowNotifications } from './notify';
-import { localDay, readAlerts, SAVED_KEY, syncBackgroundTask, tellNewPrices, writeAlerts } from './price-task';
+import { localDay, readAlerts, SAVED_KEY, syncBackgroundFromStore, tellNewPrices, writeAlerts } from './price-task';
 import { addSaved, idsByWorld, imageFileName, mergeFresh, parseSaved, removeSaved, toSaved, type SavedItem } from './saved';
 import { useWorlds } from './worlds-context';
 
@@ -72,7 +72,8 @@ export function SavedProvider({ children }: { children: ReactNode }) {
   const storeAlerts = useCallback(async (next: AlertMap) => {
     setAlerts(next);
     await writeAlerts(next);
-    await syncBackgroundTask(Object.keys(next).length > 0);
+    // The background check stays on while a price alert or a «Ψάξε για μένα» search is kept (23/12/2026).
+    await syncBackgroundFromStore();
   }, []);
 
   /** A product that is no longer saved has no alert. */
@@ -95,7 +96,7 @@ export function SavedProvider({ children }: { children: ReactNode }) {
     readAlerts().then(map => {
       if (!alive) return;
       setAlerts(map);
-      syncBackgroundTask(Object.keys(map).length > 0);
+      syncBackgroundFromStore();
     });
     return () => { alive = false; };
   }, []);

@@ -67,6 +67,12 @@ export default function Settings() {
             <Row label={t('remindBarText')} icon="chevron-forward" onPress={() => router.push('/remind')} />
           </View>
 
+          {/* «Ψάξε για μένα» (owner 23/12/2026): the saved searches, next to «Θύμισέ μου». */}
+          <Txt v="h2">{t('searchAlertTitle')}</Txt>
+          <View style={s.card}>
+            <Row label={t('searchAlertBarText')} icon="chevron-forward" onPress={() => router.push('/search-alerts')} />
+          </View>
+
           <Txt v="h2">{t('legal')}</Txt>
           <View style={s.card}>
             <Row label={t('privacy')} icon="chevron-forward" onPress={() => openSheet(LEGAL.privacy)} />

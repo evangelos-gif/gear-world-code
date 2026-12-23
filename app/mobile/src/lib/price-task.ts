@@ -7,11 +7,15 @@ import { checkAlerts, keepSaved, parseAlerts, type AlertMap } from './alerts';
 import { productsById, type Product } from './api';
 import { showPriceAlerts } from './notify';
 import { idsByWorld, parseSaved } from './saved';
+import { checkSearchAlerts, readSearchAlerts } from './search-alert-notify';
+import { backgroundWanted } from './search-alerts';
 import { loadStoredSettings } from './settings-context';
 
 // The background price check of version 1.0.2. The phone runs it now and then (Android about every 6 hours,
 // iPhone when iOS allows it, often at night). It reads only the saved products with an alert on, asks their sites
 // for the newest price, one request per world, and shows a notification for a lower price that is checked and fresh.
+// «Ψάξε για μένα» (owner 23/12/2026): the same task then runs the saved searches again, one request each
+// (search-alert-notify.ts). One task name only: the phone knows this one.
 export const PRICE_TASK = 'gw-price-alerts';
 export const SAVED_KEY = 'gw-saved-v1';
 export const ALERTS_KEY = 'gw-price-alerts-v1';
@@ -38,8 +42,14 @@ export async function tellNewPrices(latest: Product[], savedKeys: string[]): Pro
   if (r.alerts.length) await showPriceAlerts(r.alerts, await storedLocale());
 }
 
+/** The background work: the price alerts, then «Ψάξε για μένα». One failing part never stops the other. */
 export async function backgroundCheck(): Promise<void> {
   await loadStoredSettings();
+  await checkSavedPrices().catch(() => undefined);
+  await checkSearchAlerts().catch(() => undefined);
+}
+
+async function checkSavedPrices(): Promise<void> {
   const saved = parseSaved(await AsyncStorage.getItem(SAVED_KEY));
   const alerts = keepSaved(await readAlerts(), saved.map(x => x.key));
   const withAlert = saved.filter(x => x.key in alerts);
@@ -65,8 +75,14 @@ TaskManager.defineTask(PRICE_TASK, async () => {
   }
 });
 
-/** The background check runs only while at least one saved product has an alert on. */
-export async function syncBackgroundTask(on: boolean): Promise<void> {
+/** Registers or unregisters the background check from what is stored now (price alerts and saved searches). */
+export async function syncBackgroundFromStore(): Promise<void> {
+  const [alerts, searches] = await Promise.all([readAlerts(), readSearchAlerts()]);
+  await syncBackgroundTask(backgroundWanted(Object.keys(alerts).length, searches.length));
+}
+
+/** The background check runs only while it is wanted (backgroundWanted); every caller goes through syncBackgroundFromStore. */
+async function syncBackgroundTask(on: boolean): Promise<void> {
   try {
     const registered = await TaskManager.isTaskRegisteredAsync(PRICE_TASK);
     if (on && !registered) await BackgroundTask.registerTaskAsync(PRICE_TASK, { minimumInterval: 6 * 60 });
