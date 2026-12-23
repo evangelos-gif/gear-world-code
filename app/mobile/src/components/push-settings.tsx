@@ -12,7 +12,7 @@ import { useSettings } from '@/lib/settings-context';
 import { R, S, themed, useColors } from '@/theme';
 import { Button, Txt } from './ui';
 
-const TOPIC_TEXT: Record<PushTopic, { label: TextKey; hint: TextKey }> = {
+export const TOPIC_TEXT: Record<PushTopic, { label: TextKey; hint: TextKey }> = {
   articles: { label: 'pushTopicArticles', hint: 'pushTopicArticlesHint' },
   gifts: { label: 'pushTopicGifts', hint: 'pushTopicGiftsHint' },
   news: { label: 'pushTopicNews', hint: 'pushTopicNewsHint' },
@@ -20,7 +20,7 @@ const TOPIC_TEXT: Record<PushTopic, { label: TextKey; hint: TextKey }> = {
 };
 
 /** A switch in the theme's colours: on is gold and to the right, off is grey and to the left; the place says it too. */
-function SwitchRow({ label, hint, value, disabled, onChange, icon }: {
+export function SwitchRow({ label, hint, value, disabled, onChange, icon }: {
   label: string; hint?: string; value: boolean; disabled?: boolean; onChange: (v: boolean) => void;
   icon?: 'notifications-outline' | 'notifications-off-outline';
 }) {

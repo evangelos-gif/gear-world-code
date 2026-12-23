@@ -12,6 +12,7 @@ import '@/lib/price-task';
 import { SavedProvider } from '@/lib/saved-context';
 import { newestCodeOnFirstStart } from '@/lib/first-start-update';
 import { isReminderUrl } from '@/lib/reminders';
+import { markScreenShown } from '@/lib/screen-shown';
 import { openInBrowser } from '@/lib/open';
 import { syncPushNow, watchPush, type PushHint } from '@/lib/push';
 import { pushTarget, type PushTarget } from '@/lib/push-core';
@@ -34,7 +35,7 @@ function HideSplashWhenReady({ children }: { children: ReactNode }) {
     newestCodeOnFirstStart(Updates, __DEV__).catch(() => false).finally(() => setCodeReady(true));
   }, []);
   useEffect(() => {
-    if (ready && theme.ready && codeReady) SplashScreen.hideAsync().catch(() => undefined);
+    if (ready && theme.ready && codeReady) SplashScreen.hideAsync().catch(() => undefined).finally(markScreenShown);
   }, [ready, theme.ready, codeReady]);
   return <>{children}</>;
 }

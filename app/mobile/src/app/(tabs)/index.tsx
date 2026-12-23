@@ -15,6 +15,7 @@ import { RemindBar } from '@/components/remind-bar';
 import { BlogBar } from '@/components/blog-bar';
 import { SearchAlertBar } from '@/components/search-alert-bar';
 import { UpdateBar } from '@/components/update-bar';
+import { PushCard } from '@/components/push-card';
 import { MegaStoresCard } from '@/components/mega-stores-card';
 import { BrandBar, Chip, Screen, Txt } from '@/components/ui';
 import { WorldCard } from '@/components/world-card';
@@ -155,6 +156,8 @@ export default function Home() {
           <Footer />
         </View>
       </ScrollView>
+      {/* «Ειδοποιήσεις Gear World» (owner 23/12/2026, 1.0.9): the one-time card, shown once per install. */}
+      <PushCard />
     </Screen>
   );
 }
