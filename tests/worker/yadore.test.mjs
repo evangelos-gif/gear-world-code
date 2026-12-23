@@ -1304,4 +1304,15 @@ test('L358: tools/buttons-check.mjs reads the buttons from the pages, asks /api/
   const old = await checkSite({ base: 'https://technologygearworld.com', code: 'tgw', country: 'GB', day: '2026-12-03', fetchFn: async (url, init) => (new URL(url).pathname === '/api/qa/buttons' ? new Response('Not found', { status: 404 }) : fetchFn(url, init)) });
   assert.match(old.error, /δεν υπάρχει ακόμα/);
   assert.equal(reportOf([old]).code, 2);
+  // 23 Dec 2026 (first live run): Women's Gear World's Greek pages answered 503 (database busy) and the check said
+  // ΕΝΤΑΞΕΙ with 0 products. Now no page at all = not checked (exit 2), some pages = ΠΡΟΣΟΧΗ with the pages named.
+  const busy = c => async (url, init) => (new URL(url).pathname.startsWith('/category/') && (c === 'all' || new URL(url).pathname !== '/category/laptops-computing/') ? new Response('busy', { status: 503 }) : fetchFn(url, init));
+  const none = await checkSite({ base: 'https://technologygearworld.com', code: 'tgw', country: 'GR', categories: 8, day: '2026-12-03', fetchFn: busy('all') });
+  assert.match(none.error, /καμία από τις \d+ σελίδες δεν άνοιξε \(\/category\/[a-z-]+\/ 503/);
+  assert.equal(reportOf([none]).code, 2);
+  const some = await checkSite({ base: 'https://technologygearworld.com', code: 'tgw', country: 'GR', categories: 8, day: '2026-12-03', fetchFn: busy('some') });
+  assert.ok(!some.error && some.pages.length === 1 && some.failedPages.length > 0, JSON.stringify(some).slice(0, 300));
+  assert.match(some.verdict.yellow[0], /σελίδες δεν άνοιξαν σε αυτή την όψη: \/category\/[a-z-]+\/ 503/);
+  assert.match(reportOf([some]).text, /TGW · όψη GR: 🟡 ΠΡΟΣΟΧΗ/);
+  assert.ok(!/π\.χ\. \)/.test(reportOf(results).text), 'no empty "π.χ." when the links name no store page');
 });

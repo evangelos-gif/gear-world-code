@@ -52,8 +52,10 @@ export function sample(list, n, rnd) {
 }
 
 // The verdict of one site and view from the answers of /api/qa/buttons.
-export function judge({ products = [], box = [], boxShown = 0 }) {
+export function judge({ products = [], box = [], boxShown = 0, failedPages = [] }) {
   const out = { red: [], yellow: [], lines: [] };
+  // A page a visitor of this view could not open (503 = the database was busy, L159).
+  if (failedPages.length) out.yellow.push(`${failedPages.length} σελίδες δεν άνοιξαν σε αυτή την όψη: ${failedPages.join('; ')}`);
   const go = products.filter(p => p.goes === 'retailer');
   const notGo = products.filter(p => p.goes !== 'retailer');
   const nets = {};
@@ -61,7 +63,7 @@ export function judge({ products = [], box = [], boxShown = 0 }) {
   const dest = {};
   for (const p of go) if (p.to) dest[p.to] = (dest[p.to] || 0) + 1;
   out.lines.push(`κουμπιά προϊόντων: ${go.length} από ${products.length} πάνε στο κατάστημα` +
-    (go.length ? ` (${Object.entries(nets).map(([k, v]) => `${k} ${v}`).join(', ')}; π.χ. ${Object.entries(dest).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).join(', ')})` : ''));
+    (go.length ? ` (${Object.entries(nets).map(([k, v]) => `${k} ${v}`).join(', ')}${Object.keys(dest).length ? `; π.χ. ${Object.entries(dest).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).join(', ')}` : ''})` : ''));
   if (notGo.length) out.red.push(`${notGo.length} κουμπιά προϊόντων ΔΕΝ πάνε στο κατάστημα: ${notGo.slice(0, 6).map(p => `#${p.id} → ${p.goes} (${p.reason || ''})`).join('; ')}`);
   const direct = go.filter(p => p.network === 'direct');
   if (direct.length) out.yellow.push(`${direct.length} κουμπιά πάνε κατευθείαν στο κατάστημα χωρίς δίκτυο (δεν πληρώνεται): ${direct.slice(0, 4).map(p => `#${p.id} ${p.retailer}`).join('; ')}`);
@@ -112,14 +114,16 @@ export async function checkSite({ base, code, country, products = 20, boxLinks =
   const ids = new Set();
   const tokens = new Set();
   const read = [];
+  const failed = [];
   for (const c of cats) {
     const pg = await fetchText(safe(`${base}${c}`), country, { fetchFn });
-    if (pg.status !== 200) { read.push(`${c} ${pg.status || pg.error}`); continue; }
+    if (pg.status !== 200) { failed.push(`${c} ${pg.status || pg.error}`); continue; }
     read.push(c);
     const l = linksOf(pg.text);
     for (const id of l.ids) ids.add(id);
     for (const t of l.tokens) tokens.add(t);
   }
+  if (cats.length && !read.length) return { code, country, error: `καμία από τις ${cats.length} σελίδες δεν άνοιξε (${failed.join('; ')})` };
   const pick = sample([...ids], products, rnd);
   const pickTok = sample([...tokens], boxLinks, rnd);
   const answers = { products: [], box: [] };
@@ -135,7 +139,7 @@ export async function checkSite({ base, code, country, products = 20, boxLinks =
     if (r.status !== 200) return { code, country, error: `ο έλεγχος του κουτιού απάντησε ${r.status || r.error}` };
     answers.box.push(...(JSON.parse(r.text).box || []));
   }
-  return { code, country, pages: read, found: ids.size, ...answers, boxShown: tokens.size, verdict: judge({ ...answers, boxShown: tokens.size }) };
+  return { code, country, pages: read, failedPages: failed, found: ids.size, ...answers, boxShown: tokens.size, verdict: judge({ ...answers, boxShown: tokens.size, failedPages: failed }) };
 }
 
 export function reportOf(results, { at = new Date().toISOString() } = {}) {
