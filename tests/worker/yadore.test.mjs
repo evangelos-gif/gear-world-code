@@ -1187,7 +1187,7 @@ test('L358: a person whose box click may not go on gets the page "This offer is 
   const SALES = /\bdeals?\b|angebot|aktion|προσφορ|ofert|offert|\boffre\b|aanbied|okazj|promoç|предложени|акци|скидк|\bacties?\b/i;
   let files = 0;
   for (const s of SITES.filter(x => x !== 'group' && x !== 'ogw')) {
-    assert.match(config[s].assetVersion, new RegExp(`^2026-12-23-${s}-outy-\\d+$`), `${s}: a new asset version`);
+    assert.match(config[s].assetVersion, new RegExp(`^(2026-12-23-${s}-outy|2026-12-24-${s}-thu)-\\d+$`), `${s}: a new asset version`);
     for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
       const d = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
       for (const k of KEYS) {

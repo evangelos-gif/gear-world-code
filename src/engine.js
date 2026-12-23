@@ -65,6 +65,9 @@ export async function clientKey(ip) {
 }
 
 const PER_PAGE = 24;
+// The buttons of our pages that mark their clicks in our own record (lessons L365): ?b=bar (the button that stays on a
+// phone's screen, src/pages/product.js) and ?b=day (the card of the day, src/pages/home.js). Any other value is ignored.
+export const OUT_MARKS = new Set(['bar', 'day']);
 
 // The visitor's country for the view (lessons L107): Cloudflare's request.cf.country. Gear World Hub asks /api/products
 // from its own Worker, so it passes its visitor's country as ?deliver_to=XX (only that endpoint reads it). A local test
@@ -241,7 +244,7 @@ export function createWorker(site) {
         const data = await db.homeData(env.DB, site.categories.map(c => c.slug), { view });
         marked(view, data.deals);
         marked(view, data.newest);
-        return htmlResponse(homePage(shown, data), { method });
+        return htmlResponse(homePage(shown, data, clockNow()), { method });
       }, view);
     }
 
@@ -566,6 +569,9 @@ export function createWorker(site) {
       } catch { /* no referer */ }
       // A click from the app (L327) has no page of ours: "(app)", so the reports can tell app clicks apart.
       if (fromApp && !pagePath) pagePath = '(app)';
+      // Which button of our pages (lessons L365): ?b=bar the button that stays on a phone's screen, ?b=day the card of the
+      // day on the home page. Only in our own record ("<site>-<id>-bar"); the clickref sent to Awin stays "<site>-<id>".
+      const mark = OUT_MARKS.has(url.searchParams.get('b')) ? url.searchParams.get('b') : '';
       const row = {
         product_id: product.id,
         awin_advertiser_id: product.awin_advertiser_id,
@@ -577,7 +583,7 @@ export function createWorker(site) {
         product_name: String(product.product_name || '').slice(0, 300),
         page_path: pagePath,
         country_code: String((request.cf && request.cf.country) || '').slice(0, 2).toUpperCase(),
-        click_ref: clickRef
+        click_ref: mark ? `${clickRef}-${mark}` : clickRef
       };
       const write = db.logClick(env.DB, row).catch(err => console.error('click log failed', err));
       if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(write); else await write;
