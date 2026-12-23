@@ -84,6 +84,7 @@
           "enableRemoteNotifications": true
         }
       ],
+      "./plugins/firebase-no-auto-init",
       "expo-background-task",
       "./plugins/portrait-optional",
       "expo-status-bar"
