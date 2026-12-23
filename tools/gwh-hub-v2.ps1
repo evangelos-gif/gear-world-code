@@ -357,6 +357,15 @@ $About = @{
     'public/email-signup.js' = 'L336: «ιστοσελίδες» αντί για «Gear Worlds / κόσμοι» σε 12 γλώσσες (ΕΓΚΡΙΝΩ ΙΣΤΟΣΕΛΙΔΕΣ ΑΝΤΙ ΓΙΑ ΚΟΣΜΟΥΣ) · το κουτί email λέει τι στέλνει: κωδικούς που δημοσιεύουν τα καταστήματα και νέα των sites, όχι «prices we''ve checked», 11 γλώσσες (L107)· Turnstile όταν αρχίζει η φόρμα (L106) · L182: το μικρό παράθυρο εγγραφής στην αρχική (κάτω στην οθόνη, μετά τα cookies, 30 δευτ. ή στη μέση, μία φορά τον μήνα, ποτέ μετά την εγγραφή), με τον τίτλο και τη συγκατάθεση του κουτιού · L255: τα κείμενα του κουτιού και του μικρού παραθύρου και στα Πολωνικά (12 γλώσσες)'
     'photos-blocked.js'     = 'νέο αρχείο (L303): τα 15 ελληνικά καταστήματα που οι φωτογραφίες τους δεν φορτώνουν (έλεγχος Cloudflare)· στην αναζήτηση πάνε μετά από όσα έχουν φωτογραφία, ποτέ στις επιλογές, στον βοηθό δώρων και στο «Είδες στο βίντεο»· τίποτα δεν κρύβεται'
     'public/og-hub.jpg' = 'L312: η εικόνα προεπισκόπησης του gearworldhub.com γράφει «Compare prices» αντί για «Gift ideas» (1200x630)'
+    'public/blog-air-fryer-scene.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-friteza-aeros-posa-litra.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-giortes-ianouariou-2027.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-january-2027-scene.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-january-sales-2027.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-what-size-air-fryer.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-winter-site-kit.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-winter-site-scene.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
+    'public/blog-xeimerines-ekptoseis-2027.jpg' = 'νέο αρχείο (L361, Blog · Άρθρα 23/12): εικόνα άρθρου 1400x788, μπλε και πορτοκαλί, για το gearworldhub.com και το gearworld.gr'
     'public/og-gr.jpg' = 'L312: η εικόνα προεπισκόπησης του gearworld.gr γράφει «Σύγκριση τιμών» αντί για «Ιδέες για δώρα» (1200x630)'
     'gr-lists.js'           = 'L350 21/12: νέα σελίδα /dora/fotis/ (11 προϊόντα, 12 ονόματα της GR · Γιορτές), στη /dora/christos/ το πορτοφόλι Sergio Valentini και το γούρι μπρελόκ αντί για την κουρευτική και το Autoglym, στη /dora/vasilis/ τα γάντια Guess αντί για την κουρευτική · νέο αρχείο (L309): οι λίστες της GR για τις σελίδες του gearworld.gr (4 σελίδες γιορτών: Βασίλης, Γιάννης, Χρήστος, Στέφανος· «Είδες στο βίντεο» της εβδομάδας 7/12)· τιμές και αποστολή πάντα ζωντανά από τα sites· αντικαταστάτης μόνο από την ίδια υποκατηγορία, όχι κάτω από τη μισή τιμή · L351 21/12: «Είδες στο βίντεο;» της εβδομάδας 21-27/12 (91 προϊόντα της GR · Social) στη /video/, η εβδομάδα 14/12 στη /video/2026-12-14/'
     'public/gr-copy.js'     = 'νέο αρχείο (L309): το κουμπί «Αντιγραφή» δίπλα στις ευχές των σελίδων γιορτών του gearworld.gr'
@@ -1080,6 +1089,18 @@ function Test-Site([string]$base, [bool]$isLive) {
     }
     if ($bhEnOk -and $bhGrOk) { Say ('  Blog στην αρχική (L361): ΕΝΤΑΞΕΙ - χωρίς την κάρτα «What are you looking for?»· link και κάρτα άρθρων: gearworldhub.com {0}, gearworld.gr {1}' -f $(if ($blogNHub -gt 0) { 'ναι' } else { 'όχι ακόμα (0 άρθρα)' }), $(if ($blogNGr -gt 0) { 'ναι' } else { 'όχι ακόμα (0 άρθρα)' })) $Ok }
     else { Say ('  Blog στην αρχική (L361): ΠΡΟΒΛΗΜΑ - gearworldhub.com σωστό: {0}, gearworld.gr σωστό: {1} (απάντηση {2}), άρθρα {3}/{4}' -f $bhEnOk, $bhGrOk, $bhGr.status, $blogNHub, $blogNGr) $Bad }
+    # L361 (Blog · Άρθρα, 23/12): the pictures of the articles (public/blog-*.jpg) open as jpg on both addresses.
+    $bImgs = @($newFiles | Where-Object { $_ -like 'public/blog-*.jpg' } | ForEach-Object { $_.Substring(6) })
+    $bImgBad = @()
+    foreach ($bi in $bImgs) {
+        $w1 = Get-WebNew ($base + $bi + '?gwcheck=' + $stamp) '' '' $isLive
+        if ($isLive) { $w2 = Get-WebNew ($GrUrl + $bi + '?gwcheck=' + $stamp) '' '' $isLive } else { $w2 = Get-Web ($base + $bi + '?gwcheck=' + $stamp) '' 'gr' }
+        $ok1 = ($w1.status -eq 200 -and $w1.bytes.Length -gt 2 -and $w1.bytes[0] -eq 0xFF -and $w1.bytes[1] -eq 0xD8)
+        $ok2 = ($w2.status -eq 200 -and $w2.bytes.Length -gt 2 -and $w2.bytes[0] -eq 0xFF -and $w2.bytes[1] -eq 0xD8)
+        if (-not ($ok1 -and $ok2)) { $bImgBad += ('{0} ({1}/{2})' -f $bi, $w1.status, $w2.status) }
+    }
+    if ($bImgBad.Count -eq 0) { Say ('  Εικόνες των άρθρων (L361): ΕΝΤΑΞΕΙ - {0} εικόνες blog-*.jpg ανοίγουν και στο gearworldhub.com και στο gearworld.gr' -f $bImgs.Count) $Ok }
+    else { Say ('  Εικόνες των άρθρων (L361): ΠΡΟΒΛΗΜΑ - δεν ανοίγουν: {0}' -f ($bImgBad -join ', ')) $Bad }
     $grBf = Get-Web ($base + '/black-friday/?gwcheck=' + $stamp) 'GR'
     $grBfHtml = $enc8.GetString($grBf.bytes)
     $grBfOk = ($grBf.status -eq 200 -and $grBfHtml.Contains('class="gd-note rt-country"') -and $grBfHtml.Contains('<a href="https://megastoresgearworld.com/gr/" translate="no">Mega Stores</a>') -and -not $grBfHtml.Contains('data-delivers="GB"') -and $grBfHtml.Contains('<h1>Black Friday 2026 on Gear World</h1>'))

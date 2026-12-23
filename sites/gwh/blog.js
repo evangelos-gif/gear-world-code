@@ -490,7 +490,9 @@ const NAV_GIFTS = /<a href="#gifts" data-gwh2="navGifts">[^<]*<\/a>/;
 const SEASON_BOX = /<div class="gwh2-strip-box" id="gwh2Campaigns"[^>]*><\/div>/;
 // Theme colours of the page (--text, --soft, --accent: dark blue, grey and gold, never red or green).
 export const BLOG_HOME_STYLE = `.gwb-home-list{flex:1 0 100%;list-style:none;margin:4px 0 6px;padding:0;display:grid;gap:9px;}
-.gwb-home-list li{margin:0;padding:0;}
+.gwb-home-list li{display:flex;align-items:flex-start;gap:10px;margin:0;padding:0;}
+.gwb-home-img{flex:0 0 auto;width:96px;height:54px;object-fit:cover;border:1px solid var(--line-strong);border-radius:8px;background:var(--line);}
+.gwb-home-text{flex:1 1 auto;min-width:0;}
 .gwb-home-title{display:block;color:var(--text);font-size:16px;font-weight:800;line-height:1.3;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;}
 .gwb-home-title:hover,.gwb-home-title:focus-visible{color:var(--accent);}
 .gwb-home-day{display:block;margin-top:2px;color:var(--soft);font-size:13px;}
@@ -511,7 +513,7 @@ export async function blogHomeArticles(env, ctx, lang, opts = {}) {
   let list;
   try {
     list = (await listArticles(env && env.gear_world_registry, ed.lang, londonDay(opts.now || new Date()), BLOG_HOME_MAX))
-      .map(a => ({ slug: a.slug, title: a.title, published: a.published }));
+      .map(a => ({ slug: a.slug, title: a.title, published: a.published, image: a.image || "" }));
   } catch (err) {
     console.error("blog home read failed", err && err.message);
     return [];
@@ -529,7 +531,12 @@ export function blogHomeCardHtml(lang, articles) {
   const items = (Array.isArray(articles) ? articles : [])
     .filter(a => a && BLOG_SLUG.test(String(a.slug || "")) && oneLine(a.title, BLOG_LIMITS.title))
     .slice(0, BLOG_HOME_MAX)
-    .map(a => `<li><a class="gwb-home-title" href="/blog/${a.slug}/">${escHtml(oneLine(a.title, BLOG_LIMITS.title))}</a><span class="gwb-home-day">${escHtml(blogDay(a.published, ed))}</span></li>`);
+    .map(a => {
+      // Blog · Άρθρα (23 Dec 2026): a small picture beside each title, the article's own (ours only); none = text only.
+      const img = blogImage(a.image);
+      const pic = img ? `<img class="gwb-home-img" src="${escHtml(img)}" alt="" width="96" height="54" loading="lazy" decoding="async">` : "";
+      return `<li>${pic}<span class="gwb-home-text"><a class="gwb-home-title" href="/blog/${a.slug}/">${escHtml(oneLine(a.title, BLOG_LIMITS.title))}</a><span class="gwb-home-day">${escHtml(blogDay(a.published, ed))}</span></span></li>`;
+    });
   if (!items.length) return "";
   return `<div class="gwh2-strip-box gwb-home-box" data-gw-blog-home="${ed.lang}"><section class="gwh2-strip gwb-home" aria-label="${escHtml(t.aria)}"><span class="gwh2-eyebrow">${escHtml(t.eyebrow)}</span><ol class="gwb-home-list">${items.join("")}</ol><div class="gwh2-slide-foot"><a class="gwh2-btn" href="/blog/">${escHtml(t.all)}</a></div></section></div>`;
 }

@@ -5,6 +5,15 @@ about/index.html
 affiliate-disclosure/index.html
 analytics.js
 app.js
+blog-air-fryer-scene.jpg
+blog-friteza-aeros-posa-litra.jpg
+blog-giortes-ianouariou-2027.jpg
+blog-january-2027-scene.jpg
+blog-january-sales-2027.jpg
+blog-what-size-air-fryer.jpg
+blog-winter-site-kit.jpg
+blog-winter-site-scene.jpg
+blog-xeimerines-ekptoseis-2027.jpg
 contact/index.html
 cookies/index.html
 email-signup.js

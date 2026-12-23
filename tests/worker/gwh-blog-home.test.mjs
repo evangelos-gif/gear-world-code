@@ -9,7 +9,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import hub, { withBlogHome } from '../../sites/gwh/worker.js';
 import {
-  blogHomeHtml, blogHomeCardHtml, blogHomeArticles, withoutBlogHome, BLOG_HOME_MAX, BLOG_HOME_CSS, BLOG_HOME_STYLE, BLOG_CACHE_VERSION
+  blogHomeHtml, blogHomeCardHtml, blogHomeArticles, withoutBlogHome, blogImage, BLOG_HOME_MAX, BLOG_HOME_CSS, BLOG_HOME_STYLE, BLOG_CACHE_VERSION
 } from '../../sites/gwh/blog.js';
 
 const MIGRATION = readFileSync('sites/gwh/migrations/0005_blog.sql', 'utf8');
@@ -74,6 +74,7 @@ test('L361: with articles: «Blog» after «Gift finder», the style in <head>, 
   assert.equal(BLOG_HOME_MAX, 3);
   assert.ok(card[0].includes('<span class="gwb-home-day">23 December 2026</span>') && card[0].includes('<a class="gwh2-btn" href="/blog/">All articles</a>'));
   assert.ok(!/\/out\/|\/go\/|£|€/.test(card[0]), 'no /out/, no /go/, no price');
+  assert.ok(!card[0].includes('<img'), 'no picture in the rows: text only');
   assert.equal(pieces(out).length, 4);
 });
 
@@ -86,6 +87,30 @@ test('L361: gearworld.gr gets «Άρθρα» and Greek days; a bad slug or an em
   const about = '<html><head></head><body><nav><a href="#gifts" data-gwh2="navGifts">Gift finder</a></nav></body></html>';
   assert.equal(blogHomeHtml(about, 'en', [{ slug: 'a', title: 'A', published: '2026-12-23' }]), about, 'no season card: not the home page, nothing changes');
   assert.equal(blogHomeHtml(FILE, 'fr', [{ slug: 'a', title: 'A', published: '2026-12-23' }]), FILE, 'only English and Greek');
+});
+
+test('L361 (Blog · Άρθρα 23/12): a small picture beside each title, the article\'s own and ours only', () => {
+  const card = blogHomeCardHtml('en', [
+    { slug: 'a', title: 'A', published: '2026-12-23', image: '/blog-january-sales-2027.jpg' },
+    { slug: 'b', title: 'B', published: '2026-12-22', image: 'https://evil.com/x.jpg' },
+    { slug: 'c', title: 'C', published: '2026-12-21', image: 'https://gearworld.gr/blog-giortes-ianouariou-2027.jpg' }
+  ]);
+  const imgs = [...card.matchAll(/<img class="gwb-home-img" src="([^"]+)" alt="" width="96" height="54" loading="lazy" decoding="async">/g)].map(m => m[1]);
+  assert.deepEqual(imgs, ['/blog-january-sales-2027.jpg', 'https://gearworld.gr/blog-giortes-ianouariou-2027.jpg'], 'ours only; another site: no picture');
+  assert.match(card, /<li><span class="gwb-home-text"><a class="gwb-home-title" href="\/blog\/b\/">B<\/a>/, 'the row without a picture keeps its title');
+  assert.ok(BLOG_HOME_STYLE.includes('.gwb-home-img{'));
+});
+
+test('L361 (Blog · Άρθρα 23/12): the 9 pictures of the articles are Hub files, allowed, jpg of 1400×788 at most 200 KB each', () => {
+  const allow = readFileSync('sites/gwh/public-allowlist.txt', 'utf8').split(/\r?\n/);
+  const names = ['blog-air-fryer-scene.jpg', 'blog-friteza-aeros-posa-litra.jpg', 'blog-giortes-ianouariou-2027.jpg', 'blog-january-2027-scene.jpg', 'blog-january-sales-2027.jpg',
+    'blog-what-size-air-fryer.jpg', 'blog-winter-site-kit.jpg', 'blog-winter-site-scene.jpg', 'blog-xeimerines-ekptoseis-2027.jpg'];
+  for (const n of names) {
+    const b = readFileSync(`${PUB}/${n}`);
+    assert.ok(allow.includes(n), `${n}: allowed`);
+    assert.ok(b[0] === 0xff && b[1] === 0xd8 && b.length <= 200 * 1024, `${n}: a jpg of ${b.length} bytes`);
+    assert.ok(blogImage(`/${n}`), `${n}: the blog takes it`);
+  }
 });
 
 test('L361: the Worker: the home pages of gearworldhub.com (English) and gearworld.gr (Greek), translations and drafts out, other pages untouched', async () => {
