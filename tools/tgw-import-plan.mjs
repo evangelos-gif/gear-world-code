@@ -854,6 +854,7 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
     shopReasons = rs.rejected;
     samples.byRetailer[source.retailer] ||= {};
     const google = source.format === 'google';
+    const pageMatch = source.pageMatch ? new RegExp(source.pageMatch, 'i') : null;
     const extra = sourceFiles(source, archives);
     if (extra === null) { feedInfo.push(`${source.retailer}: no file matching ${source.file} in the archive folder(s) or the folder above`); missing++; }
     // No feedIds in sources.json: every file of that retailer in the archive folders.
@@ -905,6 +906,10 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         }
         if (raw.length === 1 && raw[0] === '') continue;
         rows++; stats.rows++; rs.rows++;
+        // "pageMatch" (SteelSeries, 23 Dec 2026, lessons L357): one feed with the same products once per country, told apart
+        // only by the country in the page address (steelseries.com/en-gb/...). Only the rows of this address are the shop's;
+        // the others are not counted as rejected products. Before any other rule, so a German row never takes the UK row's place.
+        if (pageMatch && !pageMatch.test(pick(rec, map.page))) { rs.otherPages = (rs.otherPages || 0) + 1; continue; }
         const rawName = pick(rec, map.name);
         let name = cleanProductName(cleanText(rawName));
         // A cut name loses its last word; the maker's part number then tells two versions apart ("Lenovo ThinkPad T14 Gen 3

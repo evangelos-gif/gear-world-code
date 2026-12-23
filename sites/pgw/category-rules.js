@@ -90,9 +90,10 @@ export const CATEGORIES = [
     key: 'controllers', label: 'Controllers, wheels & sticks',
     sure: words(['game ?pads?', 'game controllers?', 'gaming controllers?', '(?:ps5|ps4|playstation|xbox|switch|nintendo switch|pc|wireless|wired) (?:pro )?controllers?(?! cards?)', 'pro controllers?', 'dualsense(?: edge)?', 'dualshock',
       'joy-?cons?', 'racing wheels?', 'race wheels?', 'wheels? (?:and|&) pedals?', 'sim racing', 'racing simulators?', 'flight sticks?', 'hotas', 'arcade sticks?', 'fight ?sticks?', 'thrustmaster', 'fanatec', '8bitdo', 'razer (?:wolverine|kishi|raiju)',
-      'controller (?:charging (?:stations?|docks?)|chargers?|grips?|skins?|thumb ?grips?|paddles?)', 'charging (?:stations?|docks?) for (?:ps5|dualsense|xbox|controllers?)', 'thumb ?grips? for']),
+      'controller (?:charging (?:stations?|docks?)|chargers?|grips?|skins?|thumb ?grips?|paddles?)', 'charging (?:stations?|docks?) for (?:ps5|dualsense|xbox|controllers?)', 'thumb ?grips?', 'performance thumb ?sticks?', 'thumb ?sticks?']),
     ctx: words(['controllers?', '(?:steering )?wheels?', 'pedals?', 'joysticks?', 'paddles?', 'shifters?']),
-    type: words(['controllers?(?! cards?)', 'gamepads?', 'game ?pads?', 'joysticks?', 'racing wheels?', 'race wheels?'])
+    // Thumb grips and thumbsticks (KontrolFreek of SteelSeries, 23 Dec 2026, L357) belong with the controllers, not with the games or consoles they name.
+    type: words(['controllers?(?! cards?)', 'gamepads?', 'game ?pads?', 'joysticks?', 'thumb ?sticks?', 'thumb ?grips?', 'racing wheels?', 'race wheels?'])
   },
   {
     key: 'consoles', label: 'Consoles & handhelds',
