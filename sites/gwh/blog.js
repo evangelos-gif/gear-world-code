@@ -32,7 +32,7 @@ import { photosBlocked } from "./photos-blocked.js";
 export const BLOG_TABLE = "blog_articles";
 export const BLOG_CACHE_SECONDS = 300;
 // A new version with every change of the pages, so a release never shows the copy of the 5 minutes before (L344).
-export const BLOG_CACHE_VERSION = "20261223-l362";
+export const BLOG_CACHE_VERSION = "20261223-l363";
 export const BLOG_LIMITS = Object.freeze({ title: 120, summary: 300, body: 20000, list: 60, alt: 150, cards: 24 });
 export const BLOG_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 export const BLOG_STATUSES = Object.freeze(["draft", "published", "hidden"]);
@@ -94,6 +94,114 @@ const EDITIONS = Object.freeze({
   })
 });
 export function blogEdition(lang) { return EDITIONS[lang] || null; }
+
+// ---- The translations (L363; Blog · Άρθρα and the owner, 23 Dec 2026: «ο πελάτης να μπορεί να διαβάσει το άρθρο στη
+// γλώσσα του», a visible «Language / Γλώσσα» on the article and a list per language). Only on gearworldhub.com: a row
+// with translation_of = the slug of an English article is shown at /blog/<lang>/<slug>/, and /blog/<lang>/ lists them.
+// gearworld.gr stays Greek only (its articles are not translated; /blog/<lang>/ is a 404 there). A Greek translation
+// of an English article lives at gearworldhub.com/blog/el/<slug>/, never on gearworld.gr. The products of a translated
+// article are those of the English one (GB, £). The words of the page are in its language; no offer or sale words.
+export const BLOG_TR_LANGS = Object.freeze(["de", "fr", "it", "es", "pt", "nl", "pl", "ro", "ru", "sq", "el"]);
+export const BLOG_LANG_NAMES = Object.freeze({
+  en: "English", de: "Deutsch", fr: "Français", it: "Italiano", es: "Español", pt: "Português", nl: "Nederlands",
+  pl: "Polski", ro: "Română", ru: "Русский", sq: "Shqip", el: "Ελληνικά"
+});
+const TR = {
+  de: { htmlLang: "de-DE", locale: "de_DE", h1: "Gear World Blog", title: "Gear World Blog: Ratgeber und Tipps",
+    lead: "Ratgeber und Tipps von Gear World, dem Preisvergleich unserer 13 Websites.", empty: "Die ersten Artikel kommen bald.",
+    all: "Alle Artikel", updated: "Aktualisiert", by: "Von", checked: "Preis geprüft", store: "Händler", view: "Zum Produkt",
+    gone: "Dieser Artikel ist nicht verfügbar.", goneLead: "Er wurde vielleicht verschoben oder entfernt.",
+    busy: "Der Blog ist gerade ausgelastet. Bitte versuchen Sie es in einer Minute erneut.", crumbHome: "Startseite", crumb: "Blog",
+    langWord: "Sprache", crumbAria: "Navigationspfad", dayTpl: "{d}. {m} {y}",
+    note: "Wir verkaufen keine Produkte: Wir zeigen Ihnen, welcher Händler sie hat. Wenn Sie über einen Link auf einer unserer Websites kaufen, erhalten wir möglicherweise eine Provision vom Händler, ohne Mehrkosten für Sie.",
+    months: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"] },
+  fr: { htmlLang: "fr-FR", locale: "fr_FR", h1: "Blog Gear World", title: "Blog Gear World : guides et conseils",
+    lead: "Guides et conseils de Gear World, le comparateur de prix de nos 13 sites.", empty: "Les premiers articles arrivent bientôt.",
+    all: "Tous les articles", updated: "Mis à jour le", by: "Par", checked: "Prix vérifié le", store: "Marchand", view: "Voir le produit",
+    gone: "Cet article n'est pas disponible.", goneLead: "Il a peut-être été déplacé ou retiré.",
+    busy: "Le blog est très sollicité. Réessayez dans une minute.", crumbHome: "Accueil", crumb: "Blog",
+    langWord: "Langue", crumbAria: "Fil d'Ariane",
+    note: "Nous ne vendons pas de produits : nous vous montrons quel marchand les propose. Si vous achetez via un lien de l'un de nos sites, nous pouvons recevoir une commission du marchand, sans coût supplémentaire pour vous.",
+    months: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"] },
+  it: { htmlLang: "it-IT", locale: "it_IT", h1: "Blog di Gear World", title: "Blog di Gear World: guide e consigli",
+    lead: "Guide e consigli di Gear World, il confronto prezzi dei nostri 13 siti.", empty: "I primi articoli arrivano presto.",
+    all: "Tutti gli articoli", updated: "Aggiornato il", by: "Di", checked: "Prezzo verificato il", store: "Rivenditore", view: "Vedi il prodotto",
+    gone: "Questo articolo non è disponibile.", goneLead: "Potrebbe essere stato spostato o rimosso.",
+    busy: "Il blog è molto occupato. Riprova tra un minuto.", crumbHome: "Home", crumb: "Blog",
+    langWord: "Lingua", crumbAria: "Percorso",
+    note: "Non vendiamo prodotti: ti mostriamo quale rivenditore li ha. Se acquisti tramite un link di uno dei nostri siti, potremmo ricevere una commissione dal rivenditore, senza costi aggiuntivi per te.",
+    months: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"] },
+  es: { htmlLang: "es-ES", locale: "es_ES", h1: "Blog de Gear World", title: "Blog de Gear World: guías y consejos",
+    lead: "Guías y consejos de Gear World, el comparador de precios de nuestros 13 sitios.", empty: "Los primeros artículos llegan pronto.",
+    all: "Todos los artículos", updated: "Actualizado el", by: "Por", checked: "Precio comprobado el", store: "Vendedor", view: "Ver el producto",
+    gone: "Este artículo no está disponible.", goneLead: "Puede que se haya movido o retirado.",
+    busy: "El blog está muy ocupado. Vuelve a intentarlo en un minuto.", crumbHome: "Inicio", crumb: "Blog",
+    langWord: "Idioma", crumbAria: "Ruta", dayTpl: "{d} de {m} de {y}",
+    note: "No vendemos productos: te mostramos qué vendedor los tiene. Si compras a través de un enlace de uno de nuestros sitios, podemos recibir una comisión del vendedor, sin coste adicional para ti.",
+    months: ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"] },
+  pt: { htmlLang: "pt-PT", locale: "pt_PT", h1: "Blog da Gear World", title: "Blog da Gear World: guias e dicas",
+    lead: "Guias e dicas da Gear World, a comparação de preços dos nossos 13 sites.", empty: "Os primeiros artigos chegam em breve.",
+    all: "Todos os artigos", updated: "Atualizado a", by: "Por", checked: "Preço verificado a", store: "Vendedor", view: "Ver o produto",
+    gone: "Este artigo não está disponível.", goneLead: "Pode ter sido movido ou retirado.",
+    busy: "O blog está muito ocupado. Tente novamente dentro de um minuto.", crumbHome: "Início", crumb: "Blog",
+    langWord: "Idioma", crumbAria: "Caminho", dayTpl: "{d} de {m} de {y}",
+    note: "Não vendemos produtos: mostramos-lhe que vendedor os tem. Se comprar através de um link de um dos nossos sites, podemos receber uma comissão do vendedor, sem custo adicional para si.",
+    months: ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"] },
+  nl: { htmlLang: "nl-NL", locale: "nl_NL", h1: "Gear World blog", title: "Gear World blog: gidsen en tips",
+    lead: "Gidsen en tips van Gear World, de prijsvergelijking van onze 13 sites.", empty: "De eerste artikelen komen eraan.",
+    all: "Alle artikelen", updated: "Bijgewerkt op", by: "Door", checked: "Prijs gecontroleerd op", store: "Verkoper", view: "Bekijk het product",
+    gone: "Dit artikel is niet beschikbaar.", goneLead: "Het is misschien verplaatst of verwijderd.",
+    busy: "De blog is nu erg druk. Probeer het over een minuut opnieuw.", crumbHome: "Home", crumb: "Blog",
+    langWord: "Taal", crumbAria: "Kruimelpad",
+    note: "Wij verkopen geen producten: we laten zien welke verkoper ze heeft. Als je via een link op een van onze sites koopt, kunnen we een commissie van de verkoper ontvangen, zonder extra kosten voor jou.",
+    months: ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"] },
+  pl: { htmlLang: "pl-PL", locale: "pl_PL", h1: "Blog Gear World", title: "Blog Gear World: poradniki i wskazówki",
+    lead: "Poradniki i wskazówki od Gear World, porównywarki cen naszych 13 serwisów.", empty: "Pierwsze artykuły już wkrótce.",
+    all: "Wszystkie artykuły", updated: "Zaktualizowano", by: "Autor:", checked: "Cena sprawdzona", store: "Sprzedawca", view: "Zobacz produkt",
+    gone: "Ten artykuł jest niedostępny.", goneLead: "Mógł zostać przeniesiony lub usunięty.",
+    busy: "Blog jest teraz przeciążony. Spróbuj ponownie za minutę.", crumbHome: "Strona główna", crumb: "Blog",
+    langWord: "Język", crumbAria: "Ścieżka",
+    note: "Nie sprzedajemy produktów: pokazujemy, który sprzedawca je ma. Gdy kupujesz przez link na jednej z naszych stron, możemy otrzymać prowizję od sprzedawcy, bez dodatkowych kosztów dla Ciebie.",
+    months: ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"] },
+  ro: { htmlLang: "ro-RO", locale: "ro_RO", h1: "Blogul Gear World", title: "Blogul Gear World: ghiduri și sfaturi",
+    lead: "Ghiduri și sfaturi de la Gear World, comparatorul de prețuri al celor 13 site-uri ale noastre.", empty: "Primele articole sosesc în curând.",
+    all: "Toate articolele", updated: "Actualizat la", by: "De", checked: "Preț verificat la", store: "Vânzător", view: "Vezi produsul",
+    gone: "Acest articol nu este disponibil.", goneLead: "Este posibil să fi fost mutat sau retras.",
+    busy: "Blogul este foarte solicitat acum. Încearcă din nou peste un minut.", crumbHome: "Acasă", crumb: "Blog",
+    langWord: "Limba", crumbAria: "Traseu",
+    note: "Nu vindem produse: îți arătăm ce vânzător le are. Când cumperi printr-un link de pe unul dintre site-urile noastre, putem primi un comision de la vânzător, fără costuri suplimentare pentru tine.",
+    months: ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"] },
+  ru: { htmlLang: "ru-RU", locale: "ru_RU", h1: "Блог Gear World", title: "Блог Gear World: руководства и советы",
+    lead: "Руководства и советы от Gear World — сравнения цен на наших 13 сайтах.", empty: "Первые статьи скоро появятся.",
+    all: "Все статьи", updated: "Обновлено", by: "Автор:", checked: "Цена проверена", store: "Продавец", view: "Посмотреть товар",
+    gone: "Эта статья недоступна.", goneLead: "Возможно, она была перемещена или удалена.",
+    busy: "Блог сейчас перегружен. Попробуйте ещё раз через минуту.", crumbHome: "Главная", crumb: "Блог",
+    langWord: "Язык", crumbAria: "Навигация",
+    note: "Мы не продаём товары: мы показываем, у какого продавца они есть. Если вы покупаете по ссылке на одном из наших сайтов, мы можем получить комиссию от продавца без дополнительных затрат для вас.",
+    months: ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"] },
+  sq: { htmlLang: "sq-AL", locale: "sq_AL", h1: "Blogu i Gear World", title: "Blogu i Gear World: udhëzues dhe këshilla",
+    lead: "Udhëzues dhe këshilla nga Gear World, krahasimi i çmimeve i 13 faqeve tona.", empty: "Artikujt e parë vijnë së shpejti.",
+    all: "Të gjithë artikujt", updated: "Përditësuar më", by: "Nga", checked: "Çmimi i kontrolluar më", store: "Shitësi", view: "Shiko produktin",
+    gone: "Ky artikull nuk është i disponueshëm.", goneLead: "Mund të jetë zhvendosur ose hequr.",
+    busy: "Blogu është i ngarkuar tani. Provo përsëri pas një minute.", crumbHome: "Kryefaqja", crumb: "Blog",
+    langWord: "Gjuha", crumbAria: "Rruga",
+    note: "Ne nuk shesim produkte: ju tregojmë cili shitës i ka. Kur blini përmes një lidhjeje në një nga faqet tona, mund të marrim një komision nga shitësi, pa kosto shtesë për ju.",
+    months: ["janar", "shkurt", "mars", "prill", "maj", "qershor", "korrik", "gusht", "shtator", "tetor", "nëntor", "dhjetor"] }
+};
+// The footer of a translated page: the Hub's own legal pages (they open in the visitor's language) and the commission
+// note in the page's language.
+const trFooter = note => EDITIONS.en.footer.replace(/<p>[\s\S]*?<\/p>/, `<p>&copy; 2026 Gear World · Evangelos Kalogerakis, United Kingdom · ${escHtml(note)}</p>`);
+const TR_EDITIONS = Object.freeze(Object.fromEntries(BLOG_TR_LANGS.map(lang => {
+  const g = EDITIONS.el;
+  const words = lang === "el"
+    ? { htmlLang: g.htmlLang, locale: g.locale, h1: g.h1, title: g.title, lead: g.lead, empty: g.empty, all: g.all, updated: g.updated, by: g.by,
+      checked: g.checked, store: g.store, view: g.view, gone: g.gone, goneLead: g.goneLead, busy: g.busy, crumbHome: g.crumbHome, crumb: g.crumb,
+      months: g.months, langWord: "Γλώσσα", crumbAria: "Διαδρομή", footer: g.footer }
+    : { ...TR[lang], footer: trFooter(TR[lang].note) };
+  return [lang, Object.freeze({ ...EDITIONS.en, ...words, lang, base: `/blog/${lang}/`, translation: true })];
+})));
+export function blogTrEdition(lang) { return TR_EDITIONS[lang] || null; }
+const baseOf = ed => ed.base || "/blog/";
 
 export function escHtml(v) {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -277,17 +385,19 @@ export function blogDay(d, ed) {
   if (!m) return "";
   const month = Number(m[2]) - 1;
   if (month < 0 || month > 11) return "";
-  return `${Number(m[3])} ${ed.months[month]} ${m[1]}`;
+  return String(ed.dayTpl || "{d} {m} {y}").replace("{d}", String(Number(m[3]))).replace("{m}", ed.months[month]).replace("{y}", m[1]);
 }
 export function londonDay(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 // A row as it may be shown, or null (wrong language, slug, status, date, or no title).
-export function cleanArticle(row, lang, today) {
+export function cleanArticle(row, lang, today, opts = {}) {
   if (!row || row.lang !== lang || !BLOG_SLUG.test(String(row.slug || ""))) return null;
-  // A translation: not shown before the translations step (Blog · Άρθρα, 13:15).
-  if (String(row.translation_of ?? "").trim()) return null;
+  // A translation (translation_of = the English article's slug) shows only where it is asked for (L363: the Hub's
+  // /blog/<lang>/ pages); everywhere else, gearworld.gr included, only the articles that are no translation.
+  const of = String(row.translation_of ?? "").trim();
+  if (opts.translation ? !BLOG_SLUG.test(of) : of) return null;
   if (row.status !== "published") return null;
   const day = String(row.published_at || "").slice(0, 10);
   if (!DAY.test(day) || day > today) return null;
@@ -297,33 +407,82 @@ export function cleanArticle(row, lang, today) {
   return {
     slug: row.slug, title, summary: oneLine(row.summary, BLOG_LIMITS.summary), body: row.body === undefined ? undefined : String(row.body ?? ""),
     published: day, updated: DAY.test(updated) && updated > day ? updated : "", author: oneLine(row.author, 80) || "Gear World",
-    image: blogImage(row.image), imageAlt: oneLine(row.image_alt, BLOG_LIMITS.alt)
+    image: blogImage(row.image), imageAlt: oneLine(row.image_alt, BLOG_LIMITS.alt), translationOf: opts.translation ? of : ""
   };
 }
 
 // ---- D1 (read only) ----
 const missingTable = err => /no such table/i.test(String((err && err.message) || err));
-export async function listArticles(db, lang, today, limit = BLOG_LIMITS.list) {
+const TR_WHERE = tr => (tr ? "(translation_of IS NOT NULL AND translation_of <> '')" : "(translation_of IS NULL OR translation_of = '')");
+export async function listArticles(db, lang, today, limit = BLOG_LIMITS.list, opts = {}) {
   if (!db) return [];
   try {
-    const r = await db.prepare(`SELECT lang, slug, title, summary, status, published_at, updated_at, author, image, image_alt, translation_of FROM ${BLOG_TABLE} WHERE lang = ? AND status = 'published' AND published_at <= ? AND (translation_of IS NULL OR translation_of = '') ORDER BY published_at DESC, id DESC LIMIT ?`)
+    const r = await db.prepare(`SELECT lang, slug, title, summary, status, published_at, updated_at, author, image, image_alt, translation_of FROM ${BLOG_TABLE} WHERE lang = ? AND status = 'published' AND published_at <= ? AND ${TR_WHERE(opts.translation)} ORDER BY published_at DESC, id DESC LIMIT ?`)
       .bind(lang, today, limit).all();
-    return ((r && r.results) || []).map(x => cleanArticle(x, lang, today)).filter(Boolean);
+    return ((r && r.results) || []).map(x => cleanArticle(x, lang, today, opts)).filter(Boolean);
   } catch (err) {
     if (missingTable(err)) return [];
     throw err;
   }
 }
-export async function getArticle(db, lang, slug, today) {
+export async function getArticle(db, lang, slug, today, opts = {}) {
   if (!db || !BLOG_SLUG.test(String(slug || ""))) return null;
   try {
-    const row = await db.prepare(`SELECT lang, slug, title, summary, body, status, published_at, updated_at, author, image, image_alt, translation_of FROM ${BLOG_TABLE} WHERE lang = ? AND slug = ? AND status = 'published' AND published_at <= ? AND (translation_of IS NULL OR translation_of = '') LIMIT 1`)
+    const row = await db.prepare(`SELECT lang, slug, title, summary, body, status, published_at, updated_at, author, image, image_alt, translation_of FROM ${BLOG_TABLE} WHERE lang = ? AND slug = ? AND status = 'published' AND published_at <= ? AND ${TR_WHERE(opts.translation)} LIMIT 1`)
       .bind(lang, slug, today).first();
-    return cleanArticle(row, lang, today);
+    return cleanArticle(row, lang, today, opts);
   } catch (err) {
     if (missingTable(err)) return null;
     throw err;
   }
+}
+
+// L363: every published version of one English article: { lang, slug }, English first, then the translations in the
+// order of BLOG_TR_LANGS. The English one is there only when it is published itself.
+export async function articleVersions(db, enSlug, today) {
+  if (!db || !BLOG_SLUG.test(String(enSlug || ""))) return [];
+  try {
+    const r = await db.prepare(`SELECT lang, slug, translation_of FROM ${BLOG_TABLE} WHERE status = 'published' AND published_at <= ? AND ((lang = 'en' AND slug = ? AND (translation_of IS NULL OR translation_of = '')) OR translation_of = ?)`)
+      .bind(today, enSlug, enSlug).all();
+    const rows = ((r && r.results) || []).filter(x => BLOG_SLUG.test(String(x.slug || "")) && (x.lang === "en" ? !String(x.translation_of ?? "").trim() : BLOG_TR_LANGS.includes(x.lang)));
+    const order = ["en", ...BLOG_TR_LANGS];
+    const seen = new Set();
+    return rows.sort((a, b) => order.indexOf(a.lang) - order.indexOf(b.lang)).filter(x => !seen.has(x.lang) && seen.add(x.lang)).map(x => ({ lang: x.lang, slug: x.slug }));
+  } catch (err) {
+    if (missingTable(err)) return [];
+    throw err;
+  }
+}
+// L363: the languages of the Hub's blog that have a published translation (for the row of the lists).
+export async function blogLanguages(db, today) {
+  if (!db) return [];
+  try {
+    const r = await db.prepare(`SELECT DISTINCT lang FROM ${BLOG_TABLE} WHERE status = 'published' AND published_at <= ? AND translation_of IS NOT NULL AND translation_of <> ''`).bind(today).all();
+    const have = new Set(((r && r.results) || []).map(x => x.lang));
+    return BLOG_TR_LANGS.filter(l => have.has(l));
+  } catch (err) {
+    if (missingTable(err)) return [];
+    throw err;
+  }
+}
+const versionHref = (ed, v) => `${ed.origin}${v.lang === "en" ? "/blog/" : `/blog/${v.lang}/`}${v.slug ? `${v.slug}/` : ""}`;
+const htmlLangOf = lang => (lang === "en" ? EDITIONS.en.htmlLang : TR_EDITIONS[lang].htmlLang);
+// The visible «Language / Γλώσσα» row: one link per version, the page's own marked; nothing with fewer than 2.
+function langsNav(ed, versions) {
+  if (!versions || versions.length < 2) return "";
+  const label = ed.lang === "en" ? "Language" : `Language / ${ed.langWord}`;
+  const items = versions.map(v => (v.lang === ed.lang
+    ? `<span class="gwb-lang gwb-lang-on" lang="${htmlLangOf(v.lang)}" aria-current="page">${escHtml(BLOG_LANG_NAMES[v.lang])}</span>`
+    : `<a class="gwb-lang" href="${escHtml(versionHref(ed, v).slice(ed.origin.length))}" hreflang="${htmlLangOf(v.lang)}" lang="${htmlLangOf(v.lang)}">${escHtml(BLOG_LANG_NAMES[v.lang])}</a>`));
+  return `<nav class="gwb-langs" aria-label="Language"><span class="gwb-langs-label">${escHtml(label)}</span> ${items.join(" ")}</nav>`;
+}
+// <link rel="alternate" hreflang> for every version, and x-default = the English one when there is one.
+function alternates(ed, versions) {
+  if (!versions || versions.length < 2) return "";
+  const links = versions.map(v => `<link rel="alternate" hreflang="${htmlLangOf(v.lang)}" href="${escHtml(versionHref(ed, v))}">`);
+  const en = versions.find(v => v.lang === "en");
+  if (en) links.push(`<link rel="alternate" hreflang="x-default" href="${escHtml(versionHref(ed, en))}">`);
+  return links.join("\n");
 }
 
 // ---- The pages ----
@@ -332,6 +491,15 @@ export async function getArticle(db, lang, slug, today) {
 export function blogRoute(pathname) {
   const p = String(pathname || "");
   if (p === "/blog") return { kind: "redirect", to: "/blog/" };
+  // L363: /blog/<lang>/ and /blog/<lang>/<slug>/ of the translations (a language code is never an English slug).
+  const li = /^\/blog\/([a-z]{2})(\/?)$/.exec(p);
+  if (li && BLOG_TR_LANGS.includes(li[1])) return li[2] ? { kind: "langIndex", lang: li[1], path: `/blog/${li[1]}/` } : { kind: "redirect", to: `/blog/${li[1]}/` };
+  const la = /^\/blog\/([a-z]{2})\/([^/]+)(\/?)$/.exec(p);
+  if (la && BLOG_TR_LANGS.includes(la[1])) {
+    if (!BLOG_SLUG.test(la[2])) return { kind: "missing", path: p };
+    if (!la[3]) return { kind: "redirect", to: `/blog/${la[1]}/${la[2]}/` };
+    return { kind: "langArticle", lang: la[1], slug: la[2], path: `/blog/${la[1]}/${la[2]}/` };
+  }
   if (p === "/blog/" || p === "/blog/index.html") return { kind: "index", path: "/blog/" };
   const m = /^\/blog\/([^/]+)(\/?)$/.exec(p);
   if (!m) return p.startsWith("/blog/") ? { kind: "missing", path: p } : null;
@@ -369,8 +537,13 @@ const BLOG_STYLE = `<style>
 .gwb-go{margin-top:auto;align-self:flex-start;background:#1f5fa8;color:#fff;border-radius:999px;padding:.45rem .9rem;font-weight:600;font-size:.9rem}
 .gwb-plink:hover .gwb-go,.gwb-plink:focus .gwb-go{background:#c45a00}
 .gwb-body .gwb-cards a{color:inherit}
+.gwb-langs{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin:.5rem 0 1rem;max-width:46rem}
+.gwb-langs-label{font-weight:700;margin-right:.25rem;color:var(--text,#f5f7fb)}
+.gwb-lang{display:inline-block;padding:.3rem .7rem;border:1px solid var(--muted,#c9d4e3);border-radius:999px;color:var(--text,#f5f7fb);text-decoration:none;font-size:.95rem;line-height:1.35}
+a.gwb-lang:hover,a.gwb-lang:focus-visible{border-color:var(--gold,#ffc94d);color:var(--gold,#ffc94d);text-decoration:underline}
+.gwb-lang-on{background:var(--gold,#ffc94d);border-color:var(--gold,#ffc94d);color:#08111f;font-weight:800}
 </style>`;
-function shell(ed, { title, description, path, robots, body, crumb, ld, ogType = "website", image = "" }) {
+function shell(ed, { title, description, path, robots, body, crumb, ld, ogType = "website", image = "", alt = "" }) {
   const url = ed.origin + path;
   const json = ld ? JSON.stringify(ld).replace(/</g, "\\u003c").replace(/-->/g, "--\\u003e") : "";
   return `<!doctype html>
@@ -381,6 +554,7 @@ function shell(ed, { title, description, path, robots, body, crumb, ld, ogType =
 <title>${escHtml(title)}</title>
 <meta name="description" content="${escHtml(description)}">
 <link rel="canonical" href="${escHtml(url)}">
+${alt}
 <meta name="robots" content="${robots}">
 <meta property="og:type" content="${ogType}">
 <meta property="og:site_name" content="${escHtml(ed.site)}">
@@ -388,7 +562,7 @@ function shell(ed, { title, description, path, robots, body, crumb, ld, ogType =
 <meta property="og:title" content="${escHtml(title)}">
 <meta property="og:description" content="${escHtml(description)}">
 <meta property="og:url" content="${escHtml(url)}">
-<meta property="og:image" content="${escHtml(image ? absolute(image, ed) : `${ed.origin}${ed.lang === "el" ? "/og-gr.jpg" : "/og-hub.jpg"}`)}">
+<meta property="og:image" content="${escHtml(image ? absolute(image, ed) : `${ed.origin}${ed.origin === EDITIONS.el.origin ? "/og-gr.jpg" : "/og-hub.jpg"}`)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/legal/legal.css?v=20261022">
 ${BLOG_STYLE}
@@ -399,7 +573,7 @@ ${json ? `<script type="application/ld+json">${json}</script>` : ""}
   <div class="lg-wrap"><a class="lg-brand" href="/">Gear <span>World</span></a></div>
 </header>
 <main class="lg-wrap lg-main">
-  <nav class="lg-crumbs" aria-label="${ed.lang === "el" ? "Διαδρομή" : "Breadcrumb"}"><a href="/">${escHtml(ed.crumbHome)}</a> <span aria-hidden="true">/</span> ${crumb}</nav>
+  <nav class="lg-crumbs" aria-label="${escHtml(ed.crumbAria || (ed.lang === "el" ? "Διαδρομή" : "Breadcrumb"))}"><a href="/">${escHtml(ed.crumbHome)}</a> <span aria-hidden="true">/</span> ${crumb}</nav>
   ${body}
 </main>
 ${ed.footer}
@@ -407,22 +581,27 @@ ${ed.footer}
 </html>
 `;
 }
-export function blogIndexHtml(ed, articles) {
-  const items = articles.map(a => `<li class="gwb-item"><a href="/blog/${escHtml(a.slug)}/">${a.image ? `<span class="gwb-thumb"><img src="${escHtml(a.image)}" alt="${escHtml(a.imageAlt)}" loading="lazy" decoding="async"></span>` : ""}<h2>${escHtml(a.title)}</h2>${a.summary ? `<p>${escHtml(a.summary)}</p>` : ""}<span class="gwb-date"><time datetime="${a.published}">${escHtml(blogDay(a.published, ed))}</time></span></a></li>`);
+export function blogIndexHtml(ed, articles, langs = []) {
+  const base = baseOf(ed);
+  const items = articles.map(a => `<li class="gwb-item"><a href="${base}${escHtml(a.slug)}/">${a.image ? `<span class="gwb-thumb"><img src="${escHtml(a.image)}" alt="${escHtml(a.imageAlt)}" loading="lazy" decoding="async"></span>` : ""}<h2>${escHtml(a.title)}</h2>${a.summary ? `<p>${escHtml(a.summary)}</p>` : ""}<span class="gwb-date"><time datetime="${a.published}">${escHtml(blogDay(a.published, ed))}</time></span></a></li>`);
   const ld = articles.length ? {
-    "@context": "https://schema.org", "@type": "Blog", name: ed.h1, url: `${ed.origin}/blog/`, inLanguage: ed.htmlLang,
-    blogPost: articles.map(a => ({ "@type": "BlogPosting", headline: a.title, url: `${ed.origin}/blog/${a.slug}/`, datePublished: a.published, ...(a.image ? { image: absolute(a.image, ed) } : {}) }))
+    "@context": "https://schema.org", "@type": "Blog", name: ed.h1, url: `${ed.origin}${base}`, inLanguage: ed.htmlLang,
+    blogPost: articles.map(a => ({ "@type": "BlogPosting", headline: a.title, url: `${ed.origin}${base}${a.slug}/`, datePublished: a.published, ...(a.image ? { image: absolute(a.image, ed) } : {}) }))
   } : null;
+  // L363: on the Hub, the lists of the languages that have articles (English and each translation language).
+  const listVersions = langs.length ? [{ lang: "en", slug: "" }, ...langs.map(l => ({ lang: l, slug: "" }))] : [];
   return shell(ed, {
-    title: ed.title, description: ed.lead, path: "/blog/", robots: articles.length ? "index,follow" : "noindex,follow", ld,
-    crumb: `<span>${escHtml(ed.crumb)}</span>`,
-    body: `<h1>${escHtml(ed.h1)}</h1>
+    title: ed.title, description: ed.lead, path: base, robots: articles.length ? "index,follow" : "noindex,follow", ld, alt: alternates(ed, listVersions),
+    crumb: ed.translation ? `<a href="/blog/">${escHtml(ed.crumb)}</a> <span aria-hidden="true">/</span> <span>${escHtml(BLOG_LANG_NAMES[ed.lang])}</span>` : `<span>${escHtml(ed.crumb)}</span>`,
+    body: `${langsNav(ed, listVersions)}
+  <h1>${escHtml(ed.h1)}</h1>
   <p class="gwb-lead">${escHtml(ed.lead)}</p>
   ${items.length ? `<ul class="gwb-list">\n${items.join("\n")}\n</ul>` : `<p class="gwb-lead">${escHtml(ed.empty)}</p>`}`
   });
 }
-export function blogArticleHtml(ed, a, products = new Map()) {
-  const path = `/blog/${a.slug}/`;
+export function blogArticleHtml(ed, a, products = new Map(), versions = []) {
+  const base = baseOf(ed);
+  const path = `${base}${a.slug}/`;
   const meta = [`<time datetime="${a.published}">${escHtml(blogDay(a.published, ed))}</time>`];
   if (a.updated) meta.push(`${escHtml(ed.updated)} <time datetime="${a.updated}">${escHtml(blogDay(a.updated, ed))}</time>`);
   meta.push(`${escHtml(ed.by)} ${escHtml(a.author)}`);
@@ -434,25 +613,27 @@ export function blogArticleHtml(ed, a, products = new Map()) {
   };
   return shell(ed, {
     title: `${a.title} | Gear World`, description: a.summary || a.title, path, robots: "index,follow", ld, ogType: "article", image: a.image,
-    crumb: `<a href="/blog/">${escHtml(ed.crumb)}</a> <span aria-hidden="true">/</span> <span>${escHtml(a.title)}</span>`,
+    alt: alternates(ed, versions),
+    crumb: `<a href="${base}">${escHtml(ed.crumb)}</a> <span aria-hidden="true">/</span> <span>${escHtml(a.title)}</span>`,
     body: `<article>
+  ${langsNav(ed, versions)}
   <h1>${escHtml(a.title)}</h1>
   <p class="gwb-meta">${meta.join(" · ")}</p>
   ${a.image ? `<figure class="gwb-hero"><img src="${escHtml(a.image)}" alt="${escHtml(a.imageAlt)}" decoding="async"></figure>` : ""}
   <div class="gwb-body">
 ${bodyHtml(a.body, ed, products)}
   </div>
-  <p class="gwb-back"><a href="/blog/">← ${escHtml(ed.all)}</a></p>
+  <p class="gwb-back"><a href="${base}">← ${escHtml(ed.all)}</a></p>
 </article>`
   });
 }
 function notFoundHtml(ed, path) {
   return shell(ed, {
     title: `${ed.gone} | Gear World`, description: ed.gone, path, robots: "noindex,follow",
-    crumb: `<a href="/blog/">${escHtml(ed.crumb)}</a>`,
+    crumb: `<a href="${baseOf(ed)}">${escHtml(ed.crumb)}</a>`,
     body: `<h1>${escHtml(ed.gone)}</h1>
   <p class="gwb-lead">${escHtml(ed.goneLead)}</p>
-  <p class="gwb-back"><a href="/blog/">← ${escHtml(ed.all)}</a></p>`
+  <p class="gwb-back"><a href="${baseOf(ed)}">← ${escHtml(ed.all)}</a></p>`
   });
 }
 
@@ -580,9 +761,12 @@ export async function blogResponse(request, env, ctx, isGr, opts = {}) {
       headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" }
     });
   }
-  const route = blogRoute(url.pathname);
+  let route = blogRoute(url.pathname);
   if (!route) return null;
-  const ed = blogEdition(isGr ? "el" : "en");
+  // L363: the translations are the Hub's only; on gearworld.gr their addresses are a 404 of its Greek blog.
+  const tr = route.kind === "langIndex" || route.kind === "langArticle" || (route.kind === "redirect" && /^\/blog\/[a-z]{2}\//.test(route.to) && BLOG_TR_LANGS.includes(route.to.slice(6, 8)));
+  if (tr && isGr) route = { kind: "missing", path: url.pathname };
+  const ed = route.kind === "langIndex" || route.kind === "langArticle" ? blogTrEdition(route.lang) : blogEdition(isGr ? "el" : "en");
   if (route.kind === "redirect") return new Response(null, { status: 301, headers: { Location: route.to, "Cache-Control": "public, max-age=3600" } });
   const html = (text, status, cache) => new Response(request.method === "HEAD" ? null : text, {
     status,
@@ -603,16 +787,21 @@ export async function blogResponse(request, env, ctx, isGr, opts = {}) {
   let status = 200;
   try {
     if (route.kind === "index") {
-      text = blogIndexHtml(ed, await listArticles(db, ed.lang, today));
+      text = blogIndexHtml(ed, await listArticles(db, ed.lang, today), isGr ? [] : await blogLanguages(db, today));
+    } else if (route.kind === "langIndex") {
+      text = blogIndexHtml(ed, await listArticles(db, ed.lang, today, BLOG_LIMITS.list, { translation: true }), await blogLanguages(db, today));
     } else {
-      const a = await getArticle(db, ed.lang, route.slug, today);
+      const translation = route.kind === "langArticle";
+      const a = await getArticle(db, ed.lang, route.slug, today, { translation });
       const refs = a ? productRefs(a.body) : [];
-      if (a) text = blogArticleHtml(ed, a, refs.length ? await blogProducts(refs, ed, opts.fetcher || fetch) : new Map());
+      // L363: the versions in other languages, on the Hub only (gearworld.gr is not translated).
+      const versions = a && !isGr ? await articleVersions(db, translation ? a.translationOf : (ed.lang === "en" ? a.slug : ""), today) : [];
+      if (a) text = blogArticleHtml(ed, a, refs.length ? await blogProducts(refs, ed, opts.fetcher || fetch) : new Map(), versions);
       else { text = notFoundHtml(ed, route.path); status = 404; }
     }
   } catch (err) {
     console.error("blog read failed", err && err.message);
-    return html(shell(ed, { title: ed.busy, description: ed.busy, path: route.path, robots: "noindex,follow", crumb: `<a href="/blog/">${escHtml(ed.crumb)}</a>`, body: `<h1>${escHtml(ed.busy)}</h1>` }), 503, "no-store");
+    return html(shell(ed, { title: ed.busy, description: ed.busy, path: route.path, robots: "noindex,follow", crumb: `<a href="${baseOf(ed)}">${escHtml(ed.crumb)}</a>`, body: `<h1>${escHtml(ed.busy)}</h1>` }), 503, "no-store");
   }
   if (cache) {
     const put = cache.put(key, new Response(text, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": `public, max-age=${BLOG_CACHE_SECONDS}`, "X-GW-Blog-Status": String(status) } })).catch(() => {});
