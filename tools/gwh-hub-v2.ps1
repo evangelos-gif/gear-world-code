@@ -285,6 +285,10 @@
   gearworld.gr without the English gift guides (lessons L323, GR · Manager 15/12/2026): the Greek home page has no link
   to /guides/ or /christmas-delivery/, one Greek line in their place; gearworld.gr/guides/... and /christmas-delivery/
   send to the Greek home page #gifts (302). The preview and the live step check both; gearworldhub.com does not change.
+  Live checks that say ΠΡΟΒΛΗΜΑ (lessons L360, 23/12/2026): the live step ends «ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ» with exit 26 (no
+  rollback: the new Hub is live), so gwh-hub-all.ps1 and the notification never say a plain ΕΤΟΙΜΟ over a ΠΡΟΒΛΗΜΑ line.
+  A page that only the new version has (the blog) is asked again up to 3 times, 10 seconds apart, when the live answers
+  404 right after the deploy: for a few seconds an edge can still answer from the old version.
   Report: <home>\gear-world-reports\GWH_HUB_V2_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
@@ -675,6 +679,18 @@ function Get-Web([string]$url, [string]$country = '', [string]$edition = '', [bo
     } finally { $resp.Close() }
 }
 
+# L360 (23 Dec 2026): right after a live deploy an edge can answer a few seconds longer from the old version, which does
+# not have a new page (gearworld.gr/blog/ gave 404 once from London at 14:04, 200 a minute later). A new page that answers
+# 404 on the live is asked again, up to 3 times, 10 seconds apart, before its check says ΠΡΟΒΛΗΜΑ.
+function Get-WebNew([string]$url, [string]$country = '', [string]$edition = '', [bool]$isLive = $false) {
+    $w = Get-Web $url $country $edition
+    for ($i = 1; $isLive -and $w.status -eq 404 -and $i -le 3; $i++) {
+        Start-Sleep -Seconds 10
+        $w = Get-Web ($url + '-' + $i) $country $edition
+    }
+    return $w
+}
+
 # sha256 of a live file as the Worker sends it: 'missing' for 404, 'error' when it could not be read.
 # Cloudflare Web Analytics adds its own beacon script to HTML for some visitors (lessons L71): it is taken out first.
 # So is the bar the Worker adds for a visitor outside the UK (lessons L107), when this PC is not in the UK.
@@ -1030,9 +1046,10 @@ function Test-Site([string]$base, [bool]$isLive) {
     else { Say ('  Κουμπί App Store (L332, L357): ΠΡΟΒΛΗΜΑ - UK: {0}, Ελλάδα: {1}, ΗΠΑ: {2}, Γερμανία: {3}' -f $storeUk, $storeGr, $storeUs, $storeDe) $Bad }
     # L359: the blog of the Hub (English) and of gearworld.gr (Greek), from the D1 table blog_articles: both answer 200 in
     # their own language and link to no /out/ or /go/. The live Greek one is gearworld.gr itself. Its links are never opened.
-    $blogHub = Get-Web ($base + '/blog/?gwcheck=' + $stamp) 'GB'
+    # L360: on the live a 404 right after the deploy is asked again (Get-WebNew), the old version has no blog.
+    $blogHub = Get-WebNew ($base + '/blog/?gwcheck=' + $stamp) 'GB' '' $isLive
     $blogHubHtml = $enc8.GetString($blogHub.bytes)
-    if ($isLive) { $blogGr = Get-Web ($GrUrl + '/blog/?gwcheck=' + $stamp) 'GR' }
+    if ($isLive) { $blogGr = Get-WebNew ($GrUrl + '/blog/?gwcheck=' + $stamp) 'GR' '' $isLive }
     else { $blogGr = Get-Web ($base + '/blog/?gwcheck=' + $stamp) 'GR' 'gr' }
     $blogGrHtml = $enc8.GetString($blogGr.bytes)
     $blogOut = [regex]::IsMatch($blogHubHtml + $blogGrHtml, 'href="[^"]*/(?:out|go)/')
@@ -1946,6 +1963,7 @@ $liveWorkersDev = ($d.text -match '(?i)https://[a-z0-9-]*gear-world-hub\.[a-z0-9
 if ($liveWorkersDev) { Say 'ΠΡΟΒΛΗΜΑ: το ανέβασμα λέει ότι το live Hub απαντά ακόμα και σε διεύθυνση *.workers.dev (F04). Δες στο τέλος τι να κάνεις.' $Bad }
 
 # 4. Live checks (the edge may keep the old files for a few seconds)
+$liveProblems = 0
 if (-not $NoHttpCheck) {
     $pubPlan = @($plan | Where-Object { $_ -like 'public/*' -and $_ -ne 'public/robots.txt' })
     $state = @{}
@@ -1962,7 +1980,10 @@ if (-not $NoHttpCheck) {
         if ($state[$rel] -eq $newSha[$rel]) { Say ('  {0}: live = νέα έκδοση: ΕΝΤΑΞΕΙ' -f $rel) $Ok }
         else { Say ('  {0}: ΠΡΟΣΟΧΗ - το live δείχνει ακόμα άλλη έκδοση (cache;). Ξαναδές σε 1-2 λεπτά.' -f $rel) $Warn }
     }
+    # L360: every ΠΡΟΒΛΗΜΑ line of the live checks is counted, so the end of the report never says a plain ΕΤΟΙΜΟ over it.
+    $liveFrom = $L.Count
     Test-Site $LiveUrl $true
+    $liveProblems = @($L | Select-Object -Skip $liveFrom | Where-Object { $_.Contains('ΠΡΟΒΛΗΜΑ') }).Count
     [void](Send-IndexNow)
 } else { Say 'IndexNow: δεν στάλθηκε (χωρίς έλεγχο δικτύου).' }
 Say ''
@@ -1974,6 +1995,12 @@ if ($liveWorkersDev) {
     Say '  Κλείσ'' το: Workers & Pages > gear-world-hub > Settings > Domains & Routes > workers.dev > Disable: https://dash.cloudflare.com/?to=/:account/workers-and-pages'
     Say '  Μετά στείλε στο Claude αυτή την αναφορά.'
     Finish 19
+}
+# L360: the new Hub is live (no rollback), but a check above said ΠΡΟΒΛΗΜΑ: exit 26, so gwh-hub-all.ps1 and the
+# notification say so too.
+if ($liveProblems -gt 0) {
+    Say ('ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ: το νέο Hub είναι live στο https://gearworldhub.com, αλλά {0} έλεγχοι του live πιο πάνω λένε ΠΡΟΒΛΗΜΑ (L360). Δεν έγινε επαναφορά. Στείλε αυτή την αναφορά στο Claude.' -f $liveProblems) $Bad
+    Finish 26
 }
 Say 'ΕΤΟΙΜΟ: το νέο Hub είναι live στο https://gearworldhub.com. Αν κάτι δεν σου αρέσει: οδηγίες επαναφοράς πιο πάνω.' $Ok
 Finish 0

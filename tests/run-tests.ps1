@@ -6737,8 +6737,9 @@ $haFake = "param([string]`$Step = 'check', [switch]`$Apply, [string]`$Approve = 
     "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value (`$Step + '|' + `$Approve + '|' + `$Apply.IsPresent + '|' + `$AfterPreview.IsPresent + '|' + `$NoClipboard.IsPresent) -Encoding UTF8`r`n" +
     "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
     "Set-Content -LiteralPath (Join-Path `$OutDir ('GWH_HUB_V2_' + `$Step.ToUpper() + '_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value ('fake report ' + `$Step) -Encoding UTF8`r`n" +
-    "if (`$env:GW_FAKE_FAIL -eq `$Step) { exit 20 }`r`nexit 0`r`n"
+    "if (`$env:GW_FAKE_FAIL -eq `$Step) { exit 20 }`r`nif (`$env:GW_FAKE_WARN -eq `$Step) { exit 26 }`r`nexit 0`r`n"
 Write-Utf8 (Join-Path $haDir 'gwh-hub-v2.ps1') $haFake
+$env:GW_FAKE_WARN = ''
 $env:GW_FAKE_LOG = $haLog
 $env:GW_FAKE_FAIL = ''
 $haLines = { if (Test-Path -LiteralPath $haLog) { @([System.IO.File]::ReadAllLines($haLog) | Where-Object { $_ }) } else { @() } }
@@ -6770,6 +6771,21 @@ $haText = ''
 if ($haRep.Count -eq 1) { $haText = [System.IO.File]::ReadAllText($haRep[0].FullName) }
 Check ($LASTEXITCODE -eq 12 -and $haRuns.Count -eq 3 -and $haRuns[2].StartsWith('remove-preview|') -and $haText.Contains('ΣΤΑΜΑΤΗΣΕ στο live (κωδικός 20)')) 'L319: a live that stops (e.g. PRICE): the report says so, the test Worker is deleted'
 $env:GW_FAKE_FAIL = ''
+# L360: a live that went up with a ΠΡΟΒΛΗΜΑ line in its checks (exit 26): the test Worker is deleted and the end says
+# «ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ» with exit 26, never a plain «Αποτέλεσμα: ΕΤΟΙΜΟ».
+Remove-Item -LiteralPath $haLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_WARN = 'live'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+$haCode = $LASTEXITCODE
+$haRuns = & $haLines
+$haRep = @(Get-ChildItem -LiteralPath $haOut -Filter 'GWH_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$haText = ''
+if ($haRep.Count -eq 1) { $haText = [System.IO.File]::ReadAllText($haRep[0].FullName) }
+Check ($haCode -eq 26 -and $haRuns.Count -eq 3 -and $haRuns[2].StartsWith('remove-preview|') -and $haText.Contains('live: ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ (κωδικός 26)') -and $haText.Contains('Αποτέλεσμα: ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ') -and -not $haText.Contains('Αποτέλεσμα: ΕΤΟΙΜΟ - ')) ('L360: a live with a ΠΡΟΒΛΗΜΑ check ends ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ (exit 26), the test Worker is deleted; exit ' + $haCode)
+$env:GW_FAKE_WARN = ''
+# L360: the real gwh-hub-v2.ps1 counts the ΠΡΟΒΛΗΜΑ lines of its live checks (exit 26) and asks a new page again after a 404.
+$hv2Text = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gwh-hub-v2.ps1'))
+Check ($hv2Text.Contains('Finish 26') -and $hv2Text.Contains('ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ') -and $hv2Text.Contains("`$liveProblems = @(`$L | Select-Object -Skip `$liveFrom") -and $hv2Text.Contains("Get-WebNew (`$GrUrl + '/blog/?gwcheck=' + `$stamp) 'GR' '' `$isLive")) 'L360: the live step counts its ΠΡΟΒΛΗΜΑ lines (exit 26) and asks the new blog again after a 404'
 $env:GW_FAKE_LOG = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step check -OutDir $haOut -NoClipboard | Out-Null
 Check ($LASTEXITCODE -eq 0) 'L319: the real gwh-hub-v2.ps1 is there and its 3 phrases are found'

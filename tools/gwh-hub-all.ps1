@@ -109,6 +109,9 @@ Say 'Έγκριση: ΕΝΤΑΞΕΙ. Ξεκινάω, ένα-ένα.' 'Cyan'
 
 $exe = (Get-Process -Id $PID).Path
 $stopped = ''
+# L360: a live that went up but whose checks say ΠΡΟΒΛΗΜΑ (exit 26 of gwh-hub-v2.ps1) is not a stop (it is live, no
+# rollback), but the end of this report says so, never a plain ΕΤΟΙΜΟ.
+$liveWarn = $false
 foreach ($s in $Steps) {
     # After a stop only the test Worker is deleted (the owner's rule of 29 Oct 2026: no test address stays behind).
     if ($stopped -and $s.step -ne 'remove-preview') { continue }
@@ -126,6 +129,10 @@ foreach ($s in $Steps) {
         foreach ($line in @([System.IO.File]::ReadAllLines($rep[0].FullName) | Select-Object -Last 45)) { Say ('  ' + $line) }
     }
     if ($code -eq 0) { Say ('   {0}: ΕΝΤΑΞΕΙ' -f $s.step) 'Cyan' }
+    elseif ($code -eq 26 -and $s.step -eq 'live') {
+        Say '   live: ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ (κωδικός 26) - το νέο Hub ανέβηκε, αλλά κάποιος έλεγχος του live λέει ΠΡΟΒΛΗΜΑ (πιο πάνω)' 'Magenta'
+        $liveWarn = $true
+    }
     else {
         Say ('   {0}: ΠΡΟΒΛΗΜΑ (κωδικός {1})' -f $s.step, $code) 'Magenta'
         if (-not $stopped) { $stopped = ('{0} (κωδικός {1})' -f $s.step, $code) }
@@ -135,6 +142,10 @@ Say ''
 if ($stopped) {
     Say ('ΣΤΑΜΑΤΗΣΕ στο {0}. Ό,τι ήταν μετά ΔΕΝ έτρεξε, εκτός από το σβήσιμο του preview. Στείλε αυτή την αναφορά στο Claude «{1}».' -f $stopped, $ChatName) 'Magenta'
     Finish 12
+}
+if ($liveWarn) {
+    Say ('Αποτέλεσμα: ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ - preview, live και σβήσιμο του preview έγιναν, αλλά κάποιος έλεγχος του live λέει ΠΡΟΒΛΗΜΑ (L360). Στείλε αυτή την αναφορά στο Claude «{0}».' -f $ChatName) 'Magenta'
+    Finish 26
 }
 Say 'Αποτέλεσμα: ΕΤΟΙΜΟ - preview, live και σβήσιμο του preview έγιναν.' 'Cyan'
 Finish 0
