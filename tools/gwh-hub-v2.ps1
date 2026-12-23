@@ -353,6 +353,7 @@ $About = @{
     'public/gr-copy.js'     = 'νέο αρχείο (L309): το κουμπί «Αντιγραφή» δίπλα στις ευχές των σελίδων γιορτών του gearworld.gr'
     'gr-texts.js'           = 'νέο αρχείο (L305): τα ελληνικά κείμενα του gearworld.gr από τον server (φτιάχνεται από το tools/gwh-gr-texts.mjs με τα ελληνικά που έχουν ήδη τα scripts του Hub και τα νομικά κείμενα el-GR)· έτσι η Google, η Bing, ο έλεγχος του Microsoft Ads, το Viber και το Facebook βλέπουν ελληνικά, όχι αγγλικά'
     'gr-pages.js'           = 'νέο αρχείο (L302): οι ελληνικές σελίδες του gearworld.gr για τη Google, «Είδες στο βίντεο;» (/video/) και «Δώρο για τη γιορτή του …» (/dora/<όνομα>/), με τα προϊόντα που διάλεξε η GR, ζωντανά από τα sites (?ids=), μόνο όσα στέλνουν στην Ελλάδα, σε €, με «τιμή ελέγχου»· κάθε κάρτα ανοίγει τη σελίδα του προϊόντος στα ελληνικά, ποτέ /out/ ή /go/· στον χάρτη του gearworld.gr · L344 21/12: στις /dora/ και /video/ τα ονόματα των προϊόντων και οι ευχές γράφονται σκούρα (#0b2a4a) πάνω στις λευκές κάρτες, και η γραμμή «Γιορτάζει» ανοιχτή (#c9d4e3) πάνω στο σκούρο φόντο, όλα πάνω από 4,5:1 (πριν: σχεδόν λευκά πάνω σε λευκό, 1,07:1)· νέα έκδοση στο κλειδί της cache, ώστε η νέα σελίδα να φαίνεται αμέσως · L350 21/12: το κουτί «Ποιος γιορτάζει» (grNameDayBox) και «Δες το προϊόν» στις κάρτες των /dora/ και /video/ · L351: έως 96 προϊόντα την εβδομάδα (GR_VIDEO_MAX) · L357: στις /dora/ ο αριθμός «N ιδέες» της εισαγωγής μετρά τις κάρτες που φαίνονται σήμερα · νέα έκδοση στο κλειδί της cache (20261223-l357)'
+    'blog.js'               = 'νέο αρχείο (L359): το blog του gearworldhub.com/blog/ (αγγλικά) και του gearworld.gr/blog/ (ελληνικά), από τον πίνακα blog_articles της D1 του Hub (χωριστό εργαλείο gwh-blog-d1.ps1, «ΕΓΚΡΙΝΩ BLOG HUB ΚΑΙ GEARWORLD.GR»). Τα άρθρα τα γράφει η «Blog · Άρθρα»· μόνο απλό κείμενο, links μόνο στα δικά μας domains, ποτέ /out/ ή /go/'
     'poster-scan.js'        = 'η μέτρηση των αφισών (ίδια με αυτή που μπήκε με το POSTER STATS)'
     'public/index.html' = 'L336: «WHAT ARE YOU LOOKING FOR?», μενού «Our sites», «Search all our sites», «Picked from 8 of our sites», τίτλος «Compare Prices Across All Our Sites» και νέα ?v= των scripts · L332: στη γραμμή της εφαρμογής το επίσημο κουμπί «Download on the App Store» της Apple πριν από το Google Play, με link στη σελίδα του Gear World στο App Store, χωρίς το κουμπί κλεισίματος · νέα ?v= για τα hub-v2.js και hub-v2.css · L323: νέα ?v= για το hub-v2.js · L312: τίτλος «Gear World Hub – Compare Prices Across All Our Sites» και περιγραφή με σύγκριση τιμών · L293: η αρχική λέει και τις δύο διευθύνσεις (hreflang el-GR = gearworld.gr, en-GB και x-default = gearworldhub.com) · νέα ?v= για translations.js και hub-look.js · L305: προεπισκόπηση για Viber, Facebook, WhatsApp και X (og:* και twitter:*, εικόνα og-hub.jpg)'
     'public/legal/i18n/el-GR.json' = 'νέο αρχείο: τα κείμενα των νομικών σελίδων στα el-GR για το legal.js (L176) · L182: οι νέες γραμμές του απορρήτου και των cookies (μικρό παράθυρο, Remind me) και «Last updated: 18 November 2026» · L218: η νέα γραμμή gwh2-app-closed των cookies και «Last updated: 23 November 2026» · L222: ξανά «The Hub itself has no affiliate links» στο disclosure και στο απόρρητο, τα cookies χωρίς το Sovrn, έφυγε η «μόνη εξαίρεση» (κάρτα «Featured pick»), «Last updated: 24 November 2026» (έφυγαν οι 17, 18 και 23 Νοεμβρίου) · L332: «Last updated: 17 December 2026» (η μέρα που μπήκε live) στη θέση της 7ης Δεκεμβρίου, χωρίς τη γραμμή για την κλειστή γραμμή της εφαρμογής · L336: «the site cards», και στα ελληνικά «ιστοσελίδα» αντί για «site»'
@@ -1027,6 +1028,18 @@ function Test-Site([string]$base, [bool]$isLive) {
     $storeDe = $deHtml.Contains('https://apps.apple.com/de/app/gear-world/id6826229215')
     if ($storeUk -and $storeGr -and $storeUs -and $storeDe) { Say '  Κουμπί App Store (L332, L357): ΕΝΤΑΞΕΙ - UK, Ελλάδα, ΗΠΑ και Γερμανία, η καθεμία με το δικό της App Store' $Ok }
     else { Say ('  Κουμπί App Store (L332, L357): ΠΡΟΒΛΗΜΑ - UK: {0}, Ελλάδα: {1}, ΗΠΑ: {2}, Γερμανία: {3}' -f $storeUk, $storeGr, $storeUs, $storeDe) $Bad }
+    # L359: the blog of the Hub (English) and of gearworld.gr (Greek), from the D1 table blog_articles: both answer 200 in
+    # their own language and link to no /out/ or /go/. The live Greek one is gearworld.gr itself. Its links are never opened.
+    $blogHub = Get-Web ($base + '/blog/?gwcheck=' + $stamp) 'GB'
+    $blogHubHtml = $enc8.GetString($blogHub.bytes)
+    if ($isLive) { $blogGr = Get-Web ($GrUrl + '/blog/?gwcheck=' + $stamp) 'GR' }
+    else { $blogGr = Get-Web ($base + '/blog/?gwcheck=' + $stamp) 'GR' 'gr' }
+    $blogGrHtml = $enc8.GetString($blogGr.bytes)
+    $blogOut = [regex]::IsMatch($blogHubHtml + $blogGrHtml, 'href="[^"]*/(?:out|go)/')
+    $blogNHub = ([regex]::Matches($blogHubHtml, 'class="gwb-item"')).Count
+    $blogNGr = ([regex]::Matches($blogGrHtml, 'class="gwb-item"')).Count
+    if ($blogHub.status -eq 200 -and $blogHubHtml.Contains('data-gw-blog="en"') -and $blogGr.status -eq 200 -and $blogGrHtml.Contains('data-gw-blog="el"') -and -not $blogOut) { Say ('  Blog (L359): ΕΝΤΑΞΕΙ - /blog/ στα αγγλικά ({0} άρθρα) και gearworld.gr/blog/ στα ελληνικά ({1} άρθρα), κανένα /out/ ή /go/' -f $blogNHub, $blogNGr) $Ok }
+    else { Say ('  Blog (L359): ΠΡΟΒΛΗΜΑ - αγγλικό: απάντηση {0}, ελληνικό: απάντηση {1}, link σε /out/ ή /go/: {2}' -f $blogHub.status, $blogGr.status, $blogOut) $Bad }
     $grBf = Get-Web ($base + '/black-friday/?gwcheck=' + $stamp) 'GR'
     $grBfHtml = $enc8.GetString($grBf.bytes)
     $grBfOk = ($grBf.status -eq 200 -and $grBfHtml.Contains('class="gd-note rt-country"') -and $grBfHtml.Contains('<a href="https://megastoresgearworld.com/gr/" translate="no">Mega Stores</a>') -and -not $grBfHtml.Contains('data-delivers="GB"') -and $grBfHtml.Contains('<h1>Black Friday 2026 on Gear World</h1>'))
@@ -1325,7 +1338,7 @@ $baseSha = @{}
 foreach ($b in $baseline) { $baseSha[$b.path] = $b.sha }
 
 $gwhRepo = Join-Path (Join-Path $repo 'sites') 'gwh'
-$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js')
+$newFiles = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js', 'blog.js')
 $pubRepo = Join-Path $gwhRepo 'public'
 foreach ($f in @(Get-ChildItem -LiteralPath $pubRepo -Recurse -File | Sort-Object FullName)) {
     $newFiles += ('public/' + $f.FullName.Substring($pubRepo.Length).TrimStart('\', '/').Replace('\', '/'))
@@ -1800,7 +1813,7 @@ $bdir = Join-Path $WorkDir 'backups'
 if (-not (Test-Path -LiteralPath $bdir)) { New-Item -ItemType Directory -Path $bdir -Force | Out-Null }
 $tmpCopy = Join-Path ([System.IO.Path]::GetTempPath()) ('gwh-before-v2-' + $stamp)
 New-Item -ItemType Directory -Path $tmpCopy -Force | Out-Null
-foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js')) {
+foreach ($n in @('worker.js', 'wrangler.toml', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'security.js', 'remind.js', 'gr-pages.js', 'gr-texts.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js', 'blog.js')) {
     $src = Join-Path $HubDir $n
     if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $tmpCopy -Force }
 }
