@@ -184,3 +184,35 @@ test('L361: every tool that compares the live home page with the file takes the 
   assert.ok(hv2.includes('Blog στην αρχική (L361): ΕΝΤΑΞΕΙ') && hv2.includes('<a href="/blog/" data-gw-blog-nav>Άρθρα</a>') && hv2.includes("data-gw-blog-home=\"en\"") && hv2.includes('L361 23/12:'));
   assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L361 |'));
 });
+
+test('L362: on gearworld.gr the 3 articles come first, right under the search and before «Ποιος γιορτάζει»; gearworldhub.com keeps its place', async () => {
+  const db = memD1();
+  for (const s of ['ena', 'dyo', 'tria']) add(db, 'el', s, `Άρθρο ${s}`, '2026-10-10');
+  add(db, 'en', 'one', 'One', '2026-10-10');
+  await withCaches(noCache, async () => {
+    const env = { ASSETS, gear_world_registry: db };
+    const gr = await (await hub.fetch(req('https://gearworld.gr/'), env, ctx)).text();
+    const card = gr.indexOf('data-gw-blog-home="el"');
+    assert.ok(card > gr.indexOf('id="searchMessage"') && gr.indexOf('id="searchMessage"') > 0, 'under the search');
+    assert.ok(card < gr.indexOf('class="gwh2-popular"') && card < gr.indexOf('id="gwh2Campaigns"'));
+    const nd = gr.indexOf('<!-- GWH-GR-NAMEDAY (L350) -->');
+    if (nd >= 0) assert.ok(card < nd, 'before «Ποιος γιορτάζει»');
+    assert.equal([...gr.matchAll(/class="gwb-home-title"/g)].length, 3);
+    assert.equal([...gr.matchAll(/data-gw-blog-home=/g)].length, 1, 'one card');
+    assert.ok(gr.includes('<!--GWH-BLOG--><div hidden><!--/GWH-BLOG--><div class="gwh2-strip-box" id="gwh2Campaigns"'), 'the season card still off');
+    const en = await (await hub.fetch(req('https://gearworldhub.com/'), env, ctx)).text();
+    assert.ok(en.indexOf('data-gw-blog-home="en"') > en.indexOf('class="gwh2-popular"') && !en.includes('gwb-home-first'), 'gearworldhub.com does not change');
+  });
+  const list = [{ slug: 'a', title: 'Α', published: '2026-12-23' }];
+  const nd = FILE.replace('<div class="gwh2-popular"', '<!-- GWH-GR-NAMEDAY (L350) --><section class="gr-nd"></section><!-- GWH-GR-NAMEDAY-END --><div class="gwh2-popular"');
+  const out = blogHomeHtml(nd, 'el', list);
+  assert.match(out, /<\/section><\/div><!--\/GWH-BLOG--><!-- GWH-GR-NAMEDAY \(L350\) -->/, 'right before the name days');
+  assert.equal(withoutBlogHome(out), nd, 'byte for byte the page');
+  assert.match(blogHomeHtml(FILE, 'el', list), /<\/section><\/div><!--\/GWH-BLOG--><div class="gwh2-popular"/, 'no name day near: before «Δημοφιλή»');
+  assert.equal(withoutBlogHome(blogHomeHtml(FILE, 'el', list)), FILE);
+  assert.ok(!blogHomeHtml(nd, 'el', []).includes('data-gw-blog-home'), 'no article: no card');
+  assert.match(BLOG_HOME_STYLE, /\.gwh2-top-grid \.gwh2-strip-box\.gwb-home-first\{order:0;/, 'hub-look.css puts every strip box last on the phone (order:3)');
+  const hv2 = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
+  assert.ok(hv2.includes('$bhArt -gt $bhNd') && hv2.includes('L362 23/12:'), 'the Hub tool checks the order');
+  assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L362 |'));
+});

@@ -32,7 +32,7 @@ import { photosBlocked } from "./photos-blocked.js";
 export const BLOG_TABLE = "blog_articles";
 export const BLOG_CACHE_SECONDS = 300;
 // A new version with every change of the pages, so a release never shows the copy of the 5 minutes before (L344).
-export const BLOG_CACHE_VERSION = "20261223-l361";
+export const BLOG_CACHE_VERSION = "20261223-l362";
 export const BLOG_LIMITS = Object.freeze({ title: 120, summary: 300, body: 20000, list: 60, alt: 150, cards: 24 });
 export const BLOG_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 export const BLOG_STATUSES = Object.freeze(["draft", "published", "hidden"]);
@@ -487,6 +487,10 @@ const HOME = Object.freeze({
 });
 const marked = html => `${BLOG_HOME_MARK}${html}${BLOG_HOME_MARK_END}`;
 const NAV_GIFTS = /<a href="#gifts" data-gwh2="navGifts">[^<]*<\/a>/;
+// L362 (owner, 23 Dec 2026: «thelo sto GR na min ehei mono giortes na ehei 3 diaforetika arthra»): on gearworld.gr the card
+// stands right under the search, before «Ποιος γιορτάζει» (L350; before «Δημοφιλή» on a day without the box): it was the
+// last thing of the first section, so on a phone he saw only the name days. gearworldhub.com keeps the L361 place.
+const GR_FIRST = Object.freeze(["<!-- GWH-GR-NAMEDAY (L350) -->", '<div class="gwh2-popular"']);
 const SEASON_BOX = /<div class="gwh2-strip-box" id="gwh2Campaigns"[^>]*><\/div>/;
 // Theme colours of the page (--text, --soft, --accent: dark blue, grey and gold, never red or green).
 export const BLOG_HOME_STYLE = `.gwb-home-list{flex:1 0 100%;list-style:none;margin:4px 0 6px;padding:0;display:grid;gap:9px;}
@@ -497,6 +501,8 @@ export const BLOG_HOME_STYLE = `.gwb-home-list{flex:1 0 100%;list-style:none;mar
 .gwb-home-title:hover,.gwb-home-title:focus-visible{color:var(--accent);}
 .gwb-home-day{display:block;margin-top:2px;color:var(--soft);font-size:13px;}
 .gwh2 .hero-copy .gwb-home .gwb-home-list{align-self:stretch;}
+.gwh2 .hero-copy .gwh2-strip-box.gwb-home-first,.gwh2-top-grid .gwh2-strip-box.gwb-home-first{order:0;flex:0 0 auto;margin:6px 0 0;}
+.gwb-home-first ~ .gr-nd{margin-top:0;}
 `;
 // The 3 newest of the language as { slug, title, published }; [] when there are none or the D1 cannot be read.
 export async function blogHomeArticles(env, ctx, lang, opts = {}) {
@@ -538,7 +544,7 @@ export function blogHomeCardHtml(lang, articles) {
       return `<li>${pic}<span class="gwb-home-text"><a class="gwb-home-title" href="/blog/${a.slug}/">${escHtml(oneLine(a.title, BLOG_LIMITS.title))}</a><span class="gwb-home-day">${escHtml(blogDay(a.published, ed))}</span></span></li>`;
     });
   if (!items.length) return "";
-  return `<div class="gwh2-strip-box gwb-home-box" data-gw-blog-home="${ed.lang}"><section class="gwh2-strip gwb-home" aria-label="${escHtml(t.aria)}"><span class="gwh2-eyebrow">${escHtml(t.eyebrow)}</span><ol class="gwb-home-list">${items.join("")}</ol><div class="gwh2-slide-foot"><a class="gwh2-btn" href="/blog/">${escHtml(t.all)}</a></div></section></div>`;
+  return `<div class="gwh2-strip-box gwb-home-box${lang === "el" ? " gwb-home-first" : ""}" data-gw-blog-home="${ed.lang}"><section class="gwh2-strip gwb-home" aria-label="${escHtml(t.aria)}"><span class="gwh2-eyebrow">${escHtml(t.eyebrow)}</span><ol class="gwb-home-list">${items.join("")}</ol><div class="gwh2-slide-foot"><a class="gwh2-btn" href="/blog/">${escHtml(t.all)}</a></div></section></div>`;
 }
 // The home page with the season card off and, with articles, the menu link and the card. Another page (no season card)
 // comes back as it was.
@@ -548,7 +554,10 @@ export function blogHomeHtml(html, lang, articles) {
   const box = SEASON_BOX.exec(text);
   if (!t || !box) return text;
   const card = blogHomeCardHtml(lang, articles);
-  let out = text.slice(0, box.index) + marked(`${card}<div hidden>`) + box[0] + marked("</div>") + text.slice(box.index + box[0].length);
+  // Where the card goes: -1 = in the season card's place.
+  const first = card && lang === "el" ? GR_FIRST.map(m => text.indexOf(m)).find(i => i >= 0 && i < box.index) ?? -1 : -1;
+  const before = first < 0 ? text.slice(0, box.index) : text.slice(0, first) + marked(card) + text.slice(first, box.index);
+  let out = before + marked(`${first < 0 ? card : ""}<div hidden>`) + box[0] + marked("</div>") + text.slice(box.index + box[0].length);
   if (card) {
     out = out.replace(NAV_GIFTS, m => m + marked(`<a href="/blog/" data-gw-blog-nav>${escHtml(t.nav)}</a>`));
     out = out.replace("</head>", () => marked(`<link rel="stylesheet" href="${BLOG_HOME_CSS}?v=${BLOG_CACHE_VERSION}">`) + "</head>");
