@@ -752,7 +752,8 @@ export async function readLink(key, token) {
 // table and its clicks of the day (for the one statement that records it). Never on for a bot, a test address, another
 // country's visitor, an old link, a store no longer allowed, or once the day's clicks are used up.
 // origin: this site's address (Kelkoo's originReferer is the full address of the page of the click, L276).
-export async function yadoreClick({ env, site, token, country, bot, preview, at, categories, origin = '' }) {
+// countsOf(prefix): the clicks of today of that network (the read-only button check of L358 asks it once per network).
+export async function yadoreClick({ env, site, token, country, bot, preview, at, categories, origin = '', countsOf = null }) {
   const key = await linkKey(env, site);
   const link = key ? await readLink(key, token) : null;
   const back = link && link.category && categories.has(link.category) ? categoryPath(link.category) : '/';
@@ -772,7 +773,7 @@ export async function yadoreClick({ env, site, token, country, bot, preview, at,
   const cap = kk ? kelkooCaps(at) : capsFor(at);
   const prefix = kk ? KELKOO_CLICK_PREFIX : CLICK_PREFIX;
   let counts;
-  try { counts = await clicksToday(env.DB, at, prefix); } catch { return no('database'); }
+  try { counts = await (countsOf ? countsOf(prefix) : clicksToday(env.DB, at, prefix)); } catch { return no('database'); }
   if (!cap || counts.total >= cap.site || (counts.byStore.get(storeKey(link.store)) || 0) >= cap.store) return no('cap');
   const cat = categories.get(link.category);
   const page = link.page || back;

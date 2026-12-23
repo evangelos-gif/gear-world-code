@@ -16,6 +16,7 @@ import {
 } from '../../src/lib/kelkoo.js';
 import { yadoreSection } from '../../src/pages/listing.js';
 import { translatableTexts } from './i18n-keys.mjs';
+import { whereTo } from './offer-gone.mjs';
 import { toString as htmlText } from '../../src/lib/html.js';
 
 const read = f => readFileSync(f, 'utf8');
@@ -303,17 +304,19 @@ test('L276: a Kelkoo click goes to its Go URL with the 3 publisher parameters on
   assert.match(y.headers.get('Location'), /^https:\/\/api\.yadore\.com\//);
   assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks WHERE retailer LIKE ?').get(`${CLICK_PREFIX}%`).n, 1);
   const back = '/category/laptops-computing/';
-  for (const [name, opts] of [['Cyprus', { country: 'CY' }], ['UK', { country: 'GB' }], ['a bot', { ua: 'curl/8.0' }], ['test address', { host: 'technology-gear-world-preview.example.workers.dev' }]]) {
-    const r = await click(tgw, env, kk[1].token, opts);
-    assert.equal(new URL(r.headers.get('Location')).pathname, back, name);
+  // L358: a person gets the page "This offer is no longer available" with its button back to the page of the click
+  // (click()'s Referer), a bot the redirect to the category page.
+  const page = 'page /category/x/';
+  for (const [name, opts, want] of [['Cyprus', { country: 'CY' }, page], ['UK', { country: 'GB' }, page], ['a bot', { ua: 'curl/8.0' }, `redirect ${back}`], ['test address', { host: 'technology-gear-world-preview.example.workers.dev' }, `page ${back}`]]) {
+    assert.equal(await whereTo(await click(tgw, env, kk[1].token, opts)), want, name);
   }
-  assert.equal(new URL((await click(tgw, { ...env, KELKOO_API_KEY: '' }, kk[1].token)).headers.get('Location')).pathname, back, 'no Kelkoo token: back');
-  assert.equal(new URL((await click(tgw, { ...env, KELKOO_PAUSE: kk[1].store }, kk[1].token)).headers.get('Location')).pathname, back, 'paused');
+  assert.equal(await whereTo(await click(tgw, { ...env, KELKOO_API_KEY: '' }, kk[1].token)), page, 'no Kelkoo token: back');
+  assert.equal(await whereTo(await click(tgw, { ...env, KELKOO_PAUSE: kk[1].store }, kk[1].token)), page, 'paused');
   // Kelkoo's part of the day on this site: 7 (91 / 13). Six more go, the 8th goes back.
   const ins = env.DB.sql.prepare("INSERT INTO affiliate_clicks (product_id, awin_advertiser_id, retailer, category_slug, page_path, country_code, click_ref, clicked_at) VALUES (0, 0, ?, 'x', '', 'GR', 'x', ?)");
   for (let i = 0; i < 6; i++) ins.run(`${KELKOO_CLICK_PREFIX}other gr`, '2026-12-05 08:00:00');
   const full = await click(tgw, env, kk[1].token);
-  assert.equal(new URL(full.headers.get('Location')).pathname, back, 'the 8th Kelkoo click of the day goes back');
+  assert.equal(await whereTo(full), page, 'the 8th Kelkoo click of the day goes back');
   const y2 = await click(tgw, env, yd[1].token);
   assert.match(y2.headers.get('Location'), /^https:\/\/api\.yadore\.com\//, 'Yadore\'s day is its own');
   assert.ok(!cards(box((await get(tgw, env, '/category/gaming/')).text)).some(c => /gr$/.test(storeKey(c.store)) && / /.test(storeKey(c.store))), 'no Kelkoo card once its day is used');
@@ -354,7 +357,7 @@ test('L276: the box note for both networks and the new texts of the about, money
   assert.match(read('src/pages/info.js'), /const UPDATED = '(5 December 2026';\nconst UPDATED_ISO = '2026-12-05|11 December 2026';\nconst UPDATED_ISO = '2026-12-11|19 December 2026';\nconst UPDATED_ISO = '2026-12-19|17 December 2026';\nconst UPDATED_ISO = '2026-12-17)';/, 'the legal pages carry the day Kelkoo goes live (or a later change: the weekly email form, live 11 Dec 2026)');
   let files = 0;
   for (const s of SITES.filter(x => x !== 'group' && x !== 'ogw')) {
-    assert.match(config[s].assetVersion, new RegExp(`^(2026-12-05-${s}-kelkoo|2026-12-11-${s}-allupd|2026-12-12-${s}-disc|2026-12-17-${s}-appstore|2026-12-18-${s}-sites|2026-12-19-${s}-app|2026-12-22-${s}-kits)-\\d+$`), `${s}: browsers load the new dictionaries (L31; -allupd- 11 Dec 2026: words + price history)`);
+    assert.match(config[s].assetVersion, new RegExp(`^(2026-12-05-${s}-kelkoo|2026-12-11-${s}-allupd|2026-12-12-${s}-disc|2026-12-17-${s}-appstore|2026-12-18-${s}-sites|2026-12-19-${s}-app|2026-12-22-${s}-kits|2026-12-23-${s}-outy)-\\d+$`), `${s}: browsers load the new dictionaries (L31; -allupd- 11 Dec 2026: words + price history)`);
     for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
       const d = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
       for (const k of keys) {

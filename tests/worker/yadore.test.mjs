@@ -17,6 +17,7 @@ import {
 import { YADORE_WORDS } from '../../src/lib/yadore-words.js';
 import { yadoreSection } from '../../src/pages/listing.js';
 import { translatableTexts } from './i18n-keys.mjs';
+import { whereTo } from './offer-gone.mjs';
 import { toString as htmlText } from '../../src/lib/html.js';
 
 const read = f => readFileSync(f, 'utf8');
@@ -512,20 +513,22 @@ test('L235: a click goes to the store through Yadore once recorded; a bot, the U
   assert.equal(rows[0].click_ref, 'tgw-yd-gr-laptops-computing');
   assert.equal(rows[0].page_path, '/category/x/');
   assert.equal(rows[0].product_id, 0);
+  // L358: a person gets the page "This offer is no longer available" with a button back to the page of the click
+  // (click()'s Referer /category/x/; a test address has no page of its own there: the category page); a bot the redirect.
   const back = '/category/laptops-computing/';
-  for (const [name, opts] of [['UK', { country: 'GB' }], ['Cyprus', { country: 'CY' }], ['no country', { country: '' }], ['Googlebot', { ua: GOOGLEBOT }],
-    ['a bot', { ua: 'curl/8.0' }], ['no user agent', { ua: '' }], ['QA check', { ua: QA, headers: { 'X-GW-QA-Country': 'GR' } }],
-    ['test address', { host: 'technology-gear-world-preview.example.workers.dev' }]]) {
-    const r = await click(tgw, env, t, opts);
-    assert.equal(r.status, 302, name);
-    assert.equal(new URL(r.headers.get('Location')).pathname, back, name);
+  const page = 'page /category/x/';
+  for (const [name, opts, want] of [['UK', { country: 'GB' }, page], ['Cyprus', { country: 'CY' }, page], ['no country', { country: '' }, page], ['Googlebot', { ua: GOOGLEBOT }, `redirect ${back}`],
+    ['a bot', { ua: 'curl/8.0' }, `redirect ${back}`], ['no user agent', { ua: '' }, `redirect ${back}`], ['QA check', { ua: QA, headers: { 'X-GW-QA-Country': 'GR' } }, `redirect ${back}`],
+    ['test address', { host: 'technology-gear-world-preview.example.workers.dev' }, `page ${back}`]]) {
+    assert.equal(await whereTo(await click(tgw, env, t, opts)), want, name);
   }
-  assert.equal(new URL((await click(tgw, { ...env, CLICK_LOG: 'off' }, t)).headers.get('Location')).pathname, back, 'CLICK_LOG off');
-  assert.equal(new URL((await click(tgw, env, t.slice(0, 30) + (t[30] === 'A' ? 'B' : 'A') + t.slice(31))).headers.get('Location')).pathname, '/', 'changed link');
-  assert.equal(new URL((await click(tgw, { ...env, YADORE_API_KEY: '' }, t)).headers.get('Location')).pathname, '/', 'no key');
-  assert.equal(new URL((await click(tgw, { ...env, YADORE_PAUSE: 'alpha.gr' }, t)).headers.get('Location')).pathname, back, 'paused store');
+  assert.equal(await whereTo(await click(tgw, { ...env, CLICK_LOG: 'off' }, t)), page, 'CLICK_LOG off');
+  assert.equal(await whereTo(await click(tgw, env, t.slice(0, 30) + (t[30] === 'A' ? 'B' : 'A') + t.slice(31))), page, 'changed link');
+  assert.equal(await whereTo(await click(tgw, env, t.slice(0, 30) + (t[30] === 'A' ? 'B' : 'A') + t.slice(31), { ua: 'curl/8.0' })), 'redirect /', 'changed link, a bot');
+  assert.equal(await whereTo(await click(tgw, { ...env, YADORE_API_KEY: '' }, t)), page, 'no key');
+  assert.equal(await whereTo(await click(tgw, { ...env, YADORE_PAUSE: 'alpha.gr' }, t)), page, 'paused store');
   useClock(() => DAY + 27 * 3600 * 1000);
-  assert.equal(new URL((await click(tgw, env, t)).headers.get('Location')).pathname, back, 'a link older than 26 hours');
+  assert.equal(await whereTo(await click(tgw, env, t)), page, 'a link older than 26 hours');
   useClock(clock);
   assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n, 1, 'nothing else recorded');
   // A HEAD request (a link checker) never goes to Yadore either.
@@ -546,9 +549,9 @@ test('L269: few and steady clicks: the site\'s part of the network\'s day (15 on
   const second = await click(tgw, env, toks[1]);
   assert.match(second.headers.get('Location'), /^https:\/\/api\.yadore\.com\//, 'the 15th');
   const third = await click(tgw, env, toks[2]);
-  assert.equal(new URL(third.headers.get('Location')).pathname, '/category/laptops-computing/', 'the 16th goes back');
+  assert.equal(await whereTo(third), 'page /category/x/', 'the 16th goes back (L358: the page with its button back)');
   assert.equal(box((await get(tgw, env, '/category/gaming/')).text), '', 'no box once the part of the day is used');
-  for (const tk of toks) assert.equal(new URL((await click(tgw, env, tk)).headers.get('Location')).pathname, '/category/laptops-computing/');
+  for (const tk of toks) assert.equal(await whereTo(await click(tgw, env, tk)), 'page /category/x/');
 });
 
 test('L235: an older site (GGW, older database layout) shows the box and records the click in its own click table', async () => {
@@ -698,7 +701,8 @@ test('L235 review: prefetch, another site\'s page, a failing click log, the same
     const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer), FX_FETCH: async () => { throw new Error('offline'); } };
     const toks = [...new Set(await pageTokens(tgw, env, '/category/laptops-computing/'))];
     const back = '/category/laptops-computing/';
-    const where = r => { const l = r.headers.get('Location'); return /^https:\/\/api\.yadore\.com\//.test(l) ? 'yadore' : new URL(l).pathname; };
+    // L358: back to the page = a bot's redirect, a person's page with its button back to the page of the click.
+    const where = async r => { const w = await whereTo(r); return w === 'page /category/x/' || w === `redirect ${back}` ? back : w; };
     const ip = a => ({ 'CF-Connecting-IP': a });
     for (const [name, h] of [['prefetch', { 'Sec-Purpose': 'prefetch' }], ['prerender', { 'Sec-Purpose': 'prefetch;prerender' }], ['old prefetch', { Purpose: 'prefetch' }]]) {
       const r = await click(tgw, env, toks[0], { headers: { ...ip('192.0.2.1'), ...h } });
@@ -707,23 +711,23 @@ test('L235 review: prefetch, another site\'s page, a failing click log, the same
       assert.equal(r.headers.get('Location'), null);
     }
     for (const [name, h] of [['another site', { 'Sec-Fetch-Site': 'cross-site' }], ['typed or bookmarked', { 'Sec-Fetch-Site': 'none' }]]) {
-      assert.equal(where(await click(tgw, env, toks[0], { headers: { ...ip('192.0.2.1'), ...h } })), back, name);
+      assert.equal(await where(await click(tgw, env, toks[0], { headers: { ...ip('192.0.2.1'), ...h } })), back, name);
     }
     assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n, 0);
     // A click from our own page, then the same link again from the same person: once.
-    assert.equal(where(await click(tgw, env, toks[0], { headers: { ...ip('192.0.2.1'), 'Sec-Fetch-Site': 'same-origin' } })), 'yadore');
-    assert.equal(where(await click(tgw, env, toks[0], { headers: ip('192.0.2.1') })), back, 'the same link twice');
+    assert.equal(await where(await click(tgw, env, toks[0], { headers: { ...ip('192.0.2.1'), 'Sec-Fetch-Site': 'same-origin' } })), 'yadore');
+    assert.equal(await where(await click(tgw, env, toks[0], { headers: ip('192.0.2.1') })), back, 'the same link twice');
     assert.equal(toks.length, 10, '10 offers, one link each (button and photo)');
-    assert.equal(where(await click(tgw, env, toks[1], { headers: ip('192.0.2.1') })), 'yadore');
-    assert.equal(where(await click(tgw, env, toks[2], { headers: ip('192.0.2.1') })), 'yadore', 'the 3rd click of the day');
-    assert.equal(where(await click(tgw, env, toks[3], { headers: ip('192.0.2.1') })), back, 'the 4th of the same person');
-    assert.equal(where(await click(tgw, env, toks[3], { headers: ip('192.0.2.2') })), 'yadore', 'another person');
+    assert.equal(await where(await click(tgw, env, toks[1], { headers: ip('192.0.2.1') })), 'yadore');
+    assert.equal(await where(await click(tgw, env, toks[2], { headers: ip('192.0.2.1') })), 'yadore', 'the 3rd click of the day');
+    assert.equal(await where(await click(tgw, env, toks[3], { headers: ip('192.0.2.1') })), back, 'the 4th of the same person');
+    assert.equal(await where(await click(tgw, env, toks[3], { headers: ip('192.0.2.2') })), 'yadore', 'another person');
     assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n, 4);
     assert.ok(![...store.keys()].some(k => k.includes('192.0.2')), 'the address is only a one-way hash');
     // The click log fails: the click is not counted, so it does not go to Yadore either.
     const broken = { ...env, DB: { prepare: t => (/^INSERT/i.test(t.trim()) ? { bind: () => ({ run: async () => { throw new Error('D1_ERROR: overloaded'); } }) } : env.DB.prepare(t)) } };
-    assert.equal(where(await click(tgw, broken, toks[4], { headers: ip('192.0.2.3') })), back, 'no record, no click');
-    assert.equal(where(await click(tgw, env, toks[5], { headers: ip('192.0.2.3') })), 'yadore', 'the same person later, when the log works');
+    assert.equal(await where(await click(tgw, broken, toks[4], { headers: ip('192.0.2.3') })), back, 'no record, no click');
+    assert.equal(await where(await click(tgw, env, toks[5], { headers: ip('192.0.2.3') })), 'yadore', 'the same person later, when the log works');
   } finally {
     globalThis.caches = before;
   }
@@ -808,19 +812,20 @@ test('L235 review 4: one offer link per visitor even across new page copies, and
   globalThis.caches = { default: { match: async key => (store.has(key.url) ? store.get(key.url).clone() : undefined), put: async (k, r) => put(k, r) } };
   try {
     const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer), FX_FETCH: async () => { throw new Error('offline'); } };
-    const where = r => (/^https:\/\/api\.yadore\.com\//.test(r.headers.get('Location')) ? 'yadore' : new URL(r.headers.get('Location')).pathname);
+    // L358: a person's page with its button back to the page of the click (click()'s Referer).
+    const where = async r => { const w = await whereTo(r); return w === 'page /category/x/' ? '/category/laptops-computing/' : w; };
     const ip = { headers: { 'CF-Connecting-IP': '192.0.2.50' } };
     const first = [...new Set(await pageTokens(tgw, env, '/category/laptops-computing/'))];
     const again = [...new Set(await pageTokens(tgw, env, '/category/laptops-computing/'))];
     assert.notEqual(first[0], again[0], 'a new page copy writes new links for the same offers');
-    assert.equal(where(await click(tgw, env, first[0], ip)), 'yadore');
-    assert.equal(where(await click(tgw, env, again[0], ip)), '/category/laptops-computing/', 'the same offer through a new link: once');
+    assert.equal(await where(await click(tgw, env, first[0], ip)), 'yadore');
+    assert.equal(await where(await click(tgw, env, again[0], ip)), '/category/laptops-computing/', 'the same offer through a new link: once');
     // A click sent back by the 10-second gap does not use up the visitor's click or that offer.
     await click(tgw, env, first[1], { headers: { 'CF-Connecting-IP': '192.0.2.51' } });
     const r = await clickNow(tgw, env, first[2], ip);
-    assert.equal(where(r), '/category/laptops-computing/', 'within 10 seconds of another click');
+    assert.equal(await where(r), '/category/laptops-computing/', 'within 10 seconds of another click');
     NOW += 30000;
-    assert.equal(where(await clickNow(tgw, env, first[2], ip)), 'yadore', 'the same offer later: still allowed');
+    assert.equal(await where(await clickNow(tgw, env, first[2], ip)), 'yadore', 'the same offer later: still allowed');
   } finally {
     globalThis.caches = before;
   }
@@ -1009,7 +1014,7 @@ test('L269: a visitor in Cyprus gets the Cyprus market (cy) with the Greek words
     // A Cyprus link clicked from Greece goes back (a click from another country is not valid, Anna, 3 Dec 2026).
     const tk = tokens(b)[0];
     const fromGr = await click(tgw, env, tk, { country: 'GR' });
-    assert.equal(new URL(fromGr.headers.get('Location')).pathname, '/category/laptops-computing/');
+    assert.equal(await whereTo(fromGr), 'page /category/x/');
     const fromCy = await click(tgw, env, tk, { country: 'CY', headers: { 'CF-Connecting-IP': '192.0.2.77' } });
     assert.match(fromCy.headers.get('Location'), /^https:\/\/api\.yadore\.com\//);
   } finally {
@@ -1148,4 +1153,155 @@ test('L326 («ΕΓΚΡΙΝΩ YADORE ΙΡΛΑΝΔΙΑ», owner, 16 Dec 2026): Ire
   assert.equal(y.placementId(tgw, 'ie', tgw.categories[0]).startsWith('tgw-ie-'), true);
   // The Greek order (YADORE_FIRST) is for Greece only.
   assert.equal(y.YADORE_FIRST.ie, undefined);
+});
+
+// ---- Lessons L358 (owner and chat 1, 23 Dec 2026: "the buttons do not lead to the stores, everything goes nowhere or
+// back to our website")
+
+test('L358: a person whose box click may not go on gets the page "This offer is no longer available", its button back to the page of the click', async () => {
+  N = 0;
+  NOW = DAY;
+  const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer), FX_FETCH: async () => { throw new Error('offline'); } };
+  const [t] = await pageTokens(tgw, env, '/category/laptops-computing/');
+  const uk = { country: 'GB' };
+  // The page of the click: a product page of this site, its own address; another site, an /out/ address or none: the
+  // category page of the link (a changed link: the home page).
+  const ref = r => ({ ...uk, headers: { Referer: r } });
+  assert.equal(await whereTo(await clickNow(tgw, env, t, ref('https://technologygearworld.com/product/alder-14-1/?x=1'))), 'page /product/alder-14-1/');
+  assert.equal(await whereTo(await clickNow(tgw, env, t, ref('https://www.example.com/category/x/'))), 'page /category/laptops-computing/');
+  assert.equal(await whereTo(await clickNow(tgw, env, t, ref('https://technologygearworld.com/out/y/abc'))), 'page /category/laptops-computing/');
+  const none = request(tgw, `/out/y/${t}`, uk);
+  assert.equal(await whereTo(await createWorker(tgw).fetch(none, env, { waitUntil: p => p })), 'page /category/laptops-computing/');
+  assert.equal(await whereTo(await createWorker(tgw).fetch(request(tgw, `/out/y/${t.slice(0, 30)}${t[30] === 'A' ? 'B' : 'A'}${t.slice(31)}`, uk), env, { waitUntil: p => p })), 'page /');
+  // In the visitor's language: the 5 texts are data-i18n keys, and the reason picks the second line.
+  const { offerGoneText, OFFER_GONE_TITLE } = await import('../../src/pages/continue.js');
+  const text = await (await clickNow(tgw, env, t, uk)).text();
+  assert.ok(text.includes(`<p><span data-i18n="${offerGoneText('country')}">`));
+  assert.equal(offerGoneText('again'), 'You have already opened this offer today.');
+  for (const r of ['visitor', 'cap', 'busy', 'database']) assert.equal(offerGoneText(r), 'Offers from other stores open a few times a day. Try again later.', r);
+  for (const r of ['country', 'old link', 'store', 'off', 'link', 'not yet', 'test address']) assert.equal(offerGoneText(r), 'Offers from other stores change often. The page has the current ones.', r);
+  assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n, 0, 'nothing recorded');
+  // The page itself is in all 143 dictionaries, without a sale or offer word in any language (L107: the box's own texts
+  // say "products" in the 11 languages), the same placeholders, and new asset versions so phones load them (L31).
+  const KEYS = [OFFER_GONE_TITLE, offerGoneText('again'), offerGoneText('cap'), offerGoneText('old link'), 'Back to the page'];
+  const SALES = /\bdeals?\b|angebot|aktion|προσφορ|ofert|offert|\boffre\b|aanbied|okazj|promoç|предложени|акци|скидк|\bacties?\b/i;
+  let files = 0;
+  for (const s of SITES.filter(x => x !== 'group' && x !== 'ogw')) {
+    assert.match(config[s].assetVersion, new RegExp(`^2026-12-23-${s}-outy-\\d+$`), `${s}: a new asset version`);
+    for (const f of readdirSync(`sites/${s}/public/assets/i18n`)) {
+      const d = JSON.parse(read(`sites/${s}/public/assets/i18n/${f}`));
+      for (const k of KEYS) {
+        assert.ok(typeof d[k] === 'string' && d[k].trim() && d[k] !== k, `${s}/${f}: ${k}`);
+        assert.ok(!SALES.test(d[k]), `${s}/${f}: "${d[k]}"`);
+      }
+      files++;
+    }
+  }
+  assert.equal(files, 143);
+  // A bot, a HEAD and a click that is no click (another site's page) still get the redirect, never the page.
+  for (const [name, opts] of [['Googlebot', { ua: GOOGLEBOT }], ['curl', { ua: 'curl/8.0' }], ['another site', { headers: { 'Sec-Fetch-Site': 'cross-site' } }]]) {
+    assert.equal(await whereTo(await clickNow(tgw, env, t, { ...uk, ...opts })), 'redirect /category/laptops-computing/', name);
+  }
+  const head = Object.defineProperty(new Request(`https://${tgw.domain}/out/y/${t}`, { method: 'HEAD', headers: { 'User-Agent': BROWSER } }), 'cf', { value: { country: 'GB' } });
+  assert.equal(await whereTo(await createWorker(tgw).fetch(head, env, { waitUntil: p => p })), 'redirect /category/laptops-computing/');
+  // The person in Greece still goes to the store.
+  assert.equal(await whereTo(await click(tgw, env, t)), 'yadore');
+});
+
+test('L358: /api/qa/buttons tells where the buttons lead without a click: the same steps as /out/<id> and /out/y/, nothing recorded, no address given', async () => {
+  N = 0;
+  NOW = DAY;
+  const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer), FX_FETCH: async () => { throw new Error('offline'); } };
+  // Fresh prices for some products (the seed's are older than 30 days on DAY): those may go to the retailer.
+  const ids = env.DB.sql.prepare('SELECT id FROM products ORDER BY id LIMIT 12').all().map(r => r.id);
+  env.DB.sql.prepare(`UPDATE products SET last_seen_at = '2026-12-02 06:00:00' WHERE id IN (${ids.slice(0, 8).join(',')})`).run();
+  const [t1, t2] = [...new Set(await pageTokens(tgw, env, '/category/laptops-computing/'))];
+  const qa = (country, q) => createWorker(tgw).fetch(request(tgw, `/api/qa/buttons?${q}`, { country: 'US', ua: QA, headers: { 'X-GW-QA-Country': country } }), env, { waitUntil: p => p });
+  // Only the network's own check: a browser gets the 404 of any unknown /api/ address.
+  const browser = await createWorker(tgw).fetch(request(tgw, `/api/qa/buttons?ids=${ids[0]}`, { country: 'GB' }), env, { waitUntil: p => p });
+  assert.equal(browser.status, 404);
+  for (const country of ['GB', 'GR']) {
+    const res = await qa(country, `ids=${[...ids, 999999].join(',')}&y=${t1}&y=${t2}&y=not-a-token`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    const raw = await res.text();
+    const j = JSON.parse(raw);
+    assert.equal(j.country, country);
+    assert.equal(j.products.length, ids.length + 1);
+    assert.deepEqual(j.products.at(-1), { id: 999999, goes: 'home', reason: 'no product' });
+    // Each verdict is what /out/<id> does for a person of that country pressing the button on our page.
+    for (const p of j.products.slice(0, -1)) {
+      const out = await createWorker(tgw).fetch(request(tgw, `/out/${p.id}`, { country, headers: { 'Sec-Fetch-Site': 'same-origin' } }), { ...env, CLICK_LOG: 'off' }, { waitUntil: p2 => p2 });
+      assert.equal(out.status, 302, `${p.id}`);
+      const to = new URL(out.headers.get('Location'));
+      if (p.goes === 'retailer') {
+        assert.equal(to.hostname, p.via, `${country} ${p.id}`);
+        assert.ok(['awin', 'linkwise', 'cj', 'rakuten', 'adtraction', 'daisycon', 'bol', 'direct'].includes(p.network), p.network);
+        assert.ok(!('url' in p) && !raw.includes('clickref'), 'no link address in the answer');
+      } else {
+        assert.equal(p.goes, 'product page', `${country} ${p.id}`);
+        assert.match(to.pathname, /^\/product\//, `${country} ${p.id}`);
+        assert.ok(['country', 'language', 'stale'].includes(p.reason), p.reason);
+      }
+    }
+    assert.ok(j.products.slice(8, -1).every(p => p.goes === 'product page' && ['stale', 'country', 'language'].includes(p.reason)), 'an old price never goes to the retailer');
+    if (country === 'GB') assert.ok(j.products.slice(0, 8).some(p => p.goes === 'retailer'), 'the UK view has retailers to go to');
+    // The box links: Greece's links go on to the store through Yadore (only its host), the UK view goes back (another market).
+    assert.equal(j.box.length, 2, 'a bad token is left out');
+    if (country === 'GR') {
+      for (const b of j.box) assert.deepEqual({ goes: b.goes, network: b.network, via: b.via }, { goes: 'store', network: 'Yadore', via: 'api.yadore.com' });
+      assert.ok(!raw.includes('placementId') && !raw.includes('/v2/r/'), 'never the address of Yadore');
+    } else {
+      assert.deepEqual(j.box, [{ goes: 'page', reason: 'country' }, { goes: 'page', reason: 'country' }]);
+    }
+  }
+  assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n, 0, 'nothing recorded (the /out/ of the comparison runs with CLICK_LOG off)');
+  // At most 30 of each, and the clicks of the day are read once per network for all the box links.
+  const many = await (await qa('GR', `ids=${Array.from({ length: 40 }, (_, i) => i + 1).join(',')}`)).json();
+  assert.equal(many.products.length, 30);
+});
+
+test('L358: tools/buttons-check.mjs reads the buttons from the pages, asks /api/qa/buttons, never opens /out/ or /go/', async () => {
+  const { checkSite, reportOf, linksOf, judge, guardUrl, sample, seeded } = await import('../../tools/buttons-check.mjs');
+  for (const p of ['/out/1', '/out/y/abc', '/go/x/', '/OUT/2', '/out']) assert.throws(() => guardUrl(`https://technologygearworld.com${p}`), new RegExp('refused'), p);
+  assert.equal(guardUrl('https://technologygearworld.com/api/qa/buttons?ids=1'), 'https://technologygearworld.com/api/qa/buttons?ids=1');
+  assert.deepEqual(linksOf('<a href="/out/12">x</a><a href="/out/12?via=app">x</a><a href="/out/y/' + 'A'.repeat(50) + '">y</a><a href="/category/a-b/">c</a><a href="/out/go">z</a>'),
+    { ids: [12], tokens: ['A'.repeat(50)], categories: ['/category/a-b/'] });
+  assert.deepEqual(sample([1, 2, 3, 4, 5], 3, seeded('x')), sample([1, 2, 3, 4, 5], 3, seeded('x')), 'the same day picks the same');
+  // The verdicts.
+  assert.equal(judge({ products: [{ id: 1, goes: 'retailer', network: 'awin', to: 'a.com' }] }).red.length, 0);
+  assert.match(judge({ products: [{ id: 1, goes: 'product page', reason: 'country' }] }).red[0], /ΔΕΝ πάνε στο κατάστημα: #1 → product page \(country\)/);
+  assert.match(judge({ products: [{ id: 1, goes: 'retailer', network: 'direct', retailer: 'X' }] }).yellow[0], /χωρίς δίκτυο/);
+  assert.match(judge({ box: [{ goes: 'page', reason: 'cap' }], boxShown: 3 }).red[0], /όλα τα 1 links/);
+  assert.match(judge({ box: [{ goes: 'page', reason: 'cap' }, { goes: 'store', network: 'Yadore' }], boxShown: 3 }).yellow[0], /1 από 2 links του κουτιού/);
+  // Against the site itself (the test database): every request is a page or /api/qa/buttons, nothing is recorded.
+  N = 0;
+  NOW = DAY;
+  const env = { DB: tgwDb(), YADORE_API_KEY: KEY, YADORE_FETCH: yadoreApi(fullAnswer), FX_FETCH: async () => { throw new Error('offline'); } };
+  env.DB.sql.prepare("UPDATE products SET last_seen_at = '2026-12-02 06:00:00'").run();
+  const asked = [];
+  const fetchFn = async (url, init) => {
+    asked.push(new URL(url).pathname);
+    const req = new Request(url, init);
+    Object.defineProperty(req, 'cf', { value: { country: 'US' } });
+    return createWorker(tgw).fetch(req, env, { waitUntil: p => p });
+  };
+  const results = [];
+  for (const country of ['GB', 'GR']) results.push(await checkSite({ base: 'https://technologygearworld.com', code: 'tgw', country, categories: 8, day: '2026-12-03', fetchFn }));
+  assert.ok(asked.length > 4 && asked.every(p => p === '/' || p.startsWith('/category/') || p === '/api/qa/buttons'), asked.join(' '));
+  const [gb, gr] = results;
+  assert.ok(!gb.error && gb.products.length > 0 && gb.products.every(p => p.goes === 'retailer'), JSON.stringify(gb).slice(0, 400));
+  assert.equal(gb.boxShown, 0, 'no box in the UK before its start');
+  assert.ok(!gr.error && gr.boxShown > 0 && gr.box.length > 0 && gr.box.every(b => b.goes === 'store' && b.network === 'Yadore'), JSON.stringify(gr).slice(0, 400));
+  assert.ok(gr.products.every(p => p.goes === 'retailer'), 'every product a Greek page shows goes to its retailer');
+  const rep = reportOf(results, { at: '2026-12-03T10:00:00Z' });
+  assert.equal(rep.code, 0, rep.text);
+  assert.match(rep.text, /TGW · όψη GB: 🟢 ΕΝΤΑΞΕΙ/);
+  assert.match(rep.text, /TGW · όψη GR: 🟢 ΕΝΤΑΞΕΙ/);
+  assert.match(rep.text, /κανένα \/out\/ ή \/go\/ δεν ανοίχτηκε/);
+  assert.equal(env.DB.sql.prepare('SELECT COUNT(*) AS n FROM affiliate_clicks').get().n, 0);
+  // Before the new version is live: /api/qa/buttons is a 404, said in words, exit 2.
+  const old = await checkSite({ base: 'https://technologygearworld.com', code: 'tgw', country: 'GB', day: '2026-12-03', fetchFn: async (url, init) => (new URL(url).pathname === '/api/qa/buttons' ? new Response('Not found', { status: 404 }) : fetchFn(url, init)) });
+  assert.match(old.error, /δεν υπάρχει ακόμα/);
+  assert.equal(reportOf([old]).code, 2);
 });
