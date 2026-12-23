@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gear World",
     "slug": "gear-world",
-    "version": "1.0.3",
+    "version": "1.0.9",
     "runtimeVersion": {
       "policy": "appVersion"
     },
@@ -81,7 +81,7 @@
         {
           "icon": "./assets/brand/adaptive-monochrome.png",
           "color": "#FFC23D",
-          "enableRemoteNotifications": false
+          "enableRemoteNotifications": true
         }
       ],
       "expo-background-task",

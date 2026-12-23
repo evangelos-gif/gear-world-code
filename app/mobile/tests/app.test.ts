@@ -23,6 +23,7 @@ import { REMIND_STRINGS } from '../src/i18n/remind-strings.ts';
 import { BLOG_KEYS, BLOG_STRINGS } from '../src/i18n/blog-strings.ts';
 import { UPDATE_KEYS, UPDATE_STRINGS } from '../src/i18n/update-strings.ts';
 import { SEARCH_ALERT_STRINGS } from '../src/i18n/search-alert-strings.ts';
+import { PUSH_STRINGS } from '../src/i18n/push-strings.ts';
 import { picksPage, PICKS_PER_PAGE } from '../src/lib/picks-pages.ts';
 import { wordCut, textEm } from '../src/lib/name-lines.ts';
 import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, withAppMark, MAX_SAVED } from '../src/lib/saved.ts';
@@ -940,28 +941,38 @@ test('Mega Stores card, owner 10/12/2026: "Amazon" and "eBay" as UK names only; 
   assert.ok(!/ebay\./i.test(read('../app.json')) && !/ebay\./i.test(read('../eas.json')));
 });
 
-test('updates and notifications: remote updates per version, local alerts only, nothing asked at start', () => {
+test('updates and notifications: remote updates per version, push only after the switch, nothing asked at start', () => {
   const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
   const app = JSON.parse(read('../app.json')).expo;
   const eas = JSON.parse(read('../eas.json'));
   const pkg = JSON.parse(read('../package.json'));
-  assert.equal(app.version, '1.0.3');
-  assert.equal(pkg.version, '1.0.3');
+  // 1.0.9 (owner 23/12/2026): the first store build with Gear World push; a new store build, never an OTA to 1.0.3.
+  assert.equal(app.version, '1.0.9');
+  assert.equal(pkg.version, '1.0.9');
   assert.deepEqual(app.runtimeVersion, { policy: 'appVersion' }, 'an update reaches only phones with the same app version');
   assert.equal(app.updates.url, undefined, 'the Expo project address is added on the PC by gw-app-dev, never kept in the repo');
+  assert.equal(app.extra, undefined, 'no projectId in the repo');
   assert.equal(eas.build.production.channel, 'production');
   assert.equal(eas.build.preview.channel, 'preview');
+  assert.equal(eas.cli.appVersionSource, 'remote', 'the Android versionCode and iOS buildNumber are counted by EAS');
+  assert.equal(eas.build.production.autoIncrement, true, 'each store build gets the next versionCode / buildNumber');
+  assert.equal(app.android.versionCode, undefined, 'no versionCode in app.json (the remote count decides)');
+  assert.equal(app.ios.buildNumber, undefined);
   const notif = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');
   assert.ok(notif, 'expo-notifications plugin');
-  assert.equal(notif[1].enableRemoteNotifications, false, 'no push: no APNs entitlement, no push keys');
+  assert.equal(notif[1].enableRemoteNotifications, true, 'push (1.0.9): the iPhone gets aps-environment');
+  assert.equal(notif[1].icon, './assets/brand/adaptive-monochrome.png');
+  assert.equal(notif[1].color, '#FFC23D');
+  assert.ok(app.android.blockedPermissions.includes('com.google.android.gms.permission.AD_ID'), 'AD_ID stays blocked with Firebase');
   assert.ok(app.plugins.includes('expo-background-task'));
   assert.ok(app.plugins.includes('./plugins/portrait-optional'));
   assert.match(read('../plugins/portrait-optional.js'), /android\.hardware\.screen\.portrait[\s\S]*'android:required': 'false'/);
   for (const k of ['expo-updates', 'expo-notifications', 'expo-background-task', 'expo-task-manager']) assert.ok(pkg.dependencies[k], k);
   // The notification permission is asked only when someone turns on a price alert, or taps «Θύμισέ μου» (21/12/2026),
-  // or saves their first «Ψάξε για μένα» search (23/12/2026).
+  // or saves their first «Ψάξε για μένα» search (23/12/2026), or turns on the Gear World push switch (1.0.9).
   const ask = files('../src/').filter(f => /Notifications\.requestPermissionsAsync|allowNotifications\(/.test(readFileSync(f, 'utf8')));
-  assert.deepEqual(ask.map(f => f.split(/[\\/]src[\\/]/)[1]).sort(), ['app/remind.tsx', 'components/search-alert-save.tsx', 'lib/notify.ts', 'lib/saved-context.tsx']);
+  assert.deepEqual(ask.map(f => f.split(/[\\/]src[\\/]/)[1].replace(/\\/g, '/')).sort(),
+    ['app/remind.tsx', 'components/search-alert-save.tsx', 'lib/notify.ts', 'lib/push.ts', 'lib/saved-context.tsx']);
   assert.match(read('../src/lib/saved-context.tsx'), /toggleAlert = useCallback\(async[\s\S]*allowNotifications\(locale\)/);
   // The background check is defined when the app's code loads.
   assert.match(read('../src/app/_layout.tsx'), /import '@\/lib\/price-task';/);
@@ -1276,7 +1287,7 @@ test('L336 in the app (21/12/2026): our sites are "sites" / «ιστοσελίδ
     const d = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Record<string, Record<string, unknown>>;
     for (const [loc, texts] of Object.entries(d)) for (const [k, v] of Object.entries(texts)) if (typeof v === 'string') check(`${f} ${k}`, loc, v);
   }
-  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS], ['remind', REMIND_STRINGS], ['blog', BLOG_STRINGS], ['update', UPDATE_STRINGS], ['searchAlert', SEARCH_ALERT_STRINGS]] as const) {
+  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS], ['remind', REMIND_STRINGS], ['blog', BLOG_STRINGS], ['update', UPDATE_STRINGS], ['searchAlert', SEARCH_ALERT_STRINGS], ['push', PUSH_STRINGS]] as const) {
     for (const [loc, texts] of Object.entries(table as Record<string, Record<string, string>>)) for (const [k, v] of Object.entries(texts)) check(`${name} ${k}`, loc, v);
   }
   // The Hub's own words (0ef4fbaa), e.g. the title of the picks and the Christmas slide.
@@ -1388,13 +1399,11 @@ test('Remind me: texts in 12 languages, no price and no selling words, local not
   }
   assert.equal(REMIND_STRINGS['el-GR'].remindTitle, 'Θύμισέ μου');
   assert.equal(REMIND_STRINGS['en-GB'].remindTitle, 'Remind me');
-  // Local only: no push token anywhere, no server, the permission asked only when «Θύμισέ μου» is tapped.
+  // Local only: no push token in the reminders (the Gear World push of 1.0.9 lives in lib/push.ts alone), no server,
+  // the permission asked only when «Θύμισέ μου» is tapped.
   const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-  const all = readdirSync(new URL('../src/lib/', import.meta.url)).map(f => src(`lib/${f}`)).join('\n') + src('app/_layout.tsx') + src('app/remind.tsx');
+  const all = readdirSync(new URL('../src/lib/', import.meta.url)).filter(f => f !== 'push.ts').map(f => src(`lib/${f}`)).join('\n') + src('app/_layout.tsx') + src('app/remind.tsx');
   assert.doesNotMatch(all, /getExpoPushTokenAsync|getDevicePushTokenAsync|addPushTokenListener/);
-  const app = JSON.parse(readFileSync(new URL('../app.json', import.meta.url), 'utf8'));
-  const plugin = app.expo.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');
-  assert.equal(plugin[1].enableRemoteNotifications, false);
   const notify = src('lib/remind-notify.ts');
   assert.match(notify, /SchedulableTriggerInputTypes\.DATE/);
   assert.doesNotMatch(notify, /fetch\(|requestPermissionsAsync|allowNotifications/, 'scheduling never asks and never sends');

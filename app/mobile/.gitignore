@@ -4,3 +4,6 @@ web-build/
 expo-env.d.ts
 node_modules/
 *.tsbuildinfo
+# Firebase / FCM files for push (1.0.9): only as EAS secret file variables, never in the repo
+google-services.json
+gw-fcm-v1-key.json

@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { PushSettings } from '@/components/push-settings';
 import { Screen, Txt } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { LOCALES } from '@/i18n/core';
@@ -72,6 +73,9 @@ export default function Settings() {
           <View style={s.card}>
             <Row label={t('searchAlertBarText')} icon="chevron-forward" onPress={() => router.push('/search-alerts')} />
           </View>
+
+          {/* «Ειδοποιήσεις Gear World» (owner 23/12/2026, 1.0.9): push from our server, only after this switch is on. */}
+          <PushSettings />
 
           <Txt v="h2">{t('legal')}</Txt>
           <View style={s.card}>
