@@ -85,7 +85,11 @@ test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, desc
     assert.ok(allow.includes(`play/app-store-${l}.svg`), `allowlist: App Store ${l} (L04)`);
     assert.ok(tool.includes(`'public/play/app-store-${l}.svg' = `), `the tool's plan describes App Store ${l}`);
   }
-  assert.ok(tool.includes("$storeGr = $grHtml.Contains('https://apps.apple.com/gr/app/gear-world/id6826229215')") && tool.includes("$storeUs = $usHtml.Contains('apps.apple.com')"), 'the tool checks the App Store badge from the UK, Greece and the US');
+  // L357 (23 Dec 2026): the preview check follows the App Store countries: the US and Germany with their own App Store,
+  // Germany without Google Play (the HUB ALL run of 23/12 11:36 stopped on the old expectations, nothing went live).
+  for (const cc of ['gb', 'gr', 'us', 'de']) assert.ok(tool.includes(`.Contains('https://apps.apple.com/${cc}/app/gear-world/id6826229215')`), `the tool checks the App Store badge of ${cc}`);
+  assert.ok(!tool.includes("$storeUs = $usHtml.Contains('apps.apple.com')") && !tool.includes('-and -not $storeUs'), 'no check that the US has no App Store any more');
+  assert.ok(tool.includes("$playDe = $deHtml.Contains('play.google.com')") && tool.includes('$appDe -and -not $playDe'), 'Germany: the row with the App Store only, no Google Play');
   assert.ok(tool.includes("$appDe = $deHtml.Contains('id=\"gwh2App\"')") && tool.includes("$appUs = $usHtml.Contains('id=\"gwh2App\"')"), 'the tool checks the row from the UK, Greece, the US and Germany');
 });
 
