@@ -7022,10 +7022,51 @@ $env:GW_FAKE_FAIL = ''
 $shCode = $LASTEXITCODE
 $shText = & $shLast
 Check ($shCode -eq 0 -and (& $shLines).Count -eq 2 -and $shText.Contains('ΕΤΟΙΜΟ') -and -not $shText.Contains('ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ')) 'L328: -KeepGoing with nothing failing: ready (exit 0)'
+# L368 (owner, 23 Dec 2026: «ola me mia egrisi»): -BackupDatabases - after the sites and the Hub, whatever happened
+# to them, gw-backup.ps1 -OnlyDatabases with its own phrase, all under ONE phrase that names the backup's drive.
+$shFakeBackup = "param([switch]`$Apply, [string]`$Approve = '', [string]`$Target = '', [string]`$OnlyDatabases = '', [string]`$OutDir = '', [switch]`$NoClipboard)`r`n" +
+    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value ('backup|' + `$Approve + '|' + `$Target + '|' + `$OnlyDatabases + '|' + `$Apply.IsPresent + '|' + `$NoClipboard.IsPresent) -Encoding UTF8`r`n" +
+    "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
+    "Set-Content -LiteralPath (Join-Path `$OutDir ('GW_BACKUP_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value 'fake backup report' -Encoding UTF8`r`n" +
+    "if (`$env:GW_FAKE_FAIL -eq 'backup') { exit 3 }`r`nexit 0`r`n"
+Write-Utf8 (Join-Path $shDir 'gw-backup.ps1') $shFakeBackup
+$shDbs = 'gear-world-prices,mega-stores-gear-world-catalog'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+Check ($LASTEXITCODE -eq 1 -and (& $shLines).Count -eq 0) 'L368: with a backup, the phrase without it is not enough, nothing runs'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases 'gear-world-prices,Bad Name' -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
+Check ($LASTEXITCODE -eq 2 -and (& $shLines).Count -eq 0) 'L368: a wrong database name: nothing runs (exit 2)'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'egkrino all updates kai hub kai backup d' | Out-Null
+$shCode = $LASTEXITCODE
+$shRuns = @(& $shLines)
+$shText = & $shLast
+Check ($shCode -eq 0 -and $shRuns.Count -eq 3) ('L368: one phrase runs the sites, the Hub and the backup, ran ' + $shRuns.Count)
+Check ($shRuns.Count -eq 3 -and $shRuns[0].StartsWith('batch|apply|EGKRINO ALL UPDATES|') -and $shRuns[1].StartsWith('run|' + $shRef + '|gwh-hub-all|') -and $shRuns[2] -eq ('backup|EGKRINO BACKUP D|D:\GearWorldBackup|' + $shDbs + '|True|True')) 'L368: in that order; the backup with its own phrase, the drive and only those databases'
+Check ($shText.Contains('fake backup report') -and $shText.Contains('και το backup των βάσεων έγινε')) 'L368: the report has the end of the backup and says it was done'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'batch'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ HUB ΚΑΙ BACKUP D' | Out-Null
+$shCode = $LASTEXITCODE
+$shRuns = @(& $shLines)
+Check ($shCode -eq 12 -and $shRuns.Count -eq 2 -and $shRuns[0].StartsWith('batch|') -and $shRuns[1].StartsWith('backup|')) 'L368: sites that stop (no -KeepGoing): no Hub, but the backup still runs (exit 12)'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'backup'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
+$shCode = $LASTEXITCODE
+$shText = & $shLast
+Check ($shCode -eq 12 -and (& $shLines).Count -eq 3 -and $shText.Contains('ΠΡΟΒΛΗΜΑ στο backup') -and $shText.Contains('το backup όχι')) 'L368: a backup that fails: exit 12, the sites and the Hub are up, the report says so'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $shDir 'gw-backup.ps1') -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
+Check ($LASTEXITCODE -eq 8 -and (& $shLines).Count -eq 0) 'L368: without gw-backup.ps1 in the version nothing runs (exit 8)'
 $env:GW_FAKE_FAIL = ''
 $env:GW_FAKE_LOG = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -OutDir $shOut -NoClipboard | Out-Null
 Check ($LASTEXITCODE -eq 0) 'L321: the real sites-update-all.ps1 and gw-run.ps1 are in this version'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -BackupDatabases 'gear-world-prices,mega-stores-gear-world-catalog' -OutDir $shOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0) 'L368: the real gw-backup.ps1 is in this version too'
 Remove-Item -LiteralPath $shw -Recurse -Force -ErrorAction SilentlyContinue
 
 # L131: sites-update-all.ps1 - the 13 sites and the Group with ONE approval (owner, 14 Nov 2026). Fake site tools record
