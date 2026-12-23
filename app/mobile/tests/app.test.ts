@@ -646,7 +646,11 @@ test('client: the app names itself, hides Amazon and what the Hub asks, and send
     assert.equal(productsByIdUrl(world, ['5']), 'https://mensgearworld.com/api/products?ids=5&limit=1&deliver_to=GR');
     setDeliveryCountry('FR');
     assert.equal(deliveryCountry(), '', 'only the countries the app is published in');
-    assert.deepEqual([...DELIVERY_COUNTRIES], ['GB', 'GR', 'CY', 'PL', 'US', 'DE']);
+    assert.deepEqual([...DELIVERY_COUNTRIES], ['GB', 'GR', 'CY', 'PL', 'US', 'DE', 'NL']);
+    setDeliveryCountry('NL');
+    assert.equal(searchUrl('drill'), 'https://gearworldhub.com/api/search?q=drill&country=NL');
+    assert.equal(megaStoresUrl('NL'), 'https://megastoresgearworld.com/nl/');
+    setDeliveryCountry('');
     for (const c of DELIVERY_COUNTRIES) assert.ok(COUNTRY_NAMES[c], c);
   } finally {
     setClientVersion(''); setDeliveryCountry(''); setHiddenRetailers([]);

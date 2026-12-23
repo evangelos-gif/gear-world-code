@@ -50,13 +50,16 @@ const MEGA_STORE_NAMES: Record<string, string[]> = {
     'Fragrance Outlet', 'Perfumania', 'Dream Pairs']
 };
 
-/** The countries the app is published in (Google Play and App Store, 23/11/2026). */
-export const DELIVERY_COUNTRIES = ['GB', 'GR', 'CY', 'PL', 'US', 'DE'] as const;
+/**
+ * The countries the app is published in. Android (Google Play) adds the Netherlands on 23/12/2026 (owner, «ΕΓΚΡΙΝΩ GOOGLE
+ * PLAY ΧΩΡΕΣ DE NL»); the iPhone has its own list (6 countries, no Netherlands yet).
+ */
+export const DELIVERY_COUNTRIES = ['GB', 'GR', 'CY', 'PL', 'US', 'DE', 'NL'] as const;
 export type Country = (typeof DELIVERY_COUNTRIES)[number];
 
 /** Each country in its own language, the way the language list shows each language. */
 export const COUNTRY_NAMES: Record<Country, string> = {
-  GB: 'United Kingdom', GR: 'Ελλάδα', CY: 'Κύπρος', PL: 'Polska', US: 'United States', DE: 'Deutschland'
+  GB: 'United Kingdom', GR: 'Ελλάδα', CY: 'Κύπρος', PL: 'Polska', US: 'United States', DE: 'Deutschland', NL: 'Nederland'
 };
 
 export function isCountry(v: unknown): v is Country {
