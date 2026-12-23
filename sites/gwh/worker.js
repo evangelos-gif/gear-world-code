@@ -1720,6 +1720,10 @@ export function rankHubResults(results, query, prefer = null) {
     const toy = !askedForToy && order.some(t => RANK_TOY.has(t));
     if (toy) value -= 30;
     if (product.stock_status === "in_stock") value += 3;
+    // L357 (GR · Έλεγχος σαν πελάτης, 23 Dec 2026): a price checked 14-30 days ago (the site says "check_retailer", its card
+    // asks to check price and stock at the retailer) goes below the products of the same match whose price is fresh. Not
+    // out of the list: when nothing fresh matches as well it still shows (Cyprus «χειμερινά γάντια», one result).
+    else if (product.stock_status === "check_retailer") value -= 40;
     // The push of 100 for what the product IS on its shelf (a matching category) or by its name on a shelf of its kind
     // (at least a partial category match); 60 for a name alone (kids' running shoes on a "Trainers" shelf: above the
     // men's, never above a real drill for "Drill Cotton Chino Trousers"); 20 for its other products; nothing for its
@@ -2620,7 +2624,11 @@ export async function withMegaCountry(request, response, hidden = MEGA_HIDDEN_NE
 // the link: a link that ends at "not available in your country" helps no one. The UK answer stays the file itself (L119,
 // the Hub tool compares it).
 export const APP_COUNTRIES = ["GB", "GR", "CY", "PL", "US"];
-export const APP_STORE_COUNTRIES = ["GB", "GR"];
+// L357 (chat 5, 23 Dec 2026: the App Store shows the app as «Available» in the UK, Greece, Cyprus, Poland, Germany and the
+// US): the App Store badge for those 6, with the visitor's own App Store in the link. Germany has no Google Play app, so
+// its row keeps the App Store badge alone (withoutGooglePlay); hub-v2.js still takes the App Store badge out on Android
+// and the whole row when no badge is left.
+export const APP_STORE_COUNTRIES = ["GB", "GR", "CY", "PL", "US", "DE"];
 export const APP_START = "<!-- GWH-APP-START";
 export const APP_END = "<!-- GWH-APP-END -->";
 export const APP_STORE_START = "<!-- GWH-APPSTORE-START -->";
@@ -2642,6 +2650,14 @@ export function withoutAppStore(text) {
   const start = text.lastIndexOf("\n", i) + 1;
   const end = j + APP_STORE_END.length + (text[j + APP_STORE_END.length] === "\n" ? 1 : 0);
   return text.slice(0, /^\s*$/.test(text.slice(start, i)) ? start : i) + text.slice(end);
+}
+// The Google Play badge out of the row (L357, a country of the App Store only), with its own line.
+export function withoutGooglePlay(text) {
+  const i = text.indexOf(APP_START);
+  const j = i < 0 ? -1 : text.indexOf(APP_END, i);
+  if (j < 0) return text;
+  const row = text.slice(i, j).replace(/\n[ \t]*<a class="gwh2-app-badge" href="https:\/\/play\.google\.com\/[^"]*"[^>]*>[\s\S]*?<\/a>/, "");
+  return text.slice(0, i) + row + text.slice(j);
 }
 // The visitor's own App Store in the badge's link (L332): the file has the UK one.
 export function withAppStoreCountry(text, country) {
@@ -2665,8 +2681,37 @@ export async function withAppCountry(request, response) {
   headers.delete("ETag");
   headers.delete("Content-Length");
   const text = await response.text();
-  const out = !play && !apple ? withoutAppRow(text) : apple ? withAppStoreCountry(text, cc) : withoutAppStore(text);
+  const out = !play && !apple ? withoutAppRow(text) : !apple ? withoutAppStore(text) : play ? withAppStoreCountry(text, cc) : withoutGooglePlay(withAppStoreCountry(text, cc));
   return new Response(out, { status: response.status, headers });
+}
+
+// GWH-DEALS-COUNTRY (L357; GR · Manager and GR · Έλεγχος, 21-23 Dec 2026: gearworld.gr showed the Joybuy UK codes in
+// pounds): /hub-deals.json answers each visitor with the codes and campaigns of their own country. A deal that names its
+// countries (promos.js `countries`, passed on by tools/gwh-deals.mjs) shows only there; one that names none is a UK deal
+// (every deal of the file today is in pounds, for the UK view). The UK answer stays the file itself (L119); gearworld.gr
+// counts as Greece (megaCountry). hub-v2.js already shows the sign-up text in place of an empty list.
+export function dealsForCountry(deals, country) {
+  const cc = String(country || "").toUpperCase();
+  return (Array.isArray(deals) ? deals : []).filter(d => {
+    const to = d && Array.isArray(d.countries) ? d.countries.map(c => String(c).toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)) : [];
+    return to.length ? to.includes(cc) : cc === "GB";
+  });
+}
+export async function withDealsCountry(request, response) {
+  if (request.method !== "GET") return response;
+  if (new URL(request.url).pathname !== "/hub-deals.json") return response;
+  if (!response || response.status !== 200 || !response.body) return response;
+  const cc = megaCountry(request);
+  if (cc === "GB") return response;
+  let data;
+  try { data = JSON.parse(await response.clone().text()); } catch { return response; }
+  if (!data || typeof data !== "object" || !Array.isArray(data.deals)) return response;
+  const headers = new Headers(response.headers);
+  headers.set("Content-Type", "application/json; charset=utf-8");
+  headers.set("Cache-Control", "private, max-age=60");
+  headers.delete("ETag");
+  headers.delete("Content-Length");
+  return new Response(JSON.stringify({ ...data, deals: dealsForCountry(data.deals, cc) }), { status: 200, headers });
 }
 
 // GWH-SITE-VERIFICATION (owner, 13 Nov 2026, lessons L119): Mitgo checks that gearworldhub.com is ours by the tag
@@ -2723,7 +2768,7 @@ export default {
     // GWH-XMAS-STRIP (L286): the Christmas strip for the visitor's country, 9-24 Dec 2026.
     // GWH-GR-EDITION (L293): gearworld.gr, the Greek page of Gear World (the test address: header X-GW-Edition: gr).
     markGrPreview(request, env);
-    return withHubHeaders(await withSiteVerification(request, env, await withGrEdition(request, await withCountryLanguage(request, await withXmasStrip(request, await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx)))))))));
+    return withHubHeaders(await withDealsCountry(request, await withSiteVerification(request, env, await withGrEdition(request, await withCountryLanguage(request, await withXmasStrip(request, await withCountryBar(request, await withAppCountry(request, await withMegaCountry(request, await hubFetch(request, env, ctx))))))))));
   },
   // GWH-MAILERLITE: the cron (wrangler.toml [triggers], every 10 minutes) sends sign-ups that are still 'pending'.
   async scheduled(controller, env, ctx) {

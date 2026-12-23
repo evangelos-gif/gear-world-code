@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
-import { APP_COUNTRIES, APP_STORE_COUNTRIES, APP_START, APP_END, APP_STORE_START, APP_STORE_END, withoutAppRow, withoutAppStore, withAppStoreCountry, withAppCountry, QA_COUNTRY_HEADER } from '../../sites/gwh/worker.js';
+import { APP_COUNTRIES, APP_STORE_COUNTRIES, APP_START, APP_END, APP_STORE_START, APP_STORE_END, withoutAppRow, withoutAppStore, withoutGooglePlay, withAppStoreCountry, withAppCountry, QA_COUNTRY_HEADER } from '../../sites/gwh/worker.js';
 
 const PUB = 'sites/gwh/public';
 const read = rel => readFileSync(`${PUB}/${rel}`, 'utf8');
@@ -189,9 +189,9 @@ test('L218, L332: hub-v2.js shows the row (no Google Play on an iPhone or iPad, 
   assert.match(js, /setupApp\(\);\n {4}renderAll\(\);/);
 });
 
-test('L218, L332: the Worker keeps the row for the UK, Greece, Cyprus, Poland and the US (the UK page is the file), the App Store badge for the UK and Greece only, and takes the row out elsewhere', async () => {
+test('L218, L332, L357: the Worker keeps the row for the UK, Greece, Cyprus, Poland, the US and Germany (the UK page is the file), the App Store badge in all six with their own App Store, Google Play not in Germany, and takes the row out elsewhere', async () => {
   assert.deepEqual(APP_COUNTRIES, ['GB', 'GR', 'CY', 'PL', 'US']);
-  assert.deepEqual(APP_STORE_COUNTRIES, ['GB', 'GR']);
+  assert.deepEqual(APP_STORE_COUNTRIES, ['GB', 'GR', 'CY', 'PL', 'US', 'DE']);
   const uk = page();
   assert.equal(await withAppCountry(req('/', { cc: 'GB' }), uk), uk, 'GB: untouched (the file)');
   const gr = await withAppCountry(req('/', { cc: 'GR' }), page());
@@ -200,9 +200,14 @@ test('L218, L332: the Worker keeps the row for the UK, Greece, Cyprus, Poland an
   assert.equal(gr.headers.get('Cache-Control'), 'private, max-age=60');
   for (const cc of ['CY', 'PL', 'US']) {
     const text = await (await withAppCountry(req('/', { cc }), page())).text();
-    assert.equal(text, withoutAppStore(HOME), `${cc}: the row without the App Store badge`);
-    assert.ok(text.includes('id="gwh2App"') && text.includes('play.google.com') && !text.includes('apps.apple.com') && !text.includes('GWH-APPSTORE'), cc);
+    assert.equal(text, HOME.replace(STORE_LINK, `https://apps.apple.com/${cc.toLowerCase()}/app/gear-world/id6826229215`), `${cc}: both badges, its own App Store`);
+    assert.ok(text.includes('id="gwh2App"') && text.includes('play.google.com') && text.includes(`apps.apple.com/${cc.toLowerCase()}/app/`), cc);
   }
+  // Germany (L357): the App Store only, Google Play's badge and its line out, the German App Store in the link.
+  const de = await (await withAppCountry(req('/', { cc: 'DE' }), page())).text();
+  assert.equal(de, withoutGooglePlay(HOME.replace(STORE_LINK, 'https://apps.apple.com/de/app/gear-world/id6826229215')));
+  assert.ok(de.includes('id="gwh2App"') && de.includes('apps.apple.com/de/app/') && !de.includes('play.google.com') && de.includes('GWH-APPSTORE-END -->\n          </div>'), 'DE: the App Store badge alone');
+  assert.equal(withoutGooglePlay('<a class="gwh2-app-badge" href="https://play.google.com/x">'), '<a class="gwh2-app-badge" href="https://play.google.com/x">', 'only inside the row');
   for (const ua of [IPHONE]) {
     const t = await (await withAppCountry(req('/', { cc: 'GR', ua }), page())).text();
     assert.ok(t.includes('apps.apple.com/gr/'), 'an iPhone in Greece: the Greek App Store (hub-v2.js takes Google Play out)');
@@ -217,7 +222,7 @@ test('L218, L332: the Worker keeps the row for the UK, Greece, Cyprus, Poland an
   assert.equal(await withAppCountry(req('/'), local), local, 'no country at all: the UK page');
   const qaGr = page();
   assert.ok((await (await withAppCountry(req('/', { cc: 'DE', ua: QA, headers: { [QA_COUNTRY_HEADER]: 'GR' } }), qaGr)).text()).includes('apps.apple.com/gr/'), 'the QA check as Greece');
-  for (const [cc, opts] of [['DE', {}], ['FR', {}], ['IE', {}], ['CA', {}], ['XX', { cc: 'T1' }], ['QA DE', { cc: 'GB', ua: QA, headers: { [QA_COUNTRY_HEADER]: 'DE' } }]]) {
+  for (const [cc, opts] of [['FR', {}], ['IE', {}], ['CA', {}], ['XX', { cc: 'T1' }], ['QA FR', { cc: 'GB', ua: QA, headers: { [QA_COUNTRY_HEADER]: 'FR' } }]]) {
     const res = await withAppCountry(req('/', { cc, ...opts }), page());
     const text = await res.text();
     assert.ok(!text.includes('gwh2App') && !text.includes('GWH-APP'), `${cc}: no row`);
@@ -225,7 +230,7 @@ test('L218, L332: the Worker keeps the row for the UK, Greece, Cyprus, Poland an
     assert.equal(res.headers.get('Cache-Control'), 'private, max-age=60', cc);
     assert.equal(res.headers.get('ETag'), null, `${cc}: not the file any more`);
   }
-  const index = await (await withAppCountry(req('/index.html', { cc: 'DE' }), page())).text();
+  const index = await (await withAppCountry(req('/index.html', { cc: 'FR' }), page())).text();
   assert.ok(!index.includes('gwh2App'), '/index.html too');
   // Only the row goes: the rest of the page is the file.
   const cut = withoutAppRow(HOME);

@@ -92,11 +92,11 @@ test('L344: product names, wishes and the meta line reach 4.5:1', async () => {
 
 test('L344: a release does not show the cached page of the hour before (the cache key has the version)', async () => {
   const { grPageResponse, GR_PAGE_CACHE_VERSION } = await import('../../sites/gwh/gr-pages.js');
-  assert.equal(GR_PAGE_CACHE_VERSION, '20261221-l344');
+  assert.equal(GR_PAGE_CACHE_VERSION, '20261223-l357'); // L357: a new version with each change of what the pages show
   const keys = [];
   const cache = { match: async (k) => { keys.push(k.url); return undefined; }, put: async () => {} };
   const fetcher = async () => new Response(JSON.stringify({ ok: true, products: [] }), { headers: { 'Content-Type': 'application/json' } });
   const gift = { slug: 'christos', name: 'Χρήστου', title: 'Δώρο', description: 'x', intro: 'x', items: [1, 2, 3, 4, 5, 6, 7, 8].map(id => ({ site: 'mgw', id })) };
   await grPageResponse(new Request('https://gearworld.gr/dora/christos/'), {}, null, true, { cache, fetcher, gifts: [gift], weeks: [] });
-  assert.deepEqual(keys, ['https://gearworld.gr/__gr-page-20261221-l344/dora/christos/']);
+  assert.deepEqual(keys, ['https://gearworld.gr/__gr-page-20261223-l357/dora/christos/']);
 });

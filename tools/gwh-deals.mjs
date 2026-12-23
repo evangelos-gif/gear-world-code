@@ -68,6 +68,10 @@ export function buildDeals(promos, domains, names = null) {
       link: `https://${domains[sites[0]]}/discount-codes/${p.slug}/`
     };
     if (deal.kind === 'code') { deal.off = Number(p.off); deal.minSpend = Number(p.minSpend) || 0; }
+    // L357: the visitor countries a deal is for (promos.js `countries`), so the Hub shows it only there (worker.js
+    // GWH-DEALS-COUNTRY); a deal without them stays a UK deal.
+    const countries = Array.isArray(p.countries) ? [...new Set(p.countries.map(x => String(x).trim().toUpperCase()).filter(x => /^[A-Z]{2}$/.test(x)))] : [];
+    if (countries.length) deal.countries = countries;
     const named = typeof names === 'function' && deal.campaign ? names(sites[0], deal.campaign) : null;
     if (named && Object.keys(named).length) deal.campaignNames = named;
     deals.push(deal);

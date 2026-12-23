@@ -242,7 +242,7 @@ const GR_STYLE = `<style>
 // The share picture of gearworld.gr (1200×630, L302 og): a page whose first product has no picture shows it.
 export const GR_OG_IMAGE = "/og-gr.jpg";
 // The cached copies of these pages (one an hour) are kept under this version: a new one with every change of the page.
-export const GR_PAGE_CACHE_VERSION = "20261221-l344";
+export const GR_PAGE_CACHE_VERSION = "20261223-l357";
 // «Για τη Βασιλική: «Χρόνια πολλά…»» -> label «Για τη Βασιλική», wish «Χρόνια πολλά…» (the copy button copies the wish).
 export function splitWish(text) {
   let t = String(text || "").normalize("NFC").trim().replace(/^«\s*/, "").replace(/\s*»$/, "");
@@ -319,6 +319,14 @@ function weekLabel(week) {
   const two = n => String(n).padStart(2, "0");
   return `${two(start.getUTCDate())}/${two(start.getUTCMonth() + 1)} – ${two(end.getUTCDate())}/${two(end.getUTCMonth() + 1)}/${end.getUTCFullYear()}`;
 }
+// L357 (GR · Έλεγχος σαν πελάτης, 23 Dec 2026): GR's intro counts its ideas («Μαζέψαμε 10 ιδέες»); when fewer cards show
+// today (a product hidden, no replacement), the number in the intro is the number of cards on the page. Only that number,
+// only when it is the page's own count of items; the description (for Google) stays as GR wrote it.
+export function grIdeasCount(text, total, shown) {
+  const t = String(text || "");
+  if (!(shown > 0) || !(total > shown)) return t;
+  return t.replace(new RegExp(`(^|[^0-9])${total} ιδέες`), (m, pre) => `${pre}${shown} ιδέες`);
+}
 export async function renderGrPage(route, fetcher = fetch, weeks = GR_VIDEO_WEEKS) {
   if (route.kind === "video") {
     const w = route.week;
@@ -343,7 +351,7 @@ export async function renderGrPage(route, fetcher = fetch, weeks = GR_VIDEO_WEEK
     title: `${String(p.title).trim()} | Gear World`,
     description: String(p.description || p.intro).trim().slice(0, 155),
     canonical: route.canonical, h1, metaLine: p.day ? `Γιορτάζει: ${String(p.day).trim()}` : "",
-    intro: String(p.intro).trim(), cards, crumb: h1,
+    intro: grIdeasCount(String(p.intro).trim(), cleanItems(p.items).length, cards.length), cards, crumb: h1,
     empty: "Τα προϊόντα αυτής της σελίδας ανανεώνονται. Δοκιμάστε την αναζήτηση στην αρχική σελίδα.",
     extra: giftExtra(p), noindex: cards.length < 4
   });
