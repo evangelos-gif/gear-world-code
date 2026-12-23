@@ -167,6 +167,12 @@ async function syncOnce(hint: PushHint): Promise<PushState> {
         return withTimeout(expoToken(), TOKEN_TIMEOUT_MS);
       },
       post: postHub,
+      stopTokenRefresh: async () => {
+        // getExpoPushTokenAsync turned on Expo's token refresh at every start; off again, so after switching off the
+        // app never asks Google or Apple for a token (the next getExpoPushTokenAsync, after switching on, turns it on).
+        sessionToken = '';
+        await Notifications.setAutoServerRegistrationEnabledAsync(false).catch(() => undefined);
+      },
       context: () => pushContext(hint),
       now: () => Date.now()
     });

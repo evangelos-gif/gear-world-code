@@ -134,6 +134,7 @@ function fakePhone(o: { state?: Partial<PushState>; allowed?: boolean; token?: s
       return phone.token;
     },
     post: async (url, body) => { log.push(url === REGISTER_URL ? 'register' : 'unregister'); posts.push({ url, body }); return phone.hub(url, body); },
+    stopTokenRefresh: async () => { log.push('stopTokenRefresh'); },
     context: async () => CTX,
     now: () => phone.now
   };
@@ -212,7 +213,7 @@ test('push: notifications not allowed on the phone: no token, nothing registered
   p.allowed = false;
   p.log.length = 0;
   const s = await syncPush(p.deps);
-  assert.deepEqual(p.log, ['allowed', 'unregister', 'write']);
+  assert.deepEqual(p.log, ['allowed', 'stopTokenRefresh', 'unregister', 'write']);
   assert.deepEqual(p.posts.at(-1), { url: UNREGISTER_URL, body: { token: T1 } });
   assert.equal(s.token, '');
 });
@@ -225,7 +226,7 @@ test('push: switch off: unregister and the token is dropped; a failed unregister
   p.set({ on: false });
   p.log.length = 0;
   let s = await syncPush(p.deps);
-  assert.deepEqual(p.log, ['unregister', 'write'], 'switched off: never a token or a permission look');
+  assert.deepEqual(p.log, ['stopTokenRefresh', 'unregister', 'write'], 'switched off: the token refresh stops; never a token or a permission look');
   assert.deepEqual(p.posts.at(-1), { url: UNREGISTER_URL, body: { token: T1 } });
   assert.equal(s.token, '', 'the stored token is dropped');
   assert.equal(s.sent, '');
@@ -242,7 +243,7 @@ test('push: switch off: unregister and the token is dropped; a failed unregister
   const q = fakePhone({ state: { ...switchedOn(DEFAULT_PUSH), token: T1, sent: 'x', sentAt: 1 } });
   q.set({ topics: [] });
   await syncPush(q.deps);
-  assert.deepEqual(q.log, ['unregister', 'write']);
+  assert.deepEqual(q.log, ['stopTokenRefresh', 'unregister', 'write']);
 });
 
 test('push: a new token from the phone: the new one is registered first, then the Hub forgets the old one', async () => {
@@ -501,4 +502,46 @@ test('eas.json and the repo: each build profile has its EAS environment; Firebas
   assert.ok(pkg.dependencies['expo-notifications'] && pkg.dependencies['expo-constants']);
   assert.equal(pkg.dependencies['@react-native-firebase/app'], undefined);
   assert.equal(pkg.dependencies['@react-native-firebase/messaging'], undefined);
+});
+
+test('Firebase stays quiet until the switch: no token at start (auto-init off), no Analytics; plugin in app.json', async () => {
+  const require = createRequire(import.meta.url);
+  const plugin = require('../plugins/firebase-no-auto-init.js') as ((c: Record<string, unknown>) => Record<string, unknown>) & {
+    applyMetaData: (m: unknown) => { manifest: { application: { 'meta-data': { $: Record<string, string> }[] }[] } };
+    META: Record<string, string>;
+  };
+  assert.deepEqual(plugin.META, {
+    firebase_messaging_auto_init_enabled: 'false',
+    firebase_analytics_collection_enabled: 'false',
+    firebase_analytics_collection_deactivated: 'true'
+  });
+  // On a manifest that already has other meta-data, and one of ours with the wrong value: ours win, nothing else changes.
+  const manifest = { manifest: { $: {}, application: [{ $: { 'android:name': '.MainApplication' }, 'meta-data': [
+    { $: { 'android:name': 'expo.modules.updates.ENABLED', 'android:value': 'true' } },
+    { $: { 'android:name': 'firebase_messaging_auto_init_enabled', 'android:value': 'true' } }
+  ] }] } };
+  const meta = plugin.applyMetaData(manifest).manifest.application[0]['meta-data'];
+  const value = (name: string) => meta.filter(m => m.$['android:name'] === name).map(m => m.$['android:value']);
+  assert.deepEqual(value('firebase_messaging_auto_init_enabled'), ['false'], 'once, and false');
+  assert.deepEqual(value('firebase_analytics_collection_enabled'), ['false']);
+  assert.deepEqual(value('firebase_analytics_collection_deactivated'), ['true']);
+  assert.deepEqual(value('expo.modules.updates.ENABLED'), ['true'], 'the other meta-data stay');
+  assert.equal(meta.length, 4);
+  // As an Expo plugin: it adds an Android manifest step.
+  const withMods = plugin({ name: 'x', slug: 'x' }) as { mods?: { android?: { manifest?: unknown } } };
+  assert.equal(typeof withMods.mods?.android?.manifest, 'function');
+  // Registered in app.json after expo-notifications, and it comes through app.config.js on EAS too.
+  const app = JSON.parse(read('../app.json')).expo;
+  const names = app.plugins.map((p: unknown) => (Array.isArray(p) ? p[0] : p));
+  assert.ok(names.includes('./plugins/firebase-no-auto-init'));
+  assert.ok(names.indexOf('./plugins/firebase-no-auto-init') > names.indexOf('expo-notifications'));
+  const make = require('../app.config.js') as (a: { config: Record<string, unknown> }) => { plugins: unknown[] };
+  assert.ok(make({ config: structuredClone(app) }).plugins.includes('./plugins/firebase-no-auto-init'));
+  // After switching off, Expo's own token refresh at every start is turned off again (push.ts), so nothing asks
+  // Google or Apple for a token until the switch is on again; only push.ts does this.
+  const push = src('lib/push.ts');
+  assert.match(push, /stopTokenRefresh: async \(\) => \{[\s\S]*?sessionToken = '';\s*await Notifications\.setAutoServerRegistrationEnabledAsync\(false\)/);
+  assert.match(src('lib/push-core.ts'), /if \(s\.token \|\| s\.drop\.length\) await d\.stopTokenRefresh\(\);/);
+  const all: string[] = readdirSync(new URL('../src/', import.meta.url), { recursive: true }).map(String).filter(f => /\.tsx?$/.test(f));
+  assert.deepEqual(all.filter(f => /setAutoServerRegistrationEnabledAsync|unregisterForNotificationsAsync/.test(src(f))).map(f => f.replace(/\\/g, '/')), ['lib/push.ts']);
 });

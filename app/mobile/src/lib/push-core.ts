@@ -201,6 +201,11 @@ export type PushDeps = {
   token: () => Promise<string>;
   /** One POST to the Hub: true when it accepted (hubAccepted). Never throws, never asks again by itself. */
   post: (url: string, body: object) => Promise<boolean>;
+  /**
+   * The phone stops renewing its token by itself (Expo's own token refresh at every start, which getting a token turned
+   * on), so after switching off nothing asks Google or Apple for a token again. Never throws.
+   */
+  stopTokenRefresh: () => Promise<void>;
   context: () => Promise<PushContext>;
   now: () => number;
 };
@@ -241,7 +246,9 @@ export async function syncPush(d: PushDeps): Promise<PushState> {
       s = { ...s, pending: !ok };
     }
   } else {
-    // Switched off (or no topic left, or notifications no longer allowed): the Hub forgets this phone.
+    // Switched off (or no topic left, or notifications no longer allowed): the phone stops renewing its token and the
+    // Hub forgets it.
+    if (s.token || s.drop.length) await d.stopTokenRefresh();
     const forget = dropList(s.drop, s.token ? [s.token] : [], '');
     const left: string[] = [];
     for (const t of forget) if (!(await d.post(UNREGISTER_URL, { token: t }))) left.push(t);
