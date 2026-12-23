@@ -28,7 +28,7 @@ test('L230: a Linkwise programme number has 1 to 9 digits (Tokotoukan is 5)', ()
   assert.equal(isLinkwiseLink(link.replace('/z/5-0/', '/z/-0/')), false, 'no programme');
   const ps = readFileSync('tools/linkwise-feed-download.ps1', 'utf8');
   assert.ok(!ps.includes("'^\\d{2,9}$'"), 'the download tool takes one-digit programmes too');
-  assert.equal((ps.match(/'\^\\d\{1,9\}\$'/g) || []).length, 2);
+  assert.equal((ps.match(/'\^\\d\{1,9\}\$'/g) || []).length, 3, 'also in -AcceptSmaller (L356)');
 });
 
 test('L230: when Linkwise gives no feed, the report says what came, never the affiliate code', async () => {
