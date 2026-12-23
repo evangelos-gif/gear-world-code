@@ -4,6 +4,7 @@ web-build/
 expo-env.d.ts
 node_modules/
 *.tsbuildinfo
-# Firebase / FCM files for push (1.0.9): only as EAS secret file variables, never in the repo
+
+# Gear World push (1.0.9, tools/gw-app-push-setup.ps1): the Google config and the FCM key are only EAS secrets, never in the repo or an EAS upload
 google-services.json
 gw-fcm-v1-key.json

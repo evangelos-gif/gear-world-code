@@ -1,0 +1,6 @@
+{
+  "name": "firebase-tools",
+  "version": "0.0.0-fake",
+  "private": true,
+  "description": "FAKE firebase-tools for the Gear World push tests: no network, state in GW_FAKE_STATE"
+}
