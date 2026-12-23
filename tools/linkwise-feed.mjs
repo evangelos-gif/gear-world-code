@@ -125,7 +125,9 @@ export function notAFeed(seen, contentType = '', code = '') {
 }
 
 // Download one programme into the archive. The old copy goes to <archive>\_old\<stamp>\ only when the new one has products.
-export async function downloadProgramme({ code, programId, archive, stamp, fetchImpl = globalThis.fetch, base = '' }) {
+// acceptSmaller (lessons L356): the programmes whose smaller feed the owner accepts. For every other one a feed with less
+// than half the products keeps the old copy, and the new one stays beside it as .small, to be looked at.
+export async function downloadProgramme({ code, programId, archive, stamp, fetchImpl = globalThis.fetch, base = '', acceptSmaller = [] }) {
   const final = join(archive, `LINKWISE_${programId}.csv.gz`);
   const part = `${final}.part`;
   let res;
@@ -144,8 +146,8 @@ export async function downloadProgramme({ code, programId, archive, stamp, fetch
   if (existsSync(final)) {
     // Far fewer products than the copy we have (an interrupted or partial answer): the old copy stays, as for Daisycon.
     const before = await feedRows(final, ['product_name', 'aw_deep_link']);
-    if (before.ok && before.rows >= 100 && rows < before.rows / 2) {
-      try { unlinkSync(part); } catch { /* nothing */ }
+    if (before.ok && before.rows >= 100 && rows < before.rows / 2 && !acceptSmaller.map(String).includes(String(programId))) {
+      renameSync(part, `${final}.small`);
       return { programId, ok: false, rows, why: `only ${rows} products, the copy we have has ${before.rows}: kept the old copy` };
     }
     const old = join(archive, '_old', stamp);
@@ -156,13 +158,13 @@ export async function downloadProgramme({ code, programId, archive, stamp, fetch
   return { programId, ok: true, rows };
 }
 
-export async function downloadAll({ code, programs, archive, stamp, fetchImpl, base = '', parallel = 4, onDone = () => {} }) {
+export async function downloadAll({ code, programs, archive, stamp, fetchImpl, base = '', acceptSmaller = [], parallel = 4, onDone = () => {} }) {
   const queue = [...programs];
   const results = [];
   async function worker() {
     while (queue.length) {
       const id = queue.shift();
-      const r = await downloadProgramme({ code, programId: id, archive, stamp, fetchImpl, base });
+      const r = await downloadProgramme({ code, programId: id, archive, stamp, fetchImpl, base, acceptSmaller });
       results.push(r);
       onDone(r);
     }
@@ -182,10 +184,12 @@ async function main() {
   if (!archive || !existsSync(archive)) { say('ERROR no archive folder'); return 2; }
   const programs = opt('programs').split(/[,\s]+/).filter(Boolean);
   if (!programs.length || programs.some(p => !isProgrammeId(p))) { say('ERROR bad --programs'); return 2; }
+  const acceptSmaller = opt('accept-smaller').split(/[,\s]+/).filter(Boolean);
+  if (acceptSmaller.some(p => !isProgrammeId(p))) { say('ERROR bad --accept-smaller'); return 2; }
   const base = opt('base');
   if (base && !/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(base)) { say('ERROR --base is only for a local test server'); return 2; }
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 15);
-  const results = await downloadAll({ code, programs, archive, stamp, base, parallel: Number(opt('parallel')) || 4, onDone: r => say(`${r.ok ? 'OK' : 'FAIL'} ${r.programId} ${r.rows}${r.why ? ` ${r.why}` : ''}`) });
+  const results = await downloadAll({ code, programs, archive, stamp, base, acceptSmaller, parallel: Number(opt('parallel')) || 4, onDone: r => say(`${r.ok ? 'OK' : 'FAIL'} ${r.programId} ${r.rows}${r.why ? ` ${r.why}` : ''}`) });
   const ok = results.filter(r => r.ok);
   say(`SUMMARY ${ok.length} of ${results.length} feeds, ${ok.reduce((n, r) => n + r.rows, 0)} rows`);
   const out = opt('out');

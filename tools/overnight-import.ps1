@@ -136,14 +136,15 @@ if ($IdsFromPairs) {
 
 # -AcceptSmaller 'awin:131578,rakuten:44648,cj:5030015' (L354): the owner's decision that these shops' smaller feed is
 # right; each download tool gets its own numbers.
-$acceptAwin = @(); $acceptCj = @(); $acceptRakuten = @(); $acceptNames = @()
+$acceptAwin = @(); $acceptCj = @(); $acceptRakuten = @(); $acceptLinkwise = @(); $acceptNames = @()
 foreach ($x in ($AcceptSmaller -split ',')) {
     $t = $x.Trim().ToLower()
     if (-not $t) { continue }
-    if ($t -notmatch '^(awin|cj|rakuten):([0-9]{2,12})$') { Say ('Λάθος στο -AcceptSmaller: {0} (γράφεται awin:<αριθμός>, cj:<αριθμός> ή rakuten:<αριθμός>). Τίποτα δεν άλλαξε.' -f $x) 'Red'; Finish 2 }
+    if ($t -notmatch '^(awin|cj|rakuten|linkwise):([0-9]{2,12})$') { Say ('Λάθος στο -AcceptSmaller: {0} (γράφεται awin:<αριθμός>, cj:<αριθμός>, rakuten:<αριθμός> ή linkwise:<αριθμός>). Τίποτα δεν άλλαξε.' -f $x) 'Red'; Finish 2 }
     $net = $Matches[1]; $num = $Matches[2]
     if ($net -eq 'awin') { $acceptAwin += $num; $inList = ($awinIds -contains $num) }
     elseif ($net -eq 'cj') { $acceptCj += $num; $inList = ($cjIds -contains $num) }
+    elseif ($net -eq 'linkwise') { $acceptLinkwise += $num; $inList = ($linkwiseIds -contains $num) }
     else { $acceptRakuten += $num; $inList = ($rakutenIds -contains $num) }
     if ($inList) { $acceptNames += ('{0} {1}' -f $net, $num) } else { $acceptNames += ('{0} {1} (δεν είναι στη λίστα λήψης απόψε)' -f $net, $num) }
 }
@@ -289,7 +290,7 @@ $others = @(
     @{ ids = $cjIds; name = 'CJ'; tool = 'cj-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO CJ FEED DOWNLOAD'; accept = $acceptCj },
     @{ ids = $rakutenIds; name = 'Rakuten'; tool = 'rakuten-feed-download'; args = @('-Advertiser'); phrase = 'EGKRINO RAKUTEN FEED DOWNLOAD'; accept = $acceptRakuten },
     @{ ids = $adtractionIds; name = 'Adtraction'; tool = 'adtraction-feed-download'; args = @('-Step', 'download', '-Market', 'GB', '-Program'); phrase = 'EGKRINO ADTRACTION FEED DOWNLOAD'; accept = @() },
-    @{ ids = $linkwiseIds; name = 'Linkwise'; tool = 'linkwise-feed-download'; args = @('-Program'); phrase = 'EGKRINO LINKWISE FEED DOWNLOAD'; accept = @() }
+    @{ ids = $linkwiseIds; name = 'Linkwise'; tool = 'linkwise-feed-download'; args = @('-Program'); phrase = 'EGKRINO LINKWISE FEED DOWNLOAD'; accept = $acceptLinkwise }
 )
 foreach ($o in $others) {
     if (@($o.ids).Count -eq 0) { continue }

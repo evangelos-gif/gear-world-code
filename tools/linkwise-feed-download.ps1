@@ -15,7 +15,8 @@
   Without -Apply: READ-ONLY. Lists the programmes and the copies already in the feed folder. Nothing is downloaded.
   With -Apply and the approval phrase ΕΓΚΡΙΝΩ LINKWISE FEED DOWNLOAD: downloads every feed (4 at a time), checks the
   file, moves the old copy to <folder>\_old\<time>\ and only then puts the new one in its place. A download with less
-  than half the products of the old copy is NOT used. The sites do not change: the import is a separate step.
+  than half the products of the old copy is NOT used (it stays beside it as .small), except for the programmes of
+  -AcceptSmaller (lessons L356, the owner's decision). The sites do not change: the import is a separate step.
   Report: <home>\gear-world-reports\LINKWISE_FEED_DOWNLOAD_<time>.txt (copied to the clipboard)
 #>
 param(
@@ -26,6 +27,7 @@ param(
     [string]$SecretFile = '',
     [int]$Parallel = 4,
     [string]$Base = '',
+    [string]$AcceptSmaller = '',
     [string]$OutDir = '',
     [switch]$NoClipboard
 )
@@ -113,6 +115,7 @@ if ($ids.Count -eq 0) {
     $rulesDir = Join-Path (Join-Path $repo 'tools') 'import-rules'
     $ids = @(Get-ChildItem -LiteralPath $rulesDir -Filter 'lw-*.mjs' -File | ForEach-Object { $_.BaseName.Substring(3) } | Where-Object { $_ -match '^\d{1,9}$' } | Sort-Object { [int]$_ })
 }
+$acceptIds = @(($AcceptSmaller -split '[,\s]+') | Where-Object { $_ } | ForEach-Object { if ($_ -notmatch '^\d{1,9}$') { Say ('Λάθος αριθμός στο -AcceptSmaller: {0}' -f $_) 'Red'; Finish 2 }; $_ })
 if ($ids.Count -lt 1) { Say 'Δεν βρήκα πρόγραμμα του Linkwise με κανόνες εισαγωγής.' 'Red'; Finish 2 }
 Say ('Προγράμματα: {0} ({1})' -f $ids.Count, ($ids -join ', '))
 $have = 0
@@ -178,6 +181,7 @@ try { $oldEnc = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Objec
 try {
     $na = @((Join-Path (Join-Path $repo 'tools') 'linkwise-feed.mjs'), 'download', '--archive', $Archive, '--programs', ($ids -join ','), '--parallel', ([string]$Parallel), '--out', $out)
     if ($Base) { $na += @('--base', $Base) }
+    if ($acceptIds.Count -gt 0) { $na += @('--accept-smaller', ($acceptIds -join ',')) }
     $o = @(& node @na)
 } finally {
     $env:GW_LW_CODE = $null

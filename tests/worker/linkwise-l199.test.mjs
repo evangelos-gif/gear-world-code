@@ -83,6 +83,11 @@ test('L199: the download writes LINKWISE_<id>.csv.gz, keeps the old copy in _old
   assert.equal(small.ok, false);
   assert.match(small.why, /kept the old copy/);
   assert.equal(existsSync(join(dir, '_old', 'B')), false);
+  // L356 (23 Dec 2026): the refused smaller feed stays as .small, and is used only when the owner accepts that programme.
+  assert.equal(existsSync(join(dir, 'LINKWISE_11532.csv.gz.small')), true);
+  assert.equal((await downloadProgramme({ code: CODE, programId: 11532, archive: dir, stamp: 'B2', fetchImpl, acceptSmaller: ['12345'] })).ok, false);
+  assert.deepEqual(await downloadProgramme({ code: CODE, programId: 11532, archive: dir, stamp: 'B3', fetchImpl, acceptSmaller: ['11532'] }), { programId: 11532, ok: true, rows: 40 });
+  assert.equal(existsSync(join(dir, '_old', 'B3', 'LINKWISE_11532.csv.gz')), true);
   body = csv(Array.from({ length: 160 }, (_, i) => sample(i + 1)));
   assert.equal((await downloadProgramme({ code: CODE, programId: 11532, archive: dir, stamp: 'C', fetchImpl })).ok, true);
   assert.equal(existsSync(join(dir, '_old', 'C', 'LINKWISE_11532.csv.gz')), true, 'old copy moved first');
