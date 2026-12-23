@@ -9,6 +9,7 @@ import hub, {
   isGrEdition, markGrPreview, grRedirect, visitorCountry, megaCountry, needsCountryBar, useHubXmasClock,
   COUNTRY_BAR_TEXT, GR_COUNTRY_BAR_TEXT
 } from '../../sites/gwh/worker.js';
+import { withoutBlogHome } from '../../sites/gwh/blog.js';
 
 const PUB = 'sites/gwh/public';
 const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -95,7 +96,9 @@ test('L293: the country of gearworld.gr is Greece for everyone: search, picks, M
 test('L293: gearworldhub.com does not change: English for the UK and Google, its own canonical, Greek only by country', async () => {
   const file = readFileSync(`${PUB}/index.html`, 'utf8');
   const uk = await ask('https://gearworldhub.com/', { cc: 'GB' });
-  assert.equal(uk.text, file, 'byte for byte the file for a UK visitor (the strip is off on the test clock)');
+  // L361: the season card is always inside <div hidden> (and the blog's card with articles), between the GWH-BLOG marks.
+  assert.ok(uk.text.includes('<div hidden><!--/GWH-BLOG--><div class="gwh2-strip-box" id="gwh2Campaigns"'), 'L361: the season card off');
+  assert.equal(withoutBlogHome(uk.text), file, 'byte for byte the file for a UK visitor without the blog marks (the strip is off on the test clock)');
   const g = await ask('https://gearworldhub.com/', { cc: 'US', ua: GOOGLEBOT });
   assert.equal(canonical(g.text), 'https://gearworldhub.com/');
   assert.ok(!g.text.includes('data-gw-edition'));

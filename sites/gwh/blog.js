@@ -32,7 +32,7 @@ import { photosBlocked } from "./photos-blocked.js";
 export const BLOG_TABLE = "blog_articles";
 export const BLOG_CACHE_SECONDS = 300;
 // A new version with every change of the pages, so a release never shows the copy of the 5 minutes before (L344).
-export const BLOG_CACHE_VERSION = "20261223-l359";
+export const BLOG_CACHE_VERSION = "20261223-l361";
 export const BLOG_LIMITS = Object.freeze({ title: 120, summary: 300, body: 20000, list: 60, alt: 150, cards: 24 });
 export const BLOG_SLUG = /^[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?$/;
 export const BLOG_STATUSES = Object.freeze(["draft", "published", "hidden"]);
@@ -464,11 +464,106 @@ export async function blogSitemapPaths(env, lang, now = new Date()) {
   } catch (_) { return []; }
 }
 
+// ---- The home page (L361) ----
+// Owner, 23 Dec 2026: «Πάνω με λίνκ στο μπλογκ και κάρτα με τα τρία νεότερα άρθρα με Λινκ στον τίτλο τους», his marked
+// screenshot of the phone page (the menu row; the place of the season card), and «βγάλε το What are you looking for, το
+// έχουμε και πιο κάτω». On the home page of gearworldhub.com (English) and gearworld.gr (Greek) the Worker
+//   1. always takes the season card off the page (#gwh2Campaigns, «Compare prices, for you or as a gift» with its button
+//      «What are you looking for?», the same as the section «What are you looking for?» further down): it stays in the
+//      HTML inside a <div hidden>, so hub-v2.js and the page checks of the file do not change;
+//   2. when the blog has at least one published article in the page's language: a link «Blog» («Άρθρα» on gearworld.gr)
+//      in the top menu after «Gift finder», and in the place of the season card a card with the 3 newest articles, each
+//      title a link to its article (/blog/<slug>/), its day, and «All articles» to /blog/. No price, no store, no /out/.
+// Every piece is between <!--GWH-BLOG--> and <!--/GWH-BLOG-->, so the tools that compare the live page with the file
+// (gwh-hub-v2.ps1 Get-LiveSha and the others) take them out first and get the file back byte for byte. The D1 is asked at
+// most once per 5 minutes per data centre (Cache API); an error shows the page without the card, never a broken page.
+export const BLOG_HOME_MAX = 3;
+export const BLOG_HOME_CSS = "/blog-home.css";
+export const BLOG_HOME_MARK = "<!--GWH-BLOG-->";
+export const BLOG_HOME_MARK_END = "<!--/GWH-BLOG-->";
+const HOME = Object.freeze({
+  en: Object.freeze({ nav: "Blog", eyebrow: "Gear World blog", all: "All articles", aria: "The newest articles of the Gear World blog" }),
+  el: Object.freeze({ nav: "Άρθρα", eyebrow: "Άρθρα του Gear World", all: "Όλα τα άρθρα", aria: "Τα νεότερα άρθρα του Gear World" })
+});
+const marked = html => `${BLOG_HOME_MARK}${html}${BLOG_HOME_MARK_END}`;
+const NAV_GIFTS = /<a href="#gifts" data-gwh2="navGifts">[^<]*<\/a>/;
+const SEASON_BOX = /<div class="gwh2-strip-box" id="gwh2Campaigns"[^>]*><\/div>/;
+// Theme colours of the page (--text, --soft, --accent: dark blue, grey and gold, never red or green).
+export const BLOG_HOME_STYLE = `.gwb-home-list{flex:1 0 100%;list-style:none;margin:4px 0 6px;padding:0;display:grid;gap:9px;}
+.gwb-home-list li{margin:0;padding:0;}
+.gwb-home-title{display:block;color:var(--text);font-size:16px;font-weight:800;line-height:1.3;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;}
+.gwb-home-title:hover,.gwb-home-title:focus-visible{color:var(--accent);}
+.gwb-home-day{display:block;margin-top:2px;color:var(--soft);font-size:13px;}
+.gwh2 .hero-copy .gwb-home .gwb-home-list{align-self:stretch;}
+`;
+// The 3 newest of the language as { slug, title, published }; [] when there are none or the D1 cannot be read.
+export async function blogHomeArticles(env, ctx, lang, opts = {}) {
+  const ed = blogEdition(lang);
+  if (!ed) return [];
+  const cache = opts.cache === undefined ? (typeof caches !== "undefined" ? caches.default : null) : opts.cache;
+  const key = new Request(`${ed.origin}/__blog-home-${BLOG_CACHE_VERSION}-${ed.lang}`, { method: "GET" });
+  if (cache) {
+    try {
+      const hit = await cache.match(key);
+      if (hit) { const list = JSON.parse(await hit.text()); if (Array.isArray(list)) return list; }
+    } catch (_) { /* no copy */ }
+  }
+  let list;
+  try {
+    list = (await listArticles(env && env.gear_world_registry, ed.lang, londonDay(opts.now || new Date()), BLOG_HOME_MAX))
+      .map(a => ({ slug: a.slug, title: a.title, published: a.published }));
+  } catch (err) {
+    console.error("blog home read failed", err && err.message);
+    return [];
+  }
+  if (cache) {
+    const put = cache.put(key, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${BLOG_CACHE_SECONDS}` } })).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(put);
+  }
+  return list;
+}
+export function blogHomeCardHtml(lang, articles) {
+  const ed = blogEdition(lang);
+  const t = HOME[lang];
+  if (!ed || !t) return "";
+  const items = (Array.isArray(articles) ? articles : [])
+    .filter(a => a && BLOG_SLUG.test(String(a.slug || "")) && oneLine(a.title, BLOG_LIMITS.title))
+    .slice(0, BLOG_HOME_MAX)
+    .map(a => `<li><a class="gwb-home-title" href="/blog/${a.slug}/">${escHtml(oneLine(a.title, BLOG_LIMITS.title))}</a><span class="gwb-home-day">${escHtml(blogDay(a.published, ed))}</span></li>`);
+  if (!items.length) return "";
+  return `<div class="gwh2-strip-box gwb-home-box" data-gw-blog-home="${ed.lang}"><section class="gwh2-strip gwb-home" aria-label="${escHtml(t.aria)}"><span class="gwh2-eyebrow">${escHtml(t.eyebrow)}</span><ol class="gwb-home-list">${items.join("")}</ol><div class="gwh2-slide-foot"><a class="gwh2-btn" href="/blog/">${escHtml(t.all)}</a></div></section></div>`;
+}
+// The home page with the season card off and, with articles, the menu link and the card. Another page (no season card)
+// comes back as it was.
+export function blogHomeHtml(html, lang, articles) {
+  const text = String(html ?? "");
+  const t = HOME[lang];
+  const box = SEASON_BOX.exec(text);
+  if (!t || !box) return text;
+  const card = blogHomeCardHtml(lang, articles);
+  let out = text.slice(0, box.index) + marked(`${card}<div hidden>`) + box[0] + marked("</div>") + text.slice(box.index + box[0].length);
+  if (card) {
+    out = out.replace(NAV_GIFTS, m => m + marked(`<a href="/blog/" data-gw-blog-nav>${escHtml(t.nav)}</a>`));
+    out = out.replace("</head>", () => marked(`<link rel="stylesheet" href="${BLOG_HOME_CSS}?v=${BLOG_CACHE_VERSION}">`) + "</head>");
+  }
+  return out;
+}
+// What the tools compare: the page without the pieces above (the file itself).
+export function withoutBlogHome(html) {
+  return String(html ?? "").replace(/<!--GWH-BLOG-->[\s\S]*?<!--\/GWH-BLOG-->/g, "");
+}
+
 // The answer of a blog address (null for any other address). isGr: the page is gearworld.gr's (Greek rows), else the
 // Hub's (English rows). One copy per page for 5 minutes (Cache API); HEAD answers without a body.
 export async function blogResponse(request, env, ctx, isGr, opts = {}) {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const url = new URL(request.url);
+  // L361: the style of the home page card (a file of the Hub's own address, so the page's CSP allows it).
+  if (url.pathname === BLOG_HOME_CSS) {
+    return new Response(request.method === "HEAD" ? null : BLOG_HOME_STYLE, {
+      headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" }
+    });
+  }
   const route = blogRoute(url.pathname);
   if (!route) return null;
   const ed = blogEdition(isGr ? "el" : "en");

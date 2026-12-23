@@ -271,6 +271,8 @@ function Get-LiveSha([string]$url, [bool]$isHtml) {
         $clean = [regex]::Replace($clean, ' data-country-lang="[a-z]{2}-[A-Z]{2}"', '')
         # L286: the Christmas strip the Worker adds at the top of <body> for the visitor's country (9-24 Dec 2026).
         $clean = [regex]::Replace($clean, '<!--GWH-XMAS-->[\s\S]*?<!--/GWH-XMAS-->', '')
+        # L361: the blog's menu link and home card, and the <div hidden> around the season card (worker.js GWH-BLOG-HOME).
+        $clean = [regex]::Replace($clean, '<!--GWH-BLOG-->[\s\S]*?<!--/GWH-BLOG-->', '')
         if ($clean -ne $text) { $bytes = $enc.GetBytes($clean) }
     }
     return (Get-Sha $bytes)

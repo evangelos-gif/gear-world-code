@@ -50,7 +50,7 @@ test('L357: /hub-deals.json is the file for the UK, and only the visitor\'s own 
   assert.equal(await withDealsCountry(req('/hub-deals.json', { cc: 'GR', method: 'POST' }), post), post);
   const broken = new Response('not json');
   assert.equal(await withDealsCountry(req('/hub-deals.json', { cc: 'GR' }), broken), broken, 'an answer that is not the list: as it came');
-  assert.ok(WORKER.includes('return withHubHeaders(await withDealsCountry(request, await withSiteVerification(request, env, await withGrEdition('), 'on every answer');
+  assert.ok(WORKER.includes('return withHubHeaders(await withBlogHome(request, env, ctx, await withDealsCountry(request, await withSiteVerification(request, env, await withGrEdition('), 'on every answer (L361: inside the blog\'s home card)');
 });
 
 test('L357: tools/gwh-deals.mjs passes a promo\'s countries on, upper case, and leaves them out when there are none', () => {
