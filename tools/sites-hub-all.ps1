@@ -114,7 +114,7 @@ $batch = Join-Path $ToolDir 'sites-update-all.ps1'
 $runner = Join-Path $ToolDir 'gw-run.ps1'
 $backupTool = Join-Path $ToolDir 'gw-backup.ps1'
 if ($backupDbs.Count -gt 0) {
-    $badDb = @($backupDbs | Where-Object { $_ -notmatch '^[a-z0-9\-]{2,60}$' })
+    $badDb = @($backupDbs | Where-Object { $_ -cnotmatch '^[a-z0-9\-]{2,60}$' })
     if ($badDb.Count -gt 0 -or -not $backupLetter) { Say ('ΠΡΟΒΛΗΜΑ: λάθος βάση ή δίσκος για το backup ({0} · {1}). Δεν αλλάζω τίποτα.' -f ($backupDbs -join ', '), $BackupTarget) 'Magenta'; Finish 2 }
 }
 $needed = @($batch, $runner)

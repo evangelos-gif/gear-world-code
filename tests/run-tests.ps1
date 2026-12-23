@@ -7035,8 +7035,9 @@ Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
 $env:GW_FAKE_FAIL = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
 Check ($LASTEXITCODE -eq 1 -and (& $shLines).Count -eq 0) 'L368: with a backup, the phrase without it is not enough, nothing runs'
-& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases 'gear-world-prices,Bad Name' -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases 'gear-world-prices,Bad_Name' -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
 Check ($LASTEXITCODE -eq 2 -and (& $shLines).Count -eq 0) 'L368: a wrong database name: nothing runs (exit 2)'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'egkrino all updates kai hub kai backup d' | Out-Null
 $shCode = $LASTEXITCODE
 $shRuns = @(& $shLines)
