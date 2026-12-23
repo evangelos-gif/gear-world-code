@@ -83,7 +83,10 @@ const ANGEL_BAROCCO = { retailer: 'Angel Barocco', slug: 'angel-barocco', awinMi
 // until 30.12.2026. One voucher code per order." Only where the retailer has Einhell products in the UK view (18 Nov 2026):
 // Tooled Up on CGW and AGW (none on BGW), My Tool Shed on CGW and GGW. The campaign line says "Einhell": the 15% is on
 // Einhell only.
-const EINHELL_2026 = { kind: 'code', campaign: 'Einhell', code: 'EIN15PCDD', pct: 15, minSpend: 50, start: '2026-11-16', end: '2026-12-30' };
+// Ended early (Awin emails of Tooled Up and My Tool Shed, 23 Dec 2026 13:35 UTC: "ended early, at 12pm today… Please remove
+// the code… as soon as possible"; Ελεγκτής block 23/12 18:32 UTC): the last day shown is 22 Dec 2026, so the release of
+// 23 Dec takes it off every page at once.
+const EINHELL_2026 = { kind: 'code', campaign: 'Einhell', code: 'EIN15PCDD', pct: 15, minSpend: 50, start: '2026-11-16', end: '2026-12-22' };
 const EINHELL_APPROVAL = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 18/11: 11,12,13», 18 Nov 2026';
 
 // Joybuy's Black Friday vouchers (offers tracker #13, lessons L187): money off with no code to type, on selected products,
