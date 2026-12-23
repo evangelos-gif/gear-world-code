@@ -6,7 +6,7 @@ import { verifyTurnstile, rateLimit, isBot, safeEqual, shutOut } from './lib/sec
 import { productPath, categoryPath } from './lib/text.js';
 import { seoIndexOn, deepListPage } from './lib/seo-index.js';
 import * as db from './db.js';
-import { homePage } from './pages/home.js';
+import { homePage, dayPick } from './pages/home.js';
 import { categoryPage, searchPage, dealsPage, readListingParams, hasFilters } from './pages/listing.js';
 import { productPage, hiddenProductPage } from './pages/product.js';
 import { comparePage, parseCompareIds } from './pages/compare.js';
@@ -68,6 +68,8 @@ const PER_PAGE = 24;
 // The buttons of our pages that mark their clicks in our own record (lessons L365): ?b=bar (the button that stays on a
 // phone's screen, src/pages/product.js) and ?b=day (the card of the day, src/pages/home.js). Any other value is ignored.
 export const OUT_MARKS = new Set(['bar', 'day']);
+// L367: the card of the day of this site, for the Hub and gearworld.gr.
+export const DAY_PICK_PATH = '/api/day-pick';
 
 // The visitor's country for the view (lessons L107): Cloudflare's request.cf.country. Gear World Hub asks /api/products
 // from its own Worker, so it passes its visitor's country as ?deliver_to=XX (only that endpoint reads it). A local test
@@ -197,9 +199,11 @@ export function createWorker(site) {
     // Gear World Hub (?deliver_to= without &badges=1): the views of before L151 until its cards say where each retailer
     // delivers (src/lib/visibility.js hubViewFor).
     const hubAsk = path === '/api/products' && Boolean(url.searchParams.get('deliver_to')) && url.searchParams.get('badges') !== '1';
-    const browsing = hubAsk || (path === '/api/products' && url.searchParams.get('deliver_to')) ? '' : browseCountry(request);
+    // L367: the Hub's card of the day asks /api/day-pick with ?deliver_to= of its visitor, like /api/products with &badges=1.
+    const apiAsk = path === '/api/products' || path === DAY_PICK_PATH;
+    const browsing = hubAsk || (apiAsk && url.searchParams.get('deliver_to')) ? '' : browseCountry(request);
     const view = browsing ? browseView(site, browsing, at)
-      : (hubAsk ? hubViewFor : viewFor)(site, requestCountry(request, url, path === '/api/products'), at);
+      : (hubAsk ? hubViewFor : viewFor)(site, requestCountry(request, url, apiAsk), at);
     const ukView = homeView(site, at);
     // The pages of this answer: the site with the visitor's view, so the discount codes, their footer link, the top bar
     // and the seasonal banner above the codes follow the same retailers as the products (lessons L114). A copy for this
@@ -474,6 +478,14 @@ export function createWorker(site) {
     if (path === '/api/products') {
       const none = url.searchParams.get('badges') === '1' && apiNoProductsFor(site, url.searchParams.get('deliver_to'));
       return withEdgeCache(request, ctx, () => apiProducts(env, url, request, view), env, apiProductsKey(url, none ? { group: 'none' } : view, isBot(request)));
+    }
+    // L367: the product of the card of the day for a country (?deliver_to=XX), for the Hub and gearworld.gr: the same choice as
+    // this site's home page (L366) from the same two short lists, kept like /api/products (5 minutes, per view group).
+    if (path === DAY_PICK_PATH && method === 'GET') {
+      const none = apiNoProductsFor(site, url.searchParams.get('deliver_to'));
+      // Its own copy: the key of /api/products with this path (never the copy of a product list).
+      const key = apiProductsKey(url, none ? { group: 'none' } : view, isBot(request)).replace('/api/products', DAY_PICK_PATH);
+      return withEdgeCache(request, ctx, () => apiDayPick(env, view, none), env, key);
     }
     if (path === '/api/admin/clicks') return adminClicks(request, env, url);
     // The read-only button check (lessons L358): only for the network's own check (GearWorldQA-bot, L158), with the view
@@ -765,6 +777,16 @@ export function createWorker(site) {
       checked_at: /^\d{4}-\d{2}-\d{2}/.test(String(x.last_seen_at || '')) ? String(x.last_seen_at).slice(0, 10) : null,
       ...(photos && photos.has(Number(x.id)) ? { images: photos.get(Number(x.id)) } : {})
     };
+  }
+
+  // L367: { ok, pick: null } or { ok, pick: { kind: 'pick' | 'idea', product: <a row as /api/products gives it> } }.
+  async function apiDayPick(env, view, none) {
+    if (none) return jsonResponse({ ok: true, pick: null }, { cache: 'page' });
+    const data = await db.homeData(env.DB, site.categories.map(c => c.slug), { view });
+    marked(view, data.deals);
+    marked(view, data.newest);
+    const pick = dayPick(data, clockNow());
+    return jsonResponse({ ok: true, pick: pick ? { kind: pick.kind, product: apiProductRow(pick.product, null) } : null }, { cache: 'page' });
   }
 
   async function apiProducts(env, url, request, view) {

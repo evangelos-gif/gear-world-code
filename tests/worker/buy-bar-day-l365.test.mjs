@@ -12,6 +12,7 @@ import { createWorker, OUT_MARKS } from '../../src/engine.js';
 import { productPage, hiddenProductPage, BUY_BAR_MARK } from '../../src/pages/product.js';
 import { homePage, dayPick, DAY_FRESH_HOURS, DAY_MARK } from '../../src/pages/home.js';
 import { toString } from '../../src/lib/html.js';
+import { now as clockNow, apiNoProductsFor } from '../../src/lib/visibility.js';
 import { translatableTexts } from './i18n-keys.mjs';
 import tgw from '../../sites/tgw/site.config.js';
 
@@ -202,5 +203,40 @@ test('L365, L366: the lessons and the engine say it', () => {
   const lessons = readFileSync('docs/LESSONS.md', 'utf8');
   assert.match(lessons, /\| L365 \|/);
   assert.match(lessons, /\| L366 \|/);
+  assert.match(lessons, /\| L367 \|/);
   assert.ok(toString);
+});
+
+test('L367: /api/day-pick?deliver_to=XX gives the card of the day of this site for that country, its own cached copy, the row as /api/products', async () => {
+  const worker = createWorker(tgw);
+  const DB = tgwDb();
+  const env = { DB, FX_FETCH };
+  // Two products of a retailer that delivers to the UK, below their RRP, with an https photo, checked now.
+  const ids = DB.sql.prepare("SELECT id FROM products WHERE is_active = 1 AND retailer = 'Sample Tech Store' ORDER BY id LIMIT 2").all().map(r => r.id);
+  // Checked an hour before the engine's clock (the fixed test day, tests/worker/test-clock.mjs).
+  const checked = new Date(clockNow() - 3600000).toISOString().slice(0, 19).replace('T', ' ');
+  DB.sql.prepare('UPDATE products SET last_seen_at = ?').run(checked);
+  for (const id of ids) DB.sql.prepare("UPDATE products SET was_price = price * 2, in_stock = 1, image_url = 'https://img.example/p.jpg' WHERE id = ?").run(id);
+  const ask = async q => {
+    const r = new Request(`https://${tgw.domain}/api/day-pick${q}`, { headers: { 'User-Agent': 'GearWorldHub/1.0 (+https://gearworldhub.com)' } });
+    Object.defineProperty(r, 'cf', { value: { country: 'US' } });
+    const res = await worker.fetch(r, env, { waitUntil: p => p });
+    return { status: res.status, body: await res.json() };
+  };
+  const gb = await ask('?deliver_to=GB&badges=1');
+  assert.equal(gb.status, 200);
+  assert.equal(gb.body.ok, true);
+  assert.ok(gb.body.pick, 'a pick for the UK');
+  assert.ok(['pick', 'idea'].includes(gb.body.pick.kind));
+  const p = gb.body.pick.product;
+  for (const k of ['id', 'product_name', 'retailer', 'price', 'was_price', 'currency', 'stock_status', 'image_url', 'product_url', 'checked_at', 'delivers_to']) assert.ok(k in p, k);
+  assert.match(p.product_url, /^https:\/\/technologygearworld\.com\/product\//);
+  assert.equal(gb.body.pick.kind, 'pick');
+  assert.ok(ids.includes(p.id) && p.was_price > p.price, 'one of the two below their RRP');
+  // A country of the Hub where no retailer of this site delivers (L322): no pick, no database read for it.
+  const empty = ['US', 'PL', 'DE', 'NL', 'BE', 'AT', 'ES', 'IE', 'CY', 'GR'].find(cc => apiNoProductsFor(tgw, cc));
+  if (empty) assert.deepEqual((await ask(`?deliver_to=${empty}&badges=1`)).body, { ok: true, pick: null }, empty);
+  // Its own copy of the cache: never the copy of /api/products.
+  const engine = readFileSync('src/engine.js', 'utf8');
+  assert.match(engine, /\.replace\('\/api\/products', DAY_PICK_PATH\)/);
 });
