@@ -9,6 +9,7 @@ import { LOOK_STRINGS, type LookKey } from './look-strings';
 import HUB from './hub-strings.json';
 import { RELEASE_STRINGS, type ReleaseKey } from './release-strings';
 import { REMIND_STRINGS, type RemindKey } from './remind-strings';
+import { BLOG_STRINGS, type BlogKey } from './blog-strings';
 // Seasons, campaigns and deals: the Hub home page texts (hub-v2.js), copied so the app and the Hub say the same.
 import SEASON from './season-strings.json';
 
@@ -18,13 +19,14 @@ type HubEntry = (typeof HUB)['en-GB'];
 type HubTextKey = { [K in keyof HubEntry]: HubEntry[K] extends string ? K : never }[keyof HubEntry];
 type HubListKey = { [K in keyof HubEntry]: HubEntry[K] extends string[] ? K : never }[keyof HubEntry];
 type SeasonKey = keyof (typeof SEASON)['en-GB'];
-export type TextKey = AppKey | FeatureKey | ReleaseKey | LookKey | RemindKey | HubTextKey | SeasonKey;
+export type TextKey = AppKey | FeatureKey | ReleaseKey | LookKey | RemindKey | BlogKey | HubTextKey | SeasonKey;
 
 const DICTS: Record<string, Dict> = {};
 for (const code of Object.keys(HUB)) {
   DICTS[code] = {
     ...(SEASON as Record<string, Dict>)[code], ...(HUB as Record<string, Dict>)[code], ...(APP_STRINGS[code] ?? {}), ...(FEATURE_STRINGS[code] ?? {}),
-    ...(RELEASE_STRINGS[code] ?? {}), ...(LOOK_STRINGS[code] ?? {}), ...(REMIND_STRINGS[code] ?? {})
+    ...(RELEASE_STRINGS[code] ?? {}), ...(LOOK_STRINGS[code] ?? {}), ...(REMIND_STRINGS[code] ?? {}),
+    ...(BLOG_STRINGS[code] ?? {})
   };
 }
 

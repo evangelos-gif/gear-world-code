@@ -20,6 +20,7 @@ import { RELEASE_KEYS, RELEASE_STRINGS } from '../src/i18n/release-strings.ts';
 import { FEATURE_KEYS, FEATURE_STRINGS } from '../src/i18n/feature-strings.ts';
 import { LOOK_KEYS, LOOK_STRINGS } from '../src/i18n/look-strings.ts';
 import { REMIND_STRINGS } from '../src/i18n/remind-strings.ts';
+import { BLOG_KEYS, BLOG_STRINGS } from '../src/i18n/blog-strings.ts';
 import { picksPage, PICKS_PER_PAGE } from '../src/lib/picks-pages.ts';
 import { wordCut, textEm } from '../src/lib/name-lines.ts';
 import { toSaved, addSaved, removeSaved, mergeFresh, idsByWorld, parseSaved, imageFileName, withAppMark, MAX_SAVED } from '../src/lib/saved.ts';
@@ -1272,7 +1273,7 @@ test('L336 in the app (21/12/2026): our sites are "sites" / «ιστοσελίδ
     const d = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as Record<string, Record<string, unknown>>;
     for (const [loc, texts] of Object.entries(d)) for (const [k, v] of Object.entries(texts)) if (typeof v === 'string') check(`${f} ${k}`, loc, v);
   }
-  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS], ['remind', REMIND_STRINGS]] as const) {
+  for (const [name, table] of [['app', APP_STRINGS], ['release', RELEASE_STRINGS], ['feature', FEATURE_STRINGS], ['look', LOOK_STRINGS], ['remind', REMIND_STRINGS], ['blog', BLOG_STRINGS]] as const) {
     for (const [loc, texts] of Object.entries(table as Record<string, Record<string, string>>)) for (const [k, v] of Object.entries(texts)) check(`${name} ${k}`, loc, v);
   }
   // The Hub's own words (0ef4fbaa), e.g. the title of the picks and the Christmas slide.
@@ -1402,4 +1403,34 @@ test('Remind me: texts in 12 languages, no price and no selling words, local not
   assert.match(src('app/(tabs)/index.tsx'), /<RemindBar \/>/);
   assert.match(src('app/(tabs)/settings.tsx'), /router\.push\('\/remind'\)/);
   assert.match(src('app/_layout.tsx'), /isReminderUrl\(data\.url\)/);
+});
+
+// «Άρθρα & οδηγοί» / "Articles & guides" (owner 23/12/2026, «Α τώρα, Γ στην 1.0.9»): a Home bar that opens our blog.
+test('Blog bar: our own blog only, Greece and Cyprus at gearworld.gr, texts in 12 languages', async () => {
+  const { blogUrl } = await import('../src/lib/client.ts');
+  const hub = 'https://gearworldhub.com/blog/?utm_source=app&utm_medium=blog';
+  const gr = 'https://gearworld.gr/blog/?utm_source=app&utm_medium=blog';
+  assert.equal(blogUrl('GB'), hub);
+  assert.equal(blogUrl('DE'), hub);
+  assert.equal(blogUrl('NL'), hub);
+  assert.equal(blogUrl('GR'), gr);
+  assert.equal(blogUrl('CY'), gr);
+  assert.equal(blogUrl('', 'gr'), gr, 'Automatic: the phone region decides');
+  assert.equal(blogUrl('', 'US'), hub);
+  assert.equal(blogUrl('', null), hub);
+  assert.equal(blogUrl('GB', 'GR'), hub, 'a chosen country wins over the phone region');
+  assert.deepEqual(Object.keys(BLOG_STRINGS).sort(), LOCALES.map(l => l.code).sort());
+  for (const [loc, texts] of Object.entries(BLOG_STRINGS)) {
+    for (const k of BLOG_KEYS) {
+      const v = (texts as Record<string, string>)[k];
+      assert.ok(typeof v === 'string' && v.trim().length > 0, `${loc} ${k}`);
+      assert.doesNotMatch(v, /\b(shop|shopping|cart|buy now|sale|lowest price|deals?|official|partner)\b|SALE|%|£|€|\$|Gear World sells/i, `${loc} ${k}: ${v}`);
+    }
+  }
+  assert.equal(BLOG_STRINGS['el-GR'].blogTitle, 'Άρθρα & οδηγοί');
+  assert.equal(BLOG_STRINGS['en-GB'].blogTitle, 'Articles & guides');
+  const home = readFileSync(new URL('../src/app/(tabs)/index.tsx', import.meta.url), 'utf8');
+  assert.match(home, /<RemindBar \/>\s*<BlogBar \/>/, 'the bar sits under «Θύμισέ μου» on Home');
+  const bar = readFileSync(new URL('../src/components/blog-bar.tsx', import.meta.url), 'utf8');
+  assert.match(bar, /openInBrowser\(blogUrl\(/, 'the blog opens in the browser, never a WebView');
 });

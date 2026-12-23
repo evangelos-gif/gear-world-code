@@ -12,6 +12,7 @@ import { SearchBox } from '@/components/search-box';
 import { SeasonBanner } from '@/components/season-banner';
 import { LanguageButton } from '@/components/language-button';
 import { RemindBar } from '@/components/remind-bar';
+import { BlogBar } from '@/components/blog-bar';
 import { MegaStoresCard } from '@/components/mega-stores-card';
 import { BrandBar, Chip, Screen, Txt } from '@/components/ui';
 import { WorldCard } from '@/components/world-card';
@@ -91,6 +92,7 @@ export default function Home() {
           {/* Mega Stores, high on Home with its own button (owner 27/11/2026); it opens the browser («Α»). */}
           <MegaStoresCard />
           <RemindBar />
+          <BlogBar />
 
           {shownDeals.length ? (
             <View style={s.section} onLayout={remember('deals')}>

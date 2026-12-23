@@ -22,6 +22,17 @@ export function megaStoresUrl(country: string, phoneRegion?: string | null): str
 }
 
 /**
+ * Our blog (owner 23/12/2026, «Α τώρα, Γ στην 1.0.9»): gearworld.gr/blog/ for Greece and Cyprus, gearworldhub.com/blog/
+ * elsewhere. The chosen delivery country decides; on "Automatic", the country set on the phone. Opens in the browser,
+ * with utm tags so the Hub can count the visits from the app.
+ */
+export function blogUrl(country: string, phoneRegion?: string | null): string {
+  const code = megaCode(country, phoneRegion);
+  const origin = code === 'GR' || code === 'CY' ? 'https://gearworld.gr' : 'https://gearworldhub.com';
+  return `${origin}/blog/?utm_source=app&utm_medium=blog`;
+}
+
+/**
  * The Mega Stores card on Home shows only where Mega Stores has stores for the person's country: elsewhere its main
  * page says "No store of Mega Stores is listed for your country yet" (checked 25/11/2026).
  */
