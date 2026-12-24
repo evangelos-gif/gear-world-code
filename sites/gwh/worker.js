@@ -362,7 +362,7 @@ const hubCore = {
         // itself (non-English words first, then the ASCII second try below), so the sites never spend the network's
         // daily limit of model calls on a Hub search; a search on a site itself still translates there. The Hub says
         // who it is, so it is not taken for a bot.
-        // GWH-SEARCH-EVERY-SITE (L369; the 07:20 report of 24 Dec 2026: HGW, SGW and WGW missing, partial: true, the same 9
+        // GWH-SEARCH-EVERY-SITE (L370; the 07:20 report of 24 Dec 2026: HGW, SGW and WGW missing, partial: true, the same 9
         // searches complete later): a big site (Home, Sporty, Women's) can take more than 4.5 s to search its database, and
         // the Hub's 4.5 s cut it off, so its products were missing although it would have answered. Now each site gets up
         // to 7 s from the moment it is really asked, and a site that still did not answer (an error or the 7 s) is asked
@@ -435,8 +435,10 @@ const hubCore = {
             }
           };
           const answers = await Promise.all(urls.map(async address => {
-            try { return await askIntent(address, 4500); } catch (_) { /* once more below */ }
-            try { return await askIntent(address, 3000); } catch (_) { intentFailed = true; return []; }
+            // L370: the same waits as the usual search (the 24 Dec checker: «χειμερινά ελαστικά» gave 0 at 07:51 UTC, Car
+            // answered in 5.7 s; 8 a minute later).
+            try { return await askIntent(address, Math.max(HUB_SITE_RETRY_MS, Math.min(HUB_SITE_WAIT_MS, searchDeadline - Date.now()))); } catch (_) { /* once more below */ }
+            try { return await askIntent(address, HUB_SITE_RETRY_MS); } catch (_) { intentFailed = true; return []; }
           }));
           const taken = new Set();
           for (const product of answers.flat()) {
@@ -643,7 +645,7 @@ const hubCore = {
           country_code: country,
           partial: failures.length > 0,
           failed_sites: failures,
-          // L369: the sites asked a second time (they missed the first ask); those not in failed_sites answered then.
+          // L370: the sites asked a second time (they missed the first ask); those not in failed_sites answered then.
           ...(retriedSites.size ? { retried_sites: [...retriedSites] } : {}),
           ...(worldList.length || priced ? { filters: { worlds: sites.map(site => site.key), max_price: maxPrice, min_price: minPrice } } : {}),
           // Idea 9 (L180): what was understood, when it is not the words as typed; the page shows it with
@@ -2000,7 +2002,7 @@ export const HUB_XMAS_DATES = {
   GR: ["2026-12-09"]
 };
 export const HUB_XMAS_NO_STRIP = ["GR", "CY"];
-// L369: how long the Hub's search waits for one site (from the moment it is really asked), how long a second ask of a
+// L370: how long the Hub's search waits for one site (from the moment it is really asked), how long a second ask of a
 // site that missed the first may take, and the whole search's limit (all passes and second asks).
 export const HUB_SITE_WAIT_MS = 7000;
 export const HUB_SITE_RETRY_MS = 3000;

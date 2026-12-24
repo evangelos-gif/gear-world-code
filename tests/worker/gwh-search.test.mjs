@@ -108,7 +108,7 @@ test('search: when the 6 old sites are slow, the fast sites at the end of the li
   assert.deepEqual(data.failed_sites, ['cgw', 'mgw', 'wgw', 'kgw', 'hgw', 'ggw'], 'only the slow sites are missing');
   assert.deepEqual(data.results.map(r => r.site), ['tgw', 'agw', 'vgw'], 'Technology, Car and Travel answered');
   assert.equal(fake.most() <= 6, true);
-  // L369: a site gets up to 7 s and one more ask of 3 s, all inside the search's budget of 12 s (it was 4.5 s and no second ask).
+  // L370: a site gets up to 7 s and one more ask of 3 s, all inside the search's budget of 12 s (it was 4.5 s and no second ask).
   assert.deepEqual(data.retried_sites, ['cgw', 'mgw', 'wgw', 'kgw', 'hgw', 'ggw'], 'each slow site was asked once more');
   assert.ok(took < 12500, `the whole search stays inside its budget (${took} ms)`);
 });

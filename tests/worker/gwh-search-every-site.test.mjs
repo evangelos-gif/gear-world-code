@@ -1,4 +1,4 @@
-// GWH-SEARCH-EVERY-SITE (L369; the 07:20 report of 24 Dec 2026): Home, Sporty and Women's Gear World were missing from
+// GWH-SEARCH-EVERY-SITE (L370; the 07:20 report of 24 Dec 2026): Home, Sporty and Women's Gear World were missing from
 // Hub searches (partial: true) and the same searches were complete later. A big site may need more than 4.5 s; the Hub now
 // waits up to 7 s for each site, asks a site that still missed once more (3 s), and keeps all of it within one budget.
 import { test } from 'node:test';
@@ -67,13 +67,13 @@ async function search(sites) {
   }
 }
 
-test('L369: the limits: 7 s for a site, 3 s for a second ask, 12 s for the whole search', () => {
+test('L370: the limits: 7 s for a site, 3 s for a second ask, 12 s for the whole search', () => {
   assert.equal(HUB_SITE_WAIT_MS, 7000);
   assert.equal(HUB_SITE_RETRY_MS, 3000);
   assert.equal(HUB_SEARCH_BUDGET_MS, 12000);
 });
 
-test('L369: a site that answers in 5 s (more than the old 4.5 s) is in the answer, asked once, partial false', async () => {
+test('L370: a site that answers in 5 s (more than the old 4.5 s) is in the answer, asked once, partial false', async () => {
   const sites = fakeSites({ 'homegearworld.com': [5000] });
   const { status, data } = await search(sites);
   assert.equal(status, 200);
@@ -84,7 +84,7 @@ test('L369: a site that answers in 5 s (more than the old 4.5 s) is in the answe
   assert.equal(data.retried_sites, undefined);
 });
 
-test('L369: a site that fails at once (503) is asked again and its products come in', async () => {
+test('L370: a site that fails at once (503) is asked again and its products come in', async () => {
   const sites = fakeSites({ 'womensgearworld.com': ['busy'], 'sportygearworld.com': ['busy'] });
   const { data } = await search(sites);
   assert.equal(data.partial, false);
@@ -95,7 +95,7 @@ test('L369: a site that fails at once (503) is asked again and its products come
   assert.equal(data.count, SITES.length * 2);
 });
 
-test('L369: a site that fails twice is the only one missing: partial true, failed_sites names it', async () => {
+test('L370: a site that fails twice is the only one missing: partial true, failed_sites names it', async () => {
   const sites = fakeSites({ 'homegearworld.com': ['busy', 'busy'] });
   const { data } = await search(sites);
   assert.equal(data.partial, true);
@@ -105,7 +105,7 @@ test('L369: a site that fails twice is the only one missing: partial true, faile
   assert.equal(data.count, (SITES.length - 1) * 2);
 });
 
-test('L369: a site past 7 s is cut off and asked once more; the search still ends inside its budget', { timeout: 20000 }, async () => {
+test('L370: a site past 7 s is cut off and asked once more; the search still ends inside its budget', { timeout: 20000 }, async () => {
   const sites = fakeSites({ 'sportygearworld.com': [9000, 'ok'] });
   const { data, ms } = await search(sites);
   assert.equal(data.partial, false);
@@ -114,7 +114,7 @@ test('L369: a site past 7 s is cut off and asked once more; the search still end
   assert.ok(ms >= HUB_SITE_WAIT_MS - 100 && ms < HUB_SEARCH_BUDGET_MS, `took ${ms} ms`);
 });
 
-test('L369: the Hub has no list of open countries of its own: it passes the visitor\'s country, the sites decide', () => {
+test('L370: the Hub has no list of open countries of its own: it passes the visitor\'s country, the sites decide', () => {
   for (const name of readdirSync(ROOT).filter(n => n.endsWith('.js'))) {
     const text = readFileSync(new URL(name, ROOT), 'utf8');
     assert.ok(!/open-countries|OPEN_COUNTRIES/.test(text), `${name} must not hold or import a list of open countries`);
@@ -123,7 +123,59 @@ test('L369: the Hub has no list of open countries of its own: it passes the visi
   assert.match(worker, /endpoint\.searchParams\.set\("deliver_to", deliverTo\)/);
 });
 
-test('L369: the lesson is written', () => {
+test('L370: the lesson is written', () => {
   const lessons = readFileSync(new URL('../../docs/LESSONS.md', import.meta.url), 'utf8');
-  assert.match(lessons, /\| L369 \|/);
+  assert.match(lessons, /\| L370 \|/);
+});
+
+test('L370: the category ask of a Greek search waits like the others: Car in 5.7 s brings its winter tyres', { timeout: 20000 }, async () => {
+  let slowOnce = true;
+  const fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const p = u.searchParams;
+    if (u.hostname === 'cargearworld.com' && p.has('category')) {
+      if (slowOnce) {
+        slowOnce = false;
+        await new Promise((resolve, reject) => {
+          const t = setTimeout(resolve, 5700);
+          if (init.signal) init.signal.addEventListener('abort', () => { clearTimeout(t); reject(new DOMException('aborted', 'AbortError')); });
+        });
+      }
+      const products = Array.from({ length: 4 }, (_, i) => ({ id: 1000 + i, product_name: `Winter tyre #${i}`, brand: 'B', retailer: 'Elastika-Online GR', site_category: 'tyres-wheels', price: 80 + i, currency: 'EUR', delivers_to: ['GR'] }));
+      return new Response(JSON.stringify({ products }), { headers: { 'Content-Type': 'application/json' } });
+    }
+    return new Response(JSON.stringify({ products: [] }), { headers: { 'Content-Type': 'application/json' } });
+  };
+  const saved = globalThis.fetch;
+  globalThis.fetch = fetch;
+  try {
+    const req = new Request(`https://gearworld.gr/api/search?q=${encodeURIComponent('χειμερινά ελαστικά')}`, { headers: { 'User-Agent': BROWSER } });
+    Object.defineProperty(req, 'cf', { value: { country: 'GR' } });
+    const response = await hub.fetch(req, makeEnv(), { waitUntil: () => {} });
+    const data = await response.json();
+    assert.equal(data.partial, false);
+    assert.ok(data.category_intent && data.category_intent.site === 'agw', JSON.stringify(data.category_intent));
+    assert.ok(data.results.filter(r => r.site === 'agw').length >= 4);
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
+
+test('L370: gearworld.gr in Greek words (no «headsets», «gaming PC», «Laptop», «camping» in its Greek texts)', async () => {
+  const { GR_TEXTS } = await import('../../sites/gwh/gr-texts.js');
+  const greek = Object.values(GR_TEXTS).join('\n');
+  for (const word of ['headsets', 'gaming PC', 'Laptop,', 'camping']) assert.ok(!greek.includes(word), word);
+  assert.ok(greek.includes('Κονσόλες, υπολογιστές για παιχνίδια, οθόνες, ακουστικά και καρέκλες.'));
+  assert.ok(greek.includes('εξοπλισμός κάμπινγκ'));
+  const translations = readFileSync(new URL('public/translations.js', ROOT), 'utf8');
+  for (const word of ['Κονσόλες, gaming PC', 'Laptop, κινητά', 'εξοπλισμός camping']) assert.ok(!translations.includes(word), word);
+});
+
+test('L370: a gift page\'s description counts the cards shown, like its intro (/dora/stefanos/: 9, not 10)', async () => {
+  const pages = await import('../../sites/gwh/gr-pages.js');
+  const source = readFileSync(new URL('gr-pages.js', ROOT), 'utf8');
+  assert.match(source, /description: grIdeasCount\(String\(p\.description \|\| p\.intro\)\.trim\(\), cleanItems\(p\.items\)\.length, cards\.length\)\.slice\(0, 155\)/);
+  assert.equal(pages.grIdeasCount('Στις 27 Δεκεμβρίου γιορτάζουν ο Στέφανος και η Στεφανία. 10 ιδέες δώρου με τιμές σε €', 10, 9),
+    'Στις 27 Δεκεμβρίου γιορτάζουν ο Στέφανος και η Στεφανία. 9 ιδέες δώρου με τιμές σε €');
+  assert.equal(pages.GR_PAGE_CACHE_VERSION, '20261227-l370');
 });

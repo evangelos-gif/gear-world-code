@@ -75,5 +75,5 @@ test('L357: the intro of a gift page counts the cards that show today, the page 
   assert.equal(grIdeasCount('Μαζέψαμε 10 ιδέες', 10, 0), 'Μαζέψαμε 10 ιδέες', 'none shown: the page says it is being updated');
   assert.equal(grIdeasCount('Μαζέψαμε 110 ιδέες', 10, 8), 'Μαζέψαμε 110 ιδέες', 'only the page\'s own count');
   assert.equal(grIdeasCount('οι πέντε ιδέες', 10, 8), 'οι πέντε ιδέες');
-  assert.equal(GR_PAGE_CACHE_VERSION, '20261223-l357');
+  assert.equal(GR_PAGE_CACHE_VERSION, '20261227-l370');
 });
