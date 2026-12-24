@@ -179,3 +179,15 @@ test('L370: a gift page\'s description counts the cards shown, like its intro (/
     'Στις 27 Δεκεμβρίου γιορτάζουν ο Στέφανος και η Στεφανία. 9 ιδέες δώρου με τιμές σε €');
   assert.equal(pages.GR_PAGE_CACHE_VERSION, '20261227-l370');
 });
+
+test('L370: «dress»: fresh dresses of Women\'s Gear World come before the tennis dresses of Sporty; old prices go below (L357)', async () => {
+  const { rankHubResults } = await import('../../sites/gwh/worker.js');
+  const row = (site, name, stock) => ({ site, product_name: name, subcategory: 'Dresses', category: 'Clothing', merchant_category: 'Apparel & Accessories > Clothing > Dresses', stock_status: stock });
+  const fresh = [row('wgw', 'Dobby Organza Bishop Sleeve Multiway Maxi Dress - Black', 'in_stock'), row('wgw', "Women's t-shirt dress G-Star", 'in_stock'),
+    row('sgw', 'Head Racket Spirit Sleeveless Dress Yellow S Woman', 'in_stock'), row('sgw', 'Alpine Pro Urama Short Sleeve Dress Black XS Woman', 'in_stock')];
+  assert.deepEqual(rankHubResults(fresh.slice(), 'dress').map(r => r.site), ['wgw', 'wgw', 'sgw', 'sgw']);
+  // 24 Dec 2026: Women's Gear World's dresses were Bloomingdales with a price of 26 Nov (check_retailer), hidden from 27 Dec.
+  const old = [row('wgw', 'Dress the Population Carina Dress', 'check_retailer'), row('wgw', 'Dress the Population Kerra Metallic Floral Mini Dress', 'check_retailer'),
+    row('sgw', 'Head Racket Spirit Sleeveless Dress Yellow S Woman', 'in_stock'), row('sgw', 'Alpine Pro Urama Short Sleeve Dress Black XS Woman', 'in_stock')];
+  assert.deepEqual(rankHubResults(old.slice(), 'dress').map(r => r.site), ['sgw', 'sgw', 'wgw', 'wgw']);
+});
