@@ -123,9 +123,27 @@ export async function withEdgeCache(request, ctx, produce, env, keyUrl = request
   // fresh answer's header is kept beside it (KEEP_HEADER, as withPathCache does) and put back here.
   if (hit) return restoreClientCache(hit);
   const staleKey = new Request(staleKeyUrl(keyUrl), { method: 'GET' });
+  // L369 (24 Dec 2026): the answer is made inside ctx.waitUntil, together with its two copies. An ask whose caller stopped
+  // waiting (the Hub's search cut big sites off after 4.5 s, then 7 s; Cloudflare logged them as clientDisconnected) still
+  // finishes, for up to 30 s, and its copy is there for the next ask instead of being lost with the cut-off request.
+  const canWait = Boolean(ctx && typeof ctx.waitUntil === 'function');
+  let keep = null;
+  const work = (async () => {
+    const made = await produce();
+    if (made.status === 200 && canWait) {
+      const kept = new Response(made.clone().body, made);
+      kept.headers.set(KEEP_HEADER, made.headers.get('Cache-Control') || '');
+      const copy = made.clone();
+      const h = new Headers(copy.headers);
+      h.set('Cache-Control', `public, max-age=${STALE_SECONDS}`);
+      keep = Promise.all([cache.put(key, kept), cache.put(staleKey, new Response(copy.body, { status: 200, headers: h }))]);
+    }
+    return made;
+  })();
+  if (canWait) ctx.waitUntil(work.then(() => keep, () => null).catch(() => null));
   let response;
   try {
-    response = await produce();
+    response = await work;
   } catch (err) {
     if (!isDbBusy(err)) throw err;
     let old = null;
@@ -135,15 +153,6 @@ export async function withEdgeCache(request, ctx, produce, env, keyUrl = request
     h.set('Cache-Control', 'no-store');
     h.set('X-GW-Stale', '1');
     return new Response(old.body, { status: 200, headers: h });
-  }
-  if (response.status === 200 && ctx && typeof ctx.waitUntil === 'function') {
-    const kept = new Response(response.clone().body, response);
-    kept.headers.set(KEEP_HEADER, response.headers.get('Cache-Control') || '');
-    ctx.waitUntil(cache.put(key, kept));
-    const copy = response.clone();
-    const h = new Headers(copy.headers);
-    h.set('Cache-Control', `public, max-age=${STALE_SECONDS}`);
-    ctx.waitUntil(cache.put(staleKey, new Response(copy.body, { status: 200, headers: h })));
   }
   return response;
 }
