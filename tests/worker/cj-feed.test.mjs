@@ -399,3 +399,20 @@ test('L129: CJ pages are not stable, so every search fits in one page (offset 0)
   assert.equal(r.capped, false);
   assert.ok(!cj.calls.some(c => /offset: [1-9]/.test(c.q)), 'no search needs a second page');
 });
+
+test('L370: an API that names its queries but gives no fields is asked again, then the fixed list is used', async () => {
+  for (const failing of [1, 99]) {
+    const F = fakeCj({ products: Array.from({ length: 5 }, (_, i) => product(i)) });
+    let left = failing;
+    const fetchImpl = async (url, init) => {
+      const q = JSON.parse(init.body).query;
+      if (/__type\(/.test(q) && left > 0) { left--; return { status: 200, text: async () => '{"data":{"__type":null}}' }; }
+      return F.fetchImpl(url, init);
+    };
+    const out = mkdtempSync(join(tmpdir(), 'cj-370-'));
+    const S = await run({ mode: 'download', cids: ['7806395'], pid: '101917444', advertisers: ['5175167'], out, token: TOKEN, api: API, fetchImpl, pauseMs: 0, retryWaitMs: 0 });
+    assert.equal(S.ok, true, S.error);
+    assert.ok(F.calls.every(c => !/resultList \{\s*\}/.test(c.q) || /shoppingProductFeeds/.test(c.q)), 'never an empty product query');
+    assert.equal(/fixed field list/.test(S.describeError || ''), failing === 99);
+  }
+});

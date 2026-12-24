@@ -32,6 +32,10 @@
   refresh (fresh downloads first, then this batch) then never writes today's «Price checked» on an older copy whose
   download failed or was refused: that shop is not imported (its exit is not 0 in the summary) and nothing of it changes.
 
+  -NetHost, -NetWaitMinutes (lessons L370): with -Apply every import first checks that Cloudflare answers. While the
+  internet is off the run waits (up to 120 minutes in all) instead of failing shop after shop; an import that stopped
+  because of the connection (exit 4, 11 or 12) runs once more when it is back. Loading twice is safe (UPSERT).
+
   Report: <home>\gear-world-reports\IMPORT_BATCH_<time>.txt (also copied to the clipboard), with every pair's
   summary and the full plan of every shop.
 #>
@@ -49,6 +53,8 @@ param(
     [string]$Approve = '',
     [int]$MinFreeMb = -1,
     [int]$FreshHours = 0,
+    [string]$NetHost = 'api.cloudflare.com',
+    [int]$NetWaitMinutes = 120,
     [switch]$NoClipboard
 )
 
@@ -193,6 +199,42 @@ if ($Apply) {
 # -FreshHours (L236): the planner of every pair reads it and refuses a feed file older than that.
 if ($FreshHours -gt 0) { $env:GW_FEED_MAX_AGE_HOURS = [string]$FreshHours; Write-Host ('Μόνο feeds που κατέβηκαν τις τελευταίες {0} ώρες (L236).' -f $FreshHours) -ForegroundColor Cyan }
 $results = @()
+# L370 (24 Dec 2026): the owner's internet was off for a while and 91 of 125 shops failed one after another within minutes.
+$script:netLeft = $NetWaitMinutes * 60
+function Test-Net {
+    $c = New-Object System.Net.Sockets.TcpClient
+    try {
+        $ar = $c.BeginConnect($NetHost, 443, $null, $null)
+        if (-not $ar.AsyncWaitHandle.WaitOne(8000)) { return $false }
+        $c.EndConnect($ar)
+        return $true
+    } catch { return $false } finally { $c.Close() }
+}
+function Wait-Net {
+    if (Test-Net) { return $true }
+    Write-Host ('Δεν υπάρχει σύνδεση ({0}, {1}). Περιμένω να γυρίσει το ίντερνετ, έως {2} λεπτά ακόμη. Μην κλείσεις το παράθυρο.' -f $NetHost, (Get-Date -Format 'HH:mm'), [int]($script:netLeft / 60)) -ForegroundColor Yellow
+    while ($script:netLeft -gt 0) {
+        Start-Sleep -Seconds 30
+        $script:netLeft = $script:netLeft - 30
+        if (Test-Net) { Write-Host ('Η σύνδεση γύρισε ({0}). Συνεχίζω.' -f (Get-Date -Format 'HH:mm')) -ForegroundColor Green; return $true }
+    }
+    return $false
+}
+# One import of the batch: its exit code in $script:jobExit.
+function Run-Import([string[]]$jobArgs) {
+    $script:jobExit = 4
+    if (-not $Apply) { & $exe @jobArgs; $script:jobExit = $LASTEXITCODE; return }
+    if (-not (Wait-Net)) { Write-Host 'Χωρίς σύνδεση: αυτό το κατάστημα δεν ξεκίνησε, δεν άλλαξε τίποτα.' -ForegroundColor Red; return }
+    & $exe @jobArgs
+    $script:jobExit = $LASTEXITCODE
+    if (@(4, 11, 12) -contains $script:jobExit) {
+        Start-Sleep -Seconds 10
+        if (-not (Wait-Net)) { return }
+        Write-Host ('Σταμάτησε με exit {0} (σύνδεση ή Cloudflare). Μία ακόμη προσπάθεια.' -f $script:jobExit) -ForegroundColor Yellow
+        & $exe @jobArgs
+        $script:jobExit = $LASTEXITCODE
+    }
+}
 $n = 0
 foreach ($pair in $list) {
     $n++
@@ -206,8 +248,8 @@ foreach ($pair in $list) {
     # The one phrase covers it: the tool gets its own exact phrase (Latin EGKRINO, the same phrase without Greek letters
     # on the command line).
     if ($Apply) { $a += @('-Apply', '-Approve', ('EGKRINO {0} {1}' -f $parts[0].ToUpper(), $parts[1].ToUpper())) }
-    & $exe @a
-    $results += ('{0} -> {1}: exit {2}' -f $parts[0], $parts[1].ToUpper(), $LASTEXITCODE)
+    Run-Import $a
+    $results += ('{0} -> {1}: exit {2}' -f $parts[0], $parts[1].ToUpper(), $script:jobExit)
 }
 
 # Clean-ups after the imports (e.g. the old one-card-per-size Viaduct rows, once the new cards are on the site).
@@ -231,8 +273,8 @@ foreach ($e in $siteList) {
     if ($Archive) { $a += @('-Archive', $Archive) }
     if ($Apply) { $a += @('-Apply', '-Approve', ('EGKRINO {0} IMPORT' -f $e.site.ToUpper())) }
     if ($Apply -and $PaidPlan -and ($paidSites -contains $e.site)) { $a += '-PaidPlan' }
-    & $exe @a
-    $results += ('{0} ({1}): exit {2}' -f $e.site.ToUpper(), $e.only, $LASTEXITCODE)
+    Run-Import $a
+    $results += ('{0} ({1}): exit {2}' -f $e.site.ToUpper(), $e.only, $script:jobExit)
 }
 
 # Technology Gear World has its own tools (another database layout): its plan, or its import (covered by the one phrase).
