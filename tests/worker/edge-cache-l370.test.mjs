@@ -1,4 +1,4 @@
-// L369 (24 Dec 2026): the Hub's search cut big sites (Home, Sporty, Women's) off, and the answer they were making was
+// L370 (24 Dec 2026): the Hub's search cut big sites (Home, Sporty, Women's) off, and the answer they were making was
 // lost with the request (Cloudflare: clientDisconnected). withEdgeCache now makes the answer inside ctx.waitUntil, so it
 // finishes and its copies are kept for the next ask, also when the caller stopped waiting.
 import { test } from 'node:test';
@@ -23,7 +23,7 @@ function withCaches(c, fn) {
 }
 const KEY = 'https://homegearworld.com/api/products?search=lamp&gw-view=gb';
 
-test('L369: the answer and its two copies are one task given to ctx.waitUntil', async () => {
+test('L370: the answer and its two copies are one task given to ctx.waitUntil', async () => {
   const c = memCache();
   await withCaches(c, async () => {
     const tasks = [];
@@ -38,7 +38,7 @@ test('L369: the answer and its two copies are one task given to ctx.waitUntil', 
   });
 });
 
-test('L369: a caller that stops waiting: the answer still finishes and the next ask gets the copy', async () => {
+test('L370: a caller that stops waiting: the answer still finishes and the next ask gets the copy', async () => {
   const c = memCache();
   await withCaches(c, async () => {
     const tasks = [];
@@ -58,7 +58,7 @@ test('L369: a caller that stops waiting: the answer still finishes and the next 
   });
 });
 
-test('L369: no ctx.waitUntil: the answer as before and nothing is kept; an error is not hidden', async () => {
+test('L370: no ctx.waitUntil: the answer as before and nothing is kept; an error is not hidden', async () => {
   const c = memCache();
   await withCaches(c, async () => {
     const res = await withEdgeCache(new Request('https://homegearworld.com/x'), {}, async () => new Response('ok'), {}, KEY);
@@ -68,7 +68,7 @@ test('L369: no ctx.waitUntil: the answer as before and nothing is kept; an error
   });
 });
 
-test('L369: only a 200 answer is kept', async () => {
+test('L370: only a 200 answer is kept', async () => {
   const c = memCache();
   await withCaches(c, async () => {
     const tasks = [];
@@ -79,6 +79,6 @@ test('L369: only a 200 answer is kept', async () => {
   });
 });
 
-test('L369: the lesson is written', () => {
-  assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\| L369 \|/);
+test('L370: the lesson is written', () => {
+  assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\| L370 \|/);
 });

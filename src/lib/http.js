@@ -123,7 +123,7 @@ export async function withEdgeCache(request, ctx, produce, env, keyUrl = request
   // fresh answer's header is kept beside it (KEEP_HEADER, as withPathCache does) and put back here.
   if (hit) return restoreClientCache(hit);
   const staleKey = new Request(staleKeyUrl(keyUrl), { method: 'GET' });
-  // L369 (24 Dec 2026): the answer is made inside ctx.waitUntil, together with its two copies. An ask whose caller stopped
+  // L370 (24 Dec 2026): the answer is made inside ctx.waitUntil, together with its two copies. An ask whose caller stopped
   // waiting (the Hub's search cut big sites off after 4.5 s, then 7 s; Cloudflare logged them as clientDisconnected) still
   // finishes, for up to 30 s, and its copy is there for the next ask instead of being lost with the cut-off request.
   const canWait = Boolean(ctx && typeof ctx.waitUntil === 'function');
