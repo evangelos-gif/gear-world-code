@@ -1,0 +1,40 @@
+# Refresh of the older sites, Thursday 24 Dec 2026, chat 3 (lessons L369): the Linkwise shops whose products are dated
+# 11 Dec 2026 (they were one day too new for refresh-weekly-1222b.txt; hidden from 10 Jan 2027 without this). The biggest,
+# VidaXL.gr, last. Left out, no feed can refresh them: Bloomingdales (Rakuten 37206 is still the file of 24 Oct 2026), Fila,
+# OGStreetwear, Didriksons, Tsar Bomba, Otra, Extreme Comfort, Sleep and Beyond, Serwall (not in Awin's feed list), Vincasa
+# and the bio-fireplace shops (Daisycon gives no feed), Homespace (its own file), InStock UK and Cronjager (no import rule).
+lw-14094:wgw  # Notino GR: 69617 products, newest 2026-12-11
+lw-14111:wgw  # iQueens GR: 15705 products, newest 2026-12-11
+lw-13808:wgw  # Gruppo Mossialos GR: 3564 products, newest 2026-12-11
+lw-13999:wgw  # Go Glam GR: 2029 products, newest 2026-12-11
+lw-13914:wgw  # Finetsato GR: 1577 products, newest 2026-12-11
+lw-14135:wgw  # Rodanos GR: 1487 products, newest 2026-12-11
+lw-14085:wgw  # Gatsas Jewellery GR: 1470 products, newest 2026-12-11
+lw-13878:wgw  # Fitrakis Shoes GR: 1429 products, newest 2026-12-11
+lw-13953:wgw  # Cuoro GR: 1342 products, newest 2026-12-11
+lw-14151:wgw  # All About Beauty GR: 995 products, newest 2026-12-11
+lw-13962:wgw  # Enzzo GR: 822 products, newest 2026-12-11
+lw-14161:wgw  # Off The Peg by Global Influence GR: 367 products, newest 2026-12-11
+lw-13886:wgw  # COSSELIE GR: 292 products, newest 2026-12-11
+lw-14174:wgw  # Dazzle GR: 275 products, newest 2026-12-11
+lw-14076:wgw  # W7 Makeup GR: 262 products, newest 2026-12-11
+lw-14021:wgw  # TWIG GR: 116 products, newest 2026-12-11
+lw-14067:wgw  # Bionike GR: 89 products, newest 2026-12-11
+lw-14041:wgw  # Zebras and Libras GR: 68 products, newest 2026-12-11
+lw-14035:wgw  # PELION Natural Luxury GR: 67 products, newest 2026-12-11
+lw-13910:wgw  # L ADIOPIS GR: 14 products, newest 2026-12-11
+lw-13808:mgw  # Gruppo Mossialos GR: 5264 products, newest 2026-12-11
+lw-14094:mgw  # Notino GR: 4634 products, newest 2026-12-11
+lw-13974:mgw  # VARDA GR: 2509 products, newest 2026-12-11
+lw-14043:mgw  # XXXL Leo GR: 1543 products, newest 2026-12-11
+lw-13812:mgw  # Koutsoubidis GR: 790 products, newest 2026-12-11
+lw-14088:mgw  # Gounas GR: 714 products, newest 2026-12-11
+lw-13948:mgw  # BIG SHOES GR: 458 products, newest 2026-12-11
+lw-14024:mgw  # B-Soft Shoes GR: 313 products, newest 2026-12-11
+lw-14120:mgw  # Mengroomer GR: 15 products, newest 2026-12-11
+lw-13803:mgw  # SeeWhatEyeSee GR: 2 products, newest 2026-12-11
+lw-14137:kgw  # So and Jos GR: 2552 products, newest 2026-12-11
+lw-14123:kgw  # Minipini GR: 461 products, newest 2026-12-11
+lw-14011:hgw  # Dendron GR: 4139 products, newest 2026-12-11
+lw-14091:hgw  # alleop GR: 1521 products, newest 2026-12-11
+lw-14113:hgw  # VidaXL.gr GR: 256058 products, newest 2026-12-11

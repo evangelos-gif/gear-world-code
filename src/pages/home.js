@@ -1,13 +1,76 @@
 import { html, raw } from '../lib/html.js';
-import { categoryPath, formatDate } from '../lib/text.js';
-import { page, productGrid, searchForm, icon, absolute, asset, categoryImage, tr } from './layout.js';
+import { categoryPath, productPath, formatDate, truncate } from '../lib/text.js';
+import { page, productGrid, searchForm, icon, absolute, asset, categoryImage, tr, priceTag, rrpTag, viewAt } from './layout.js';
 
-export function homePage(site, data) {
+// ---- The card of the day (lessons L366) ----
+// Owner, 23 Dec 2026 (chat 1's block 14:20, idea 6): one product at the top of the home page, chosen by itself every day
+// from what the page has already read (no new database read): the "Below RRP" list first (in stock, at least 5% under the
+// feed's RRP), else the newest products. Only a product whose price was checked in the last DAY_FRESH_HOURS hours, in stock,
+// with a photo, and in the visitor's view (the lists are read for the view, so the retailer delivers to the visitor). The
+// day is London's: the pick changes at midnight there. "Pick of the day" with "Below RRP" for a product under its RRP,
+// otherwise "Idea of the day"; never "deal", a percentage, "Was" or "sale" (lessons L107). The card's button is the
+// product's own /out/ link with ?b=day, so the click record ("<site>-<id>-day") tells it apart. The product is not shown
+// again in the lists below it (L03).
+export const DAY_FRESH_HOURS = 48;
+export const DAY_MARK = 'day';
+const londonDay = now => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
+const seenAt = p => {
+  const s = String((p && p.last_seen_at) || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return NaN;
+  const iso = s.includes('T') ? s : s.replace(' ', 'T');
+  return Date.parse(/[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`);
+};
+export function dayPick(data, now = Date.now()) {
+  const fresh = p => {
+    const t = seenAt(p);
+    return Number(p.in_stock) === 1 && /^https:\/\//i.test(String(p.image_url || '')) && Number(p.price) > 0
+      && Number.isFinite(t) && t <= now + 3600000 && now - t <= DAY_FRESH_HOURS * 3600000;
+  };
+  const below = p => Number(p.was_price) > Number(p.price);
+  const day = Math.floor(Date.parse(`${londonDay(now)}T00:00:00Z`) / 86400000);
+  const choose = list => {
+    const ok = list.filter(fresh).sort((a, b) => Number(a.id) - Number(b.id));
+    return ok.length ? ok[day % ok.length] : null;
+  };
+  const deal = choose((data.deals || []).filter(below));
+  if (deal) return { product: deal, kind: 'pick' };
+  const idea = choose(data.newest || []);
+  return idea ? { product: idea, kind: 'idea' } : null;
+}
+
+function dayCard(site, pick) {
+  const p = pick.product;
+  const path = productPath(p);
+  const rrp = pick.kind === 'pick' ? rrpTag(site, p) : '';
+  const checked = formatDate(p.last_seen_at, site.locale);
+  return html`<section class="wrap section day-pick" aria-labelledby="day-h" data-day="${pick.kind}">
+  <div class="day-card">
+    <a class="day-photo" href="${path}"><img src="${p.image_url}" alt="" width="320" height="320" decoding="async" referrerpolicy="no-referrer"></a>
+    <div class="day-text">
+      <h2 id="day-h" class="day-title">${pick.kind === 'pick' ? 'Pick of the day' : 'Idea of the day'}</h2>
+      ${pick.kind === 'pick' ? html`<p class="day-badge">Below RRP</p>` : ''}
+      ${p.brand ? html`<p class="label-brand" translate="no">${p.brand}</p>` : ''}
+      <p class="day-name"><a href="${path}" translate="no">${truncate(p.product_name, 110)}</a></p>
+      <p class="label-price">${priceTag(site, p.price, p.currency)}${rrp ? html` ${rrp}` : ''}</p>
+      <p class="day-facts"><span>Sold by</span> <span translate="no">${p.retailer}</span>${checked ? html` · <span>Price checked</span> <time datetime="${String(p.last_seen_at).slice(0, 10)}">${checked}</time>` : ''}</p>
+    </div>
+    <p class="day-actions">
+      <a class="btn btn-deal" href="/out/${p.id}?b=${DAY_MARK}" rel="sponsored nofollow noopener" target="_blank">${viewAt(p.retailer)}</a>
+      <a class="btn btn-outline" href="${path}">See the product</a>
+    </p>
+  </div>
+</section>`;
+}
+
+export function homePage(site, data, now = Date.now()) {
   const fmt = n => new Intl.NumberFormat(site.locale).format(n);
+  // L366: the card of the day first, and not again in the lists below.
+  const pick = dayPick(data, now);
+  const pickId = pick ? Number(pick.product.id) : 0;
   // Each product appears once on the page (L03): products below their RRP first, then new products not already shown.
   // "Below RRP" (lessons L107): the feed's RRP is not a previous price, so the list never says "price drop".
-  const deals = data.deals.slice(0, 8);
-  const newest = data.newest.filter(p => !deals.some(d => d.id === p.id)).slice(0, 8);
+  const deals = data.deals.filter(p => Number(p.id) !== pickId).slice(0, 8);
+  const newest = data.newest.filter(p => Number(p.id) !== pickId && !deals.some(d => d.id === p.id)).slice(0, 8);
   const hero = site.heroImage;
   const retailerCount = data.retailers.length;
   const body = html`
@@ -20,11 +83,12 @@ export function homePage(site, data) {
     ${searchForm(site, '', 'hero-search')}
     <p class="hero-actions">
       <a class="btn btn-gold" href="#cats-h">Browse by category</a>
-      ${deals.length ? html`<a class="btn btn-outline" href="/deals/">Below RRP</a>` : ''}
+      ${data.deals.length ? html`<a class="btn btn-outline" href="/deals/">Below RRP</a>` : ''}
     </p>
     ${data.lastUpdated ? html`<p class="hero-facts">${tr('Prices last updated {0}.', { date: String(data.lastUpdated).slice(0, 10), text: formatDate(data.lastUpdated, site.locale) })}</p>` : ''}
   </div>
 </section>
+${pick ? dayCard(site, pick) : ''}
 
 <section class="stats" aria-label="In numbers">
   <ul class="stats-list">

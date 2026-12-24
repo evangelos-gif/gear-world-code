@@ -7022,10 +7022,52 @@ $env:GW_FAKE_FAIL = ''
 $shCode = $LASTEXITCODE
 $shText = & $shLast
 Check ($shCode -eq 0 -and (& $shLines).Count -eq 2 -and $shText.Contains('ΕΤΟΙΜΟ') -and -not $shText.Contains('ΤΕΛΕΙΩΣΕ ΜΕ ΛΑΘΗ')) 'L328: -KeepGoing with nothing failing: ready (exit 0)'
+# L368 (owner, 23 Dec 2026: «ola me mia egrisi»): -BackupDatabases - after the sites and the Hub, whatever happened
+# to them, gw-backup.ps1 -OnlyDatabases with its own phrase, all under ONE phrase that names the backup's drive.
+$shFakeBackup = "param([switch]`$Apply, [string]`$Approve = '', [string]`$Target = '', [string]`$OnlyDatabases = '', [string]`$OutDir = '', [switch]`$NoClipboard)`r`n" +
+    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value ('backup|' + `$Approve + '|' + `$Target + '|' + `$OnlyDatabases + '|' + `$Apply.IsPresent + '|' + `$NoClipboard.IsPresent) -Encoding UTF8`r`n" +
+    "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
+    "Set-Content -LiteralPath (Join-Path `$OutDir ('GW_BACKUP_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value 'fake backup report' -Encoding UTF8`r`n" +
+    "if (`$env:GW_FAKE_FAIL -eq 'backup') { exit 3 }`r`nexit 0`r`n"
+Write-Utf8 (Join-Path $shDir 'gw-backup.ps1') $shFakeBackup
+$shDbs = 'gear-world-prices,mega-stores-gear-world-catalog'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB' | Out-Null
+Check ($LASTEXITCODE -eq 1 -and (& $shLines).Count -eq 0) 'L368: with a backup, the phrase without it is not enough, nothing runs'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases 'gear-world-prices,Bad_Name' -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
+Check ($LASTEXITCODE -eq 2 -and (& $shLines).Count -eq 0) 'L368: a wrong database name: nothing runs (exit 2)'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'egkrino all updates kai hub kai backup d' | Out-Null
+$shCode = $LASTEXITCODE
+$shRuns = @(& $shLines)
+$shText = & $shLast
+Check ($shCode -eq 0 -and $shRuns.Count -eq 3) ('L368: one phrase runs the sites, the Hub and the backup, ran ' + $shRuns.Count)
+Check ($shRuns.Count -eq 3 -and $shRuns[0].StartsWith('batch|apply|EGKRINO ALL UPDATES|') -and $shRuns[1].StartsWith('run|' + $shRef + '|gwh-hub-all|') -and $shRuns[2] -eq ('backup|EGKRINO BACKUP D|D:\GearWorldBackup|' + $shDbs + '|True|True')) 'L368: in that order; the backup with its own phrase, the drive and only those databases'
+Check ($shText.Contains('fake backup report') -and $shText.Contains('και το backup των βάσεων έγινε')) 'L368: the report has the end of the backup and says it was done'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'batch'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ HUB ΚΑΙ BACKUP D' | Out-Null
+$shCode = $LASTEXITCODE
+$shRuns = @(& $shLines)
+Check ($shCode -eq 12 -and $shRuns.Count -eq 2 -and $shRuns[0].StartsWith('batch|') -and $shRuns[1].StartsWith('backup|')) 'L368: sites that stop (no -KeepGoing): no Hub, but the backup still runs (exit 12)'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'backup'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
+$shCode = $LASTEXITCODE
+$shText = & $shLast
+Check ($shCode -eq 12 -and (& $shLines).Count -eq 3 -and $shText.Contains('ΠΡΟΒΛΗΜΑ στο backup') -and $shText.Contains('το backup όχι')) 'L368: a backup that fails: exit 12, the sites and the Hub are up, the report says so'
+Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $shDir 'gw-backup.ps1') -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
+Check ($LASTEXITCODE -eq 8 -and (& $shLines).Count -eq 0) 'L368: without gw-backup.ps1 in the version nothing runs (exit 8)'
 $env:GW_FAKE_FAIL = ''
 $env:GW_FAKE_LOG = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -OutDir $shOut -NoClipboard | Out-Null
 Check ($LASTEXITCODE -eq 0) 'L321: the real sites-update-all.ps1 and gw-run.ps1 are in this version'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -BackupDatabases 'gear-world-prices,mega-stores-gear-world-catalog' -OutDir $shOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0) 'L368: the real gw-backup.ps1 is in this version too'
 Remove-Item -LiteralPath $shw -Recurse -Force -ErrorAction SilentlyContinue
 
 # L131: sites-update-all.ps1 - the 13 sites and the Group with ONE approval (owner, 14 Nov 2026). Fake site tools record
@@ -8452,6 +8494,19 @@ try {
         $asSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($asTool + '.ps1')))
         Check ($asSrc.Contains('[string]$AcceptSmaller') -and $asSrc.Contains('$acceptIds -contains') -and $asSrc.Contains('-AcceptSmaller, L354') -and $asSrc.Contains('$newRows -lt ($oldRows / 2)')) ('{0} (L354): below half the rows the old copy stays, unless the owner accepts that shop with -AcceptSmaller' -f $asTool)
     }
+    # 24 Dec 2026 (L369): the shops of -Sites too: -Sites from a file, a Daisycon run per currency or country, and a shop
+    # whose file has a country in its name (DAISYCON_18704_NL) counts as fresh by it.
+    $ovIdsFake2 = "process.stdout.write('{`"pairs`":0,`"awin`":[],`"daisycon`":[],`"cj`":[],`"rakuten`":[],`"adtraction`":[],`"linkwise`":[],`"other`":[],`"daisyconGroups`":[{`"country`":`"`",`"currency`":`"EUR`",`"ids`":[`"17002`",`"20822`"]},{`"country`":`"NL`",`"currency`":`"`",`"ids`":[`"18704`"]}]}');"
+    [System.IO.File]::WriteAllText((Join-Path $ovTools 'pairs-feed-ids.mjs'), $ovIdsFake2, (New-Object System.Text.UTF8Encoding($false)))
+    foreach ($f in @('DAISYCON_17002.csv.gz', 'DAISYCON_18704_NL.csv.gz')) { [System.IO.File]::WriteAllText((Join-Path $ovArch $f), 'x') }
+    $ovSitesFile = Join-Path $ovDir 'sites.txt'
+    [System.IO.File]::WriteAllText($ovSitesFile, "# head`r`nsgw:17002  # PUMA ES`r`nsgw:18704  # Trail NL`r`n")
+    if (Test-Path -LiteralPath $env:GW_OV_LOG) { Remove-Item -LiteralPath $env:GW_OV_LOG -Force }
+    & $ovExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ovTools 'overnight-import.ps1') -NoUpdates -IdsFromPairs -Sites ('file:' + $ovSitesFile) -PaidPlan -Archive $ovArch -OutDir $ovOut -NoClipboard -Apply -Approve 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS' | Out-Null
+    $code = $LASTEXITCODE
+    $c = OV-Calls
+    Check ($code -eq 0 -and $c.Contains('country= currency=EUR adv= prog=17002,20822 ') -and $c.Contains('country=NL currency= adv= prog=18704 ')) 'overnight import -Sites from a file (L369): Daisycon runs once per currency and once per country'
+    Check ($c.Contains('legacy-import-batch apply=True approve=EGKRINO ALL IMPORTS pairs=none sites=sgw:17002,sgw:18704 paid=True')) 'overnight import (L369): both shops are imported, the one with a country in its file name too'
     Remove-Item -LiteralPath (Join-Path $ovTools 'pairs-feed-ids.mjs') -Force
     Check ((Run-OV @('-NoUpdates', '-IdsFromPairs', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import -IdsFromPairs: without the lists nothing runs'
     # 16 Dec 2026 (L323): ATP Autoteile DE stopped at SQL file 172 of 251 on "File could not be uploaded ... InternalError".

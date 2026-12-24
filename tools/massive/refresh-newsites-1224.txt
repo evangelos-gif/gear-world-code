@@ -1,0 +1,111 @@
+# Refresh of the seven newer sites, Thursday 24 Dec 2026, chat 3 (lessons L369): every shop outside Awin whose products are
+# dated 8-9 Dec 2026 (hidden from 7 Jan 2027 without this), plus three small Awin shops with old dates. Made from the sites'
+# databases, not typed. Run: tools/overnight-import.ps1 -NoUpdates -IdsFromPairs -PaidPlan
+#   -Pairs 'file:tools/massive/refresh-legacy-1224.txt' -Sites 'file:tools/massive/refresh-newsites-1224.txt'
+vgw:21367  # daisycon WITTCHEN DE: 349 products, newest 2026-12-08
+vgw:12705  # linkwise Samsonite GR: 327 products, newest 2026-12-08
+vgw:6163383  # cj Carl Friedrik UK: 20 products, newest 2026-12-08
+vgw:12870  # linkwise Terra Nation GR: 17 products, newest 2026-12-08
+zgw:20686  # daisycon Petgamma NL: 9333 products, newest 2026-12-09
+zgw:3366  # daisycon Plein.nl NL: 7684 products, newest 2026-12-08
+zgw:14720  # daisycon Plein.be BE: 7326 products, newest 2026-12-09
+zgw:20805  # daisycon Miscota IE: 4898 products, newest 2026-12-09
+zgw:22091  # daisycon Miscota UK: 4433 products, newest 2026-12-09
+zgw:22024  # daisycon Miscota ES: 3333 products, newest 2026-12-09
+zgw:22028  # daisycon Miscota DE: 3320 products, newest 2026-12-09
+zgw:22027  # daisycon Miscota FR: 2763 products, newest 2026-12-09
+zgw:11465  # linkwise PetShop4u GR: 1234 products, newest 2026-12-08
+zgw:15904  # daisycon MaJa Koi NL: 785 products, newest 2026-11-29
+zgw:20860  # daisycon Hanako Koi DE: 651 products, newest 2026-12-09
+zgw:7127091  # cj Raw Paws Pet Food US: 139 products, newest 2026-12-08
+zgw:53633  # rakuten Paw.com US: 49 products, newest 2026-12-08
+zgw:77952  # awin Petlibro UK: 15 products, newest 2026-12-22
+pgw:16834  # daisycon Valhalla Board Games NL: 999 products, newest 2026-12-08
+pgw:12734  # daisycon Ubisoft NL: 762 products, newest 2026-12-08
+pgw:14378  # daisycon Ubisoft DE: 737 products, newest 2026-12-08
+pgw:18282  # daisycon Ubisoft FR: 636 products, newest 2026-12-08
+pgw:13299  # daisycon Razer EU: 431 products, newest 2026-12-08
+pgw:14538  # daisycon Ubisoft ES: 403 products, newest 2026-12-08
+pgw:14537  # daisycon Ubisoft IT: 339 products, newest 2026-12-08
+bgw:20164  # daisycon Chromeburner: 15000 products, newest 2026-12-08
+bgw:20100  # daisycon Chromeburner NL: 15000 products, newest 2026-12-08
+bgw:21017  # daisycon Alpinestars DE: 5148 products, newest 2026-12-08
+bgw:21020  # daisycon Alpinestars: 3689 products, newest 2026-12-08
+bgw:19448  # daisycon MKC Moto DE: 2102 products, newest 2026-12-08
+bgw:14020  # linkwise ZAPS Batteries GR: 118 products, newest 2026-12-08
+bgw:7954971  # cj FRP Moto US: 80 products, newest 2026-12-08
+bgw:11476  # linkwise Battery Park GR: 49 products, newest 2026-12-08
+bgw:13614  # linkwise Motovyzas GR: 31 products, newest 2026-12-08
+bgw:13905  # linkwise EMW GR: 2 products, newest 2026-12-08
+agw:302  # linkwise SavelTrade GR: 6556 products, newest 2026-12-08
+agw:11791  # linkwise DealsShop GR: 1477 products, newest 2026-12-08
+agw:7897821  # cj Nilight US: 493 products, newest 2026-12-08
+agw:7455332  # cj OEDRO US: 346 products, newest 2026-12-21
+agw:14020  # linkwise ZAPS Batteries GR: 268 products, newest 2026-12-08
+agw:7686542  # cj KSP Performance US: 199 products, newest 2026-12-08
+agw:11476  # linkwise Battery Park GR: 91 products, newest 2026-12-08
+agw:86861  # awin AUTO-VOX: 27 products, newest 2026-12-14
+tgw:20160  # daisycon refurbed NL: 20000 products, newest 2026-12-08
+tgw:101  # linkwise Unique Shop GR: 18051 products, newest 2026-12-08
+tgw:14153  # linkwise The iStore.gr GR: 5312 products, newest 2026-12-08
+tgw:12698  # daisycon Alternate BE: 3683 products, newest 2026-12-08
+tgw:19662  # daisycon Phonecases 3D EU: 3000 products, newest 2026-12-08
+tgw:9711  # daisycon Remarkt NL: 2250 products, newest 2026-12-08
+tgw:2393553  # cj OtterBox US: 2170 products, newest 2026-12-08
+tgw:8023201  # cj Creality US: 1625 products, newest 2026-12-08
+tgw:12933  # daisycon Acculaders.nl NL: 1579 products, newest 2026-12-08
+tgw:6242886  # cj VIVIDSTORM US: 1257 products, newest 2026-12-08
+tgw:19060  # daisycon iRepairshop BE: 1204 products, newest 2026-12-08
+tgw:7951347  # cj TORRAS US: 808 products, newest 2026-12-08
+tgw:43027  # rakuten AmScope US: 684 products, newest 2026-12-08
+tgw:7918281  # cj Ugreen UK: 440 products, newest 2026-12-08; Ugreen DE: 121 products, newest 2026-12-08; Ugreen US: 119 products, newest 2026-12-08; Ugreen EU: 37 products, newest 2026-12-08; Ugreen FR: 34 products, newest 2026-12-08
+tgw:11791  # linkwise DealsShop GR: 426 products, newest 2026-12-08
+tgw:7382109  # cj Soundcore US: 183 products, newest 2026-12-08
+tgw:15574  # daisycon Teufel NL: 146 products, newest 2026-12-08
+tgw:18088  # daisycon Quadcopter-shop NL: 100 products, newest 2026-12-08
+tgw:7895424  # cj Aurzen US: 37 products, newest 2026-12-08
+tgw:39536  # rakuten Mac of All Trades US: 17 products, newest 2026-12-08
+tgw:377  # linkwise Vour.gr GR: 11 products, newest 2026-12-08
+tgw:6642205  # cj VAIO US: 9 products, newest 2026-12-08
+tgw:12398  # linkwise Stark Stores GR: 5 products, newest 2026-12-08
+tgw:13939  # linkwise H2OnlyBattery GR: 4 products, newest 2026-12-08
+sgw:11706  # linkwise Mybrand.shoes GR: 21990 products, newest 2026-12-08
+sgw:17002  # daisycon PUMA ES: 15939 products, newest 2026-12-08
+sgw:20822  # daisycon Sportsprofi DE: 7119 products, newest 2026-12-08
+sgw:16868  # daisycon Herqua Sports NL: 6976 products, newest 2026-12-08
+sgw:43953  # rakuten JD Sports US: 6000 products, newest 2026-12-08
+sgw:13202  # linkwise e-tennis GR: 3247 products, newest 2026-12-08
+sgw:12168  # daisycon Fietsparadijs.com NL: 2691 products, newest 2026-12-08
+sgw:14485  # daisycon Zwemshop.com BE: 1899 products, newest 2026-12-08
+sgw:12687  # linkwise Mandellos Sports GR: 1802 products, newest 2026-12-08
+sgw:4671299  # cj Play Baseball US: 1755 products, newest 2026-12-08
+sgw:12934  # daisycon Fietstas.com NL: 1628 products, newest 2026-12-08
+sgw:13926  # linkwise Rundome GR: 1506 products, newest 2026-12-08
+sgw:13222  # linkwise Proteinstar GR: 1364 products, newest 2026-12-08
+sgw:22409  # daisycon TT Shop DE: 1236 products, newest 2026-12-08
+sgw:23314  # daisycon Wilson: 1189 products, newest 2026-12-08
+sgw:12194  # linkwise SportsPoint GR: 1164 products, newest 2026-12-08
+sgw:13324  # linkwise Slamdunk GR: 1133 products, newest 2026-12-08
+sgw:18704  # daisycon Trail NL: 1008 products, newest 2026-12-08
+sgw:13884  # linkwise Siontis Athletics GR: 854 products, newest 2026-12-08
+sgw:20885  # daisycon Wanderschuhe DE: 603 products, newest 2026-12-08
+sgw:12516  # linkwise The Lady GR: 233 products, newest 2026-12-08
+sgw:14070  # linkwise Vasiliki World GR: 227 products, newest 2026-12-08
+sgw:6050938  # cj Vevor FR: 223 products, newest 2026-12-08
+sgw:1281  # daisycon Sinner NL: 216 products, newest 2026-12-08
+sgw:13911  # linkwise Kalousos GR: 188 products, newest 2026-12-08
+sgw:14372  # daisycon Donnay.nl NL: 183 products, newest 2026-12-08
+sgw:13806  # linkwise Athlos Sport GR: 172 products, newest 2026-12-08
+sgw:5857  # daisycon Topsnowshop.nl NL: 164 products, newest 2026-12-08
+sgw:13712  # linkwise Carpe Diem GR: 153 products, newest 2026-12-08
+sgw:18008  # daisycon Tafeltennistafel.nl NL: 76 products, newest 2026-12-08
+sgw:19068  # daisycon Padeldiscount NL: 54 products, newest 2026-12-09
+sgw:13276  # linkwise Vactive GR: 53 products, newest 2026-12-08
+sgw:20256  # daisycon Liforme: 52 products, newest 2026-12-08
+sgw:11908  # awin AsVIVA DE: 49 products, newest 2026-12-04
+sgw:13076  # daisycon Topoutdoorshop.nl NL: 45 products, newest 2026-12-08
+sgw:18007  # daisycon Voetbaltafel.nl NL: 38 products, newest 2026-12-08
+sgw:7973154  # cj Alpenhaus US: 17 products, newest 2026-12-08
+sgw:50525  # rakuten Currex US: 12 products, newest 2026-12-08
+sgw:13905  # linkwise EMW GR: 10 products, newest 2026-12-08
+sgw:54206  # rakuten Born Active UK: 6 products, newest 2026-12-08

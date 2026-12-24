@@ -137,6 +137,22 @@ function photoGallery(product, extras) {
     </div>`;
 }
 
+// ---- The button that stays on a phone's screen (lessons L365) ----
+// Owner, 23 Dec 2026 (chat 1's block 14:10, idea 1: more people pressing the button): on a phone the price and the button
+// to the retailer stay at the bottom of the screen while the visitor reads the page. Only on a product page the visitor may
+// see (never on the page with a "does not deliver" or "no price check" notice, hiddenProductPage), only on a narrow screen
+// (the site CSS, .buy-bar), never in print, and hidden while the compare bar is open (body.has-compare-bar). The same
+// button as the big one: the same /out/ link with ?b=bar, so the click record (affiliate_clicks.click_ref "<site>-<id>-bar")
+// tells the two apart; the clickref sent to Awin does not change. No JavaScript.
+export const BUY_BAR_MARK = 'bar';
+function buyBar(site, product) {
+  const checked = formatDate(product.last_seen_at, site.locale);
+  return html`<div class="buy-bar" data-buy-bar>
+    <p class="buy-bar-what"><span class="buy-bar-price">${priceTag(site, product.price, product.currency)}</span>${checked ? html`<span class="buy-bar-checked">Price checked <time datetime="${String(product.last_seen_at).slice(0, 10)}">${checked}</time></span>` : ''}</p>
+    <a class="btn btn-deal buy-bar-btn" href="/out/${product.id}?b=${BUY_BAR_MARK}" rel="sponsored nofollow noopener" target="_blank">${viewAt(product.retailer)}</a>
+  </div>`;
+}
+
 // history: the price history of this product (src/lib/price-history.js), or null: no block, the page as before.
 // opts.noindex: the index allowlist is in force and this product is not on it (src/lib/seo-index.js): the same page for
 // visitors, noindex,follow for search engines (its canonical still itself).
@@ -254,6 +270,7 @@ export function productPage(site, product, category, similar, offers = [], yd = 
     <h2 id="sim-h">Similar products</h2>
     ${productGrid(site, similar)}
   </section>` : ''}
+  ${buyBar(site, product)}
 </div>`;
 
   return page(site, {
@@ -265,6 +282,8 @@ export function productPage(site, product, category, similar, offers = [], yd = 
     ogImage: product.image_url,
     ...(opts && opts.noindex ? { robots: 'noindex,follow' } : {}),
     currentCategory: category ? category.slug : '',
+    // L365: room at the bottom of a phone's screen for the button that stays there.
+    bodyClass: 'has-buy-bar',
     body,
     schema: [productSchema, breadcrumbSchema(site, crumbs)]
   });

@@ -6,7 +6,7 @@ import { verifyTurnstile, rateLimit, isBot, safeEqual, shutOut } from './lib/sec
 import { productPath, categoryPath } from './lib/text.js';
 import { seoIndexOn, deepListPage } from './lib/seo-index.js';
 import * as db from './db.js';
-import { homePage } from './pages/home.js';
+import { homePage, dayPick } from './pages/home.js';
 import { categoryPage, searchPage, dealsPage, readListingParams, hasFilters } from './pages/listing.js';
 import { productPage, hiddenProductPage } from './pages/product.js';
 import { comparePage, parseCompareIds } from './pages/compare.js';
@@ -16,9 +16,9 @@ import { translationsFor } from './lib/hub.js';
 import { offersIndexPage, retailerOffersPage, OFFERS_PATH } from './pages/offers.js';
 import { findPromo, promoViewSite } from './lib/promos.js';
 import { campaignRefs } from './lib/ads.js';
-import { withNetworkSubId, linkwiseDeepLink, adtractionDeepLink } from './lib/network-subids.js';
+import { withNetworkSubId, linkwiseDeepLink, adtractionDeepLink, networkOfLink } from './lib/network-subids.js';
 import { fromOurPages, fromOurApp } from './lib/click-gate.js';
-import { continuePage, continueHref } from './pages/continue.js';
+import { continuePage, continueHref, offerGonePage } from './pages/continue.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
 import { useSiteAssets, useRates, ukBarHtml, browseBarHtml, appBarHtml } from './pages/layout.js';
 import { xmasStripHtml } from './lib/xmas-strip.js';
@@ -31,8 +31,8 @@ import { deliveryCountries } from './lib/delivery.js';
 import { remindProbe, REMIND_UNTIL, REMIND_URL, REMIND_PATH } from './lib/remind.js';
 import { noAlerts } from './lib/retailer-terms.js';
 import { COUNTRY_LANGUAGES, MULTI_LANGUAGE_COUNTRIES } from './lib/country-language.js';
-import { yadoreMarket, yadoreBox, yadoreClick, visitorGate, notAClick, yadoreKey, YADORE_GAP_SECONDS } from './lib/yadore.js';
-import { kelkooKey } from './lib/kelkoo.js';
+import { yadoreMarket, yadoreBox, yadoreClick, visitorGate, notAClick, yadoreKey, YADORE_GAP_SECONDS, TOKEN_RE, clicksToday } from './lib/yadore.js';
+import { kelkooKey, KELKOO_CLICK_PREFIX } from './lib/kelkoo.js';
 import { historyOn, priceHistoryFor } from './lib/price-history.js';
 
 // Gear World Hub keeps the one list of members; sites reach it only through a service binding (lessons L92).
@@ -65,6 +65,11 @@ export async function clientKey(ip) {
 }
 
 const PER_PAGE = 24;
+// The buttons of our pages that mark their clicks in our own record (lessons L365): ?b=bar (the button that stays on a
+// phone's screen, src/pages/product.js) and ?b=day (the card of the day, src/pages/home.js). Any other value is ignored.
+export const OUT_MARKS = new Set(['bar', 'day']);
+// L367: the card of the day of this site, for the Hub and gearworld.gr.
+export const DAY_PICK_PATH = '/api/day-pick';
 
 // The visitor's country for the view (lessons L107): Cloudflare's request.cf.country. Gear World Hub asks /api/products
 // from its own Worker, so it passes its visitor's country as ?deliver_to=XX (only that endpoint reads it). A local test
@@ -194,9 +199,11 @@ export function createWorker(site) {
     // Gear World Hub (?deliver_to= without &badges=1): the views of before L151 until its cards say where each retailer
     // delivers (src/lib/visibility.js hubViewFor).
     const hubAsk = path === '/api/products' && Boolean(url.searchParams.get('deliver_to')) && url.searchParams.get('badges') !== '1';
-    const browsing = hubAsk || (path === '/api/products' && url.searchParams.get('deliver_to')) ? '' : browseCountry(request);
+    // L367: the Hub's card of the day asks /api/day-pick with ?deliver_to= of its visitor, like /api/products with &badges=1.
+    const apiAsk = path === '/api/products' || path === DAY_PICK_PATH;
+    const browsing = hubAsk || (apiAsk && url.searchParams.get('deliver_to')) ? '' : browseCountry(request);
     const view = browsing ? browseView(site, browsing, at)
-      : (hubAsk ? hubViewFor : viewFor)(site, requestCountry(request, url, path === '/api/products'), at);
+      : (hubAsk ? hubViewFor : viewFor)(site, requestCountry(request, url, apiAsk), at);
     const ukView = homeView(site, at);
     // The pages of this answer: the site with the visitor's view, so the discount codes, their footer link, the top bar
     // and the seasonal banner above the codes follow the same retailers as the products (lessons L114). A copy for this
@@ -241,7 +248,7 @@ export function createWorker(site) {
         const data = await db.homeData(env.DB, site.categories.map(c => c.slug), { view });
         marked(view, data.deals);
         marked(view, data.newest);
-        return htmlResponse(homePage(shown, data), { method });
+        return htmlResponse(homePage(shown, data, clockNow()), { method });
       }, view);
     }
 
@@ -424,7 +431,7 @@ export function createWorker(site) {
 
     // A click in the box of offers from other stores (Yadore, lessons L235): the signed link of that box.
     m = path.match(/^\/out\/y\/([A-Za-z0-9_.-]{40,3100})\/?$/);
-    if (m) return yadoreOut(request, env, url, m[1], at);
+    if (m) return yadoreOut(request, env, url, m[1], at, shown);
     m = path.match(/^\/out\/(\d+)\/?$/);
     if (m) return outbound(request, env, ctx, url, Number(m[1]), view, shown);
 
@@ -472,7 +479,18 @@ export function createWorker(site) {
       const none = url.searchParams.get('badges') === '1' && apiNoProductsFor(site, url.searchParams.get('deliver_to'));
       return withEdgeCache(request, ctx, () => apiProducts(env, url, request, view), env, apiProductsKey(url, none ? { group: 'none' } : view, isBot(request)));
     }
+    // L367: the product of the card of the day for a country (?deliver_to=XX), for the Hub and gearworld.gr: the same choice as
+    // this site's home page (L366) from the same two short lists, kept like /api/products (5 minutes, per view group).
+    if (path === DAY_PICK_PATH && method === 'GET') {
+      const none = apiNoProductsFor(site, url.searchParams.get('deliver_to'));
+      // Its own copy: the key of /api/products with this path (never the copy of a product list).
+      const key = apiProductsKey(url, none ? { group: 'none' } : view, isBot(request)).replace('/api/products', DAY_PICK_PATH);
+      return withEdgeCache(request, ctx, () => apiDayPick(env, view, none), env, key);
+    }
     if (path === '/api/admin/clicks') return adminClicks(request, env, url);
+    // The read-only button check (lessons L358): only for the network's own check (GearWorldQA-bot, L158), with the view
+    // of its X-GW-QA-Country. Anyone else gets the 404 of any unknown /api/ address.
+    if (path === QA_BUTTONS_PATH && method === 'GET' && QA_BOT.test(request.headers.get('user-agent') || '')) return qaButtons(request, env, url, view, at);
 
     // Static assets (public/) are served by Cloudflare before the Worker runs; anything else is a 404.
     if (env.ASSETS && /^\/(assets\/|favicon\.ico$)/.test(path)) return env.ASSETS.fetch(request);
@@ -563,6 +581,9 @@ export function createWorker(site) {
       } catch { /* no referer */ }
       // A click from the app (L327) has no page of ours: "(app)", so the reports can tell app clicks apart.
       if (fromApp && !pagePath) pagePath = '(app)';
+      // Which button of our pages (lessons L365): ?b=bar the button that stays on a phone's screen, ?b=day the card of the
+      // day on the home page. Only in our own record ("<site>-<id>-bar"); the clickref sent to Awin stays "<site>-<id>".
+      const mark = OUT_MARKS.has(url.searchParams.get('b')) ? url.searchParams.get('b') : '';
       const row = {
         product_id: product.id,
         awin_advertiser_id: product.awin_advertiser_id,
@@ -574,7 +595,7 @@ export function createWorker(site) {
         product_name: String(product.product_name || '').slice(0, 300),
         page_path: pagePath,
         country_code: String((request.cf && request.cf.country) || '').slice(0, 2).toUpperCase(),
-        click_ref: clickRef
+        click_ref: mark ? `${clickRef}-${mark}` : clickRef
       };
       const write = db.logClick(env.DB, row).catch(err => console.error('click log failed', err));
       if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(write); else await write;
@@ -586,27 +607,34 @@ export function createWorker(site) {
   // market's country on the real domain, with a fresh link of a store still on the list and clicks of the day left;
   // anything else goes back to the category page, with nothing recorded. The click is recorded before the redirect, so
   // the count of the day is right for the next one.
-  async function yadoreOut(request, env, url, token, at) {
+  async function yadoreOut(request, env, url, token, at, pageSite = site) {
     // A prefetch or prerender is no click: an answer the browser must not keep or reuse for the real click.
     if (notAClick(request.headers) === 'prefetch') return new Response(null, { status: 503, headers: secureHeaders({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }) });
+    const bot = request.method !== 'GET' || isBot(request) || GOOGLE_CRAWLER.test(request.headers.get('user-agent') || '') || Boolean(notAClick(request.headers));
     const r = await yadoreClick({
       env, site, token, at, categories, origin: url.origin,
       country: String((request.cf && request.cf.country) || ''),
-      bot: request.method !== 'GET' || isBot(request) || GOOGLE_CRAWLER.test(request.headers.get('user-agent') || '') || Boolean(notAClick(request.headers)),
+      bot,
       preview: isPreviewHost(url.hostname, site.domain) || env.CLICK_LOG === 'off'
     });
-    if (!r.log) return redirect(new URL(r.to, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    // The page the person came from (this site's own), for the button back of the page below and for the click row.
+    let pagePath = '';
+    try {
+      const ref = new URL(request.headers.get('referer') || '');
+      if (ref.hostname === url.hostname && !ref.pathname.startsWith('/out/')) pagePath = ref.pathname.slice(0, 300);
+    } catch { /* no referer */ }
+    // Not on to the store (lessons L358): a person gets the small page "This offer is no longer available" with a button
+    // back, never a silent return to the page; a bot, a HEAD or a link checker still gets the redirect back.
+    const notOn = (to, reason) => bot
+      ? redirect(new URL(to, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' })
+      : htmlResponse(offerGonePage(pageSite, { back: pagePath || to, reason, path: '/out/y/' }), { status: 200, cache: 'none', method: request.method, headers: { 'X-Robots-Tag': 'noindex, nofollow' } });
+    if (!r.log) return notOn(r.to, r.reason);
     // One person: at most YADORE_PER_VISITOR clicks a day on this site and one per offer link (a one-way hash, cache only).
     let cache = null;
     try { cache = typeof caches !== 'undefined' && caches.default && env.EDGE_CACHE !== 'off' ? caches.default : null; } catch { cache = null; }
     const gate = await visitorGate({ origin: url.origin, site, ip: request.headers.get('cf-connecting-ip') || '', token: `${r.log.retailer}|${r.to}`, at, cache, secret: yadoreKey(env) || kelkooKey(env) });
-    const toPage = redirect(new URL(r.log.category_slug && categories.has(r.log.category_slug) ? `/category/${r.log.category_slug}/` : '/', url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
-    if (!gate.ok) return toPage;
-    let pagePath = '';
-    try {
-      const ref = new URL(request.headers.get('referer') || '');
-      if (ref.hostname === url.hostname) pagePath = ref.pathname.slice(0, 300);
-    } catch { /* no referer */ }
+    const back = r.log.category_slug && categories.has(r.log.category_slug) ? `/category/${r.log.category_slug}/` : '/';
+    if (!gate.ok) return notOn(back, gate.reason);
     // Recorded in one statement with the caps of the day (src/db.js logYadoreClick). Not recorded (a cap reached at the
     // same moment, or the database failing) = not counted, so it does not go to Yadore either.
     // r.prefix and r.cap: the network of the click (Yadore or Kelkoo, L276), each with its own clicks of the day.
@@ -617,13 +645,51 @@ export function createWorker(site) {
         { day: new Date(at).toISOString().slice(0, 10), site: cap ? cap.site : 0, store: cap ? cap.store : 0, prefix: r.prefix, at, gap: YADORE_GAP_SECONDS, source: r.log.source });
     } catch (err) {
       console.error('yadore click log failed', err && err.message);
-      return toPage;
+      return notOn(back, 'database');
     }
-    if (!written) return toPage;
+    if (!written) return notOn(back, 'busy');
     // Counted for this visitor only once the click is recorded (a click sent back costs them nothing; clicks at the same
     // moment are already one at a time through the 10-second gap of the statement above).
     await gate.save();
     return redirect(r.to, 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+  }
+
+  // Lessons L358 (owner and chat 1, 23 Dec 2026): where the buttons of a page lead, checked without a click. For the
+  // products of ?ids= (at most QA_BUTTONS_MAX) the same steps as /out/<id> for a press on our own page: the product page
+  // (another country's retailer, an old price), the home page (no product, no link), or the retailer through its network.
+  // For the box links of ?y= (the /out/y/ tokens of a page, at most QA_BUTTONS_MAX) the same steps as /out/y/ for a person
+  // of the QA country: on to the store through Yadore or Kelkoo, or the "no longer available" page and why. The visitor's
+  // own limit (3 a day, one per offer) is not part of it: the check has no visitor. Nothing is recorded, nobody is sent
+  // anywhere, no address of Awin, Yadore or Kelkoo is given (only their host and the store's host).
+  async function qaButtons(request, env, url, view, at) {
+    const ids = [...new Set(String(url.searchParams.get('ids') || '').split(',').map(x => Number(x)).filter(n => Number.isInteger(n) && n > 0))].slice(0, QA_BUTTONS_MAX);
+    const toks = [...new Set(url.searchParams.getAll('y'))].filter(t => TOKEN_RE.test(t)).slice(0, QA_BUTTONS_MAX);
+    const country = cleanCountry(request.headers.get(QA_COUNTRY_HEADER)) || '';
+    const products = [];
+    for (const id of ids) {
+      const product = await db.getProductForRedirect(env.DB, id);
+      if (!product) { products.push({ id, goes: 'home', reason: 'no product' }); continue; }
+      const hidden = hiddenReason(view, product);
+      if (hidden) { products.push({ id, retailer: product.retailer, goes: 'product page', reason: hidden }); continue; }
+      const target = affiliateTarget(product.affiliate_url, product.retailer, site.awin, `${site.code.toLowerCase()}-${id}`, {});
+      if (!target) { products.push({ id, retailer: product.retailer, goes: 'home', reason: 'no link' }); continue; }
+      products.push({ id, retailer: product.retailer, goes: 'retailer', network: linkNetwork(target), via: target.hostname, to: destinationHost(target) });
+    }
+    const counts = new Map();
+    const countsOf = prefix => {
+      if (!counts.has(prefix)) counts.set(prefix, clicksToday(env.DB, at, prefix));
+      return counts.get(prefix);
+    };
+    const box = [];
+    for (const token of toks) {
+      const r = await yadoreClick({ env, site, token, at, categories, origin: url.origin, country, bot: false, preview: false, countsOf });
+      if (!r.log) { box.push({ goes: 'page', reason: r.reason }); continue; }
+      let via = '';
+      try { via = new URL(r.to).hostname; } catch { via = ''; }
+      box.push({ goes: 'store', network: r.prefix === KELKOO_CLICK_PREFIX ? 'Kelkoo' : 'Yadore', store: r.log.retailer.slice(r.prefix.length), via });
+    }
+    return jsonResponse({ ok: true, site: site.code, country, at: new Date(at).toISOString(), products, box,
+      note: 'Read-only: nothing recorded, nobody sent to Awin, Yadore or Kelkoo (lessons L358).' }, { cache: 'none' });
   }
 
   // /go/<promo id>: a discount code or sale goes to the retailer as an Awin deep link with our clickref (a Linkwise
@@ -711,6 +777,16 @@ export function createWorker(site) {
       checked_at: /^\d{4}-\d{2}-\d{2}/.test(String(x.last_seen_at || '')) ? String(x.last_seen_at).slice(0, 10) : null,
       ...(photos && photos.has(Number(x.id)) ? { images: photos.get(Number(x.id)) } : {})
     };
+  }
+
+  // L367: { ok, pick: null } or { ok, pick: { kind: 'pick' | 'idea', product: <a row as /api/products gives it> } }.
+  async function apiDayPick(env, view, none) {
+    if (none) return jsonResponse({ ok: true, pick: null }, { cache: 'page' });
+    const data = await db.homeData(env.DB, site.categories.map(c => c.slug), { view });
+    marked(view, data.deals);
+    marked(view, data.newest);
+    const pick = dayPick(data, clockNow());
+    return jsonResponse({ ok: true, pick: pick ? { kind: pick.kind, product: apiProductRow(pick.product, null) } : null }, { cache: 'page' });
   }
 
   async function apiProducts(env, url, request, view) {
@@ -1162,6 +1238,27 @@ export function affiliateTarget(address, retailer, awin, clickRef, extra = {}) {
   addExtra(deep);
   deep.searchParams.set('ued', target.toString());
   return deep;
+}
+
+// The button check (lessons L358): the network of a retailer link and the host of the page it lands on, from the
+// parameter each network keeps the address in (Awin ued, CJ and Adtraction url, Rakuten murl, Daisycon dl, Linkwise
+// lnkurl). '' when the link names none (a link straight to the retailer).
+export const QA_BUTTONS_PATH = '/api/qa/buttons';
+export const QA_BUTTONS_MAX = 30;
+export function linkNetwork(target) {
+  if (/(^|\.)awin1\.com$/i.test(target.hostname)) return 'awin';
+  return networkOfLink(target) || 'direct';
+}
+export function destinationHost(target) {
+  for (const k of ['ued', 'url', 'murl', 'dl', 'lnkurl']) {
+    const v = target.searchParams.get(k);
+    if (!v) continue;
+    try {
+      const u = new URL(v);
+      if (u.protocol === 'https:' || u.protocol === 'http:') return u.hostname.toLowerCase();
+    } catch { /* not an address */ }
+  }
+  return linkNetwork(target) === 'direct' ? target.hostname.toLowerCase() : '';
 }
 
 // Hosts that are not the real site: preview and test addresses. Local development (localhost) is not a
