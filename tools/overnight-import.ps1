@@ -25,6 +25,8 @@
        84 shops stayed out) the download lists come from the rules of the -Pairs themselves (tools/pairs-feed-ids.mjs, read
        only): the network and id of each rule and the files it reads. A pair whose rule reads a file no downloader of the
        night writes (a "<id>-retail-en_GB" file, a Daisycon file per country) is named in the plan and stays out.
+       It reads the shops of -Sites too (lessons L369): their networks and numbers from sites/<site>/sources.json, and each
+       Daisycon programme in its shop's own currency or for its own country. -Sites 'file:<path>' reads them from a file.
        -AcceptSmaller 'awin:131578,rakuten:44648,cj:5030015' (lessons L354, 22 Dec 2026): the shops whose smaller feed the
        owner accepts because the shop really has fewer products now (Princess Polly 14,376 of 32,848, Narwal 28 of 132,
        Karcher 489 of 1,037 after the Christmas season). Without it a download with less than half the rows keeps the
@@ -118,11 +120,14 @@ $linkwiseIds = @(Split-Ids $Linkwise '-Linkwise')
 
 # -IdsFromPairs (L353): the download lists from the rules of the pairs (read-only helper), added to any typed list.
 $otherPairs = @()
+$daisyGroups = @()
 if ($IdsFromPairs) {
-    if (-not $Pairs -or $Pairs -eq 'none') { Say '-IdsFromPairs θέλει και -Pairs. Τίποτα δεν άλλαξε.' 'Red'; Finish 2 }
+    if ((-not $Pairs -or $Pairs -eq 'none') -and -not $Sites) { Say '-IdsFromPairs θέλει και -Pairs ή -Sites. Τίποτα δεν άλλαξε.' 'Red'; Finish 2 }
     $helper = Join-Path $PSScriptRoot 'pairs-feed-ids.mjs'
     $idsText = ''
-    try { $idsText = (& node $helper '--pairs' $Pairs '--archive' $Archive '--root' (Split-Path -Parent $PSScriptRoot)) -join '' } catch { $idsText = '' }
+    $sitesArg = 'none'
+    if ($Sites) { $sitesArg = $Sites }
+    try { $idsText = (& node $helper '--pairs' $Pairs '--archive' $Archive '--root' (Split-Path -Parent $PSScriptRoot) '--sites' $sitesArg) -join '' } catch { $idsText = '' }
     if ($LASTEXITCODE -ne 0 -or -not $idsText) { Say 'Δεν βγήκαν οι λίστες λήψης από τα ζεύγη (L353). Τίποτα δεν άλλαξε.' 'Red'; Finish 2 }
     $ids = $idsText | ConvertFrom-Json
     foreach ($x in @($ids.awin)) { if ($awinIds -notcontains [string]$x) { $awinIds += [string]$x } }
@@ -132,6 +137,8 @@ if ($IdsFromPairs) {
     foreach ($x in @($ids.adtraction)) { if ($adtractionIds -notcontains [string]$x) { $adtractionIds += [string]$x } }
     foreach ($x in @($ids.linkwise)) { if ($linkwiseIds -notcontains [string]$x) { $linkwiseIds += [string]$x } }
     $otherPairs = @($ids.other | Where-Object { $_ })
+    # L369: the Daisycon programmes of the new-engine shops, each in its shop's own currency or for its own country.
+    foreach ($g in @($ids.daisyconGroups | Where-Object { $_ })) { $daisyGroups += @{ currency = [string]$g.currency; country = [string]$g.country; ids = @($g.ids | ForEach-Object { [string]$_ }) } }
 }
 
 # -AcceptSmaller 'awin:131578,rakuten:44648,cj:5030015' (L354): the owner's decision that these shops' smaller feed is
@@ -150,8 +157,16 @@ foreach ($x in ($AcceptSmaller -split ',')) {
 }
 
 # -Sites 'sgw:20372+86257,tgw:62773' -> one entry per shop ('sgw:20372', 'sgw:86257', 'tgw:62773').
+# -Sites 'file:tools/massive/x.txt' (L369): one or more entries per line, '#' starts a comment.
 $siteEntries = @()
-foreach ($e in ($Sites -split ',')) {
+$sitesText = $Sites
+if ($Sites -match '^file:(.+)$') {
+    $sf = $Matches[1].Trim()
+    if (-not [System.IO.Path]::IsPathRooted($sf)) { $sf = Join-Path (Split-Path -Parent $PSScriptRoot) $sf }
+    if (-not (Test-Path -LiteralPath $sf)) { Say ('Δεν υπάρχει το αρχείο του -Sites: {0}. Τίποτα δεν άλλαξε.' -f $sf) 'Red'; Finish 2 }
+    $sitesText = (@([System.IO.File]::ReadAllLines($sf) | ForEach-Object { ($_ -split '#')[0].Trim() } | Where-Object { $_ })) -join ','
+}
+foreach ($e in ($sitesText -split ',')) {
     $t = $e.Trim().ToLower()
     if (-not $t) { continue }
     if ($t -notmatch '^(agw|pgw|sgw|vgw|bgw|zgw|tgw):[0-9]{2,9}(\+[0-9]{2,9})*$') { Say ('Λάθος site:καταστήματα στο -Sites: {0}' -f $e) 'Red'; Finish 2 }
@@ -163,7 +178,7 @@ foreach ($e in ($Sites -split ',')) {
 # LINKWISE_ or ADTRACTION_<id>.csv.gz, L347).
 function Get-FeedTime([string]$id) {
     if (-not (Test-Path -LiteralPath $Archive)) { return $null }
-    $files = @(Get-ChildItem -LiteralPath $Archive -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^(AWIN_{0}_[0-9]+|(DAISYCON|CJ|RAKUTEN|LINKWISE|ADTRACTION)_{0})\.csv(\.gz)?$' -f $id) })
+    $files = @(Get-ChildItem -LiteralPath $Archive -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^(AWIN_{0}_[0-9]+|(DAISYCON|CJ|RAKUTEN|LINKWISE|ADTRACTION)_{0}(_[A-Z]{{2}})?)\.csv(\.gz)?$' -f $id) })
     if ($files.Count -eq 0) { return $null }
     return ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
 }
@@ -207,6 +222,7 @@ if ($NoUpdates) { Say '  1. ALL UPDATES: ΟΧΙ απόψε (-NoUpdates): τα si
 else { Say '  1. ALL UPDATES: τα 13 sites και η Group από αυτή την έκδοση (σταματά μόνο του αν λείπει κάτι live, L156).' }
 Say ('  2. Λήψη feeds Awin: {0} καταστήματα ({1}).' -f $awinIds.Count, ($awinIds -join ', '))
 Say ('  3. Λήψη feeds Daisycon ({0}): {1} προγράμματα ({2}).' -f $DaisyconCurrency, $daisyIds.Count, ($daisyIds -join ', '))
+foreach ($g in $daisyGroups) { Say ('     Daisycon των νέων sites (L369), {0}: {1} προγράμματα ({2}).' -f $(if ($g.country) { 'χώρα ' + $g.country } else { $g.currency }), @($g.ids).Count, (@($g.ids) -join ', ')) }
 Say ('     Και των άλλων δικτύων (L347): CJ {0}, Rakuten {1}, Adtraction {2}, Linkwise {3}.' -f $cjIds.Count, $rakutenIds.Count, $adtractionIds.Count, $linkwiseIds.Count)
 if ($IdsFromPairs) {
     Say '     Οι λίστες λήψης βγήκαν από τους κανόνες των ζευγών (L353), όχι γραμμένες με το χέρι.'
@@ -283,6 +299,16 @@ if ($daisyIds.Count -gt 0) {
     Say ('===== 3/5 Λήψη feeds Daisycon ({0}) =====' -f (Get-Date -Format 'HH:mm')) 'Cyan'
     $c3 = Run-Tool 'daisycon-feed-download' @('-Program', ($daisyIds -join ','), '-Currency', $DaisyconCurrency, '-Apply', '-Approve', 'EGKRINO DAISYCON FEED DOWNLOAD', '-OutDir', $OutDir, '-NoClipboard')
     Say ('Λήψη Daisycon: exit {0}' -f $c3)
+}
+
+foreach ($g in $daisyGroups) {
+    if (@($g.ids).Count -eq 0) { continue }
+    Say ''
+    Say ('===== 3/5 Λήψη feeds Daisycon, {0} ({1}) =====' -f $(if ($g.country) { 'χώρα ' + $g.country } else { $g.currency }), (Get-Date -Format 'HH:mm')) 'Cyan'
+    $gArgs = @('-Program', (@($g.ids) -join ','))
+    if ($g.country) { $gArgs += @('-Country', $g.country) } else { $gArgs += @('-Currency', $g.currency) }
+    $cg = Run-Tool 'daisycon-feed-download' ($gArgs + @('-Apply', '-Approve', 'EGKRINO DAISYCON FEED DOWNLOAD', '-OutDir', $OutDir, '-NoClipboard'))
+    Say ('Λήψη Daisycon: exit {0}' -f $cg)
 }
 
 # 3. The other networks (L347): each tool keeps the old copy, and a download with less than half the products is not used.

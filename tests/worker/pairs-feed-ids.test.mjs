@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
-import { feedIdsForPairs, readPairs } from '../../tools/pairs-feed-ids.mjs';
+import { feedIdsForPairs, feedIdsForSites, readPairs, readSites } from '../../tools/pairs-feed-ids.mjs';
 
 function archive(names) {
   const dir = mkdtempSync(join(tmpdir(), 'gw-ids-test-'));
@@ -50,4 +50,28 @@ test('L353: the command line prints ASCII-only JSON (Windows PowerShell 5.1 read
     assert.match(j.other[0].why, /διαβάζει/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
   assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L353 |'));
+});
+
+// L369 (24 Dec 2026): the shops of the seven newer sites too, each Daisycon programme in its shop's own currency or country.
+test('L369: the downloads of new-engine shops come from sources.json', () => {
+  assert.deepEqual(readSites('sgw:20372+86257, TGW:62773 sgw:20372'), ['sgw:20372', 'sgw:86257', 'tgw:62773']);
+  assert.deepEqual(readSites('none'), []);
+  assert.throws(() => readSites('hgw:123'), /wrong shop/);
+  const ids = feedIdsForSites(['sgw:23314', 'sgw:17002', 'sgw:18704', 'bgw:20164', 'tgw:7918281', 'tgw:101', 'sgw:43953', 'sgw:99999999']);
+  assert.deepEqual(ids.daisyconGroups, [{ country: '', currency: 'GBP', ids: ['23314'] }, { country: '', currency: 'EUR', ids: ['17002'] },
+    { country: 'NL', currency: '', ids: ['18704'] }, { country: 'GB', currency: '', ids: ['20164'] }]);
+  assert.deepEqual([ids.cj, ids.linkwise, ids.rakuten], [['7918281'], ['101'], ['43953']], 'the five Ugreen lines are one download');
+  assert.deepEqual(ids.other.map(o => o.key), ['sgw:99999999']);
+});
+
+test('L369: the lists of 24 Dec 2026: every shop has a download', async () => {
+  const sites = readSites('file:tools/massive/refresh-newsites-1224.txt');
+  const pairs = readPairs('file:tools/massive/refresh-legacy-1224.txt');
+  assert.equal(sites.length, 107);
+  assert.equal(pairs.length, 35);
+  assert.equal(pairs[34], 'lw-14113:hgw', 'VidaXL.gr, the biggest, last');
+  assert.deepEqual(feedIdsForSites(sites).other, []);
+  const p = await feedIdsForPairs(pairs);
+  assert.deepEqual(p.other, []);
+  assert.ok(p.linkwise.length >= 30);
 });

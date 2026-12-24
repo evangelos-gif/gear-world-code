@@ -59,7 +59,10 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     // 21 Dec 2026 (L346): a Linkwise programme, the shop's home page (the email gave none), as its products' links say.
     'Parabita GR': /^https:\/\/parabita\.com\//,
     // 22 Dec 2026 (offer #167): the shop's home page (its email gave asviva.de/sale, a page of the L107 words).
-    'AsVIVA DE': /^https:\/\/www\.asviva\.de\// };
+    'AsVIVA DE': /^https:\/\/www\.asviva\.de\//,
+    // 24 Dec 2026 (L372): the pages of the emails; AliExpress and Spartoo gave a link of their own or none: the front page.
+    'Kaiia the Label': /^https:\/\/www\.kaiiathelabel\.com\//, 'AliExpress UK': /^https:\/\/www\.aliexpress\.com\/$/,
+    'Spartoo GR': /^https:\/\/www\.spartoo\.gr\/$/, '365Rider DE': /^https:\/\/www\.365rider\.com\// };
   for (const p of PROMOS) {
     assert.match(p.end, /^\d{4}-\d{2}-\d{2}$/, p.id);
     assert.ok(HOMES[p.retailer], `${p.id}: a retailer with a known landing page`);
@@ -72,8 +75,8 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
   }
   assert.equal(new Set(PROMOS.map(p => p.id)).size, PROMOS.length, 'ids are unique');
   // The four Joybuy Halloween codes were removed on 9/11/2026 (lessons L107): no Halloween code in November.
-  // The only TGW code since then: ESR DE's MRCH20 of 17 Dec 2026 (L330, Christmas, approved).
-  assert.deepEqual(promosFor('TGW').filter(p => p.kind === 'code').map(p => p.code), ['MRCH20']);
+  // The only TGW code since then: ESR DE's MRCH20 of 17 Dec 2026 (L330, Christmas, approved), and AliExpress UK's six of 25-28 Dec (L372).
+  assert.deepEqual(promosFor('TGW').filter(p => p.kind === 'code' && p.retailer !== 'AliExpress UK').map(p => p.code), ['MRCH20']);
   assert.ok(!PROMOS.some(p => /halloween/i.test(`${p.id} ${p.code || ''} ${p.campaign}`) || p.bar === '🎃'));
   const joy = PROMOS.find(p => p.id === 'joybuy-joy-day');
   assert.deepEqual([joy.kind, joy.off, joy.minSpend, joy.start, joy.end, joy.sites.join(), joy.code, joy.bar], ['coupon', 15, 99, '2026-10-26', '2026-10-31', 'TGW', undefined, undefined],

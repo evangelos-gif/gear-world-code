@@ -2806,6 +2806,12 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((LiCalls) -match 'd1 execute womens-gear-world --remote --file') 'import batch -Apply with ΕΓΚΡΙΝΩ ALL IMPORTS: the pair is imported without a second phrase'
         $oRep2 = @(Get-ChildItem -LiteralPath $oOut -File -Filter 'IMPORT_BATCH_*.txt' | Sort-Object LastWriteTime)
         Check ($oRep2.Count -ge 1 -and ([System.IO.File]::ReadAllText($oRep2[$oRep2.Count - 1].FullName)).Contains('joybuy -> WGW: exit 0')) 'import batch -Apply with the one phrase: exit 0 in the report'
+        # L371: no connection -> the import does not start, nothing is written, and the report says exit 4.
+        if (Test-Path -LiteralPath $liCalls) { Remove-Item -LiteralPath $liCalls -Force }
+        $nOut = Join-Path $work 'batch-no-net-out'
+        & $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tools\legacy-import-batch.ps1') -Pairs 'joybuy:wgw' -Apply -Approve 'egkrino all imports' -NetHost 'gw-no-such-host.invalid' -NetWaitMinutes 0 -Archive $jArch -WorkDir $liWork -OutDir $nOut -NoClipboard | Out-Null
+        $nRep = @(Get-ChildItem -LiteralPath $nOut -File -Filter 'IMPORT_BATCH_*.txt')
+        Check (-not ((LiCalls) -match 'd1 execute|time-travel') -and $nRep.Count -eq 1 -and ([System.IO.File]::ReadAllText($nRep[0].FullName)).Contains('joybuy -> WGW: exit 4')) 'import batch without internet (L371): the shop does not start, nothing changes, exit 4 in the report'
         # -Sites: new-engine sites with Awin numbers; anything else is refused before anything runs.
         & $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tools\legacy-import-batch.ps1') -Pairs none -Sites 'xyz:123' -OutDir $bOut -NoClipboard | Out-Null
         Check ($LASTEXITCODE -eq 2) 'import batch: a wrong -Sites site is refused'
@@ -8494,6 +8500,19 @@ try {
         $asSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') ($asTool + '.ps1')))
         Check ($asSrc.Contains('[string]$AcceptSmaller') -and $asSrc.Contains('$acceptIds -contains') -and $asSrc.Contains('-AcceptSmaller, L354') -and $asSrc.Contains('$newRows -lt ($oldRows / 2)')) ('{0} (L354): below half the rows the old copy stays, unless the owner accepts that shop with -AcceptSmaller' -f $asTool)
     }
+    # 24 Dec 2026 (L369): the shops of -Sites too: -Sites from a file, a Daisycon run per currency or country, and a shop
+    # whose file has a country in its name (DAISYCON_18704_NL) counts as fresh by it.
+    $ovIdsFake2 = "process.stdout.write('{`"pairs`":0,`"awin`":[],`"daisycon`":[],`"cj`":[],`"rakuten`":[],`"adtraction`":[],`"linkwise`":[],`"other`":[],`"daisyconGroups`":[{`"country`":`"`",`"currency`":`"EUR`",`"ids`":[`"17002`",`"20822`"]},{`"country`":`"NL`",`"currency`":`"`",`"ids`":[`"18704`"]}]}');"
+    [System.IO.File]::WriteAllText((Join-Path $ovTools 'pairs-feed-ids.mjs'), $ovIdsFake2, (New-Object System.Text.UTF8Encoding($false)))
+    foreach ($f in @('DAISYCON_17002.csv.gz', 'DAISYCON_18704_NL.csv.gz')) { [System.IO.File]::WriteAllText((Join-Path $ovArch $f), 'x') }
+    $ovSitesFile = Join-Path $ovDir 'sites.txt'
+    [System.IO.File]::WriteAllText($ovSitesFile, "# head`r`nsgw:17002  # PUMA ES`r`nsgw:18704  # Trail NL`r`n")
+    if (Test-Path -LiteralPath $env:GW_OV_LOG) { Remove-Item -LiteralPath $env:GW_OV_LOG -Force }
+    & $ovExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $ovTools 'overnight-import.ps1') -NoUpdates -IdsFromPairs -Sites ('file:' + $ovSitesFile) -PaidPlan -Archive $ovArch -OutDir $ovOut -NoClipboard -Apply -Approve 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS' | Out-Null
+    $code = $LASTEXITCODE
+    $c = OV-Calls
+    Check ($code -eq 0 -and $c.Contains('country= currency=EUR adv= prog=17002,20822 ') -and $c.Contains('country=NL currency= adv= prog=18704 ')) 'overnight import -Sites from a file (L369): Daisycon runs once per currency and once per country'
+    Check ($c.Contains('legacy-import-batch apply=True approve=EGKRINO ALL IMPORTS pairs=none sites=sgw:17002,sgw:18704 paid=True')) 'overnight import (L369): both shops are imported, the one with a country in its file name too'
     Remove-Item -LiteralPath (Join-Path $ovTools 'pairs-feed-ids.mjs') -Force
     Check ((Run-OV @('-NoUpdates', '-IdsFromPairs', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΛΗΨΕΙΣ ΚΑΙ ALL IMPORTS')) -eq 2 -and (OV-Calls) -eq '') 'overnight import -IdsFromPairs: without the lists nothing runs'
     # 16 Dec 2026 (L323): ATP Autoteile DE stopped at SQL file 172 of 251 on "File could not be uploaded ... InternalError".
