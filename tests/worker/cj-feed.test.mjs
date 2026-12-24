@@ -400,7 +400,7 @@ test('L129: CJ pages are not stable, so every search fits in one page (offset 0)
   assert.ok(!cj.calls.some(c => /offset: [1-9]/.test(c.q)), 'no search needs a second page');
 });
 
-test('L370: an API that names its queries but gives no fields is asked again, then the fixed list is used', async () => {
+test('L371: an API that names its queries but gives no fields is asked again, then the fixed list is used', async () => {
   for (const failing of [1, 99]) {
     const F = fakeCj({ products: Array.from({ length: 5 }, (_, i) => product(i)) });
     let left = failing;

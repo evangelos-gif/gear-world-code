@@ -141,7 +141,7 @@ export async function describe({ token, api, fetchImpl, waitMs = RETRY_WAIT_MS }
   const typeFields = async name => {
     if (!name) return [];
     if (cache.has(name)) return cache.get(name);
-    // L370 (24 Dec 2026): CJ named its queries but gave no fields for a type, once; the product query then asked for nothing
+    // L371 (24 Dec 2026): CJ named its queries but gave no fields for a type, once; the product query then asked for nothing
     // ("resultList {  }") and all 17 shops were left out. An answer without fields is asked again, at most twice.
     let f = [];
     for (let attempt = 1; attempt <= 3; attempt++) {
@@ -540,7 +540,7 @@ export async function run({ mode, cids, pid, advertisers, out, token, api = CJ_A
     const s = d.shoppingProducts || d.products;
     if (s) {
       shape = { ...s, qname: d.shoppingProducts ? 'shoppingProducts' : 'products' };
-      // L370: still no product fields: the fixed list, with the arguments the API did name. Such a file has no photo columns
+      // L371: still no product fields: the fixed list, with the arguments the API did name. Such a file has no photo columns
       // (feedColumns), so the products' extra photos stay. A keyword search needs the real fields, so it stops instead.
       if (!s.fields.length) {
         S.describeError = 'the API gave no product fields: the fixed field list is used';

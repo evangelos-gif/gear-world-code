@@ -2806,12 +2806,12 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((LiCalls) -match 'd1 execute womens-gear-world --remote --file') 'import batch -Apply with ΕΓΚΡΙΝΩ ALL IMPORTS: the pair is imported without a second phrase'
         $oRep2 = @(Get-ChildItem -LiteralPath $oOut -File -Filter 'IMPORT_BATCH_*.txt' | Sort-Object LastWriteTime)
         Check ($oRep2.Count -ge 1 -and ([System.IO.File]::ReadAllText($oRep2[$oRep2.Count - 1].FullName)).Contains('joybuy -> WGW: exit 0')) 'import batch -Apply with the one phrase: exit 0 in the report'
-        # L370: no connection -> the import does not start, nothing is written, and the report says exit 4.
+        # L371: no connection -> the import does not start, nothing is written, and the report says exit 4.
         if (Test-Path -LiteralPath $liCalls) { Remove-Item -LiteralPath $liCalls -Force }
         $nOut = Join-Path $work 'batch-no-net-out'
         & $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tools\legacy-import-batch.ps1') -Pairs 'joybuy:wgw' -Apply -Approve 'egkrino all imports' -NetHost 'gw-no-such-host.invalid' -NetWaitMinutes 0 -Archive $jArch -WorkDir $liWork -OutDir $nOut -NoClipboard | Out-Null
         $nRep = @(Get-ChildItem -LiteralPath $nOut -File -Filter 'IMPORT_BATCH_*.txt')
-        Check (-not ((LiCalls) -match 'd1 execute|time-travel') -and $nRep.Count -eq 1 -and ([System.IO.File]::ReadAllText($nRep[0].FullName)).Contains('joybuy -> WGW: exit 4')) 'import batch without internet (L370): the shop does not start, nothing changes, exit 4 in the report'
+        Check (-not ((LiCalls) -match 'd1 execute|time-travel') -and $nRep.Count -eq 1 -and ([System.IO.File]::ReadAllText($nRep[0].FullName)).Contains('joybuy -> WGW: exit 4')) 'import batch without internet (L371): the shop does not start, nothing changes, exit 4 in the report'
         # -Sites: new-engine sites with Awin numbers; anything else is refused before anything runs.
         & $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $repo 'tools\legacy-import-batch.ps1') -Pairs none -Sites 'xyz:123' -OutDir $bOut -NoClipboard | Out-Null
         Check ($LASTEXITCODE -eq 2) 'import batch: a wrong -Sites site is refused'

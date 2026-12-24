@@ -32,7 +32,7 @@
   refresh (fresh downloads first, then this batch) then never writes today's «Price checked» on an older copy whose
   download failed or was refused: that shop is not imported (its exit is not 0 in the summary) and nothing of it changes.
 
-  -NetHost, -NetWaitMinutes (lessons L370): with -Apply every import first checks that Cloudflare answers. While the
+  -NetHost, -NetWaitMinutes (lessons L371): with -Apply every import first checks that Cloudflare answers. While the
   internet is off the run waits (up to 120 minutes in all) instead of failing shop after shop; an import that stopped
   because of the connection (exit 4, 11 or 12) runs once more when it is back. Loading twice is safe (UPSERT).
 
@@ -199,7 +199,7 @@ if ($Apply) {
 # -FreshHours (L236): the planner of every pair reads it and refuses a feed file older than that.
 if ($FreshHours -gt 0) { $env:GW_FEED_MAX_AGE_HOURS = [string]$FreshHours; Write-Host ('Μόνο feeds που κατέβηκαν τις τελευταίες {0} ώρες (L236).' -f $FreshHours) -ForegroundColor Cyan }
 $results = @()
-# L370 (24 Dec 2026): the owner's internet was off for a while and 91 of 125 shops failed one after another within minutes.
+# L371 (24 Dec 2026): the owner's internet was off for a while and 91 of 125 shops failed one after another within minutes.
 $script:netLeft = $NetWaitMinutes * 60
 function Test-Net {
     $c = New-Object System.Net.Sockets.TcpClient
