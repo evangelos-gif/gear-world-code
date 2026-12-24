@@ -267,6 +267,40 @@ const ASVIVA_DE = { retailer: 'AsVIVA DE', slug: 'asviva', awinMid: 11908, curre
   url: 'https://www.asviva.de/',
   source: `Awin email "AsVIVA DE (11908): Neujahrs-Start: bis zu 40 % + 5 % mit NEUSTART", received 22 Dec 2026 (offers #167; ${OFFERS_2212})` };
 
+// The ten offers the owner approved on 24 Dec 2026 (lessons L372; chat 3 read the emails, Gmail read-only). Each on the
+// site(s) of its retailer, for the one country it is for (`countries`), with the retailer's own days and times. No bar.
+const OFFERS_2412 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 24/12: 127,168,169,171,172,194,195,200,201,202», 24 Dec 2026';
+// Bensons for Beds, Adtraction email of 22 Dec 2026: ORDERS5 "5% off orders" on two nights, 24/12 17:00 - 25/12 09:00 and
+// 31/12 17:00 - 01/01 09:00, and MATTS10 again 03/01 17:00 - 04/01 09:00 (UK time = UTC). One entry a night.
+const BENSONS_2412 = { ...BENSONS, source: `Adtraction email "Bensons for Beds - New FLASH SALE this week - please update site", received 22 Dec 2026 (offers #127, #172; ${OFFERS_2412})` };
+// EMP UK, Awin email of 23 Dec 2026: SAVE15 (27.12.26 - 05.01.27) and MIDWEEK (06.01.27 only), 15% off (almost) everything,
+// orders of £49.99 or more, exclusions on emp.co.uk/global-exclusions, not with other codes.
+const EMP_2412 = { ...EMP_UK, source: `Awin email "EMP UK (11298): Into the New Year: Winter Sale & top deals" (an emoji left out), received 23 Dec 2026 (offers #194, #195; ${OFFERS_2412})` };
+// Kaiia the Label (Women's Gear World: 886 products), Awin email of 22 Dec 2026: XMAS15 on 25 December and NYSALE15 on
+// 1 January, "12 am - 11:59 pm One day only", full-price items only.
+const KAIIA = { retailer: 'Kaiia the Label', slug: 'kaiia-the-label', awinMid: 25820, currency: 'GBP', sites: ['WGW'], countries: ['GB'],
+  url: 'https://www.kaiiathelabel.com/collections/new-in',
+  source: `Awin email "Kaiia the Label (25820): 15% Off Sale - Kaiia The Label", received 22 Dec 2026 (offers #168, #169; ${OFFERS_2412})` };
+// AliExpress UK (all 13 sites), Awin email of 22 Dec 2026: six codes "Valid for selected items", 25 December 17:00 -
+// 28 December 16:59. The email's landing page is an affiliate link of its own (s.click.aliexpress.com), so ours opens the
+// shop's front page as an Awin click. Its "Up to 60% Off" is never written (L107).
+const ALIEXPRESS_UK = { retailer: 'AliExpress UK', slug: 'aliexpress-uk', awinMid: 7035, currency: 'GBP', countries: ['GB'],
+  sites: ['CGW', 'MGW', 'WGW', 'KGW', 'HGW', 'GGW', 'TGW', 'AGW', 'VGW', 'SGW', 'BGW', 'PGW', 'ZGW'],
+  url: 'https://www.aliexpress.com/', kind: 'code', campaign: 'Boxing Day',
+  start: '2026-12-25', end: '2026-12-28', from: '2026-12-25T17:00:00Z', until: '2026-12-28T16:59:00Z',
+  source: `Awin email "AliExpress UK (7035): New AliExpress UK Promotion - Brand+ Day & Boxing", received 22 Dec 2026 (offers #171; ${OFFERS_2412})` };
+// Spartoo GR (Linkwise programme 399; about 170,000 products on MGW, WGW and KGW), Linkwise email of 23 Dec 2026: 5JM26GR,
+// 5% with no minimum, also with other offers, not for products marked «προϊόν Συνεργάτη»; until 10 Jan 2027 22:00 in
+// Greece (20:00 UTC). Greek view only.
+const SPARTOO_GR = { retailer: 'Spartoo GR', slug: 'spartoo', network: 'linkwise', linkwiseProgramme: 399, currency: 'EUR', sites: ['MGW', 'WGW', 'KGW'],
+  countries: ['GR'], url: 'https://www.spartoo.gr/',
+  source: `Linkwise email "New offers, New coupons etc (Parabita, Spartoo, mat fashion, Kouzinika, epapoutsia.gr, Modivo)", received 23 Dec 2026 (offers #200; ${OFFERS_2412})` };
+// 365Rider DE (Sporty Gear World: 18,095 products, Germany, in German), Awin email of 24 Dec 2026: XMASGIFT7, 7% on the
+// whole range except wheels, tyres and components, until 31 Dec 2026 23:59 German time (22:59 UTC). German view only.
+const RIDER365_DE = { retailer: '365Rider DE', slug: '365rider', awinMid: 30677, currency: 'EUR', sites: ['SGW'], countries: ['DE'],
+  url: 'https://www.365rider.com/content/136-regalos-de-navidad',
+  source: `Awin email "365Rider DE (30677): Ein letzter Verkaufsboost vor 2027: 7 % EXTRA", received 24 Dec 2026 (offers #201; ${OFFERS_2412})` };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -373,7 +407,36 @@ export const PROMOS = [
     start: '2026-12-21', end: '2026-12-23', until: '2026-12-23T20:00:00Z' },
   // The code of 22 Dec 2026 (OFFERS_2212): German view of SGW only, 28 Dec 2026 to 3 Jan 2027 23:59 German time, no bar.
   { ...ASVIVA_DE, id: 'asviva-neustart', kind: 'code', campaign: '', code: 'NEUSTART', pct: 5, minSpend: 0,
-    start: '2026-12-28', end: '2027-01-03', until: '2027-01-03T22:59:00Z' }
+    start: '2026-12-28', end: '2027-01-03', until: '2027-01-03T22:59:00Z' },
+  // The codes of 24 Dec 2026 (OFFERS_2412, lessons L372), no bar.
+  { ...BENSONS_2412, id: 'bensons-orders5-xmas', kind: 'code', campaign: '', code: 'ORDERS5', pct: 5, minSpend: 0, url: 'https://www.bensonsforbeds.co.uk/',
+    start: '2026-12-24', end: '2026-12-25', from: '2026-12-24T17:00:00Z', until: '2026-12-25T09:00:00Z' },
+  { ...BENSONS_2412, id: 'bensons-orders5-new-year', kind: 'code', campaign: '', code: 'ORDERS5', pct: 5, minSpend: 0, url: 'https://www.bensonsforbeds.co.uk/',
+    start: '2026-12-31', end: '2027-01-01', from: '2026-12-31T17:00:00Z', until: '2027-01-01T09:00:00Z' },
+  { ...BENSONS_2412, id: 'bensons-matts10-jan', kind: 'code', campaign: '', code: 'MATTS10', pct: 10, minSpend: 0,
+    on: 'mattresses, with your old mattress recycled at no charge',
+    start: '2027-01-03', end: '2027-01-04', from: '2027-01-03T17:00:00Z', until: '2027-01-04T09:00:00Z' },
+  { ...KAIIA, id: 'kaiia-xmas15', kind: 'code', campaign: 'Christmas', code: 'XMAS15', pct: 15, minSpend: 0, on: 'full-price items',
+    start: '2026-12-25', end: '2026-12-25' },
+  { ...KAIIA, id: 'kaiia-nysale15', kind: 'code', campaign: '', code: 'NYSALE15', pct: 15, minSpend: 0, on: 'full-price items',
+    start: '2027-01-01', end: '2027-01-01' },
+  { ...ALIEXPRESS_UK, id: 'aliexpress-uk-pdgb02', code: 'PDGB02', off: 2, minSpend: 15, on: 'selected products when you spend £15' },
+  { ...ALIEXPRESS_UK, id: 'aliexpress-uk-pdgb05', code: 'PDGB05', off: 4, minSpend: 32, on: 'selected products when you spend £32' },
+  { ...ALIEXPRESS_UK, id: 'aliexpress-uk-pdgb12', code: 'PDGB12', off: 9, minSpend: 80, on: 'selected products when you spend £80' },
+  { ...ALIEXPRESS_UK, id: 'aliexpress-uk-pdgb20', code: 'PDGB20', off: 15, minSpend: 140, on: 'selected products when you spend £140' },
+  { ...ALIEXPRESS_UK, id: 'aliexpress-uk-pdgb30', code: 'PDGB30', off: 25, minSpend: 215, on: 'selected products when you spend £215' },
+  { ...ALIEXPRESS_UK, id: 'aliexpress-uk-pdgb45', code: 'PDGB45', off: 35, minSpend: 320, on: 'selected products when you spend £320' },
+  { ...EMP_2412, id: 'emp-save15', kind: 'code', campaign: '', code: 'SAVE15', pct: 15, minSpend: 49.99,
+    on: 'almost everything when you spend £49.99 or more (EMP lists what is left out)', start: '2026-12-27', end: '2027-01-05' },
+  { ...EMP_2412, id: 'emp-midweek', kind: 'code', campaign: '', code: 'MIDWEEK', pct: 15, minSpend: 49.99,
+    on: 'almost everything when you spend £49.99 or more (EMP lists what is left out)', start: '2027-01-06', end: '2027-01-06' },
+  { ...SPARTOO_GR, id: 'spartoo-5jm26gr', kind: 'code', campaign: '', code: '5JM26GR', pct: 5, minSpend: 0,
+    on: 'όλα, εκτός από όσα γράφουν «προϊόν Συνεργάτη»', start: '2026-12-23', end: '2027-01-10', until: '2027-01-10T20:00:00Z' },
+  { ...RIDER365_DE, id: '365rider-xmasgift7', kind: 'code', campaign: '', code: 'XMASGIFT7', pct: 7, minSpend: 0,
+    on: 'alles außer Laufrädern, Reifen und Komponenten', start: '2026-12-24', end: '2026-12-31', until: '2026-12-31T22:59:00Z' },
+  { ...JOWISSA, id: 'jowissa-winter', kind: 'code', campaign: '', code: 'WINTER', pct: 25, minSpend: 0, countries: ['GB'],
+    start: '2027-01-01', end: '2027-01-31',
+    source: `Awin email "Jowissa (59933): Plan ahead: Jowissa Winter Sale, code inside", received 24 Dec 2026 (offers #202; ${OFFERS_2412})` }
 ];
 
 export function promosFor(siteCode) {

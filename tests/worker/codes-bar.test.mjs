@@ -59,10 +59,10 @@ const but = c => OWN.filter(x => x !== c);
 // 22 Dec 2026 (offer #167, «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 22/12: 167»): SGW in Germany (AsVIVA DE NEUSTART, from 28 Dec 2026).
 const ESR = ['DE', 'AT', 'BE', 'ES', 'NL'];
 const SHOWN = { CGW: seeing(OWN), AGW: seeing(but('US')), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(but('DE')),
-  KGW: seeing(OWN.filter(c => !['ES', 'US'].includes(c))), WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN.filter(c => !ESR.includes(c))),
+  KGW: seeing(OWN.filter(c => !['ES', 'US', 'GR'].includes(c))), WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN.filter(c => !ESR.includes(c))),
   PGW: seeing(OWN), MGW: seeing(OWN.filter(c => !['ES', 'GR'].includes(c))), SGW: seeing(OWN.filter(c => !['IE', 'DE'].includes(c))), ZGW: seeing(['PL', 'GR', ...NEW_OPEN]) };
 // The views of their own with codes of their own (L324, L330): [site, country].
-const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR'], ...ESR.map(c => ['TGW', c]), ['ZGW', 'US'], ['KGW', 'US'], ['SGW', 'DE']];
+const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR'], ...ESR.map(c => ['TGW', c]), ['ZGW', 'US'], ['KGW', 'US'], ['SGW', 'DE'], ['KGW', 'GR']];
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -118,10 +118,20 @@ const NO_CODES = ['VGW'];
 // MATTS10) and on MGW (EMP UK BOXINGDAY20): codes for the UK only, never in the all view, an unknown country included.
 const UK_ONLY = n => ({ GB: n, Googlebot: n, 'Googlebot US': n });
 // Since L346 (21 Dec 2026) WGW's Greek view has 4: Parabita GR FREE, a Linkwise shop of Greece only, too.
-const WORDS_IN = { WGW: { GR: ['{0} active codes', '4'] }, MGW: { GR: ['{0} active codes', '2'], ...UK_ONLY(['{0} active codes', '3']) },
-  HGW: { DE: ['{0} active codes', '3'], ...UK_ONLY(['{0} active codes and offers', '7']) },
-  AGW: { US: ['1 active code', ''] }, TGW: Object.fromEntries(ESR.map(c => [c, ['1 active code', '']])), ZGW: { US: ['1 active code', ''] },
-  KGW: { US: ['1 active code', ''] }, SGW: { DE: ['1 active code', ''] } };
+// Since L372 (24 Dec 2026): AliExpress UK's six Boxing Day codes in the UK view of every site, Bensons' two and one more
+// night (HGW), Kaiia the Label's two (WGW), EMP UK's two and Jowissa's (MGW), Spartoo GR's in the Greek view of MGW, WGW and
+// KGW, and 365Rider DE's in the German view of SGW. VGW has only the six of AliExpress UK (NO_CODES below).
+const CODES = n => ['{0} active codes', String(n)];
+const BOTH = n => ['{0} active codes and offers', String(n)];
+const ONE = ['1 active code', ''];
+const WORDS_IN = {
+  CGW: UK_ONLY(CODES(12)), GGW: UK_ONLY(CODES(11)), BGW: UK_ONLY(CODES(12)),
+  WGW: { GR: CODES(5), ...UK_ONLY(BOTH(12)) }, MGW: { GR: CODES(3), ...UK_ONLY(CODES(12)) },
+  HGW: { DE: CODES(3), ...UK_ONLY(BOTH(16)) }, AGW: { US: ONE, ...UK_ONLY(CODES(9)) },
+  TGW: { ...Object.fromEntries(ESR.map(c => [c, ONE])), ...UK_ONLY(BOTH(9)) }, PGW: UK_ONLY(BOTH(8)),
+  ZGW: { US: ONE, ...UK_ONLY(CODES(9)) }, KGW: { US: ONE, GR: ONE, ...UK_ONLY(BOTH(11)) },
+  SGW: { DE: CODES(2), ...UK_ONLY(CODES(7)) }
+};
 
 // All 13 site configs, by code, with their folder.
 async function allSites() {
@@ -235,7 +245,8 @@ test('L115: the bar shows exactly when the footer link shows, per view (all 32 E
 test('L115: no bar on the sites without codes, nor on a site whose codes have ended', async () => {
   const sites = await allSites();
   assert.deepEqual(Object.keys(sites).filter(c => !(c in SHOWN)).sort(), [...NO_CODES].sort(), 'the 13 sites are 12 with codes and 1 without');
-  const cases = NO_CODES.map(c => [c, sites[c].site]);
+  // VGW since L372: only AliExpress UK's six codes, for the UK view, 25-28 Dec 2026 (offers-2412.test.mjs); here without them.
+  const cases = NO_CODES.map(c => [c, { ...sites[c].site, promos: sites[c].site.promos.filter(p => p.retailer !== 'AliExpress UK') }]);
   // VGW has none (MGW has Weird Fish XMAS20 since 1 Dec 2026, SGW and ZGW codes since 8 Dec 2026) (TGW's Joy Day ended on 31 Oct 2026; its Black Friday coupons are in SHOWN, L187).
   for (const [code, site] of cases) assert.ok(site.promos.every(p => p.end < '2026-11-10'), `${code}: nothing runs from 10 Nov 2026`);
   cases.push(['CGW ended', endedYesterday(sites.CGW.site)], ['HGW ended', endedYesterday(sites.HGW.site)]);
@@ -256,8 +267,8 @@ test('L115: no bar on the sites without codes, nor on a site whose codes have en
 
 test('L115: the bar sits between the masthead row and the menu: one plain link that works without JavaScript (snapshot)', async () => {
   const sites = await allSites();
-  for (const [code, key, n] of [['CGW', '{0} active codes', '6'], ['HGW', '{0} active codes and offers', '7'], ['WGW', '{0} active codes and offers', '4']]) {
-    // HGW in the UK view: 7 since L335 (Bensons for Beds MATTS10, UK only).
+  for (const [code, key, n] of [['CGW', '{0} active codes', '12'], ['HGW', '{0} active codes and offers', '16'], ['WGW', '{0} active codes and offers', '12']]) {
+    // The UK view, with the UK-only codes (L335, L372).
     const site = runningToday(sites[code].site);
     const { html } = await visitor(site)('/about/', { DB: memoryDb(), CLICK_LOG: 'off', FX_FETCH }, 'GB');
     const v = encodeURIComponent(site.assetVersion);
