@@ -97,7 +97,7 @@ test('search: all 9 sites answer, never more than 6 asked at once, same answer a
   assert.deepEqual(Object.keys(data), ['ok', 'query', 'count', 'sites', 'results', 'country_code', 'partial', 'failed_sites']);
 });
 
-test('search: when the 6 old sites are slow, the fast sites at the end of the list still answer (L74)', async () => {
+test('search: when the 6 old sites are slow, the fast sites at the end of the list still answer (L74)', { timeout: 30000 }, async () => {
   const fake = cloudflareLikeFetch(OLD_SIX);
   const started = Date.now();
   const { status, data } = await search(fake, 'SJCAM dash cam');
@@ -108,7 +108,9 @@ test('search: when the 6 old sites are slow, the fast sites at the end of the li
   assert.deepEqual(data.failed_sites, ['cgw', 'mgw', 'wgw', 'kgw', 'hgw', 'ggw'], 'only the slow sites are missing');
   assert.deepEqual(data.results.map(r => r.site), ['tgw', 'agw', 'vgw'], 'Technology, Car and Travel answered');
   assert.equal(fake.most() <= 6, true);
-  assert.ok(took < 7000, `the whole search stays short (${took} ms)`);
+  // L369: a site gets up to 7 s and one more ask of 3 s, all inside the search's budget of 12 s (it was 4.5 s and no second ask).
+  assert.deepEqual(data.retried_sites, ['cgw', 'mgw', 'wgw', 'kgw', 'hgw', 'ggw'], 'each slow site was asked once more');
+  assert.ok(took < 12500, `the whole search stays inside its budget (${took} ms)`);
 });
 
 // Gift finder filters and ranking (GWH-GIFT-FILTERS, GWH-RANKING-V2). A plain fake: each host answers its own products.

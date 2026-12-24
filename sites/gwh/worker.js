@@ -362,7 +362,15 @@ const hubCore = {
         // itself (non-English words first, then the ASCII second try below), so the sites never spend the network's
         // daily limit of model calls on a Hub search; a search on a site itself still translates there. The Hub says
         // who it is, so it is not taken for a bot.
-        const querySpecialists = async (term) => settleAtMostSix(sites, async site => {
+        // GWH-SEARCH-EVERY-SITE (L369; the 07:20 report of 24 Dec 2026: HGW, SGW and WGW missing, partial: true, the same 9
+        // searches complete later): a big site (Home, Sporty, Women's) can take more than 4.5 s to search its database, and
+        // the Hub's 4.5 s cut it off, so its products were missing although it would have answered. Now each site gets up
+        // to 7 s from the moment it is really asked, and a site that still did not answer (an error or the 7 s) is asked
+        // once more (up to 3 s), so the answer misses a site only when it failed twice. The waits come out of one budget of
+        // 12 s from the search's start (both passes of a Greek search); past it a site still gets 3 s, and no second ask.
+        const searchDeadline = Date.now() + HUB_SEARCH_BUDGET_MS;
+        const retriedSites = new Set();
+        const askSite = async (site, term, ms) => {
           const endpoint = new URL("/api/products", site.base);
           endpoint.searchParams.set("search", term);
           endpoint.searchParams.set("page", "1");
@@ -376,7 +384,7 @@ const hubCore = {
           if (siteMin !== null) endpoint.searchParams.set("min", String(siteMin));
           endpoint.searchParams.set("translate", "0");
           const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 4500);
+          const timeout = setTimeout(() => controller.abort(), ms);
           try {
             const response = await fetch(endpoint.toString(), {
               headers: { Accept: "application/json", "User-Agent": HUB_USER_AGENT },
@@ -388,7 +396,20 @@ const hubCore = {
           } finally {
             clearTimeout(timeout);
           }
-        });
+        };
+        const querySpecialists = async (term) => {
+          const first = await settleAtMostSix(sites, site => askSite(site, term, Math.max(HUB_SITE_RETRY_MS, Math.min(HUB_SITE_WAIT_MS, searchDeadline - Date.now()))));
+          const missing = first.map((outcome, index) => outcome.status === "fulfilled" ? -1 : index).filter(index => index >= 0);
+          const left = searchDeadline - Date.now();
+          if (missing.length && left >= 1500) {
+            const again = await settleAtMostSix(missing.map(index => sites[index]), site => askSite(site, term, Math.min(HUB_SITE_RETRY_MS, left)));
+            again.forEach((outcome, k) => {
+              retriedSites.add(sites[missing[k]].key);
+              if (outcome.status === "fulfilled") first[missing[k]] = outcome;
+            });
+          }
+          return first;
+        };
         // GWH-GREEK-CATEGORIES (L317): a Greek search that names a category of HUB_CATEGORY_INTENTS asks that site for
         // the category too; those products come first. Not with exact=1 and not when the gift finder leaves the site out.
         const intent = exact ? null : matchCategoryIntent(baseQuery);
@@ -622,6 +643,8 @@ const hubCore = {
           country_code: country,
           partial: failures.length > 0,
           failed_sites: failures,
+          // L369: the sites asked a second time (they missed the first ask); those not in failed_sites answered then.
+          ...(retriedSites.size ? { retried_sites: [...retriedSites] } : {}),
           ...(worldList.length || priced ? { filters: { worlds: sites.map(site => site.key), max_price: maxPrice, min_price: minPrice } } : {}),
           // Idea 9 (L180): what was understood, when it is not the words as typed; the page shows it with
           // "search exactly for ..." (exact=1). search: the words sent to the sites (in English when translated).
@@ -1977,6 +2000,11 @@ export const HUB_XMAS_DATES = {
   GR: ["2026-12-09"]
 };
 export const HUB_XMAS_NO_STRIP = ["GR", "CY"];
+// L369: how long the Hub's search waits for one site (from the moment it is really asked), how long a second ask of a
+// site that missed the first may take, and the whole search's limit (all passes and second asks).
+export const HUB_SITE_WAIT_MS = 7000;
+export const HUB_SITE_RETRY_MS = 3000;
+export const HUB_SEARCH_BUDGET_MS = 12000;
 export const HUB_XMAS_COUNTRIES = ["GB", "IE", "US", "CA", "AU", "DE", "AT", "NL", "BE", "FR", "ES", "IT", "GR", "CY", "PL"];
 const HUB_XMAS_NAMES = { IE: "Ireland", US: "United States", CA: "Canada", AU: "Australia", DE: "Germany", NL: "Netherlands", BE: "Belgium", FR: "France", ES: "Spain" };
 export const HUB_XMAS_VERSION = "20261209-x1";
