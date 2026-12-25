@@ -34,6 +34,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $repo = Split-Path -Parent $PSScriptRoot
 $sep = [System.IO.Path]::DirectorySeparatorChar
 if (-not $HubDir) { $HubDir = Join-Path $HOME 'gear-world-hub' }
