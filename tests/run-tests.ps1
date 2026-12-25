@@ -7030,6 +7030,64 @@ if ($isWin) {
     Check ($LASTEXITCODE -eq 0 -and $gnJson -and ([string]$gnJson.message) -match '^Σφάλμα \d\d:\d\d$') 'gw-notify -Phone with code 3: only «Σφάλμα HH:mm»'
 }
 
+# 62. gwh-pc-refresh.ps1 (owner, 25 Dec 2026, L377: the Hub folder of GW-PC came from the 12:03 backup and the Hub went
+# live from the laptop at 13:26): the Hub folder of this computer brought to live-baseline.txt, each file checked by its
+# sha256 (Windows only). Fake files only, never the network (-RawDir, -LiveCommit).
+if ($isWin) {
+    Write-Host 'gwh-pc-refresh.ps1'
+    $prTool = Join-Path (Join-Path $repo 'tools') 'gwh-pc-refresh.ps1'
+    $prRoot = Join-Path $work 'pr'
+    $prHub = Join-Path $prRoot 'hub'
+    $prRaw = Join-Path $prRoot 'raw'
+    $prOut = Join-Path $prRoot 'out'
+    $prWork = Join-Path $prRoot 'work'
+    function Pr-Write([string]$path, [string]$text) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+        [System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    function Pr-Sha([string]$path) { return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+    Pr-Write (Join-Path $prRaw 'zz-pr-worker.js') 'export default 2;'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\index.html') '<p>live</p>'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\new.jpg') 'JPG2'
+    $prBase = Join-Path $prRoot 'live-baseline.txt'
+    $prRows = @('# test baseline', '# path | bytes | sha256 | kind')
+    foreach ($rel in @('zz-pr-worker.js', 'public/zz-pr/index.html', 'public/zz-pr/new.jpg')) {
+        $prF = Join-Path $prRaw ($rel.Replace('/', '\'))
+        $prRows += ('{0} | {1} | {2} | file' -f $rel, (Get-Item -LiteralPath $prF).Length, (Pr-Sha $prF))
+    }
+    [System.IO.File]::WriteAllLines($prBase, $prRows)
+    # The Hub folder one version behind: an older worker and page, a new picture missing, a file the live no longer has.
+    Pr-Write (Join-Path $prHub 'wrangler.toml') 'name = "gear-world-hub"'
+    Pr-Write (Join-Path $prHub 'zz-pr-worker.js') 'export default 1;'
+    Pr-Write (Join-Path $prHub 'public\zz-pr\index.html') '<p>old</p>'
+    Pr-Write (Join-Path $prHub 'public\zz-pr\gone.css') 'a{}'
+    function Run-Pr([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $prTool, '-HubDir', $prHub, '-BaselineFile', $prBase, '-OutDir', $prOut, '-WorkDir', $prWork, '-LiveCommit', ('cd' * 20), '-RawDir', $prRaw, '-NoClipboard') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Pr-Report {
+        $f = @(Get-ChildItem -LiteralPath $prOut -Filter 'GWH_PC_REFRESH_*.txt' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName, [System.Text.Encoding]::UTF8)
+    }
+    $prOld = Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')
+    $prToml = Pr-Sha (Join-Path $prHub 'wrangler.toml')
+    Check ((Run-Pr @()) -eq 0 -and (Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq $prOld -and (Pr-Report).Contains('3 αρχεία πίσω ή λείπουν, 1 αρχεία') -and (Pr-Report).Contains('public/zz-pr/new.jpg: λείπει εδώ')) 'gwh-pc-refresh check: the files behind, missing and extra; nothing changes (L377)'
+    Check ((Run-Pr @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB ALL')) -eq 1 -and (Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq $prOld) 'gwh-pc-refresh with the wrong phrase: exit 1, nothing changes (L377)'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\new.jpg') 'JPG-WRONG'
+    Check ((Run-Pr @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB PC SYNC')) -eq 13 -and (Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq $prOld -and -not (Test-Path -LiteralPath (Join-Path $prHub 'public\zz-pr\new.jpg'))) 'gwh-pc-refresh: a live file with another sha256 stops everything, nothing written (L377)'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\new.jpg') 'JPG2'
+    Check ((Run-Pr @('-Apply', '-Approve', 'egkrino hub pc sync')) -eq 0 -and (Pr-Report).Contains('ΕΤΟΙΜΟ')) 'gwh-pc-refresh with approval: done (L377)'
+    Check ((Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq (Pr-Sha (Join-Path $prRaw 'zz-pr-worker.js')) -and (Pr-Sha (Join-Path $prHub 'public\zz-pr\index.html')) -eq (Pr-Sha (Join-Path $prRaw 'public\zz-pr\index.html')) -and (Test-Path -LiteralPath (Join-Path $prHub 'public\zz-pr\new.jpg')) -and -not (Test-Path -LiteralPath (Join-Path $prHub 'public\zz-pr\gone.css')) -and (Pr-Sha (Join-Path $prHub 'wrangler.toml')) -eq $prToml) 'gwh-pc-refresh: the folder is exactly the live version, wrangler.toml untouched (L377)'
+    $prBk = @(Get-ChildItem -LiteralPath $prWork -Recurse -File -Filter 'zz-pr-worker.js' -ErrorAction SilentlyContinue)
+    $prBkCss = @(Get-ChildItem -LiteralPath $prWork -Recurse -File -Filter 'gone.css' -ErrorAction SilentlyContinue)
+    Check ($prBk.Count -eq 1 -and (Pr-Sha $prBk[0].FullName) -eq $prOld -and $prBkCss.Count -eq 1) 'gwh-pc-refresh: the old files and the extra file are kept in the backup folder first (L377)'
+    Check ((Run-Pr @()) -eq 0 -and (Pr-Report).Contains('είναι ήδη ίδιος με το live')) 'gwh-pc-refresh again: nothing to do (L377)'
+    Remove-Item -LiteralPath (Join-Path $prHub 'wrangler.toml') -Force
+    Check ((Run-Pr @()) -eq 2) 'gwh-pc-refresh without the Hub folder: exit 2 (L377)'
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
