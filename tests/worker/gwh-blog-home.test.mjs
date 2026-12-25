@@ -101,10 +101,11 @@ test('L361 (Blog · Άρθρα 23/12): a small picture beside each title, the ar
   assert.ok(BLOG_HOME_STYLE.includes('.gwb-home-img{'));
 });
 
-test('L361 (Blog · Άρθρα 23/12): the 9 pictures of the articles are Hub files, allowed, jpg of 1400×788 at most 200 KB each', () => {
+test('L361 (Blog · Άρθρα 23/12): the pictures of the articles (9 of L361, 3 of L374) are Hub files, allowed, jpg of 1400×788 at most 200 KB each', () => {
   const allow = readFileSync('sites/gwh/public-allowlist.txt', 'utf8').split(/\r?\n/);
   const names = ['blog-air-fryer-scene.jpg', 'blog-friteza-aeros-posa-litra.jpg', 'blog-giortes-ianouariou-2027.jpg', 'blog-january-2027-scene.jpg', 'blog-january-sales-2027.jpg',
-    'blog-what-size-air-fryer.jpg', 'blog-winter-site-kit.jpg', 'blog-winter-site-scene.jpg', 'blog-xeimerines-ekptoseis-2027.jpg'];
+    'blog-what-size-air-fryer.jpg', 'blog-winter-site-kit.jpg', 'blog-winter-site-scene.jpg', 'blog-xeimerines-ekptoseis-2027.jpg',
+    'blog-allagi-dorou.jpg', 'blog-unwanted-gift-return.jpg', 'blog-unwanted-gift-scene.jpg'];
   for (const n of names) {
     const b = readFileSync(`${PUB}/${n}`);
     assert.ok(allow.includes(n), `${n}: allowed`);
