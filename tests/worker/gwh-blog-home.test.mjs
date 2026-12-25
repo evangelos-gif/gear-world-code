@@ -105,7 +105,10 @@ test('L361 (Blog · Άρθρα 23/12): the pictures of the articles (9 of L361, 
   const allow = readFileSync('sites/gwh/public-allowlist.txt', 'utf8').split(/\r?\n/);
   const names = ['blog-air-fryer-scene.jpg', 'blog-friteza-aeros-posa-litra.jpg', 'blog-giortes-ianouariou-2027.jpg', 'blog-january-2027-scene.jpg', 'blog-january-sales-2027.jpg',
     'blog-what-size-air-fryer.jpg', 'blog-winter-site-kit.jpg', 'blog-winter-site-scene.jpg', 'blog-xeimerines-ekptoseis-2027.jpg',
-    'blog-allagi-dorou.jpg', 'blog-unwanted-gift-return.jpg', 'blog-unwanted-gift-scene.jpg'];
+    'blog-allagi-dorou.jpg', 'blog-unwanted-gift-return.jpg', 'blog-unwanted-gift-scene.jpg',
+    'blog-argies-pasxa-2027.jpg', 'blog-electric-blanket-cost.jpg', 'blog-electric-blanket-scene.jpg', 'blog-ilektriki-kouverta-revma.jpg',
+    'blog-isothermika.jpg', 'blog-kettlebell-posa-kila.jpg', 'blog-thermals-base-layer.jpg', 'blog-thermals-scene.jpg',
+    'blog-walking-pad-scene.jpg', 'blog-walking-pad.jpg', 'blog-window-condensation-scene.jpg', 'blog-window-condensation.jpg'];
   for (const n of names) {
     const b = readFileSync(`${PUB}/${n}`);
     assert.ok(allow.includes(n), `${n}: allowed`);
