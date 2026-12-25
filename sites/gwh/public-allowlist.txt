@@ -6,10 +6,13 @@ affiliate-disclosure/index.html
 analytics.js
 app.js
 blog-air-fryer-scene.jpg
+blog-allagi-dorou.jpg
 blog-friteza-aeros-posa-litra.jpg
 blog-giortes-ianouariou-2027.jpg
 blog-january-2027-scene.jpg
 blog-january-sales-2027.jpg
+blog-unwanted-gift-return.jpg
+blog-unwanted-gift-scene.jpg
 blog-what-size-air-fryer.jpg
 blog-winter-site-kit.jpg
 blog-winter-site-scene.jpg
