@@ -68,6 +68,19 @@ const PER_PAGE = 24;
 // The buttons of our pages that mark their clicks in our own record (lessons L365): ?b=bar (the button that stays on a
 // phone's screen, src/pages/product.js) and ?b=day (the card of the day, src/pages/home.js). Any other value is ignored.
 export const OUT_MARKS = new Set(['bar', 'day']);
+// L375: the buttons to a retailer of a page opened from the Hub: href="/out/<id>..." gets via=hub.
+export async function withViaHub(response) {
+  if (!/^text\/html/i.test(String(response.headers.get('Content-Type') || ''))) return response;
+  const text = await response.text();
+  const out = text.replace(/href="\/out\/(\d+)(\?[^"#]*)?"/g, (m, id, q) => {
+    if (q && /(^|[?&])via=/.test(q)) return m;
+    return `href="/out/${id}${q ? `${q}&via=hub` : '?via=hub'}"`;
+  });
+  const h = new Headers(response.headers);
+  h.delete('Content-Length');
+  h.delete('ETag');
+  return new Response(out, { status: response.status, headers: h });
+}
 // L367: the card of the day of this site, for the Hub and gearworld.gr.
 export const DAY_PICK_PATH = '/api/day-pick';
 
@@ -581,6 +594,8 @@ export function createWorker(site) {
       } catch { /* no referer */ }
       // A click from the app (L327) has no page of ours: "(app)", so the reports can tell app clicks apart.
       if (fromApp && !pagePath) pagePath = '(app)';
+      // L375: a click of a page opened from the Hub (?via=hub on its buttons): "(hub)", so it counts as the Hub's.
+      if (!fromApp && url.searchParams.get('via') === 'hub') pagePath = '(hub)';
       // Which button of our pages (lessons L365): ?b=bar the button that stays on a phone's screen, ?b=day the card of the
       // day on the home page. Only in our own record ("<site>-<id>-bar"); the clickref sent to Awin stays "<site>-<id>".
       const mark = OUT_MARKS.has(url.searchParams.get('b')) ? url.searchParams.get('b') : '';
@@ -1070,6 +1085,10 @@ export function createWorker(site) {
         const strip = xmasStripHtml(site, requestCountry(request, new URL(request.url)), localDay(env, new URL(request.url).hostname) ?? clockNow());
         if (strip) response = await withXmasStrip(response, strip);
       }
+      // L375 (owner, 25 Dec 2026, block of chat 1 «κλικ Hub, Group και Mega Stores σε D1»): a page opened from the Hub
+      // (?via=hub, every Hub link to a site carries it) passes the mark on to its buttons to the retailer, so their click is
+      // recorded with page_path "(hub)" and counts as the Hub's, not twice. After the page cache, like the bars above.
+      if (request.method === 'GET' && response.status === 200 && new URL(request.url).searchParams.get('via') === 'hub') response = await withViaHub(response);
       if (!preview) return response;
       const h = new Headers(response.headers);
       h.set('X-Robots-Tag', 'noindex, nofollow');

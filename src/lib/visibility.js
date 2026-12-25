@@ -392,7 +392,8 @@ export function browseView(site, country, at = now()) {
 // The cache key of a page for a view: the page address plus the group (one copy per country group).
 // Tracking and cache-busting additions that no page reads share one cached copy (lessons L159): on 14 Nov 2026 checks
 // added ?v=<time> to every request to Car Gear World, so each of them built its page from D1 again.
-export const NOISE_PARAMS = /^(utm_[a-z0-9_]*|gclid|gbraid|wbraid|dclid|fbclid|msclkid|ttclid|twclid|yclid|igshid|srsltid|mc_cid|mc_eid|_ga|_gl|v|cb|nocache|_)$/i;
+// L375: via (via=hub on a page opened from the Hub) is added after the cache, so it shares the page's one copy.
+export const NOISE_PARAMS = /^(utm_[a-z0-9_]*|gclid|gbraid|wbraid|dclid|fbclid|msclkid|ttclid|twclid|yclid|igshid|srsltid|mc_cid|mc_eid|_ga|_gl|v|cb|nocache|via|_)$/i;
 // Lessons L263: the key of a kept /api/products answer. Only the parameters the answer depends on (src/engine.js
 // apiProducts and readListingParams), so an address with other parameters (a cache-buster such as z= or r=, the app's
 // own) gets the same copy instead of a new read of D1 each time; plus the visitor's view group (the Hub's Greek view is not
