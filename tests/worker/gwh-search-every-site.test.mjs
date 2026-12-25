@@ -177,7 +177,7 @@ test('L370: a gift page\'s description counts the cards shown, like its intro (/
   assert.match(source, /description: grIdeasCount\(String\(p\.description \|\| p\.intro\)\.trim\(\), cleanItems\(p\.items\)\.length, cards\.length\)\.slice\(0, 155\)/);
   assert.equal(pages.grIdeasCount('Στις 27 Δεκεμβρίου γιορτάζουν ο Στέφανος και η Στεφανία. 10 ιδέες δώρου με τιμές σε €', 10, 9),
     'Στις 27 Δεκεμβρίου γιορτάζουν ο Στέφανος και η Στεφανία. 9 ιδέες δώρου με τιμές σε €');
-  assert.equal(pages.GR_PAGE_CACHE_VERSION, '20261227-l370');
+  assert.equal(pages.GR_PAGE_CACHE_VERSION, '20261226-l373');
 });
 
 test('L370: «dress»: fresh dresses of Women\'s Gear World come before the tennis dresses of Sporty; old prices go below (L357)', async () => {

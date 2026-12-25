@@ -24,7 +24,7 @@
     footPrivacy: ["Privacy","Απόρρητο","Datenschutz","Confidentialité","Privacy","Privacidad","Privacidade","Privacy","Privatësia","Confidențialitate","Конфиденциальность","Prywatność"],
     footCookies: ["Cookies","Cookies","Cookies","Cookies","Cookie","Cookies","Cookies","Cookies","Cookies","Cookie-uri","Cookie","Pliki cookie"],
     footTerms: ["Terms","Όροι","Bedingungen","Conditions","Termini","Condiciones","Termos","Voorwaarden","Kushtet","Termeni","Условия","Warunki"],
-    footDisclosure: ["Affiliate disclosure","Γνωστοποίηση affiliate","Affiliate-Hinweis","Information sur l'affiliation","Informativa sull'affiliazione","Aviso de afiliación","Divulgação de afiliados","Affiliateverklaring","Deklarata e afiliimit","Declarație de afiliere","Партнёрские ссылки","Informacja o linkach afiliacyjnych"],
+    footDisclosure: ["Affiliate disclosure","Γνωστοποίηση συνεργασιών","Affiliate-Hinweis","Information sur l'affiliation","Informativa sull'affiliazione","Aviso de afiliación","Divulgação de afiliados","Affiliateverklaring","Deklarata e afiliimit","Declarație de afiliere","Партнёрские ссылки","Informacja o linkach afiliacyjnych"],
     footLegal: ["Legal","Νομικά","Rechtliches","Informations légales","Note legali","Información legal","Informação legal","Juridisch","Informacion ligjor","Informații legale","Правовая информация","Informacje prawne"],
     footContact: ["Contact","Επικοινωνία","Kontakt","Contact","Contatti","Contacto","Contacto","Contact","Kontakt","Contact","Контакты","Kontakt"],
     navAbout: ["About","Σχετικά","Über uns","À propos","Chi siamo","Acerca de","Sobre","Over ons","Rreth nesh","Despre","О нас","O nas"],
@@ -702,7 +702,7 @@
       ],
 
       disclosure:
-        "Οι αγορές ολοκληρώνονται απευθείας στην ιστοσελίδα του καταστήματος. Το Gear World μπορεί να λαμβάνει προμήθεια από επιλέξιμες αγορές μέσω affiliate links, χωρίς επιπλέον κόστος για εσάς."
+        "Οι αγορές ολοκληρώνονται απευθείας στην ιστοσελίδα του καταστήματος. Το Gear World μπορεί να λαμβάνει προμήθεια από επιλέξιμες αγορές μέσω συνδέσμων συνεργασίας, χωρίς επιπλέον κόστος για εσάς."
     },
 
     "de-DE": {

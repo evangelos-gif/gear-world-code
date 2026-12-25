@@ -318,5 +318,5 @@ test('privacy page: explains the photo search and the date is updated', () => {
   // the clean-up after the Google Ads review (7 November 2026, lessons L103); the photo search text is unchanged.
   // And Turnstile on the sign-up forms (8 November 2026, lessons L106); searches typed as a sentence (live 17 November 2026, L180);
   // the Sovrn link gone (24 November 2026, L222).
-  assert.match(html, /Last updated: (24 October|2 November|3 November|7 November|8 November|9 November|17 November|18 November|20 November|24 November) 2026/);
+  assert.match(html, /Last updated: (24 October|2 November|3 November|7 November|8 November|9 November|17 November|18 November|20 November|24 November|26 December) 2026/); // L373: notifications
 });

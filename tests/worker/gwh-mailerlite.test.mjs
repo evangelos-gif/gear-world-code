@@ -347,5 +347,5 @@ test('mailerlite: the Hub form, its 12 languages (Polish since L255) and the pri
   const privacy = readFileSync(new URL('public/privacy/index.html', ROOT), 'utf8');
   assert.match(privacy, /MailerLite/);
   assert.match(privacy, /opened and which links/);
-  assert.match(privacy, /Last updated: (2|3|7|8|9|17|18|20|24) November 2026/); // L222: 24/11, no Sovrn
+  assert.match(privacy, /Last updated: ((2|3|7|8|9|17|18|20|24) November|26 December) 2026/); // L222: 24/11, no Sovrn; L373: 26/12, notifications
 });

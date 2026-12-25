@@ -198,7 +198,7 @@ test('L367: withDayPick changes only the home page: other addresses and a page w
 
 test('L367: the tools carry the new file, and the lessons say it', () => {
   const tool = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
-  assert.equal((tool.match(/'gr-lists\.js', 'blog\.js', 'day-pick\.js'\)/g) || []).length, 2);
+  assert.equal((tool.match(/'gr-lists\.js', 'blog\.js', 'day-pick\.js', 'push\.js'\)/g) || []).length, 2); // L373: push.js after it
   assert.match(tool, /'day-pick\.js' {11}= 'νέο αρχείο \(L367\)/);
   assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\| L367 \|/);
 });

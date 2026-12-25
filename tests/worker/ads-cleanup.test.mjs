@@ -244,7 +244,7 @@ test('the Hub legal pages say what is there: no affiliate links on the Hub (sinc
   // L176): the language line and "outside the UK and the European Economic Area"; 20/11/2026 (L180): a search written
   // as a sentence may be read by Cloudflare Workers AI (live 17/11/2026 21:19, so the date stays 17 November).
   // 18/11/2026: the small sign-up window and "Remind me on 27 Nov" (L182). 24/11/2026: no Sovrn link any more (L222).
-  assert.match(priv, /<p class="lg-updated">Last updated: 24 November 2026<\/p>/);
+  assert.match(priv, /<p class="lg-updated">Last updated: 26 December 2026<\/p>/); // L373: notifications
   assert.match(priv, /Searches in a language other than English, or written as a sentence, may be read by Cloudflare Workers AI, inside our hosting provider, to translate them into English and to find the product, any price limit and who it is for\./);
   assert.match(priv, /also use Cloudflare Turnstile/);
   assert.match(priv, /The Hub itself has no affiliate links; the links to retailers on those sites go through the Awin affiliate network, or for a few retailers through CJ \(Commission Junction\)\./);

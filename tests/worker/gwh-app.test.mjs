@@ -261,7 +261,7 @@ test('L218, L332: the cookies page no longer names gwh2-app-closed (no close but
     const d = JSON.parse(read(`legal/i18n/${f}`));
     assert.match(d['Last updated: 17 December 2026'], /17/, f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "20261218-sites1";/);
-  for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) assert.ok(read(`${p}/index.html`).includes('/legal/legal.js?v=20261218-sites1'), p);
+  assert.match(read('legal/legal.js'), /var VERSION = "20261226-push1";/); // L373: the notifications line of the privacy page
+  for (const p of ['about', 'privacy', 'cookies', 'terms', 'affiliate-disclosure', 'contact']) assert.ok(read(`${p}/index.html`).includes('/legal/legal.js?v=20261226-push1'), p);
   assert.ok(read('hub-v2.js').includes('localStorage.removeItem("gwh2-app-closed")'), 'an old close is cleared');
 });

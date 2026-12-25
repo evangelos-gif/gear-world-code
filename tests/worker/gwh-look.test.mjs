@@ -203,7 +203,7 @@ test('L282: the cookies page names gwh-theme and gwh-my-list (11 languages), wit
     assert.ok(d[list] && /Gear.World/.test(d[list]), `${f}: My list`);
     assert.ok(d['Last updated: 17 December 2026'] && d['Last updated: 17 December 2026'].includes('2026'), f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3|20261218-sites1)";/);
+  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3|20261218-sites1|20261226-push1)";/);
   assert.ok(read('theme.js').includes('localStorage.getItem("gwh-theme")'));
   assert.ok(read('hub-look.js').includes('const LIST_KEY = "gwh-my-list";'));
 });
