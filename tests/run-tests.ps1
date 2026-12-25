@@ -8528,6 +8528,48 @@ try {
     Remove-Item Env:\GW_OV_UPDATE_EXIT -ErrorAction SilentlyContinue
 }
 
+# 61. gw-pc-move.ps1 (owner, 25 Dec 2026: «Πώς θα περάσω τις εντολές να γίνονται από το καινούργιο υπολογιστή?», L376):
+# the Gear World folders of the backup drive into a new computer's user folder, never replacing a file (Windows only:
+# robocopy). Never *.dat (DPAPI opens only on the computer that wrote it), node_modules or .wrangler.
+if ($isWin) {
+    Write-Host 'gw-pc-move.ps1'
+    $pmTool = Join-Path (Join-Path $repo 'tools') 'gw-pc-move.ps1'
+    $pmSrc = Join-Path $work 'pm-drive\GearWorldBackup'
+    $pmHome = Join-Path $work 'pm-home'
+    $pmOut = Join-Path $work 'pm-out'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-hub\wrangler.toml') 'name = "gear-world-hub"'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-hub\public\index.html') '<!doctype html><title>new</title>'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-hub\node_modules\x\index.js') 'module.exports = 1;'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-tools\gw-notify.ps1') 'Write-Host 1'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-tools\old-key.dat') 'DPAPI-BLOB'
+    Write-Utf8 (Join-Path $pmSrc 'files\Downloads\GW_AWIN_BULK_ARCHIVE\1234.csv.gz') 'feed'
+    Write-Utf8 (Join-Path $pmSrc 'README-RESTORE.txt') "GEAR WORLD - ΑΝΤΙΓΡΑΦΟ ΑΣΦΑΛΕΙΑΣ / BACKUP`r`nΤελευταία ενημέρωση / last run: 2026-12-25 18:00`r`n"
+    # A file that is already on the new computer, different from the drive's: it must stay as it is.
+    Write-Utf8 (Join-Path $pmHome 'gear-world-tools\gw-notify.ps1') 'Write-Host 2'
+    function Run-Pm([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $pmTool, '-Source', $pmSrc, '-HomeDir', $pmHome, '-OutDir', $pmOut, '-NoClipboard', '-NoAntivirusCheck', '-MinFreeGB', '0') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Pm-Report {
+        $f = @(Get-ChildItem -LiteralPath $pmOut -Filter 'GW_PC_MOVE_*.txt' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName, [System.Text.Encoding]::UTF8)
+    }
+    $pmHubToml = Join-Path $pmHome 'gear-world-hub\wrangler.toml'
+    Check ((Run-Pm @()) -eq 0 -and -not (Test-Path -LiteralPath $pmHubToml) -and (Pm-Report).Contains('gear-world-hub: 2 αρχεία') -and (Pm-Report).Contains('τελευταίο αντίγραφο: 2026-12-25 18:00') -and (Pm-Report).Contains('Rakuten (εργαλείο rakuten-feed-download)')) 'gw-pc-move check: the plan (node_modules and *.dat not counted), the keys to type again, nothing copied (L376)'
+    Check ((Run-Pm @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BACKUP D')) -eq 1 -and -not (Test-Path -LiteralPath $pmHubToml)) 'gw-pc-move with the wrong phrase: exit 1, nothing copied (L376)'
+    Check ((Run-Pm @('-Apply', '-Approve', 'egkrino gw-pc copy')) -eq 0 -and (Test-Path -LiteralPath $pmHubToml) -and (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-hub\public\index.html')) -and (Test-Path -LiteralPath (Join-Path $pmHome 'Downloads\GW_AWIN_BULK_ARCHIVE\1234.csv.gz'))) 'gw-pc-move with approval: the folders and the Downloads feeds are copied (L376)'
+    Check (-not (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-hub\node_modules')) -and -not (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-tools\old-key.dat'))) 'gw-pc-move: never node_modules or a DPAPI *.dat (L376)'
+    Check ([System.IO.File]::ReadAllText((Join-Path $pmHome 'gear-world-tools\gw-notify.ps1')).Trim() -eq 'Write-Host 2') 'gw-pc-move: a file already on the new computer is never replaced (L376)'
+    Check ((Pm-Report).Contains((Join-Path $pmHome 'gear-world-hub')) -and (Pm-Report).Contains('ΕΤΟΙΜΟ') -and -not (Pm-Report).Contains((Join-Path $pmHome 'gear-world-tools') + "`r`n")) 'gw-pc-move: the report lists only the folders that were new, for the undo (L376)'
+    Check ((Run-Pm @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ GW-PC COPY')) -eq 0 -and (Pm-Report).Contains('gear-world-hub: ΕΝΤΑΞΕΙ, 0 νέα αρχεία')) 'gw-pc-move again: nothing new to copy (L376)'
+    $pmNo = Join-Path $work 'pm-none'
+    New-Item -ItemType Directory -Path $pmNo -Force | Out-Null
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $pmTool -Source $pmNo -HomeDir $pmHome -OutDir $pmOut -NoClipboard -NoAntivirusCheck | Out-Null
+    Check ($LASTEXITCODE -eq 3) 'gw-pc-move without the backup drive: exit 3, nothing copied (L376)'
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
