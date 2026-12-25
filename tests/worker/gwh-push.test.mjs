@@ -248,3 +248,13 @@ test('L373: gearworld.gr from 26 Dec: no line about delivery before Christmas; t
   assert.equal(grFeastNote(page('vasilis'), GR_GIFT_PAGES, at('2026-12-20T08:00:00Z')), '', 'before the day: nothing');
   assert.ok(!/\/out\/|\/go\//.test(xmas + after));
 });
+
+test('L375: every Hub link to a site page carries via=hub, links elsewhere do not change', async () => {
+  const { hubVia, hubCardLinks } = await import('../../sites/gwh/worker.js');
+  assert.equal(hubVia('https://homegearworld.com/product/x-1'), 'https://homegearworld.com/product/x-1?via=hub');
+  assert.equal(hubVia('https://homegearworld.com/?search=a%20b&highlight=1'), 'https://homegearworld.com/?search=a%20b&highlight=1&via=hub', 'the other words keep their encoding');
+  assert.equal(hubVia('https://homegearworld.com/p?via=app'), 'https://homegearworld.com/p?via=app');
+  assert.equal(hubVia('https://gearworldhub.com/blog/'), 'https://gearworldhub.com/blog/');
+  assert.equal(hubVia('https://www.amazon.co.uk/x'), 'https://www.amazon.co.uk/x');
+  assert.equal(hubCardLinks('https://technologygearworld.com', { product_url: 'https://technologygearworld.com/product/y-2' }).page_url, 'https://technologygearworld.com/product/y-2?via=hub');
+});

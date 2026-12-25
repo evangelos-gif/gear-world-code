@@ -202,6 +202,8 @@ export function dayPickRedirect(request, isGr) {
   if (!m || !GR_PAGE_SITES[m[1]] || !(Number(m[2]) > 0)) return new Response(null, { status: 302, headers: { ...headers, Location: "/" } });
   const to = new URL("/", `https://${GR_PAGE_SITES[m[1]]}`);
   to.searchParams.set("highlight", String(Number(m[2])));
+  // L375: the site records the buttons of this page as clicks from the Hub ("(hub)").
+  to.searchParams.set("via", "hub");
   if (isGr) to.searchParams.set("lang", "el-GR");
   return new Response(null, { status: 302, headers: { ...headers, Location: to.toString() } });
 }

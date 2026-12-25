@@ -187,6 +187,8 @@ export async function listedProducts(items, fetcher = fetch, limit = GR_VIDEO_MA
 export function productPageLink(product) {
   const u = new URL(String(product.product_url));
   u.searchParams.set("lang", "el");
+  // L375: gearworld.gr is the Hub: the site records this page's buttons as clicks from the Hub ("(hub)").
+  u.searchParams.set("via", "hub");
   return u.toString();
 }
 function card({ product: p }) {
