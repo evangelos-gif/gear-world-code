@@ -48,9 +48,9 @@ test('L176: every text of the dictionaries is on a legal page (or said by legal.
   for (const p of PAGES) {
     const h = read(`${p}/index.html`);
     assert.match(h, /<html lang="en" data-lg-i18n>/, p);
-    assert.match(h, /<script src="\/legal\/legal\.js\?v=(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1|20261210-gr1|20261213-gr2|20261217-app2|20261217-app3|20261218-sites1)" defer><\/script>/, p);
+    assert.match(h, /<script src="\/legal\/legal\.js\?v=(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1|20261210-gr1|20261213-gr2|20261217-app2|20261217-app3|20261218-sites1|20261226-push1)" defer><\/script>/, p);
   }
-  assert.match(legalJs, /var VERSION = "(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1|20261217-app2|20261217-app3|20261218-sites1)";/, 'the dictionaries are asked with the same ?v= as the script (L180: the privacy sentence of 20/11/2026; L222: the texts without Sovrn)');
+  assert.match(legalJs, /var VERSION = "(20261119-remind1|20261123-app1|20261124-legal1|20261207-look1|20261217-app2|20261217-app3|20261218-sites1|20261226-push1)";/, 'the dictionaries are asked with the same ?v= as the script (L180: the privacy sentence of 20/11/2026; L222: the texts without Sovrn)');
   // The order of the language: the visitor's choice (English only with the mark of the menu), then the country.
   assert.match(legalJs, /LOCALES\.indexOf\(lang\) < 0 \|\| \(lang === "en-GB" && !chosen\)/);
   assert.match(legalJs, /document\.documentElement\.getAttribute\("data-country-lang"\)/);
@@ -122,11 +122,12 @@ test('L222: no Sovrn and no "Featured pick" in any language; the Hub has no affi
     assert.equal(Object.keys(d).filter(k => /The Hub itself has no affiliate links/.test(k)).length, 2, `${l}: the two English texts`);
     // The dates: the pages changed on 24/11/2026 (the cookies page again on 7/12/2026, L282: page colours and My list)
     // and the dictionaries keep only the dates the pages show.
-    assert.deepEqual(Object.keys(d).filter(k => k.startsWith('Last updated:')).sort(), ['Last updated: 17 December 2026', 'Last updated: 24 November 2026', 'Last updated: 7 November 2026'], l); // L332: the cookies page changed again on 17/12
+    assert.deepEqual(Object.keys(d).filter(k => k.startsWith('Last updated:')).sort(), ['Last updated: 17 December 2026', 'Last updated: 24 November 2026', 'Last updated: 26 December 2026', 'Last updated: 7 November 2026'], l); // L332: the cookies page changed again on 17/12
     assert.ok(d['Last updated: 17 December 2026'].includes('17') && d['Last updated: 17 December 2026'].includes('2026'), l);
     assert.ok(d['Last updated: 24 November 2026'].includes('24') && d['Last updated: 24 November 2026'].includes('2026'), l);
   }
-  for (const p of ['affiliate-disclosure', 'privacy']) assert.match(read(`${p}/index.html`), /<p class="lg-updated">Last updated: 24 November 2026<\/p>/, p);
+  assert.match(read('affiliate-disclosure/index.html'), /<p class="lg-updated">Last updated: 24 November 2026<\/p>/);
+  assert.match(read('privacy/index.html'), /<p class="lg-updated">Last updated: 26 December 2026<\/p>/); // L373: notifications
   assert.match(read('cookies/index.html'), /<p class="lg-updated">Last updated: 17 December 2026<\/p>/, 'cookies (L282, then L332)');
   const about = read('about/about.js');
   assert.ok(!CARD_WORDS.test(about), 'the /about/ lead no longer names Sovrn');

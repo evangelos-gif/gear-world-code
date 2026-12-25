@@ -154,11 +154,11 @@ test('L367: /pick/<site>-<id>/ sends to the site\'s product page through ?highli
   const go = (path, isGr = false, method = 'GET') => dayPickRedirect(new Request(`https://${isGr ? 'gearworld.gr' : 'gearworldhub.com'}${path}`, { method }), isGr);
   let r = go('/pick/tgw-123/');
   assert.equal(r.status, 302);
-  assert.equal(r.headers.get('location'), 'https://technologygearworld.com/?highlight=123');
+  assert.equal(r.headers.get('location'), 'https://technologygearworld.com/?highlight=123&via=hub'); // L375: the site records the click as the Hub's
   assert.equal(r.headers.get('cache-control'), 'no-store');
   assert.match(r.headers.get('x-robots-tag'), /noindex/);
   r = go('/pick/agw-9', true);
-  assert.equal(r.headers.get('location'), 'https://cargearworld.com/?highlight=9&lang=el-GR');
+  assert.equal(r.headers.get('location'), 'https://cargearworld.com/?highlight=9&via=hub&lang=el-GR'); // L375
   for (const bad of ['/pick/xyz-1/', '/pick/tgw-0/', '/pick/tgw-abc/', '/pick/tgw-1/extra', '/pick/', '/pick/tgw-12345678901/']) {
     const x = go(bad);
     assert.equal(x.status, 302, bad);
@@ -198,7 +198,7 @@ test('L367: withDayPick changes only the home page: other addresses and a page w
 
 test('L367: the tools carry the new file, and the lessons say it', () => {
   const tool = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
-  assert.equal((tool.match(/'gr-lists\.js', 'blog\.js', 'day-pick\.js'\)/g) || []).length, 2);
+  assert.equal((tool.match(/'gr-lists\.js', 'blog\.js', 'day-pick\.js', 'push\.js'\)/g) || []).length, 2); // L373: push.js after it
   assert.match(tool, /'day-pick\.js' {11}= 'νέο αρχείο \(L367\)/);
   assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\| L367 \|/);
 });

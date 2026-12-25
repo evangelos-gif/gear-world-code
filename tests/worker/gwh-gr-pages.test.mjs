@@ -141,14 +141,14 @@ test('the gift page: Greek, its own address, GR\'s text, the products with € a
   assert.match(html, /στέλνει στην Ελλάδα/);
   const links = linksOf(html);
   assert.ok(links.every(h => !/\/(out|go)\//i.test(h)), 'never /out/ or /go/');
-  assert.ok(links.includes('https://mensgearworld.com/product/proion-1/?lang=el'));
+  assert.ok(links.includes('https://mensgearworld.com/product/proion-1/?lang=el&via=hub'));
   assert.equal((html.match(/προμήθεια/g) || []).length, 1, 'the commission once, in the footer (L300)');
   assert.ok(/<footer[\s\S]*προμήθεια[\s\S]*<\/footer>/.test(html));
   assert.ok(!L107.test(html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '').replace(/https?:\/\/[^"\s]+/g, '')), 'no L107 words');
   const ld = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(ld.inLanguage, 'el-GR');
   assert.equal(ld.mainEntity.itemListElement.length, 9);
-  assert.equal(ld.mainEntity.itemListElement[0].url, 'https://mensgearworld.com/product/proion-1/?lang=el');
+  assert.equal(ld.mainEntity.itemListElement[0].url, 'https://mensgearworld.com/product/proion-1/?lang=el&via=hub');
   assert.ok(!/"offers"|"price"/.test(JSON.stringify(ld)), 'no prices in the structured data');
 });
 
@@ -193,7 +193,7 @@ test('the answer: only on gearworld.gr, GET and HEAD, one copy an hour, the newe
 });
 
 test('product page links keep the site and add ?lang=el', () => {
-  assert.equal(productPageLink({ product_url: 'https://homegearworld.com/product/lampa-5/' }), 'https://homegearworld.com/product/lampa-5/?lang=el');
+  assert.equal(productPageLink({ product_url: 'https://homegearworld.com/product/lampa-5/' }), 'https://homegearworld.com/product/lampa-5/?lang=el&via=hub'); // L375
 });
 
 test('the Hub Worker: no page yet → gearworld.gr/video/ is not one of these pages, and the map has the 7 Greek pages', async () => {

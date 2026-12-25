@@ -203,7 +203,7 @@ test('L282: the cookies page names gwh-theme and gwh-my-list (11 languages), wit
     assert.ok(d[list] && /Gear.World/.test(d[list]), `${f}: My list`);
     assert.ok(d['Last updated: 17 December 2026'] && d['Last updated: 17 December 2026'].includes('2026'), f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3|20261218-sites1)";/);
+  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3|20261218-sites1|20261226-push1)";/);
   assert.ok(read('theme.js').includes('localStorage.getItem("gwh-theme")'));
   assert.ok(read('hub-look.js').includes('const LIST_KEY = "gwh-my-list";'));
 });
@@ -225,7 +225,7 @@ test('L282: hub-look.css: no red or green, nothing that moves, buttons at least 
 
 test('L282: the Worker passes the product page and the check date of the site, and nothing else', () => {
   const base = 'https://technologygearworld.com';
-  assert.deepEqual(hubCardLinks(base, { product_url: `${base}/product/x-1`, checked_at: '2026-12-05T08:00:00Z' }), { page_url: `${base}/product/x-1`, checked_at: '2026-12-05' });
+  assert.deepEqual(hubCardLinks(base, { product_url: `${base}/product/x-1`, checked_at: '2026-12-05T08:00:00Z' }), { page_url: `${base}/product/x-1?via=hub`, checked_at: '2026-12-05' }); // L375
   assert.deepEqual(hubCardLinks(base, { product_url: `${base}/out/1`, checked_at: 'yesterday' }), { page_url: '', checked_at: '' });
   assert.deepEqual(hubCardLinks(base, { product_url: 'https://www.aliexpress.com/item/1.html' }), { page_url: '', checked_at: '' });
   assert.deepEqual(hubCardLinks(base, { product_url: 'https://cargearworld.com/product/x-1' }), { page_url: '', checked_at: '' });
@@ -251,9 +251,9 @@ test('L282: /api/search answers with page_url and checked_at from the site, neve
     const r = await hub.fetch(new Request('https://gearworldhub.com/api/search?q=smartwatch&exact=1'), registryEnv(), {});
     const d = await r.json();
     assert.equal(d.results.length, 1);
-    assert.equal(d.results[0].page_url, 'https://technologygearworld.com/product/lige-smartwatch-374595');
+    assert.equal(d.results[0].page_url, 'https://technologygearworld.com/product/lige-smartwatch-374595?via=hub'); // L375
     assert.equal(d.results[0].checked_at, '2026-12-05');
-    assert.match(d.results[0].product_url, /^https:\/\/technologygearworld\.com\/\?search=smartwatch&highlight=374595$/, 'L22 stays');
+    assert.match(d.results[0].product_url, /^https:\/\/technologygearworld\.com\/\?search=smartwatch&highlight=374595&via=hub$/, 'L22 stays (L375: with the Hub mark)');
     assert.ok(!JSON.stringify(d).includes('/out/'), 'no affiliate link in the answer');
   } finally {
     globalThis.fetch = saved;
@@ -303,7 +303,7 @@ test('L282: «Picked from 8 Gear Worlds»: 8 different Gear Worlds, English word
   assert.ok(!d.results.some(p => p.site === 'agw'));
   const first = d.results[0];
   assert.equal(first.product_name, 'technologygearworld.com first pick');
-  assert.equal(first.page_url, 'https://technologygearworld.com/product/first-1003');
+  assert.equal(first.page_url, 'https://technologygearworld.com/product/first-1003?via=hub'); // L375
   assert.equal(d.results[1].product_name, 'technologygearworld.com second pick', 'no picture, "check at the retailer" and the same name twice are skipped');
   assert.ok(!JSON.stringify(d).includes('/out/'), 'no affiliate link');
   const none = await hubPicks(new Request('https://gearworldhub.com/api/picks'), null, async () => new Response('down', { status: 500 }));

@@ -187,6 +187,8 @@ export async function listedProducts(items, fetcher = fetch, limit = GR_VIDEO_MA
 export function productPageLink(product) {
   const u = new URL(String(product.product_url));
   u.searchParams.set("lang", "el");
+  // L375: gearworld.gr is the Hub: the site records this page's buttons as clicks from the Hub ("(hub)").
+  u.searchParams.set("via", "hub");
   return u.toString();
 }
 function card({ product: p }) {
@@ -242,7 +244,7 @@ const GR_STYLE = `<style>
 // The share picture of gearworld.gr (1200×630, L302 og): a page whose first product has no picture shows it.
 export const GR_OG_IMAGE = "/og-gr.jpg";
 // The cached copies of these pages (one an hour) are kept under this version: a new one with every change of the page.
-export const GR_PAGE_CACHE_VERSION = "20261223-l357";
+export const GR_PAGE_CACHE_VERSION = "20261226-l373";
 // «Για τη Βασιλική: «Χρόνια πολλά…»» -> label «Για τη Βασιλική», wish «Χρόνια πολλά…» (the copy button copies the wish).
 export function splitWish(text) {
   let t = String(text || "").normalize("NFC").trim().replace(/^«\s*/, "").replace(/\s*»$/, "");
@@ -263,7 +265,7 @@ function giftExtra(p) {
   parts.push(`<p class="grp-more">Δεν βρήκες αυτό που ψάχνεις; <a href="/">Ψάξε στο Gear World</a> ό,τι έχεις στο μυαλό σου.</p>`);
   return parts.join("\n  ");
 }
-function pageHtml({ title, description, canonical, h1, metaLine, intro, cards, empty, extra = "", noindex = false, crumb }) {
+function pageHtml({ title, description, canonical, h1, metaLine, note = "", intro, cards, empty, extra = "", noindex = false, crumb }) {
   const url = GR_PAGES_ORIGIN + canonical;
   const items = cards.map(c => c.product);
   const ld = {
@@ -303,6 +305,7 @@ ${GR_STYLE}
   <nav class="lg-crumbs" aria-label="Διαδρομή"><a href="/">Αρχική</a> <span aria-hidden="true">/</span> <span>${escHtml(crumb)}</span></nav>
   <h1>${escHtml(h1)}</h1>
   ${metaLine ? `<p class="grp-meta">${escHtml(metaLine)}</p>` : ""}
+  ${note}
   ${intro ? intro.split(/\n{2,}/).map(par => `<p class="grp-lead">${escHtml(par.trim())}</p>`).join("\n  ") : ""}
   ${cards.length ? `<ul class="grp-grid">\n${cards.map(card).join("\n")}\n</ul>` : `<p class="grp-lead">${escHtml(empty)}</p>`}
   ${extra}
@@ -321,13 +324,54 @@ function weekLabel(week) {
 }
 // L357 (GR · Έλεγχος σαν πελάτης, 23 Dec 2026): GR's intro counts its ideas («Μαζέψαμε 10 ιδέες»); when fewer cards show
 // today (a product hidden, no replacement), the number in the intro is the number of cards on the page. Only that number,
-// only when it is the page's own count of items; the description (for Google) stays as GR wrote it.
+// only when it is the page's own count of items. Since L370 the description (for Google) too.
 export function grIdeasCount(text, total, shown) {
   const t = String(text || "");
   if (!(shown > 0) || !(total > shown)) return t;
   return t.replace(new RegExp(`(^|[^0-9])${total} ιδέες`), (m, pre) => `${pre}${shown} ιδέες`);
 }
-export async function renderGrPage(route, fetcher = fetch, weeks = GR_VIDEO_WEEKS) {
+// L373 (GR · Έλεγχος σαν πελάτης, 25 Dec 2026: the posts of Christmas Day sent to /dora/christos/, which spoke of
+// "before Christmas"): on a name day and in the 30 days after it the page says that what is ordered arrives after the
+// day, and links to the next name day of the list. The day of a page: «25 Δεκεμβρίου»; the date of Athens decides.
+const GR_FOLDED_MONTHS = ["ιανουαριου", "φεβρουαριου", "μαρτιου", "απριλιου", "μαιου", "ιουνιου", "ιουλιου", "αυγουστου", "σεπτεμβριου", "οκτωβριου", "νοεμβριου", "δεκεμβριου"];
+const fold = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export function grFeastDay(text) {
+  const m = /^\s*(\d{1,2})\s+(\S+)/.exec(fold(text));
+  if (!m) return null;
+  const month = GR_FOLDED_MONTHS.indexOf(m[2]);
+  const day = Number(m[1]);
+  return month >= 0 && day >= 1 && day <= 31 ? { month, day } : null;
+}
+export function athensUtcDay(now = Date.now()) {
+  const [y, mo, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Athens", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now)).split("-").map(Number);
+  return Date.UTC(y, mo - 1, d);
+}
+// Days from the feast to today (0 = today), counting the feast of this year or of last year (1 Jan after 25 Dec).
+function daysSinceFeast(feast, today) {
+  const y = new Date(today).getUTCFullYear();
+  let at = Date.UTC(y, feast.month, feast.day);
+  if (at > today) at = Date.UTC(y - 1, feast.month, feast.day);
+  return Math.round((today - at) / 86400000);
+}
+export function grFeastNote(page, pages, now = Date.now()) {
+  const feast = grFeastDay(page && page.day);
+  if (!feast) return "";
+  const today = athensUtcDay(now);
+  const since = daysSinceFeast(feast, today);
+  if (since < 0 || since > 30) return "";
+  const lead = since === 0 ? "Η γιορτή είναι σήμερα" : `Η γιορτή ήταν στις ${String(page.day).trim()}`;
+  let next = null;
+  let nextIn = Infinity;
+  for (const other of Array.isArray(pages) ? pages : []) {
+    const f = grFeastDay(other && other.day);
+    if (!f || other.slug === page.slug) continue;
+    const ahead = (365 - daysSinceFeast(f, today)) % 365;
+    if (ahead > 0 && ahead <= 60 && ahead < nextIn) { next = other; nextIn = ahead; }
+  }
+  const link = next ? ` <a href="/dora/${escHtml(next.slug)}/">Επόμενη γιορτή: ${escHtml(String(next.h1 || next.title).trim())} (${escHtml(String(next.day).trim())})</a>` : "";
+  return `<p class="grp-meta grp-after">${escHtml(lead)}: ό,τι παραγγείλεις φτάνει μετά. Δες στο κατάστημα πότε φτάνει.${link}</p>`;
+}
+export async function renderGrPage(route, fetcher = fetch, weeks = GR_VIDEO_WEEKS, now = Date.now()) {
   if (route.kind === "video") {
     const w = route.week;
     const cards = await listedProducts(w.items, fetcher, GR_VIDEO_MAX);
@@ -349,8 +393,10 @@ export async function renderGrPage(route, fetcher = fetch, weeks = GR_VIDEO_WEEK
   const h1 = String(p.h1 || p.title).trim();
   return pageHtml({
     title: `${String(p.title).trim()} | Gear World`,
-    description: String(p.description || p.intro).trim().slice(0, 155),
-    canonical: route.canonical, h1, metaLine: p.day ? `Γιορτάζει: ${String(p.day).trim()}` : "",
+    // L370 (GR · Ελεγκτής, 24 Dec 2026: /dora/stefanos/ «10 ιδέες δώρου» in its description, 9 cards on the page): the
+    // description counts the cards shown too, like the intro.
+    description: grIdeasCount(String(p.description || p.intro).trim(), cleanItems(p.items).length, cards.length).slice(0, 155),
+    canonical: route.canonical, h1, metaLine: p.day ? `Γιορτάζει: ${String(p.day).trim()}` : "", note: grFeastNote(p, GR_GIFT_PAGES, now),
     intro: grIdeasCount(String(p.intro).trim(), cleanItems(p.items).length, cards.length), cards, crumb: h1,
     empty: "Τα προϊόντα αυτής της σελίδας ανανεώνονται. Δοκιμάστε την αναζήτηση στην αρχική σελίδα.",
     extra: giftExtra(p), noindex: cards.length < 4
