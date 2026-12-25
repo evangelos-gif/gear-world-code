@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import {
   blogResponse, blogRoute, articleVersions, blogLanguages, blogTrEdition, blogDay, listArticles, blogSitemapPaths, blogHomeArticles,
-  BLOG_TR_LANGS, BLOG_LANG_NAMES
+  BLOG_TR_LANGS, BLOG_LANG_NAMES, BLOG_SITEMAP_PATH, blogSitemapXml
 } from '../../sites/gwh/blog.js';
 
 const MIGRATION = readFileSync('sites/gwh/migrations/0005_blog.sql', 'utf8');
@@ -136,4 +136,39 @@ test('L363: the Hub tool checks the translations and gearworld.gr\'s 404', () =>
   const hv2 = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
   assert.ok(hv2.includes('Μεταφράσεις blog (L363): ΕΝΤΑΞΕΙ') && hv2.includes("'/blog/de/?gwcheck='"));
   assert.ok(readFileSync('docs/LESSONS.md', 'utf8').includes('| L363 |'));
+});
+
+test('L378: /blog/sitemap.xml of the Hub: every published article and translation once, with its other languages; no draft, hidden, tomorrow or Greek article', async () => {
+  const db = seeded();
+  add(db, 'en', 'taken-down', 'Taken down', null, 'hidden');
+  add(db, 'xx', 'not-ours', 'Not ours', 'air-fryer-size');
+  const r = await blogResponse(req('https://gearworldhub.com' + BLOG_SITEMAP_PATH), { gear_world_registry: db }, ctx, false, { cache: null, now: NOW });
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get('Content-Type'), 'application/xml; charset=utf-8');
+  const xml = await r.text();
+  assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?>\n<urlset /);
+  const H = 'https://gearworldhub.com/blog/';
+  assert.deepEqual([...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m => m[1]), [H, H + 'winter-kit/', H + 'air-fryer-size/', H + 'de/', H + 'de/heissluftfritteuse-liter/',
+    H + 'fr/', H + 'fr/friteuse-litres/', H + 'ru/', H + 'ru/aerogril-litrov/']);
+  const urls = xml.split('\n').filter(l => l.startsWith('<url>'));
+  assert.equal(urls[1], `<url><loc>${H}winter-kit/</loc><lastmod>2026-12-23</lastmod></url>`.replace('2026-12-23', (urls[1].match(/<lastmod>([^<]*)/) || [])[1]), 'one language: no alternates');
+  for (const i of [2, 4, 6, 8]) {
+    assert.equal((urls[i].match(/<xhtml:link rel="alternate"/g) || []).length, 5, 'en, de, fr, ru and x-default on each version');
+    assert.ok(urls[i].includes(`hreflang="x-default" href="${H}air-fryer-size/"`) && urls[i].includes(`href="${H}de/heissluftfritteuse-liter/"`));
+  }
+  assert.ok(!/<(?!\?xml|\/?urlset|\/?url>|\/?loc>|\/?lastmod>|xhtml:link )/.test(xml), 'well formed: known elements only');
+  const head = await blogResponse(new Request('https://gearworldhub.com' + BLOG_SITEMAP_PATH, { method: 'HEAD' }), { gear_world_registry: db }, ctx, false, { cache: null, now: NOW });
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
+});
+
+test('L378: gearworld.gr has no /blog/sitemap.xml (its articles are in its own sitemap.xml); no article = 404; a busy database = 503 that no cache keeps', async () => {
+  const db = seeded();
+  assert.equal((await ask(db, 'https://gearworld.gr' + BLOG_SITEMAP_PATH, true)).status, 404);
+  assert.equal(await blogSitemapXml(memD1(), '2026-12-23'), '');
+  assert.equal((await ask(memD1(), 'https://gearworldhub.com' + BLOG_SITEMAP_PATH)).status, 404);
+  const busy = { prepare: () => ({ bind: () => ({ all: async () => { throw new Error('D1 is overloaded'); } }) }) };
+  const r = await blogResponse(req('https://gearworldhub.com' + BLOG_SITEMAP_PATH), { gear_world_registry: busy }, ctx, false, { cache: null, now: NOW });
+  assert.equal(r.status, 503);
+  assert.equal(r.headers.get('Cache-Control'), 'no-store');
 });
