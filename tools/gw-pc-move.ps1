@@ -6,14 +6,16 @@
 .DESCRIPTION
   The backup drive is the one tools/gw-backup.ps1 writes (<drive>:\GearWorldBackup\files\): the Gear World folders of
   the old computer's user folder (gear-world-hub, gear-world-import, gear-world-tools, the site folders ...) and
-  files\Downloads (the Awin feeds). It has no keys (gw-backup leaves gear-world-secrets, .dev.vars, .env and key files
-  out), and DPAPI files (*.dat) are never copied either: they open only on the computer and Windows user that wrote them.
-  Each tool asks for its key once on the new computer, typed in PowerShell only.
+  files\Downloads (the Awin feeds). Keys are NEVER copied, whatever the drive holds (an older gw-backup also copied
+  gear-world-secrets and .dev.vars, 25 Dec 2026): not the folder gear-world-secrets, not .dev.vars, .env, .env.*,
+  *.pem, *.key, *.p12, *.pfx, and not DPAPI files (*.dat), which open only on the computer and Windows user that wrote
+  them. Each tool asks for its key once on the new computer, typed in PowerShell only.
 
   Without -Apply: READ-ONLY. Finds the backup drive, shows every folder (size, and whether it is already here), the free
   space, Node.js, Norton and which keys this computer does not have yet. Copies nothing.
   With -Apply: one approval (ΕΓΚΡΙΝΩ GW-PC COPY). Copies with robocopy only the files that are NOT here yet (/XC /XN /XO:
-  a file that is already here is never replaced, whatever its date), without node_modules, .wrangler and *.dat. Then it
+  a file that is already here is never replaced, whatever its date), without node_modules, .wrangler and the key files
+  above. Then it
   checks that the Hub folder has its wrangler.toml. Undo: the folders that were not here before are listed in the
   report; deleting them puts the computer back as it was (nothing else was touched).
   Report: <home>\gear-world-reports\GW_PC_MOVE_<CHECK|APPLY>_<time>.txt (copied to the clipboard).
@@ -39,6 +41,13 @@ if (-not $OutDir) { $OutDir = Join-Path $HomeDir 'gear-world-reports' }
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $Phrase = 'ΕΓΚΡΙΝΩ GW-PC COPY'
 $SkipDirs = @('node_modules', '.wrangler', '.cache', '.npm')
+# Keys never move from one computer to another (owner's rule: only in PowerShell, as Cloudflare secrets or DPAPI).
+$KeyDir = 'gear-world-secrets'
+$SkipFiles = @('*.dat', '.dev.vars', '.env', '.env.*', '*.pem', '*.key', '*.p12', '*.pfx')
+function Test-KeyName([string]$name) {
+    foreach ($pat in $SkipFiles) { if ($name -like $pat) { return $true } }
+    return $false
+}
 # The keys of the tools (DPAPI, <home>\gear-world-secrets): the tool that asks for each one the first time.
 $Keys = @(
     @{ file = 'awin-feed-key.dat'; what = 'Awin feeds'; tool = 'awin-feed-download' },
@@ -104,7 +113,7 @@ function Measure-Tree([string]$dir) {
         $cur = $stack.Pop()
         foreach ($e in @(Get-ChildItem -LiteralPath $cur -Force -ErrorAction SilentlyContinue)) {
             if ($e.PSIsContainer) { if ($SkipDirs -notcontains $e.Name) { $stack.Push($e.FullName) } }
-            elseif ($e.Extension -ne '.dat') { $n++; $bytes += [double]$e.Length }
+            elseif (-not (Test-KeyName $e.Name)) { $n++; $bytes += [double]$e.Length }
         }
     }
     return @{ n = $n; bytes = $bytes }
@@ -138,12 +147,14 @@ if ($Source.Substring(0, 2) -ieq $HomeDir.Substring(0, 2)) { Say '  ΠΡΟΣΟΧ
 $plan = @()
 foreach ($d in @(Get-ChildItem -LiteralPath $files -Directory -Force -ErrorAction SilentlyContinue | Sort-Object Name)) {
     if ($SkipDirs -contains $d.Name) { continue }
+    if ($d.Name -eq $KeyDir) { continue }
     $dst = Join-Path $HomeDir $d.Name
     $plan += @{ name = $d.Name; src = $d.FullName; dst = $dst; here = (Test-Path -LiteralPath $dst) }
 }
 if ($plan.Count -eq 0) { Say 'Ο φάκελος files\ του δίσκου είναι άδειος. Δεν άλλαξε τίποτα. Στείλε την αναφορά στο Claude.' 'Red'; Finish 3 }
 Say ''
 Say 'Φάκελοι στον δίσκο (μπαίνουν μόνο τα αρχεία που ΔΕΝ υπάρχουν ήδη εδώ· κανένα αρχείο δεν αντικαθίσταται):'
+if (Test-Path -LiteralPath (Join-Path $files $KeyDir)) { Say ('  - {0}: ΔΕΝ αντιγράφεται (κλειδιά: κάθε εργαλείο τα ζητά ξανά εδώ). Ούτε .dev.vars, .env, *.pem, *.key ή *.dat από κανέναν φάκελο.' -f $KeyDir) }
 $total = [double]0
 foreach ($p in $plan) {
     $m = Measure-Tree $p.src
@@ -200,7 +211,7 @@ $failed = 0
 foreach ($p in $plan) {
     $wasHere = Test-Path -LiteralPath $p.dst
     $before = (Measure-Tree $p.dst).n
-    $rcArgs = @($p.src, $p.dst, '/E', '/XC', '/XN', '/XO', '/XD') + $SkipDirs + @('/XF', '*.dat', '/R:1', '/W:1', '/NP', '/NFL', '/NDL', '/NJH', '/NJS')
+    $rcArgs = @($p.src, $p.dst, '/E', '/XC', '/XN', '/XO', '/XD') + $SkipDirs + @($KeyDir, '/XF') + $SkipFiles + @('/R:1', '/W:1', '/NP', '/NFL', '/NDL', '/NJH', '/NJS')
     & robocopy @rcArgs | Out-Null
     $rc = $LASTEXITCODE
     $after = (Measure-Tree $p.dst).n

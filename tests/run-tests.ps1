@@ -8542,6 +8542,12 @@ if ($isWin) {
     Write-Utf8 (Join-Path $pmSrc 'files\gear-world-hub\node_modules\x\index.js') 'module.exports = 1;'
     Write-Utf8 (Join-Path $pmSrc 'files\gear-world-tools\gw-notify.ps1') 'Write-Host 1'
     Write-Utf8 (Join-Path $pmSrc 'files\gear-world-tools\old-key.dat') 'DPAPI-BLOB'
+    # An older gw-backup also copied keys to the drive (25 Dec 2026): they must never reach the new computer.
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-secrets\awin-feed-key.dat') 'DPAPI-BLOB'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-secrets\note.txt') 'not a key, but in the keys folder'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-hub\.dev.vars') 'TURNSTILE_SECRET=TOPSECRETVALUE123'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-import\.env') 'TOKEN=TOPSECRETVALUE123'
+    Write-Utf8 (Join-Path $pmSrc 'files\gear-world-import\router.js') 'export default 1;'
     Write-Utf8 (Join-Path $pmSrc 'files\Downloads\GW_AWIN_BULK_ARCHIVE\1234.csv.gz') 'feed'
     Write-Utf8 (Join-Path $pmSrc 'README-RESTORE.txt') "GEAR WORLD - ΑΝΤΙΓΡΑΦΟ ΑΣΦΑΛΕΙΑΣ / BACKUP`r`nΤελευταία ενημέρωση / last run: 2026-12-25 18:00`r`n"
     # A file that is already on the new computer, different from the drive's: it must stay as it is.
@@ -8561,6 +8567,8 @@ if ($isWin) {
     Check ((Run-Pm @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BACKUP D')) -eq 1 -and -not (Test-Path -LiteralPath $pmHubToml)) 'gw-pc-move with the wrong phrase: exit 1, nothing copied (L376)'
     Check ((Run-Pm @('-Apply', '-Approve', 'egkrino gw-pc copy')) -eq 0 -and (Test-Path -LiteralPath $pmHubToml) -and (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-hub\public\index.html')) -and (Test-Path -LiteralPath (Join-Path $pmHome 'Downloads\GW_AWIN_BULK_ARCHIVE\1234.csv.gz'))) 'gw-pc-move with approval: the folders and the Downloads feeds are copied (L376)'
     Check (-not (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-hub\node_modules')) -and -not (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-tools\old-key.dat'))) 'gw-pc-move: never node_modules or a DPAPI *.dat (L376)'
+    Check (-not (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-secrets')) -and -not (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-hub\.dev.vars')) -and -not (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-import\.env')) -and (Test-Path -LiteralPath (Join-Path $pmHome 'gear-world-import\router.js'))) 'gw-pc-move: never the keys folder, .dev.vars or .env, even when the drive has them (L376)'
+    Check ((Pm-Report).Contains('gear-world-secrets: ΔΕΝ αντιγράφεται') -and -not (Pm-Report).Contains('TOPSECRETVALUE123')) 'gw-pc-move: the report says the keys stay behind and never shows one (L376)'
     Check ([System.IO.File]::ReadAllText((Join-Path $pmHome 'gear-world-tools\gw-notify.ps1')).Trim() -eq 'Write-Host 2') 'gw-pc-move: a file already on the new computer is never replaced (L376)'
     Check ((Pm-Report).Contains((Join-Path $pmHome 'gear-world-hub')) -and (Pm-Report).Contains('ΕΤΟΙΜΟ') -and -not (Pm-Report).Contains((Join-Path $pmHome 'gear-world-tools') + "`r`n")) 'gw-pc-move: the report lists only the folders that were new, for the undo (L376)'
     Check ((Run-Pm @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ GW-PC COPY')) -eq 0 -and (Pm-Report).Contains('gear-world-hub: ΕΝΤΑΞΕΙ, 0 νέα αρχεία')) 'gw-pc-move again: nothing new to copy (L376)'
