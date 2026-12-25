@@ -3478,17 +3478,35 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo You are logged in with an OAuth Token, associated with the email test@example.com.',
         'exit /b 0',
         ':d1list',
+        'if exist "%GW_FAKE_STATE%\awindb.txt" goto d1awin',
         'if exist "%GW_FAKE_STATE%\catalogdb.txt" goto d1have',
         'echo []',
         'exit /b 0',
         ':d1have',
         'echo [{"uuid":"fakecatalogdb01","name":"mega-stores-gear-world-catalog"}]',
         'exit /b 0',
+        # L375: the Awin database of the clicks and its table hub_clicks (made by the --file of the step clicks-table).
+        ':d1awin',
+        'echo [{"uuid":"fakecatalogdb01","name":"mega-stores-gear-world-catalog"},{"uuid":"fakeawindb0001","name":"gear-world-awin"}]',
+        'exit /b 0',
+        ':d1hc',
+        'echo %* | findstr /C:"--file" >nul && goto d1hcmake',
+        'if exist "%GW_FAKE_STATE%\hubclicks.txt" goto d1hcyes',
+        'echo [{"results":[],"success":true}]',
+        'exit /b 0',
+        ':d1hcyes',
+        'echo [{"results":[{"name":"hub_clicks"}],"success":true}]',
+        'exit /b 0',
+        ':d1hcmake',
+        'echo yes> "%GW_FAKE_STATE%\hubclicks.txt"',
+        'echo Executed 2 queries in 0.50ms (0 rows read, 2 rows written)',
+        'exit /b 0',
         # L231: a restore point, the files of the catalogue (with the rows D1 wrote, or a failure), the photo column.
         ':d1tt',
         ('echo Current bookmark: ' + ('a' * 8) + '-' + ('b' * 8) + '-' + ('c' * 8) + '-' + ('d' * 32)),
         'exit /b 0',
         ':d1exec',
+        'echo %* | findstr /C:"hub_clicks" >nul && goto d1hc',
         'if exist "%GW_FAKE_STATE%\catalogbusy.txt" goto d1busy',
         'echo %* | findstr /C:"--file" >nul && goto d1file',
         'echo %* | findstr /C:"ALTER TABLE" >nul && goto d1alter',
@@ -3696,6 +3714,19 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Remove-Item -LiteralPath (Join-Path $ogState 'catalogbusy.txt') -Force
         Check ((Run-Og @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW PREVIEW')) -eq 0 -and [System.IO.File]::ReadAllText((Join-Path $ogWork 'wrangler.preview.jsonc')).Contains('"d1_databases": [ { "binding": "CATALOG", "database_name": "mega-stores-gear-world-catalog", "database_id": "fakecatalogdb01" } ],')) 'ogw preview with the catalogue database: the Worker reads it (binding CATALOG, its id from Cloudflare) (L228)'
         Remove-Item -LiteralPath (Join-Path $ogState 'catalogdb.txt') -Force
+        # L375: the table hub_clicks in gear-world-awin (restore point first, its own phrase) and the binding CLICKS.
+        Check ((Run-Og @('-Step', 'clicks-table')) -eq 11 -and (OgLastReport 'CLICKS-TABLE').Contains('Δεν βρήκα τη βάση "gear-world-awin"')) 'ogw clicks-table without the Awin database: exit 11, nothing changes (L375)'
+        Set-Content -LiteralPath (Join-Path $ogState 'awindb.txt') -Value 'yes' -Encoding ASCII
+        Check ((Run-Og @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW PREVIEW')) -eq 0 -and -not [System.IO.File]::ReadAllText((Join-Path $ogWork 'wrangler.preview.jsonc')).Contains('"binding": "CLICKS"')) 'ogw preview before the table hub_clicks: no binding CLICKS (L375)'
+        Check ((Run-Og @('-Step', 'clicks-table')) -eq 0 -and (OgLastReport 'CLICKS-TABLE').Contains('Νέος πίνακας hub_clicks') -and -not ((OgCalls) -match '0002_hub_clicks')) 'ogw clicks-table without -Apply: shows the plan, runs nothing (L375)'
+        Check ((Run-Og @('-Step', 'clicks-table', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ')) -eq 1 -and -not ((OgCalls) -match '0002_hub_clicks')) 'ogw clicks-table with the wrong phrase: exit 1, nothing runs (L375)'
+        Check ((Run-Og @('-Step', 'clicks-table', '-Apply', '-Approve', 'egkrino ogw clicks')) -eq 0 -and ((OgCalls) -match 'd1 time-travel info gear-world-awin') -and ((OgCalls) -match '0002_hub_clicks\.sql') -and (OgLastReport 'CLICKS-TABLE').Contains('ΕΤΟΙΜΟ: ο πίνακας hub_clicks')) 'ogw clicks-table with approval: restore point, then the table (L375)'
+        $ogHcNote = @(Get-ChildItem -LiteralPath (Join-Path $ogWork 'backups') -Filter 'ogw-before-hub-clicks-*.txt' -File -ErrorAction SilentlyContinue)
+        Check ($ogHcNote.Count -eq 1 -and [System.IO.File]::ReadAllText($ogHcNote[0].FullName).Contains('time-travel restore gear-world-awin --bookmark=') -and [System.IO.File]::ReadAllText($ogHcNote[0].FullName).Contains('DROP TABLE IF EXISTS hub_clicks')) 'ogw clicks-table: the note with the restore point and the rollback (L375)'
+        $ogCallsN = ([regex]::Matches((OgCalls), '0002_hub_clicks')).Count
+        Check ((Run-Og @('-Step', 'clicks-table', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW CLICKS')) -eq 0 -and (OgLastReport 'CLICKS-TABLE').Contains('υπάρχει ήδη') -and ([regex]::Matches((OgCalls), '0002_hub_clicks')).Count -eq $ogCallsN) 'ogw clicks-table again: the table is there, nothing runs (L375)'
+        Check ((Run-Og @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW PREVIEW')) -eq 0 -and [System.IO.File]::ReadAllText((Join-Path $ogWork 'wrangler.preview.jsonc')).Contains('{ "binding": "CLICKS", "database_name": "gear-world-awin", "database_id": "fakeawindb0001" }')) 'ogw preview with the table: the Worker writes the clicks (binding CLICKS) (L375)'
+        Remove-Item -LiteralPath (Join-Path $ogState 'awindb.txt'), (Join-Path $ogState 'hubclicks.txt') -Force -ErrorAction SilentlyContinue
     } finally {
         $env:PATH = $oldPath
         $env:GW_GUARD_TEST_LIVE = '*=none'

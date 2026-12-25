@@ -209,7 +209,7 @@ test('L226: a store page: the logo, the sets and the ideas in Greek, each one a 
     assert.equal((text.match(/<li class="sc-set">/g) || []).length, d.sets.length);
     assert.equal((text.match(/<li class="sc-idea">/g) || []).length, d.ideas.length);
     // Every link to the store: our Linkwise link to one of its pages, sponsored and nofollow, in a new tab.
-    const outs = [...text.matchAll(/<a class="sc-(?:photo|link)" href="([^"]+)" rel="([^"]+)" target="_blank">/g)];
+    const outs = [...text.matchAll(/<a class="sc-(?:photo|link)" href="([^"]+)" rel="([^"]+)" target="_blank"(?: ping="[^"]*")?>/g)];
     const items = [...d.sets.flatMap(x => x.items), ...d.ideas.map(x => x.item).filter(Boolean)];
     assert.equal(outs.length, items.length * 2 + d.ideas.filter(i => !i.item).length, `${s.slug}: photo and button for each product, a button for each category`);
     for (const [, href, rel] of outs) {
@@ -254,7 +254,7 @@ test('L226: with the code the legal pages say what the Linkwise links are, in ev
   const privacy = visible((await get('/privacy/', { cc: 'GB', env: LW })).text);
   assert.ok(privacy.includes('first pass through Linkwise (go.linkwi.se), which records the click and may set a cookie'), 'privacy: the click through Linkwise');
   // The date moved on with the Awin part of 10 Dec 2026 (the Joybuy and AliExpress buttons, L103).
-  assert.ok(privacy.includes('Last updated: 11 December 2026'));
+  assert.ok(privacy.includes('Last updated: 27 December 2026'), 'the date moved on with the text (L375)');
   const about = visible((await get('/about/', { cc: 'GB', env: LW })).text);
   assert.ok(about.includes('show gift ideas of the store itself, each with a Linkwise link'), 'about');
   const gr = visible((await get('/gr/stores/public-gr/')).text);

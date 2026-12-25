@@ -78,11 +78,11 @@ test('Big Christmas gifts: the UK view has an Amazon and an eBay button per idea
     assert.ok(part.includes(`<h2>${esc(i.name)}</h2>`), i.name);
     assert.ok(part.includes(`<p>${esc(i.why)}</p>`), `${i.name}: the UK text`);
   }
-  const amazon = [...part.matchAll(/<a class="btn btn-market" href="([^"]*)" rel="sponsored nofollow noopener" target="_blank">See prices on Amazon<\/a>/g)].map(m => new URL(m[1].replace(/&amp;/g, '&')));
+  const amazon = [...part.matchAll(/<a class="btn btn-market" href="([^"]*)" rel="sponsored nofollow noopener" target="_blank"(?: ping="[^"]*")?>See prices on Amazon<\/a>/g)].map(m => new URL(m[1].replace(/&amp;/g, '&')));
   assert.equal(amazon.length, 8, 'one Amazon button per idea');
   assert.deepEqual(amazon.map(u => u.searchParams.get('k')), guide.ideas.map(i => i.q));
   for (const u of amazon) assert.equal(u.hostname + u.searchParams.get('tag'), 'www.amazon.co.ukgearworld04-21');
-  const ebay = [...part.matchAll(/<a class="btn btn-market btn-ebay" href="([^"]*)" rel="sponsored nofollow noopener" target="_blank">See prices on eBay<\/a>/g)].map(m => new URL(m[1].replace(/&amp;/g, '&')));
+  const ebay = [...part.matchAll(/<a class="btn btn-market btn-ebay" href="([^"]*)" rel="sponsored nofollow noopener" target="_blank"(?: ping="[^"]*")?>See prices on eBay<\/a>/g)].map(m => new URL(m[1].replace(/&amp;/g, '&')));
   assert.equal(ebay.length, 8, 'one eBay button per idea (L289)');
   for (const [n, u] of ebay.entries()) {
     assert.equal(u.hostname, 'www.ebay.co.uk');
@@ -93,7 +93,7 @@ test('Big Christmas gifts: the UK view has an Amazon and an eBay button per idea
   for (const i of guide.ideas) assert.ok(part.includes(`href="${gearWorldUrl(i.gw, i.cat)}"`), `${i.name}: its Gear World category`);
   assert.ok(!/href="[^"]*\/(out|go)\//.test(text), 'never /out/ or /go/');
   // awin1.com only in the Joybuy and AliExpress buttons of the 8 tech ideas (merge with the buttons branch, L294).
-  const awin = [...text.matchAll(/<a class="btn btn-market btn-(joybuy|aliexpress)" href="(https:\/\/www\.awin1\.com\/[^"]*)" rel="sponsored nofollow noopener" target="_blank">/g)];
+  const awin = [...text.matchAll(/<a class="btn btn-market btn-(joybuy|aliexpress)" href="(https:\/\/www\.awin1\.com\/[^"]*)" rel="sponsored nofollow noopener" target="_blank"(?: ping="[^"]*")?>/g)];
   assert.equal(awin.length, 16, 'one Joybuy and one AliExpress button per tech idea');
   assert.equal((text.match(/awin1\.com/g) || []).length, 16, 'awin1.com nowhere else');
   for (const m of awin) assert.ok(new URL(m[2].replace(/&amp;/g, '&')).searchParams.get('clickref').length <= 50, 'clickref ≤ 50');

@@ -451,7 +451,7 @@ test('Early Black Friday: the stores that started, from the Hub\'s black-friday.
   }
   // The Hub's page and, only with Amazon links, Amazon's own Black Friday page (an Amazon Special Link, no logo).
   assert.ok(block.includes('<a class="btn btn-gw" href="https://gearworldhub.com/black-friday/"><span>All Black Friday dates and codes on <span translate="no">Gear World Hub</span></span></a>'));
-  assert.ok(block.includes('<a class="btn btn-market" href="https://www.amazon.co.uk/blackfriday?tag=gearworld04-21" rel="sponsored nofollow noopener" target="_blank">Black Friday on Amazon</a>'));
+  assert.ok(/<a class="btn btn-market" href="https:\/\/www\.amazon\.co\.uk\/blackfriday\?tag=gearworld04-21" rel="sponsored nofollow noopener" target="_blank" ping="\/api\/click\?p=[^"]+">Black Friday on Amazon<\/a>/.test(block), 'the Amazon Black Friday link, with its click ping (L375)');
   assert.ok(text.indexOf(AMAZON_STATEMENT) < text.indexOf('amazon.co.uk/blackfriday'), 'the statement before the Amazon link');
   assert.ok(!/<img[^>]+amazon/i.test(block), 'no Amazon logo');
   const pre = (await get('/', PRE)).text;

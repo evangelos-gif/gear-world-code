@@ -125,7 +125,7 @@ test('Amazon links only with AMAZON_LINKS=on: amazon.co.uk search with the Assoc
 
   for (const g of site.guides) {
     const on = (await get(`/guides/${g.slug}/`, ON)).text;
-    const links = on.match(/<a class="btn btn-market" href="[^"]*" rel="[^"]*" target="_blank">See prices on Amazon<\/a>/g) || [];
+    const links = on.match(/<a class="btn btn-market" href="[^"]*" rel="[^"]*" target="_blank"(?: ping="[^"]*")?>See prices on Amazon<\/a>/g) || [];
     assert.equal(links.length, g.ideas.length, `${g.slug}: one Amazon button per idea`);
     for (const l of links) {
       assert.match(l, /href="https:\/\/www\.amazon\.co\.uk\/s\?k=[^"&]+&amp;tag=gearworld04-21"/, `${g.slug}: amazon.co.uk with the ID`);

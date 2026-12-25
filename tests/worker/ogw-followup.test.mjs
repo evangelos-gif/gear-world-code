@@ -228,7 +228,7 @@ test('follow-up 3: with Amazon links on, the UK legal pages say the Joybuy and A
   // The same address as the 13 sites' approved privacy page (src/pages/info.js).
   assert.ok(readFileSync('src/pages/info.js', 'utf8').includes('<p><a href="https://www.awin.com/gb/privacy">Awin privacy policy</a></p>'));
   for (const p of ['/privacy/', '/cookies/', '/terms/']) {
-    assert.ok(visible((await get(p)).text).includes('Last updated: 11 December 2026'), `${p}: the date moved on with the text (L103)`);
+    assert.ok(visible((await get(p)).text).includes('Last updated: 27 December 2026'), `${p}: the date moved on with the text (L103, L375)`);
   }
   // The pages' own words stay true: the guide page does have Awin links for this visitor.
   const guide = (await get('/guides/tech-gift-ideas/')).text;
