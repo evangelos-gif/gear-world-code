@@ -263,11 +263,11 @@ test('camera script: every text exists in all 11 languages and is translated', (
   vm.runInNewContext(code, { window, document, console });
   // Copied out of the script's own context, so the arrays compare like normal arrays.
   const { locales, strings } = JSON.parse(JSON.stringify(window.GearWorldPhotoSearch));
-  assert.deepEqual(locales, ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU']);
+  assert.deepEqual(locales, ['en-GB', 'el-GR', 'de-DE', 'fr-FR', 'it-IT', 'es-ES', 'pt-PT', 'nl-NL', 'sq-AL', 'ro-RO', 'ru-RU', 'pl-PL']);
   const translations = readFileSync(new URL('public/translations.js', ROOT), 'utf8');
   for (const l of locales) assert.ok(translations.includes(`"${l}"`), `the Hub has ${l}`);
   for (const [key, list] of Object.entries(strings)) {
-    assert.equal(list.length, 11, key);
+    assert.equal(list.length, 12, key);
     list.forEach((text, i) => assert.ok(typeof text === 'string' && text.trim().length > 1, `${key} ${locales[i]}`));
     const english = list[0];
     for (let i = 1; i < list.length; i++) {
@@ -316,6 +316,7 @@ test('privacy page: explains the photo search and the date is updated', () => {
   assert.match(html, /deleted after 2 days/);
   // The date moved on with Gear World email step 5 (2 November 2026), Google Ads (3 November 2026, lessons L93) and
   // the clean-up after the Google Ads review (7 November 2026, lessons L103); the photo search text is unchanged.
-  // And Turnstile on the sign-up forms (8 November 2026, lessons L106).
-  assert.match(html, /Last updated: (24 October|2 November|3 November|7 November|8 November|9 November) 2026/);
+  // And Turnstile on the sign-up forms (8 November 2026, lessons L106); searches typed as a sentence (live 17 November 2026, L180);
+  // the Sovrn link gone (24 November 2026, L222).
+  assert.match(html, /Last updated: (24 October|2 November|3 November|7 November|8 November|9 November|17 November|18 November|20 November|24 November|26 December) 2026/); // L373: notifications
 });

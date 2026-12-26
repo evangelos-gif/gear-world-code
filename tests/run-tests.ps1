@@ -3848,7 +3848,261 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
-# gw-backup.ps1 with a fake home, a fake drive folder and a fake wrangler (Windows only: runs .cmd files and robocopy)
+# 9b. ogw-site.ps1 (Mega Stores Gear World: test address, live, remove the test address) with a fake wrangler (Windows only)
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'ogw-site.ps1 (fake wrangler)'
+    $ogTool = Join-Path (Join-Path $repo 'tools') 'ogw-site.ps1'
+    $ogState = Join-Path $work 'ogw-state'
+    $ogWork = Join-Path $work 'ogw-work'
+    $ogOut = Join-Path $work 'ogw-out'
+    $ogBin = Join-Path $work 'ogw-bin'
+    New-Item -ItemType Directory -Path $ogState, $ogBin -Force | Out-Null
+    $ogVer = [guid]::NewGuid().ToString()
+    $ogNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'echo %* | findstr /C:"whoami" >nul && goto whoami',
+        'echo %* | findstr /C:"d1 list" >nul && goto d1list',
+        'echo %* | findstr /C:"time-travel" >nul && goto d1tt',
+        'echo %* | findstr /C:"d1 execute" >nul && goto d1exec',
+        'echo %* | findstr /C:"deployments list" >nul && goto deployments',
+        'echo %* | findstr /C:" delete " >nul && goto delete',
+        'echo %* | findstr /C:" deploy" >nul && goto deploy',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':whoami',
+        'echo You are logged in with an OAuth Token, associated with the email test@example.com.',
+        'exit /b 0',
+        ':d1list',
+        'if exist "%GW_FAKE_STATE%\catalogdb.txt" goto d1have',
+        'echo []',
+        'exit /b 0',
+        ':d1have',
+        'echo [{"uuid":"fakecatalogdb01","name":"mega-stores-gear-world-catalog"}]',
+        'exit /b 0',
+        # L231: a restore point, the files of the catalogue (with the rows D1 wrote, or a failure), the photo column.
+        ':d1tt',
+        ('echo Current bookmark: ' + ('a' * 8) + '-' + ('b' * 8) + '-' + ('c' * 8) + '-' + ('d' * 32)),
+        'exit /b 0',
+        ':d1exec',
+        'if exist "%GW_FAKE_STATE%\catalogbusy.txt" goto d1busy',
+        'echo %* | findstr /C:"--file" >nul && goto d1file',
+        'echo %* | findstr /C:"ALTER TABLE" >nul && goto d1alter',
+        'echo %* | findstr /C:"SELECT name, sql" >nul && goto d1schema',
+        'echo %* | findstr /C:"COUNT" >nul && goto d1count',
+        'if exist "%GW_FAKE_STATE%\catalogloaded.txt" goto d1loaded',
+        'echo [{"results":[],"success":true}]',
+        'exit /b 0',
+        ':d1file',
+        'if exist "%GW_FAKE_STATE%\filefail.txt" goto d1filefail',
+        'echo Executed 3 queries in 1.20ms (10 rows read, 4 rows written)',
+        'exit /b 0',
+        ':d1filefail',
+        'echo [ERROR] A request to the Cloudflare API failed.',
+        'exit /b 1',
+        ':d1alter',
+        'echo yes> "%GW_FAKE_STATE%\image.txt"',
+        'echo [{"results":[],"success":true}]',
+        'exit /b 0',
+        ':d1schema',
+        'if exist "%GW_FAKE_STATE%\image.txt" goto d1img',
+        'echo [{"results":[{"name":"categories","sql":"CREATE TABLE categories (program INTEGER, id INTEGER)"},{"name":"stores","sql":"CREATE TABLE stores (program INTEGER)"}],"success":true}]',
+        'exit /b 0',
+        ':d1img',
+        'echo [{"results":[{"name":"categories","sql":"CREATE TABLE categories (program INTEGER, id INTEGER, image TEXT)"},{"name":"stores","sql":"CREATE TABLE stores (program INTEGER, run TEXT)"}],"success":true}]',
+        'exit /b 0',
+        ':d1count',
+        'echo [{"results":[{"n":3}],"success":true}]',
+        'exit /b 0',
+        ':d1loaded',
+        'set CA=none',
+        'if exist "%GW_FAKE_STATE%\checkedat.txt" set /p CA=<"%GW_FAKE_STATE%\checkedat.txt"',
+        'echo [{"results":[{"program":"138","products":5,"loading":0,"run":"%CA%"},{"program":"469","products":7,"loading":1,"run":"x"}],"success":true}]',
+        'exit /b 0',
+        ':d1busy',
+        'echo [WARNING] D1 is busy importing',
+        'exit /b 1',
+        'exit /b 0',
+        ':deployments',
+        'echo %* | findstr /C:"-preview" >nul && goto nodeps',
+        'if exist "%GW_FAKE_STATE%\weird.txt" goto weird',
+        'if exist "%GW_FAKE_STATE%\live.txt" goto livever',
+        ':nodeps',
+        'echo No deployments found',
+        'exit /b 0',
+        ':livever',
+        ('echo Version(s):  (100%%) ' + $ogVer),
+        'exit /b 0',
+        ':weird',
+        'echo Something unexpected happened on the Cloudflare API',
+        'exit /b 1',
+        ':delete',
+        'echo Successfully deleted mega-stores-gear-world-preview',
+        'exit /b 0',
+        ':deploy',
+        'echo Uploaded mega-stores-gear-world',
+        'echo %* | findstr /C:"wrangler.preview.jsonc" >nul && echo   https://mega-stores-gear-world-preview.test-account.workers.dev',
+        ':sfargs',
+        'if "%~1"=="" exit /b 0',
+        'if "%~1"=="--secrets-file" type "%~2" >> "%GW_FAKE_STATE%\secrets.log"',
+        'shift',
+        'goto sfargs'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $ogBin 'npx.cmd'), $ogNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    # L226: a fake Linkwise code, encrypted for this Windows user like the real one (DPAPI).
+    $ogFakeCode = 'CD' + '24680'
+    $ogSecret = Join-Path $ogState 'linkwise-code.dat'
+    [System.IO.File]::WriteAllText($ogSecret, (ConvertFrom-SecureString (ConvertTo-SecureString $ogFakeCode -AsPlainText -Force)), [System.Text.Encoding]::ASCII)
+    $script:ogSecretArg = $ogSecret
+    $ogTempBefore = @(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Filter 'gw-lw-*.env' -File -ErrorAction SilentlyContinue).Count
+    # L227: a fake Linkwise feed of Kotsovolos as chat 3's tool writes it (gz, Awin column names), read an hour ago; the
+    # other stores have none. The tool reads it (only reads) and sends the price with the code, in the same secrets file.
+    $ogArch = Join-Path $work 'ogw-archive'
+    New-Item -ItemType Directory -Path $ogArch -Force | Out-Null
+    $ogFeed = Join-Path $ogArch 'LINKWISE_138.csv.gz'
+    $ogCsv = "product_name,merchant_deep_link,search_price,currency,in_stock,merchant_image_url,merchant_category`n" + 'Delonghi,https://www.kotsovolos.gr/ProductDisplay?partNumber=273143,399.00,EUR,1,https://assets.kotsovolos.gr/product/273143-l.jpg,Cafe' + "`n" + 'Other,https://www.kotsovolos.gr/other,9.00,EUR,1,https://assets.kotsovolos.gr/o.jpg,Cafe' + "`n"
+    $ogFs = [System.IO.File]::Create($ogFeed)
+    try {
+        $ogGz = New-Object System.IO.Compression.GZipStream($ogFs, [System.IO.Compression.CompressionMode]::Compress)
+        $ogBytes = [System.Text.Encoding]::UTF8.GetBytes($ogCsv)
+        $ogGz.Write($ogBytes, 0, $ogBytes.Length)
+        $ogGz.Close()
+    } finally { $ogFs.Close() }
+    (Get-Item -LiteralPath $ogFeed).LastWriteTime = (Get-Date).AddHours(-1)
+    $ogPriceTempBefore = @(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Filter 'gw-lwp-*.b64' -File -ErrorAction SilentlyContinue).Count
+    $oldPath = $env:PATH
+    $env:PATH = $ogBin + ';' + $oldPath
+    $env:GW_FAKE_STATE = $ogState
+    $ogCalls = Join-Path $ogState 'calls.log'
+    function Run-Og([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $ogTool, '-WorkDir', $ogWork, '-OutDir', $ogOut, '-SkipInstall', '-NoClipboard', '-NoHttpCheck', '-SecretFile', $script:ogSecretArg, '-Archive', $ogArch) + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function OgCalls { if (Test-Path -LiteralPath $ogCalls) { return [System.IO.File]::ReadAllText($ogCalls) } else { return '' } }
+    function OgDeploys { return ([regex]::Matches((OgCalls), 'wrangler deploy --config')).Count }
+    function OgLastReport([string]$step) {
+        $f = @(Get-ChildItem -LiteralPath $ogOut -Filter ('OGW_SITE_' + $step + '_*.txt') -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName, [System.Text.Encoding]::UTF8)
+    }
+    try {
+        Check ((Run-Og @('-Step', 'check')) -eq 0 -and (OgDeploys) -eq 0) 'ogw check: exit 0, no deploy'
+        Check ((Run-Og @('-Step', 'preview')) -eq 0 -and (OgDeploys) -eq 0) 'ogw preview without -Apply: no deploy'
+        Check ((Run-Og @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 1 -and (OgDeploys) -eq 0) 'ogw preview with the wrong phrase: no deploy'
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-AfterPreview', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 23 -and (OgDeploys) -eq 0) 'ogw live -AfterPreview without a clean preview report of this version: exit 23, no deploy'
+        Check ((Run-Og @('-Step', 'preview', '-Apply', '-Approve', 'egkrino ogw preview')) -eq 0 -and (OgDeploys) -eq 1) 'ogw preview with approval: deploys once'
+        $pc = [System.IO.File]::ReadAllText((Join-Path $ogWork 'wrangler.preview.jsonc'))
+        Check ($pc.Contains('"name": "mega-stores-gear-world-preview",') -and $pc.Contains('"workers_dev": true,') -and -not $pc.Contains('custom_domain')) 'ogw preview: the test Worker on workers.dev, no domain'
+        Check ((OgCalls) -match 'AMAZON_LINKS:preview' -and (OgCalls) -match 'GW_COMMIT:') 'ogw preview: Amazon links without the Associates ID, and the version'
+        Check ((OgLastReport 'PREVIEW').Contains('ΕΤΟΙΜΟ: άνοιξε τη δοκιμαστική διεύθυνση') -and (OgLastReport 'PREVIEW').Contains('https://mega-stores-gear-world-preview.test-account.workers.dev')) 'ogw preview: the report ends ΕΤΟΙΜΟ with the test address'
+        # L226: the Linkwise code goes to Cloudflare only as a secret (a temporary file, deleted), never into a report.
+        $ogSecretsLog = Join-Path $ogState 'secrets.log'
+        $ogSl = ''
+        if (Test-Path -LiteralPath $ogSecretsLog) { $ogSl = [System.IO.File]::ReadAllText($ogSecretsLog) }
+        $ogSlLines = @($ogSl.Trim() -split "`r?`n")
+        Check (([regex]::Matches((OgCalls), '--secrets-file "[^"]+gw-lw-[0-9a-f]{12}\.env"')).Count -eq 1 -and $ogSlLines[0] -eq ('LINKWISE_CODE=' + $ogFakeCode)) 'ogw preview: the Linkwise code goes to the deploy as a secret (--secrets-file) (L226)'
+        # L227: the prices go in the same file, as LINKWISE_PRICES (base64 of the store's own prices of the last 24 hours).
+        $ogPv = ''
+        if ($ogSlLines.Count -eq 2 -and $ogSlLines[1] -match '^LINKWISE_PRICES=([A-Za-z0-9+/=]+)$') { $ogPv = $Matches[1] }
+        $ogPj = $null
+        if ($ogPv) { try { $ogPj = [System.Text.Encoding]::UTF8.GetString([System.Convert]::FromBase64String($ogPv)) | ConvertFrom-Json } catch { $ogPj = $null } }
+        Check ($ogPj -and $ogPj.v -eq 1 -and @($ogPj.s.PSObject.Properties).Count -eq 1 -and @($ogPj.s.'138'.p.PSObject.Properties).Count -eq 1 -and @($ogPj.s.'138'.p.PSObject.Properties)[0].Value -eq 399) 'ogw preview: the price of Kotsovolos goes with the code, as LINKWISE_PRICES (only its own product, L227)'
+        $ogPr = OgLastReport 'PREVIEW'
+        Check ($ogPr.Contains('Τιμές kotsovolos-gr: 1 από τα 9 προϊόντα, από το feed της Linkwise') -and $ogPr.Contains('Τιμές public-gr: ΠΡΟΣΟΧΗ - δεν βρήκα το feed LINKWISE_469.csv.gz') -and $ogPr.Contains('Τιμές ab-gr: δεν έχει product feed') -and -not $ogPr.Contains('ΠΡΟΒΛΗΜΑ') -and -not ($ogPv -and $ogPr.Contains($ogPv))) 'ogw preview: one line per store about its prices, a missing feed only a warning, the prices themselves in no report (L227)'
+        Check (@(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Filter 'gw-lwp-*.b64' -File -ErrorAction SilentlyContinue).Count -le $ogPriceTempBefore) 'ogw preview: the temporary file of the prices is deleted (L227)'
+        Check (-not (OgCalls).Contains($ogFakeCode) -and -not (OgLastReport 'PREVIEW').Contains($ogFakeCode) -and (OgLastReport 'PREVIEW').Contains('ο κωδικός σου πάει στην Cloudflare ως μυστικό')) 'ogw preview: the code is in no command line and no report (L226)'
+        $ogSfPaths = @([regex]::Matches((OgCalls), '--secrets-file "([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+        Check ($ogSfPaths.Count -ge 1 -and @($ogSfPaths | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0 -and @(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Filter 'gw-lw-*.env' -File -ErrorAction SilentlyContinue).Count -le $ogTempBefore) 'ogw preview: the temporary secrets file is deleted (L226)'
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-AfterPreview', '-Approve', 'ΕΓΚΡΙΝΩ OGW PREVIEW')) -eq 1 -and (OgDeploys) -eq 1) 'ogw live with the wrong phrase: no deploy'
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-AfterPreview', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 0 -and (OgDeploys) -eq 2) 'ogw live after a clean preview: deploys once'
+        $lc = [System.IO.File]::ReadAllText((Join-Path $ogWork 'wrangler.jsonc'))
+        Check ($lc.Contains('"pattern": "megastoresgearworld.com", "custom_domain": true') -and $lc.Contains('"pattern": "www.megastoresgearworld.com", "custom_domain": true') -and $lc.Contains('"name": "mega-stores-gear-world",') -and $lc.Contains('"workers_dev": false,') -and -not $lc.Contains('d1_databases')) 'ogw live: both domains, no test address, no database'
+        $lastDeploy = @((OgCalls) -split "`n" | Where-Object { $_ -match 'wrangler deploy --config' } | Select-Object -Last 1)[0]
+        Check ($lastDeploy -match 'AMAZON_LINKS:off') 'ogw live without the Amazon phrase: no Amazon links'
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-AfterPreview', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS')) -eq 0 -and (OgDeploys) -eq 3) 'ogw live with both phrases: deploys once more'
+        $lastDeploy = @((OgCalls) -split "`n" | Where-Object { $_ -match 'wrangler deploy --config' } | Select-Object -Last 1)[0]
+        Check ($lastDeploy -match 'AMAZON_LINKS:on') 'ogw live with the Amazon phrase: Amazon links with the Associates ID'
+        # L156: an update of the live site from a version that lacks the live one stops before anything changes.
+        [System.IO.File]::WriteAllText((Join-Path $ogState 'live.txt'), 'yes')
+        $env:GW_GUARD_TEST_LIVE = 'megastoresgearworld.com=' + ('cd' * 20)
+        $env:GW_GUARD_TEST_COMPARE = 'diverged'
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 13 -and (OgDeploys) -eq 3) 'ogw live update from a version without the live one: exit 13, no deploy (L156)'
+        $env:GW_GUARD_TEST_COMPARE = 'ahead'
+        # L227: a feed older than 24 hours gives no prices: the deploy goes on with the code only, and the report says so.
+        (Get-Item -LiteralPath $ogFeed).LastWriteTime = (Get-Date).AddHours(-25)
+        [System.IO.File]::WriteAllText($ogSecretsLog, '', [System.Text.Encoding]::ASCII)
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 0 -and (OgDeploys) -eq 4 -and (OgLastReport 'LIVE').Contains('rollback ' + $ogVer)) 'ogw live update: deploys, with the rollback line of the live version'
+        $ogSl = [System.IO.File]::ReadAllText($ogSecretsLog)
+        Check ($ogSl.Trim() -eq ('LINKWISE_CODE=' + $ogFakeCode) -and (OgLastReport 'LIVE').Contains('παλιότερο από 23 ώρες (οι τιμές κρύβονται στις 24): χωρίς νέες τιμές') -and -not (OgLastReport 'LIVE').Contains('ΠΡΟΒΛΗΜΑ')) 'ogw live with a feed older than 24 hours: the code only, no prices, a warning (L227)'
+        (Get-Item -LiteralPath $ogFeed).LastWriteTime = (Get-Date).AddMinutes(-5)
+        [System.IO.File]::WriteAllText($ogSecretsLog, '', [System.Text.Encoding]::ASCII)
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-AmazonOff', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE;ΕΓΚΡΙΝΩ OGW AMAZON LINKS')) -eq 0 -and (OgDeploys) -eq 5) 'ogw live -AmazonOff: deploys once'
+        $lastDeploy = @((OgCalls) -split "`n" | Where-Object { $_ -match 'wrangler deploy --config' } | Select-Object -Last 1)[0]
+        Check ($lastDeploy -match 'AMAZON_LINKS:off') 'ogw live -AmazonOff: no Amazon links even with the Amazon phrase'
+        Check ($lastDeploy -match '--secrets-file "' -and ([regex]::Matches((OgCalls), '--secrets-file').Count -eq (OgDeploys))) 'ogw live: every deploy with the Linkwise code gives it as a secret (L226)'
+        Check ([System.IO.File]::ReadAllText($ogSecretsLog) -match ('^LINKWISE_CODE=' + $ogFakeCode + '\r?\nLINKWISE_PRICES=[A-Za-z0-9+/=]+\s*$')) 'ogw live with a fresh feed: the code and the prices again (L227)'
+        # L226: no code file: the deploy goes on without --secrets-file (the Worker keeps the secret it has); a file that
+        # cannot be read stops everything before a change (exit 3).
+        $script:ogSecretArg = Join-Path $ogState 'no-such-linkwise-code.dat'
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 0 -and (OgDeploys) -eq 6 -and -not (@((OgCalls) -split "`n" | Where-Object { $_ -match 'wrangler deploy --config' } | Select-Object -Last 1)[0] -match 'secrets-file') -and (OgLastReport 'LIVE').Contains('δεν βρήκα τον φυλαγμένο κωδικό')) 'ogw live without the code file: deploys without a secret, says so (L226)'
+        $ogBadSecret = Join-Path $ogState 'bad-linkwise-code.dat'
+        [System.IO.File]::WriteAllText($ogBadSecret, 'not encrypted for this user', [System.Text.Encoding]::ASCII)
+        $script:ogSecretArg = $ogBadSecret
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 3 -and (OgDeploys) -eq 6) 'ogw live with an unreadable code file: exit 3, no deploy (L226)'
+        Check ((Run-Og @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW PREVIEW')) -eq 3 -and (OgDeploys) -eq 6) 'ogw preview with an unreadable code file: exit 3, no deploy (L226)'
+        $script:ogSecretArg = $ogSecret
+        [System.IO.File]::WriteAllText((Join-Path $ogState 'weird.txt'), 'yes')
+        Check ((Run-Og @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 11 -and (OgDeploys) -eq 6) 'ogw live when Cloudflare does not say whether the Worker exists: exit 11, no deploy'
+        Remove-Item -LiteralPath (Join-Path $ogState 'weird.txt') -Force
+        $env:GW_GUARD_TEST_LIVE = '*=none'
+        Check ((Run-Og @('-Step', 'remove-preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 1 -and -not ((OgCalls) -match 'delete mega-stores-gear-world-preview')) 'ogw remove-preview with the wrong phrase: nothing deleted'
+        Check ((Run-Og @('-Step', 'remove-preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW')) -eq 0 -and ((OgCalls) -match 'wrangler delete mega-stores-gear-world-preview') -and -not ((OgCalls) -match 'delete mega-stores-gear-world\s')) 'ogw remove-preview: only the test Worker is deleted'
+        # L228: the catalogue's own database: first made (its own phrase), then the stores loaded into it (theirs).
+        Check ((Run-Og @('-Step', 'catalog-db')) -eq 0 -and (OgLastReport 'CATALOG-DB').Contains('Νέα βάση D1 "mega-stores-gear-world-catalog"') -and -not ((OgCalls) -match 'd1 create')) 'ogw catalog-db without -Apply: says it would make the database, makes nothing (L228)'
+        Check ((Run-Og @('-Step', 'catalog-db', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW LIVE')) -eq 1 -and -not ((OgCalls) -match 'd1 create')) 'ogw catalog-db with the wrong phrase: no database (L228)'
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138')) -eq 14) 'ogw catalog without its database: exit 14 (L228)'
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '999')) -eq 2) 'ogw catalog for another programme: exit 2 (L228)'
+        [System.IO.File]::WriteAllText((Join-Path $ogState 'catalogdb.txt'), 'yes')
+        Check ((Run-Og @('-Step', 'catalog-db')) -eq 0 -and (OgLastReport 'CATALOG-DB').Contains('μπαίνουν μόνο οι νέες στήλες «image»') -and -not ((OgCalls) -match 'ALTER TABLE')) 'ogw catalog-db on a database made before the photos: says it adds their column, adds nothing without -Apply (L231)'
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138,469')) -eq 0 -and (OgLastReport 'CATALOG').Contains('kotsovolos-gr: ΠΛΗΡΗΣ φόρτωση (νέο κατάστημα στον κατάλογο): μπαίνουν 2 προϊόντα') -and (OgLastReport 'CATALOG').Contains('Πρώτα: νέες στήλες «image»') -and (OgLastReport 'CATALOG').Contains('public-gr: ΠΡΟΣΟΧΗ - δεν βρήκα το feed LINKWISE_469.csv.gz') -and -not ((OgCalls) -match 'd1 execute mega-stores-gear-world-catalog --remote --file')) 'ogw catalog without -Apply: the plan per store from its feed (a new store in full), the photo column first, nothing loaded (L228, L231)'
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW ΒΑΣΗ')) -eq 1 -and -not ((OgCalls) -match 'time-travel')) 'ogw catalog with the wrong phrase: no restore point, nothing loaded (L228)'
+        # Review 24/11/2026: a store already in the database is not loaded again (D1 bills every row written) unless -Reload;
+        # one whose last load stopped half-way is; no answer from the database stops.
+        [System.IO.File]::WriteAllText((Join-Path $ogState 'catalogloaded.txt'), 'yes')
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138')) -eq 0 -and (OgLastReport 'CATALOG').Contains('kotsovolos-gr: ανανέωση: 2 προϊόντα στο feed· ελέγχονται όλα') -and -not (OgLastReport 'CATALOG').Contains('ΠΛΗΡΗΣ')) 'ogw catalog: a store already in the catalogue is only refreshed, never loaded in full without -Reload (D1 cost, L231)'
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138', '-Reload')) -eq 0 -and (OgLastReport 'CATALOG').Contains('kotsovolos-gr: ΠΛΗΡΗΣ φόρτωση (με -Reload): μπαίνουν 2 προϊόντα')) 'ogw catalog -Reload: the store is loaded again in full (L228)'
+        # L231: with the phrase: restore point, the photo column, the store's files, then its state file for the next run.
+        $ogStateFile = Join-Path (Join-Path $ogWork 'catalog-state') '138.tsv'
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ')) -eq 0 -and ((OgCalls) -match 'd1 time-travel info mega-stores-gear-world-catalog') -and ((OgCalls) -match 'ADD COLUMN image') -and ((OgCalls) -match '--file "[^"]+138-0001\.sql"') -and (Test-Path -LiteralPath $ogStateFile) -and @([System.IO.File]::ReadAllLines($ogStateFile) | Where-Object { $_ -match '^[^\t]+\t[0-9a-f]{16}\t[0-9a-f]{8}$' }).Count -eq 2 -and @([System.IO.File]::ReadAllLines($ogStateFile))[0] -match '^#loaded [0-9a-f]{16}$' -and (OgLastReport 'CATALOG').Contains('(όπως τις μέτρησε η Cloudflare): 4')) 'ogw catalog with the phrase: restore point, the new columns, the files, the rows D1 wrote, and the state file of the store under the id of its load (L231)'
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138')) -eq 0 -and (OgLastReport 'CATALOG').Contains('kotsovolos-gr: ανανέωση: 2 προϊόντα στο feed· ελέγχονται όλα') -and -not (OgLastReport 'CATALOG').Contains('νέες στήλες')) 'ogw catalog: a state file of another load than the database has (a restore, another PC) is not trusted (L231 review)'
+        # The database has the id of the load the state file is of (stores.run): only what changed.
+        $ogHdr = @([System.IO.File]::ReadAllLines($ogStateFile))[0] -replace '^#loaded ', ''
+        [System.IO.File]::WriteAllText((Join-Path $ogState 'checkedat.txt'), $ogHdr, [System.Text.Encoding]::ASCII)
+        Check ($ogHdr -match '^[0-9a-f]{16}$' -and (Run-Og @('-Step', 'catalog', '-Program', '138,138')) -eq 0 -and (OgLastReport 'CATALOG').Contains('kotsovolos-gr: ανανέωση μόνο με ό,τι άλλαξε: 2 προϊόντα στο feed, αλλάζουν ή μπαίνουν 0, φεύγουν 0') -and ([regex]::Matches((OgLastReport 'CATALOG'), 'kotsovolos-gr: ανανέωση')).Count -eq 1 -and -not (OgLastReport 'CATALOG').Contains('νέες στήλες')) 'ogw catalog the next day: only what changed (nothing here), each store once, the column already there (L231)'
+        [System.IO.File]::WriteAllText((Join-Path $ogState 'filefail.txt'), 'yes')
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ')) -eq 12 -and -not (Test-Path -LiteralPath $ogStateFile) -and (OgLastReport 'CATALOG').Contains('μένει στο site· ξαναγίνεται σωστά με το ίδιο βήμα catalog')) 'ogw catalog: a file that fails stops (exit 12) and the store has no state file, so the next run checks every product (L231)'
+        Remove-Item -LiteralPath (Join-Path $ogState 'filefail.txt') -Force
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138')) -eq 0 -and (OgLastReport 'CATALOG').Contains('kotsovolos-gr: ανανέωση: 2 προϊόντα στο feed· ελέγχονται όλα')) 'ogw catalog after a failed file: every product is checked (L231)'
+        Remove-Item -LiteralPath (Join-Path $ogState 'image.txt'), (Join-Path $ogState 'checkedat.txt') -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath (Join-Path $ogState 'catalogloaded.txt') -Force
+        [System.IO.File]::WriteAllText((Join-Path $ogState 'catalogbusy.txt'), 'yes')
+        $ogTt = ([regex]::Matches((OgCalls), 'time-travel')).Count
+        Check ((Run-Og @('-Step', 'catalog', '-Program', '138')) -eq 11 -and ([regex]::Matches((OgCalls), 'time-travel')).Count -eq $ogTt) 'ogw catalog: the catalogue database does not answer: exit 11, nothing loaded (L228)'
+        Remove-Item -LiteralPath (Join-Path $ogState 'catalogbusy.txt') -Force
+        Check ((Run-Og @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW PREVIEW')) -eq 0 -and [System.IO.File]::ReadAllText((Join-Path $ogWork 'wrangler.preview.jsonc')).Contains('"d1_databases": [ { "binding": "CATALOG", "database_name": "mega-stores-gear-world-catalog", "database_id": "fakecatalogdb01" } ],')) 'ogw preview with the catalogue database: the Worker reads it (binding CATALOG, its id from Cloudflare) (L228)'
+        Remove-Item -LiteralPath (Join-Path $ogState 'catalogdb.txt') -Force
+    } finally {
+        $env:PATH = $oldPath
+        $env:GW_GUARD_TEST_LIVE = '*=none'
+        $env:GW_GUARD_TEST_COMPARE = 'ahead'
+        Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+    }
+}
+
+# gw-backup.ps1 with a fake home, a fake drive folder and a fake wrangler (Windows only: runs .cmd files and robocopy).
+# Lessons L113: no keys or customer e-mails on the drive, WITHOUT ROWID tables in pages, never a question, stops at once
+# when something is missing, a failing table does not stop the rest, the last line is ΤΕΛΟΣ BACKUP.
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'gw-backup.ps1 (fake home and wrangler)'
     $bTool = Join-Path (Join-Path $repo 'tools') 'gw-backup.ps1'
@@ -3857,36 +4111,99 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $bState = Join-Path $work 'bk-state'
     $bBin = Join-Path $work 'bk-bin'
     New-Item -ItemType Directory -Path $bState, $bBin -Force | Out-Null
-    Write-Utf8 (Join-Path $bHome 'gear-world-hub\worker.js') 'export default {}'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\worker.js') "export default {}`nconst CONTACT = 'contact@gearworldhub.com';`n"
     Write-Utf8 (Join-Path $bHome 'gear-world-hub\.dev.vars') 'X=1'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\.env.local') 'Y=2'
     Write-Utf8 (Join-Path $bHome 'gear-world-hub\node_modules\pkg\index.js') '// package'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\old-deploy.ps1') ("`$env:CLOUDFLARE_API_TOKEN = '" + $fakeSecret + "'`n")
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\registry-export.sql') "INSERT INTO hub_subscribers VALUES ('a1@shop-test.invalid');`nINSERT INTO hub_subscribers VALUES ('b2@shop-test.invalid');`nINSERT INTO hub_subscribers VALUES ('c3@shop-test.invalid');`n"
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\notes.sql') "SELECT 1; -- contact@gearworldhub.com, help@example.com`n"
+    Write-Utf8 (Join-Path $bHome 'gear-world-secrets\awin-feed-key.dat') 'encrypted for this Windows user'
     Write-Utf8 (Join-Path $bHome 'construction-gear-world-engine\backups\note.txt') 'bookmark'
     Write-Utf8 (Join-Path $bHome 'sporty-gear-world\wrangler.jsonc') '{}'
     Write-Utf8 (Join-Path $bHome 'Documents\private.txt') 'not gear world'
     Write-Utf8 (Join-Path $bHome 'Downloads\GW_AWIN_BULK_ARCHIVE\AWIN_1_2.csv.gz') 'feed'
     Write-Utf8 (Join-Path $bHome 'Downloads\48473-retail-en_GB.csv.gz') 'google feed'
     Write-Utf8 (Join-Path $bHome 'Downloads\holiday.jpg') 'photo'
+    # Review 10/11 (L113): a 5 MB export read in pieces, more key formats, a public sitekey, archives, many key files.
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\big-export.sql') ((('x' * 1023) + "`n") * 5120 + "INSERT INTO t VALUES ('d4@shop-test.invalid');`nINSERT INTO t VALUES ('e5@shop-test.invalid');`nINSERT INTO t VALUES ('f6@shop-test.invalid');`n")
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\feeds-list.txt') ('https://productdata.awin.com/datafeed/download/api' + 'key/' + ('ab12' * 8) + '/language/en/fid/1/')
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\push.cmd') ('set GH=' + 'gh' + 'p_' + ('A1b2' * 9))
+    Write-Utf8 (Join-Path $bHome 'gear-world-import\remote.txt') ('https://user:' + ('pw12' * 3) + '@example.org/repo.git')
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\site.config.js') ("export default { turnstileSiteKey: '0x4AAAAAAA" + 'B1c2D3e4F5g6H7' + "' };`n")
+    # Cloudflare's published Turnstile test secret (always passes): not a key (lessons L118).
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\security.js') ('const TEST_SECRET_KEY = "1x' + ('0' * 31) + 'AA";' + "`n")
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\old.7z') 'not readable here'
+    $gzPath = Join-Path $bHome 'gear-world-hub\old-list.csv.gz'
+    $gzFile = [System.IO.File]::Create($gzPath)
+    $gz = New-Object System.IO.Compression.GZipStream($gzFile, [System.IO.Compression.CompressionMode]::Compress)
+    $gzBytes = [System.Text.Encoding]::UTF8.GetBytes("email`na7@shop-test.invalid`nb8@shop-test.invalid`nc9@shop-test.invalid`n")
+    $gz.Write($gzBytes, 0, $gzBytes.Length); $gz.Dispose(); $gzFile.Dispose()
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    Write-Utf8 (Join-Path $work 'bk-zipsrc\members.csv') "email`ng1@shop-test.invalid`nh2@shop-test.invalid`ni3@shop-test.invalid`n"
+    [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $work 'bk-zipsrc'), (Join-Path $bHome 'gear-world-hub\members-export.zip'))
+    for ($k = 1; $k -le 420; $k++) { Write-Utf8 (Join-Path $bHome ('gear-world-keys\deploy-key-script-{0:D3}.ps1' -f $k)) ("`$apiKey = '" + ('Zz9' * 8) + "'`n") }
+    Write-Utf8 (Join-Path $bHome 'gear-world-keys\readme.txt') 'how the old keys were made'
+    Write-Utf8 (Join-Path $bHome 'gear-world-keys\sub\deploy-key-script-001.ps1') "Write-Host 'no key here'`n"
+    # A warning before the JSON (L113), 3 databases: test-db (rowid, search, customer tables), prices-db (WITHOUT ROWID),
+    # broken-db (one table fails). "noauth" in the state folder = wrangler not logged in.
     $bNpx = @(
         '@echo off',
         'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'if exist "%GW_FAKE_STATE%\noauth" goto noauth',
         'echo %* | findstr /C:"d1 list" >nul && goto d1list',
+        'echo %* | findstr /C:"sqlite_master" >nul && echo %* | findstr /C:"prices-db" >nul && goto schemaprices',
+        'echo %* | findstr /C:"sqlite_master" >nul && echo %* | findstr /C:"broken-db" >nul && goto schemabroken',
         'echo %* | findstr /C:"sqlite_master" >nul && goto schema',
-        'echo %* | findstr /C:"price_log" >nul && goto keyed',
+        'echo %* | findstr /C:"FROM bad" >nul && goto fail',
         'echo %* | findstr /C:"MIN(rowid)" >nul && goto range',
+        'echo %* | findstr /C:"COUNT(" >nul && goto count',
+        'echo %* | findstr /C:"FROM grow" >nul && echo %* | findstr /C:"OFFSET" >nul && goto growpage',
+        'echo %* | findstr /C:"OFFSET 0" >nul && goto page1',
+        'echo %* | findstr /C:"OFFSET 3" >nul && goto page2',
+        'echo %* | findstr /C:"OFFSET" >nul && goto pageempty',
         'echo %* | findstr /C:"BETWEEN" >nul && goto rows',
         'echo unknown command 1>&2',
         'exit /b 1',
+        ':noauth',
+        'echo You are not authenticated. Please run wrangler login.',
+        'exit /b 1',
+        ':fail',
+        'echo D1_ERROR no such table 1>&2',
+        'exit /b 1',
         ':d1list',
-        'echo [{"uuid":"x","name":"test-db"},{"uuid":"y","name":"test-db2"}]',
+        'echo [WARNING] a warning printed before the JSON',
+        'echo [{"name":"test-db","file_size":1000},{"name":"prices-db","file_size":1000},{"name":"broken-db","file_size":1000}]',
         'exit /b 0',
         ':keyed',
         'node "%GW_FAKE_STATE%\fake-keyed.js" %*',
         'exit /b %ERRORLEVEL%',
         ':schema',
-        'echo [{"results":[{"type":"table","name":"price_log","tbl_name":"price_log","sql":"CREATE TABLE price_log (site TEXT, day TEXT, PRIMARY KEY (site, day)) WITHOUT ROWID"},{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"}],"success":true}]',
+        'echo [{"results":[{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"},{"type":"table","name":"newsletter","tbl_name":"newsletter","sql":"CREATE TABLE newsletter (id INTEGER PRIMARY KEY, email TEXT)"},{"type":"table","name":"signups","tbl_name":"signups","sql":"CREATE TABLE signups (id INTEGER PRIMARY KEY, email TEXT NOT NULL)"}],"success":true}]',
+        'exit /b 0',
+        ':schemaprices',
+        'echo [{"results":[{"type":"table","name":"price_log","tbl_name":"price_log","sql":"CREATE TABLE price_log (site TEXT NOT NULL, pkey TEXT NOT NULL, day TEXT NOT NULL, price REAL NOT NULL, PRIMARY KEY (site, pkey, day)) WITHOUT ROWID"}],"success":true}]',
+        'exit /b 0',
+        ':schemabroken',
+        'echo [{"results":[{"type":"table","name":"bad","tbl_name":"bad","sql":"CREATE TABLE bad (id INTEGER PRIMARY KEY)"},{"type":"table","name":"items","tbl_name":"items","sql":"CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"grow","tbl_name":"grow","sql":"CREATE TABLE grow (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID"}],"success":true}]',
         'exit /b 0',
         ':range',
         'echo [{"results":[{"a":1,"b":5,"n":5}],"success":true}]',
+        'exit /b 0',
+        ':count',
+        'echo [{"results":[{"n":5}],"success":true}]',
+        'exit /b 0',
+        ':page1',
+        'echo [{"results":[{"site":"cgw","pkey":"a","day":"2026-11-01","price":1},{"site":"cgw","pkey":"b","day":"2026-11-01","price":2},{"site":"cgw","pkey":"c","day":"2026-11-01","price":3}],"success":true}]',
+        'exit /b 0',
+        ':page2',
+        'echo [{"results":[{"site":"cgw","pkey":"d","day":"2026-11-01","price":4},{"site":"cgw","pkey":"e","day":"2026-11-01","price":5}],"success":true}]',
+        'exit /b 0',
+        ':growpage',
+        'echo [{"results":[{"k":"a","v":"1"}],"success":true}]',
+        'exit /b 0',
+        ':pageempty',
+        'echo [{"results":[],"success":true}]',
         'exit /b 0',
         ':rows',
         'echo [{"results":[{"_rowid":1,"id":1,"name":"Drill"}],"success":true}]',
@@ -3915,59 +4232,384 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $env:PATH = $bBin + ';' + $oldPath
     $env:GW_FAKE_STATE = $bState
     function Run-B([string[]]$a) {
-        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $bTool, '-Target', $bTarget, '-HomeDir', $bHome, '-AllowSystemDrive', '-SkipGitHub', '-PageRows', '3', '-NoClipboard') + $a
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $bTool, '-Target', $bTarget, '-HomeDir', $bHome, '-AllowSystemDrive', '-SkipGitHub', '-SkipNetworkCheck', '-PageRows', '3', '-NoClipboard') + $a
         & $exe @all | Out-Null
         return $LASTEXITCODE
     }
+    function Get-BReport {
+        $rep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
+        if ($rep.Count) { return [System.IO.File]::ReadAllText($rep[0].FullName) }
+        return ''
+    }
     try {
         $drive = ([string]$env:SystemDrive).TrimEnd(':').ToUpper()
-        Check ((Run-B @()) -eq 0 -and -not (Test-Path -LiteralPath $bTarget)) 'backup without -Apply: writes nothing'
-        $rep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Select-Object -Last 1)
-        $rt = $(if ($rep.Count) { [System.IO.File]::ReadAllText($rep[0].FullName) } else { '' })
-        Check ($rt.Contains('gear-world-hub') -and $rt.Contains('test-db') -and $rt.Contains('ΕΓΚΡΙΝΩ BACKUP ' + $drive) -and -not $rt.Contains('Documents')) 'backup plan: Gear World folders and databases, not other folders'
+        $ok = 'ΕΓΚΡΙΝΩ BACKUP ' + $drive
+        Check ((Run-B @()) -eq 0 -and -not (Test-Path -LiteralPath $bTarget)) 'backup check without -Apply: exit 0, writes nothing'
+        $rt = Get-BReport
+        Check ($rt.Contains('gear-world-hub') -and $rt.Contains('test-db') -and $rt.Contains($ok) -and -not $rt.Contains('Documents')) 'backup plan: Gear World folders and databases, not other folders'
+        Check ($rt.Contains('old-deploy.ps1') -and $rt.Contains('registry-export.sql') -and $rt.Contains('.dev.vars') -and $rt.Contains('.env.local') -and $rt.Contains('gear-world-secrets') -and -not $rt.Contains('notes.sql') -and -not $rt.Contains($fakeSecret) -and -not $rt.Contains('shop-test.invalid')) 'backup check: files with keys or customer e-mails listed as left out, by path only (L113)'
+        Check ($rt.Contains('Σύνδεση wrangler: ΕΝΤΑΞΕΙ') -and $rt.Contains('ΤΕΛΟΣ ΕΛΕΓΧΟΥ BACKUP')) 'backup check: wrangler login checked past a warning, last line written'
+        Check ($rt.Contains('big-export.sql  (έχει emails)') -and $rt.Contains('old-list.csv.gz  (έχει emails)') -and $rt.Contains('members-export.zip  (έχει emails)') -and $rt.Contains('old.7z  (αρχείο .7z')) 'backup check: e-mails found past the first 1 MB pieces, inside .gz and .zip; .7z left out (L113)'
+        Check ($rt.Contains('feeds-list.txt') -and $rt.Contains('push.cmd') -and $rt.Contains('remote.txt') -and -not $rt.Contains('site.config.js') -and -not $rt.Contains('security.js') -and -not $rt.Contains(('ab12' * 8))) 'backup check: Awin feed key, GitHub token and password in a link found; a public sitekey and the Turnstile test secret are not keys (L113, L118)'
+        Check ((Run-B @('-ScanMaxMB', '1')) -eq 0 -and (Get-BReport).Contains('big-export.sql  (πάνω από 1 MB')) 'backup check: a file over -ScanMaxMB stays out (L113)'
+        Check ($rt.Contains('ξύπνιος') -and $rt.Contains('κανονικό ύπνο')) 'backup check: the PC is kept awake in the check too, back to normal at the end (L115)'
+        Check ((Run-B @('-FileBudgetSec', '0')) -eq 0 -and (Get-BReport).Contains('big-export.sql  (δεν ελέγχθηκε εγκαίρως)')) 'backup check: a file that takes longer than -FileBudgetSec stays out as slow, the check goes on (L115)'
+        $po = (& $exe @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $bTool, '-Target', $bTarget, '-HomeDir', $bHome, '-AllowSystemDrive', '-SkipGitHub', '-SkipNetworkCheck', '-SkipDatabases', '-NoClipboard', '-ProgressSec', '0') | Out-String)
+        Check ($LASTEXITCODE -eq 0 -and $po -match '\.\.\. 0 \S+, \d+ ') 'backup check: a progress line inside a folder (here for every file) does not break the check (L115)'
+        Check ((Run-B @('-Apply')) -eq 1 -and -not (Test-Path -LiteralPath $bTarget) -and (Get-BReport).Contains('-Approve')) 'backup -Apply without -Approve: stops at once without asking, writes nothing (L113)'
         Check ((Run-B @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BACKUP Q')) -eq 1 -and -not (Test-Path -LiteralPath $bTarget)) 'backup with the wrong phrase: writes nothing'
-        Check ((Run-B @('-Apply', '-Approve', ('egkrino backup ' + $drive))) -eq 0) 'backup with approval: exit 0'
+        $ic = Run-B @('-Apply', '-Approve', ('egkrino backup ' + $drive), '-TestInterrupt')
+        $ir = Get-BReport
+        Check ($ic -eq 15 -and $ir.Contains('ΔΙΑΚΟΠΗ') -and $ir.Contains('Χρόνοι: ') -and $ir.TrimEnd().EndsWith('ΤΕΛΟΣ BACKUP') -and -not (Test-Path -LiteralPath $bTarget)) 'backup: Ctrl+C still writes the report (.NET only), ending with ΤΕΛΟΣ BACKUP (L117)'
+        Write-Utf8 (Join-Path $bState 'noauth') 'x'
+        $code = Run-B @('-Apply', '-Approve', $ok)
+        Remove-Item -LiteralPath (Join-Path $bState 'noauth') -Force
+        $rt = Get-BReport
+        Check ($code -eq 4 -and -not (Test-Path -LiteralPath $bTarget) -and $rt.Contains('wrangler') -and $rt.TrimEnd().EndsWith('ΤΕΛΟΣ BACKUP')) 'backup with wrangler not logged in: stops at once (exit 4), writes nothing, last line ΤΕΛΟΣ BACKUP'
+        & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bTarget -HomeDir $bHome -AllowSystemDrive -SkipGitHub -NoClipboard -NetworkUrls 'https://gw-backup-test.invalid/' -Apply -Approve $ok | Out-Null
+        Check ($LASTEXITCODE -eq 5 -and -not (Test-Path -LiteralPath $bTarget)) 'backup with no network: stops at once (exit 5), writes nothing'
+        $noDrive = @('Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z') | Where-Object { -not (Test-Path -LiteralPath ($_ + ':\')) } | Select-Object -First 1
+        if ($noDrive) {
+            & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target ($noDrive + ':\GearWorldBackup') -HomeDir $bHome -SkipGitHub -SkipNetworkCheck -NoClipboard -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $noDrive) | Out-Null
+            Check ($LASTEXITCODE -eq 2 -and (Get-BReport).Contains('GWBackup')) 'backup with the drive not connected: stops at once (exit 2)'
+        }
+        # Old copies from an earlier backup: keys, the secrets folder, an export with e-mails, customer-table pages.
         $f = Join-Path $bTarget 'files'
-        Check ((Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js')) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.dev.vars')) -and (Test-Path -LiteralPath (Join-Path $f 'construction-gear-world-engine\backups\note.txt'))) 'backup: Gear World folders copied'
-        Check (Test-Path -LiteralPath (Join-Path $f 'sporty-gear-world\wrangler.jsonc')) 'backup: a new site folder (sporty-gear-world) is copied too'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\.dev.vars') 'OLD=1'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\registry-export.sql') 'old export'
+        Write-Utf8 (Join-Path $f 'gear-world-secrets\awin-feed-key.dat') 'old'
+        Write-Utf8 (Join-Path $bTarget 'd1\broken-db\schema.sql') "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT);`r`nCREATE TABLE signups (id INTEGER PRIMARY KEY, email TEXT NOT NULL);`r`n"
+        Write-Utf8 (Join-Path $bTarget 'd1\broken-db\items-0001.json') '[{"results":[{"_rowid":1,"id":1,"name":"Old"}]}]'
+        Write-Utf8 (Join-Path $bTarget 'd1\broken-db\signups-0001.json') '[{"results":[]}]'
+        Write-Utf8 (Join-Path $bTarget 'd1\test-db\newsletter-0001.json') '[{"results":[]}]'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\gone-list.csv') "x1@shop-test.invalid`nx2@shop-test.invalid`nx3@shop-test.invalid`n"
+        Write-Utf8 (Join-Path $f 'gear-world-hub\gone-notes.txt') 'old notes'
+        # A file open in another program (locked) cannot be checked now: its old copy on the drive must stay (L113).
+        Write-Utf8 (Join-Path $bHome 'gear-world-hub\locked-notes.txt') 'new notes'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\locked-notes.txt') 'old locked copy'
+        # A locked file whose old drive copy (from an earlier backup that did not check) has e-mails: that copy goes.
+        Write-Utf8 (Join-Path $bHome 'gear-world-hub\locked-list.csv') 'new list'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\locked-list.csv') "y1@shop-test.invalid`ny2@shop-test.invalid`ny3@shop-test.invalid`n"
+        # A zip that cannot be opened (on the PC and its old drive copy): the old copy cannot be checked, so it goes.
+        Write-Utf8 (Join-Path $bHome 'gear-world-hub\broken-pack.zip') 'not a zip'
+        Write-Utf8 (Join-Path $f 'gear-world-hub\broken-pack.zip') 'not a zip either'
+        # Old drive files no longer on the PC that cannot be checked (.7z): they go too.
+        Write-Utf8 (Join-Path $f 'gear-world-hub\gone-pack.7z') 'old archive'
+        Check ((Run-B @()) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.dev.vars')) -and (Get-BReport).Contains('παλιά αντίγραφα')) 'backup check: old copies of keys and customers on the drive reported, not removed'
+        $lock = [System.IO.File]::Open((Join-Path $bHome 'gear-world-hub\locked-notes.txt'), 'Open', 'Read', 'None')
+        $lock2 = [System.IO.File]::Open((Join-Path $bHome 'gear-world-hub\locked-list.csv'), 'Open', 'Read', 'None')
+        try { $code = Run-B @('-Apply', '-Approve', ('egkrino backup ' + $drive)) } finally { $lock.Close(); $lock2.Close() }
+        $rt = Get-BReport
+        Check ($code -eq 12 -and $rt.Contains('broken-db.bad') -and $rt.TrimEnd().EndsWith('ΤΕΛΟΣ BACKUP')) 'backup with approval and one failing table: goes on to the end (exit 12, ΤΕΛΟΣ BACKUP)'
+        Check ($rt.Contains('broken-db.grow: δεν έφτασα στο τέλος')) 'backup: a WITHOUT ROWID table that does not end is a problem, not a silent cut (L113)'
+        Check ($rt.Contains('Χρόνοι: ') -and $rt.Contains('Από αυτόν τον υπολογιστή: ') -and $rt.Contains('Αντιγραφή αρχείων: ') -and $rt.Contains('Βάσεις D1: ') -and $rt.Contains('== Βάσεις D1 (')) 'backup: how long each part took is in the report (L117)'
+        Check ((-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\gone-list.csv'))) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\gone-notes.txt'))) 'backup: an old drive file no longer on the PC is read: e-mails removed, notes kept (L113)'
+        Check ((@(Get-ChildItem -LiteralPath (Join-Path $f 'gear-world-keys') -Filter '*.ps1' -File -ErrorAction SilentlyContinue).Count -eq 0) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-keys\readme.txt'))) 'backup: 420 key files left out, the readme copied (L113)'
+        Check ($rt.Contains('αρχεία έξω, άρα μένουν έξω και όσα έχουν το ίδιο όνομα') -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-keys\sub\deploy-key-script-001.ps1'))) 'backup: too many paths for robocopy: names only (a file of the same name elsewhere stays out too), and the report says so (L113)'
+        Check ($rt.Contains('locked-notes.txt  (δεν διαβάστηκε') -and $rt.Contains('είναι καθαρό και μένει') -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\locked-notes.txt')) -and ([System.IO.File]::ReadAllText((Join-Path $f 'gear-world-hub\locked-notes.txt'))).Contains('old locked copy') -and -not $rt.Contains('gear-world-hub (robocopy')) 'backup: a locked file is left out (not a copy error), and its old clean copy on the drive is kept (L113)'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\locked-list.csv'))) 'backup: a locked file whose old drive copy has e-mails: that copy is removed (L113)'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\broken-pack.zip')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\gone-pack.7z'))) 'backup: old drive copies that cannot be checked (broken zip, .7z no longer on the PC) are removed (L113)'
+        $lo = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_LEFT_OUT_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
+        $lt = ''; if ($lo.Count) { $lt = [System.IO.File]::ReadAllText($lo[0].FullName) }
+        Check ($lt.Contains('deploy-key-script-420.ps1') -and $lt.Contains('locked-notes.txt') -and -not $lt.Contains($fakeSecret) -and -not $lt.Contains('shop-test.invalid')) 'backup: the whole left-out list (past the 60 shown) written to a file, paths only'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-import\big-export.sql')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\old-list.csv.gz')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\members-export.zip')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\old.7z')) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\site.config.js'))) 'backup: big export, .gz, .zip and .7z not on the drive; the config with a sitekey is (L113)'
+        Check ($rt.Contains('ξύπνιος') -and $rt.Contains('κανονικό ύπνο')) 'backup: PC kept awake while it runs, back to normal at the end'
+        Check ((Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js')) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\notes.sql')) -and (Test-Path -LiteralPath (Join-Path $f 'construction-gear-world-engine\backups\note.txt')) -and (Test-Path -LiteralPath (Join-Path $f 'sporty-gear-world\wrangler.jsonc'))) 'backup: Gear World folders copied (a new site folder too)'
         Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\node_modules')) -and -not (Test-Path -LiteralPath (Join-Path $f 'Documents'))) 'backup: node_modules and other folders skipped'
         Check ((Test-Path -LiteralPath (Join-Path $f 'Downloads\GW_AWIN_BULK_ARCHIVE\AWIN_1_2.csv.gz')) -and (Test-Path -LiteralPath (Join-Path $f 'Downloads\48473-retail-en_GB.csv.gz')) -and -not (Test-Path -LiteralPath (Join-Path $f 'Downloads\holiday.jpg'))) 'backup: Awin feeds copied, other downloads not'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.dev.vars')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.env.local')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\old-deploy.ps1')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\registry-export.sql')) -and -not (Test-Path -LiteralPath (Join-Path $f 'gear-world-secrets'))) 'backup: no keys, secrets folder or customer e-mails on the drive, old copies removed (L113)'
         $d = Join-Path $bTarget 'd1\test-db'
-        Check ((Test-Path -LiteralPath (Join-Path $d 'products-0001.json')) -and (Test-Path -LiteralPath (Join-Path $d 'products-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'products_fts_data-0001.json'))) 'backup: table rows in pages, search index tables skipped'
+        $tt = ''
+        if (Test-Path -LiteralPath (Join-Path $d 'tables.txt')) { $tt = [System.IO.File]::ReadAllText((Join-Path $d 'tables.txt')) }
+        Check ((Test-Path -LiteralPath (Join-Path $d 'products-0001.json')) -and (Test-Path -LiteralPath (Join-Path $d 'products-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'products_fts_data-0001.json'))) 'backup: table rows in pages, search index not copied'
+        Check (-not (Test-Path -LiteralPath (Join-Path $d 'newsletter-0001.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'signups-0001.json')) -and $tt.Contains('newsletter  5  0') -and $tt.Contains('signups  5  0')) 'backup: customer tables (by name or e-mail column) only as a count (L113)'
         Check (([System.IO.File]::ReadAllText((Join-Path $d 'schema.sql'))).Contains('CREATE VIRTUAL TABLE products_fts')) 'backup: schema has every table'
-        # L343: Windows PowerShell 5.1 gave the JSON list of databases as ONE object, so 18 databases became one name.
-        Check ($rt.Contains('2 βάσεις: test-db, test-db2')) 'backup plan: every database of the list on its own (L343)'
-        Check ((Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\schema.sql')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\products-0001.json'))) 'backup: the second database is copied too (L343)'
+        $p = Join-Path $bTarget 'd1\prices-db'
         $calls = [System.IO.File]::ReadAllText((Join-Path $bState 'calls.log'))
+        Check ((Test-Path -LiteralPath (Join-Path $p 'price_log-0001.json')) -and (Test-Path -LiteralPath (Join-Path $p 'price_log-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $p 'price_log-0003.json')) -and $calls.Contains('ORDER BY site, pkey, day LIMIT 3 OFFSET 3')) 'backup: WITHOUT ROWID table read in key-order pages (L113)'
+        $bd = Join-Path $bTarget 'd1\broken-db'
+        Check ((Test-Path -LiteralPath (Join-Path $bd 'items-0001.json')) -and ([System.IO.File]::ReadAllText((Join-Path $bd 'items-0001.json'))).Contains('Old') -and -not (Test-Path -LiteralPath (Join-Path $bd 'signups-0001.json')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\broken-db.incomplete\items-0001.json'))) 'backup: a database with a failing table keeps its old copy (without customers), the new one is .incomplete'
         Check (-not ($calls -match '(?i)INSERT|UPDATE|DELETE|DROP|deploy|time-travel restore')) 'backup: databases only read'
-        Check (Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) 'backup: restore instructions written'
-        # L343: the table WITHOUT ROWID in pages by its key: every row once, the Greek and the euro written right (UTF-8).
-        $kp = @(Get-ChildItem -LiteralPath $d -Filter 'price_log-*.json' | Sort-Object Name)
-        if ($kp.Count -lt 2) {
-            # What the tool said about the table, so a failure on Windows shows why.
-            $bkRep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
-            if ($bkRep.Count) { foreach ($ln in [System.IO.File]::ReadAllLines($bkRep[0].FullName)) { if ($ln -match 'ΠΡΟΒΛΗΜΑ|price_log') { Write-Host ('    report: ' + $ln) } } }
-            foreach ($ln in @([System.IO.File]::ReadAllLines((Join-Path $bState 'calls.log')) | Where-Object { $_ -match 'price_log' } | Select-Object -Last 4)) { Write-Host ('    call: ' + $ln) }
-        }
-        $kRows = @(); foreach ($kf in $kp) { $kRows += @((ConvertFrom-Json ([System.IO.File]::ReadAllText($kf.FullName)) | ForEach-Object { $_ })[0].results | ForEach-Object { $_ }) }
-        $kUnique = @($kRows | ForEach-Object { $_.site + '|' + $_.day } | Sort-Object -Unique)
-        Check ($kp.Count -ge 2 -and $kRows.Count -eq 2600 -and $kUnique.Count -eq 2600) ('backup: a table WITHOUT ROWID in pages by its key, every row once (L343): {0} pages, {1} rows, {2} unique' -f $kp.Count, $kRows.Count, $kUnique.Count)
-        $greek = [string]([char]0x0395) + [char]0x03BB + [char]0x03BB + [char]0x03AC + [char]0x03B4 + [char]0x03B1 + ' ' + [char]0x20AC
-        Check ($kp.Count -gt 0 -and [System.IO.File]::ReadAllText($kp[-1].FullName, [System.Text.Encoding]::UTF8).Contains($greek)) 'backup: Greek letters and the euro written right (wrangler read as UTF-8, L343)'
-        $rt2 = [System.IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)[0].FullName)
-        Check ($rt2.Contains('test-db.price_log: 2600') -and -not $rt2.Contains('ΠΡΟΒΛΗΜΑ')) 'backup report: the keyed table with its rows, no problem (L343)'
-        # L343: -OnlyDatabases: only that database, no folders, feeds or GitHub.
-        $bOnly = Join-Path $work 'bk-drive2\GearWorldBackup'
-        $oc = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -PageRows 3 -NoClipboard -OnlyDatabases 'test-db2' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc = $LASTEXITCODE
-        Check ($oc -eq 0 -and (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db2\price_log-0001.json')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'files'))) 'backup -OnlyDatabases: only that database, no folders (L343)'
-        $oc2 = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -NoClipboard -OnlyDatabases 'no-such-db' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc2 = $LASTEXITCODE
-        Check ($oc2 -eq 2) 'backup -OnlyDatabases with a database that does not exist: nothing, exit 2 (L343)'
+        Check ((Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) -and ([System.IO.File]::ReadAllText((Join-Path $bTarget 'README-RESTORE.txt'))).Contains('wrangler secret put')) 'backup: restore instructions, with how keys come back'
         Remove-Item -LiteralPath (Join-Path $bHome 'gear-world-hub\worker.js')
-        Check ((Run-B @('-Apply', '-Approve', ('ΕΓΚΡΙΝΩ BACKUP ' + $drive), '-SkipDatabases')) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js'))) 'backup again: a file deleted on the PC stays on the drive'
+        Check ((Run-B @('-Apply', '-Approve', $ok, '-SkipDatabases')) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js'))) 'backup again: a file deleted on the PC stays on the drive'
+        $gc = Run-B @('-Apply', '-Approve', $ok, '-OnlyGitHub')
+        $gr = Get-BReport
+        Check ($gc -eq 0 -and $gr.Contains('Μόνο GitHub') -and -not $gr.Contains('== Αντιγραφή αρχείων') -and -not $gr.Contains('== Βάσεις D1 (') -and -not $gr.Contains('== Καθάρισμα')) 'backup -OnlyGitHub: no folders, no cleaning, no databases (L118)'
     } finally {
         $env:PATH = $oldPath
         Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
     }
+}
+
+# gw-wrangler-check.ps1 (lessons L114) with a fake home and a fake npx/npm (Windows only: runs .cmd files): read-only,
+# versions found, token words in the wrangler logs counted but never shown, and -BackupCheck adds the backup check.
+if ($isWin) {
+    Write-Host 'gw-wrangler-check.ps1 (fake home and npx)'
+    $wTool = Join-Path (Join-Path $repo 'tools') 'gw-wrangler-check.ps1'
+    $wHome = Join-Path $work 'wc-home'
+    $wBin = Join-Path $work 'wc-bin'
+    $wReports = Join-Path $wHome 'gear-world-reports'
+    $wRef = 'ef67a8f007241b50f2a624b13082707605dcf9e2'
+    New-Item -ItemType Directory -Path $wBin -Force | Out-Null
+    Write-Utf8 (Join-Path $wHome ('gear-world-posters\deploy\gear-world-code-' + $wRef + '\node_modules\wrangler\package.json')) '{"name":"wrangler","version":"4.158.0"}'
+    Write-Utf8 (Join-Path $wHome 'gear-world-hub\node_modules\wrangler\package.json') '{"name":"wrangler","version":"4.148.0"}'
+    Write-Utf8 (Join-Path $wHome 'gear-world-import\notes.txt') 'notes'
+    $wSecret = 'zz' + 'LOGSECRET' + 'zz'
+    Write-Utf8 (Join-Path $wHome '.wrangler\logs\wrangler-1.log') ('oauth_token = "' + $wSecret + '"')
+    Write-Utf8 (Join-Path $wHome '.wrangler\logs\wrangler-2.log') 'nothing here'
+    $wNpx = @('@echo off', 'echo %* | findstr /C:"--version" >nul && goto ver', 'echo Not logged in.', 'exit /b 1', ':ver', 'echo 4.158.0', 'exit /b 0') -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $wBin 'npx.cmd'), $wNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    [System.IO.File]::WriteAllText((Join-Path $wBin 'npm.cmd'), "@echo off`r`necho (empty)`r`nexit /b 1`r`n", [System.Text.Encoding]::ASCII)
+    function Get-WFiles { return (@(Get-ChildItem -LiteralPath $wHome -Recurse -File -Force | Where-Object { -not $_.FullName.StartsWith($wReports, [System.StringComparison]::OrdinalIgnoreCase) } | Sort-Object FullName | ForEach-Object { $_.FullName + '|' + $_.Length + '|' + $_.LastWriteTimeUtc.Ticks }) -join "`n") }
+    function Get-WReport {
+        $r = @(Get-ChildItem -LiteralPath $wReports -Filter 'GW_WRANGLER_CHECK_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1)
+        if ($r.Count) { return [System.IO.File]::ReadAllText($r[0].FullName) }
+        return ''
+    }
+    $wBefore = Get-WFiles
+    $oldPath = $env:PATH
+    $env:PATH = $wBin + ';' + $oldPath
+    try {
+        & $exe -NoProfile -ExecutionPolicy Bypass -File $wTool -HomeDir $wHome -WranglerRef 'abc' -SkipPosterStats -NoClipboard | Out-Null
+        Check ($LASTEXITCODE -eq 2 -and -not (Test-Path -LiteralPath $wReports)) 'wrangler check: a wrong -WranglerRef stops at once (exit 2)'
+        & $exe -NoProfile -ExecutionPolicy Bypass -File $wTool -HomeDir $wHome -SkipPosterStats -NoClipboard | Out-Null
+        $code = $LASTEXITCODE
+        $wr = Get-WReport
+        Check ($code -eq 0 -and $wr.Contains('package.json version: 4.158.0') -and $wr.Contains('wrangler --version: 4.158.0') -and $wr.Contains('gear-world-hub: 4.148.0') -and $wr.Contains('gear-world-import: δικό του wrangler δεν έχει') -and $wr.Contains('παραλείφθηκε') -and $wr.Contains('ξύπνιος') -and $wr.Contains('κανονικό ύπνο') -and $wr.TrimEnd().EndsWith('ΤΕΛΟΣ ΕΛΕΓΧΟΥ')) 'wrangler check: versions in the deploy folder and the Gear World folders, last line ΤΕΛΟΣ ΕΛΕΓΧΟΥ (L114)'
+        Check ($wr.Contains('2 αρχεία') -and $wr.Contains('1 με λέξη token') -and -not $wr.Contains($wSecret)) 'wrangler check: token words in the wrangler logs counted, never shown (L114)'
+        Start-Sleep -Seconds 1
+        & $exe -NoProfile -ExecutionPolicy Bypass -File $wTool -HomeDir $wHome -SkipPosterStats -BackupCheck -NoClipboard | Out-Null
+        $code2 = $LASTEXITCODE
+        $wr2 = Get-WReport
+        Check ($code2 -ne 0 -and $wr2.Contains('=== 6.') -and $wr2.Contains('gw-backup (έλεγχος) exit ' + $code2) -and $wr2.Contains('ΤΕΛΟΣ ΕΛΕΓΧΟΥ BACKUP') -and $wr2.TrimEnd().EndsWith('ΤΕΛΟΣ ΕΛΕΓΧΟΥ') -and -not $wr2.Contains($wSecret)) 'wrangler check -BackupCheck: the backup check (no -Apply) runs and its report is added (L114)'
+        Check ((Get-WFiles) -eq $wBefore) 'wrangler check: no file changed outside the reports folder'
+    } finally {
+        $env:PATH = $oldPath
+    }
+}
+
+# Lessons L116: the last line names the chat that gave the command.
+foreach ($cn in @('gw-backup.ps1', 'gw-wrangler-check.ps1')) {
+    $ct = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') $cn))
+    Check ($ct.Contains("[string]`$Chat = '4 · Sites & Κώδικας'") -and $ct.Contains('Πήγαινε στη συζήτηση με το Claude «{0}» και πάτα Ctrl+V.') -and -not $ct.Contains('Πήγαινε στη συζήτηση με το Claude και πάτα')) ($cn + ': the clipboard line names the chat «4 · Sites & Κώδικας» (-Chat) (L116)')
+}
+
+$ogSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'ogw-site.ps1'))
+Check ($ogSrc.Contains("[string]`$Chat = '1 · Gear World Manager'") -and $ogSrc.Contains('Πήγαινε στη συζήτηση με το Claude «{0}» και πάτα Ctrl+V.') -and -not $ogSrc.Contains('Claude «1 · Gear World Manager» και πάτα')) 'ogw-site.ps1: the clipboard line names the chat that gave the command (-Chat, the Manager by default) (L116, L208)'
+# L216: the Hub tool checks that a gift guide has its quick answers and FAQPage live.
+$l216Hub = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gwh-hub-v2.ps1'))
+Check ($l216Hub.Contains("Get-Web (`$base + '/guides/christmas-gifts-for-him/?gwcheck=' + `$stamp) 'GB'") -and $l216Hub.Contains('"@type":"FAQPage"')) 'gwh-hub-v2.ps1: a gift guide with its Quick answers and FAQPage is checked (L216)'
+# L221: the store page of a Greek store shows its Linkwise logo, its sets and its gift ideas.
+Check ($ogSrc.Contains("if (`$url -match '\.workers\.dev') {") -and $ogSrc.Contains('function Get-PageOnce(')) 'ogw-site.ps1: a preview page is asked again on 0, 404 or 5xx, the live domain once (L221)'
+Check ($ogSrc.Contains("`$lw.text.Contains('/assets/logos/kouzinika-gr.png?v=') -and `$lwLogo.status -eq 200 -and -not `$lw.text.Contains('/out/')") -and $ogSrc.Contains('-not $lw.text.Contains([string][char]0x20AC)') -and $ogSrc.Contains('for ($try = 1; $try -le 3 -and ($lwSets -lt 1 -or $lwIdeas -lt 1); $try++)') -and $ogSrc.Contains('for ($try = 1; $try -le 2 -and $p.status -ne 200; $try++)')) 'ogw-site.ps1: the Kouzinika logo (the file too), no /out/ or euro sign; sets and ideas tried again, then a warning; pages tried again on a 404 (L221)'
+# L215: Linkwise approved megastoresgearworld.com (23/11/2026): both tools check that Greece sees the 7 Greek stores again.
+Check ($ogSrc.Contains("`$grMissing.Count -eq 0 -and -not `$gr.text.Contains('stores-none')") -and $ogSrc.Contains("Get-Page (`$base + '/stores/kouzinika-gr/') 'GR'") -and $ogSrc.Contains("`$lw.status -eq 200")) 'ogw-site.ps1: from Greece the 7 Linkwise stores and /stores/kouzinika-gr/ after the approval (L215)'
+$l215Hub = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gwh-hub-v2.ps1'))
+Check ($l215Hub.Contains("`$grOk = (`$grHome.status -eq 200 -and `$grMissing.Count -eq 0") -and -not $l215Hub.Contains('$grLinkwise')) 'gwh-hub-v2.ps1: from Greece the bar names the 7 Greek stores after the approval (L215)'
+# L214: Mega Stores for Greece at /gr/: the Mega Stores tool checks /gr/, a Greek store page and the sitemap; the Hub tool
+# goes live only when /gr/ is live (exit 25), never with -NoHttpCheck (the tests), and checks the Greek bar and card.
+Check ($ogSrc.Contains("Get-Page (`$base + '/gr/')") -and $ogSrc.Contains("Get-Page (`$base + '/gr/stores/kouzinika-gr/')") -and $ogSrc.Contains("'/gr/</loc>'")) 'ogw-site.ps1: checks /gr/, a Greek store page and the sitemap (L214)'
+Check ($ogSrc.Contains("Get-Page (`$base + '/gr/stores/kotsovolos-gr/')") -and $ogSrc.Contains('rel="sponsored nofollow noopener" target="_blank"') -and $ogSrc.Contains('$dCodes[0] -eq $script:LwCode') -and -not ($ogSrc -match 'Get-Page[^\r\n]*linkwi\.se')) 'ogw-site.ps1: checks the 5 direct stores and their Linkwise links with this code, never opens one (L226)'
+Check ($ogSrc.Contains('function Mask([string]$s)') -and $ogSrc.Contains('$text = Mask $text') -and $ogSrc.Contains("Remove-Item -LiteralPath `$sf -Force") -and $ogSrc.Contains('ZeroFreeBSTR')) 'ogw-site.ps1: the Linkwise code masked on the screen and in the report, its temporary file deleted (L226)'
+Check ($ogSrc.Contains('$lines = @(& node $tool --archive $Archive --out $out 2>$null)') -and $ogSrc.Contains("`$ErrorActionPreference = 'Continue'") -and $ogSrc.Contains("if (`$script:LwPrices) { `$body += 'LINKWISE_PRICES=' + `$script:LwPrices") -and -not ($ogSrc -match 'Say[^\r\n]*LwPrices\b[^.]')) 'ogw-site.ps1: the prices are read by tools/ogw-prices.mjs (stderr never stops PowerShell 5.1), sent in the same secrets file, never written on the screen (L227)'
+Check ($ogSrc.Contains("`$PhraseDb = 'ΕΓΚΡΙΝΩ OGW ΒΑΣΗ'") -and $ogSrc.Contains("`$PhraseCatalog = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ'") -and $ogSrc.Contains('d1 time-travel info {0}') -and $ogSrc.Contains('if (-not $f.ok) { Say ''Η Cloudflare δεν απάντησε για τη βάση του καταλόγου (L228)')) 'ogw-site.ps1: the catalogue: its own phrases, a restore point before loading, no deploy without knowing its database (L228)'
+Check (-not ($ogSrc -cmatch 'foreach \(\$l in |\$l\s*=[^=]')) 'ogw-site.ps1: no variable $l (it is $L, the report list, for PowerShell: Say would break) (L227)'
+Check ($ogSrc.Contains('$dRest = [regex]::Replace($dp.text, ''<p class="sc-price">.*?</p>'', '''')') -and $ogSrc.Contains('-not $dEuro -and $dPriceOk') -and $ogSrc.Contains("(-not `$dExpect -or `$dPrices -gt 0)") -and $ogSrc.Contains("`$script:KotsUntil -gt (Get-Date).AddMinutes(10)") -and $ogSrc.Contains('if (-not $script:LwPrices) { $script:KotsPrices = 0 }')) 'ogw-site.ps1: a euro sign only inside the prices; prices sent but not shown is ΠΡΟΒΛΗΜΑ (L227)'
+Check ($ogSrc.Contains('elseif ($dMissing.Count -lt $dStores.Count -or $dp.status -eq 200) {') -and $ogSrc.Contains("-Filter 'gw-lw-*.env' -File") -and $ogSrc.Contains('if (Test-Path -LiteralPath $sf) {')) 'ogw-site.ps1: the 5 shown but wrong is ΠΡΟΒΛΗΜΑ even without the code file; an old temporary file is deleted, one that stays is said (L226 review)'
+$l214Hub = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gwh-hub-v2.ps1'))
+Check ($l214Hub.Contains('function Assert-MegaStoresGr {') -and $l214Hub.Contains("if (`$Step -eq 'live') { Assert-MegaStoresGr }") -and $l214Hub.Contains("Say-Stores (Test-Stores)`r`n    Assert-MegaStoresGr") -and $l214Hub.Contains("if (`$NoHttpCheck) { return }") -and $l214Hub.Contains("if (-not `$workerText.Contains(`$edUrl)) { continue }") -and $l214Hub.Contains("@('us', 'en-US', 'τις ΗΠΑ')") -and $l214Hub.Contains('Finish 25') -and $l214Hub.Contains('megastoresgearworld\.com/gr/')) 'gwh-hub-v2.ps1: the Hub preview and live go on only when every Mega Stores edition it links to (/gr/, and the six of L232) is live (exit 25), never asked with -NoHttpCheck, and the Greek bar and card are checked (L214)'
+
+# gw-last-report.ps1: the newest report of a tool back on the clipboard, read-only.
+Write-Host 'gw-last-report.ps1'
+$lHome = Join-Path $work 'lr-home'
+$lTool = Join-Path (Join-Path $repo 'tools') 'gw-last-report.ps1'
+$lRep = Join-Path $lHome 'gear-world-reports'
+foreach ($lf in @(@('GW_BACKUP_20261111_220000.txt', '2026-11-11 22:00'), @('GW_BACKUP_20261112_020000.txt', '2026-11-12 02:00'), @('GW_BACKUPX_20261112_030000.txt', '2026-11-12 03:00'), @('GW_LEFT_OUT_20261112_040000.txt', '2026-11-12 04:00'))) {
+    Write-Utf8 (Join-Path $lRep $lf[0]) ("report " + $lf[0] + "`nΤΕΛΟΣ BACKUP`n")
+    (Get-Item -LiteralPath (Join-Path $lRep $lf[0])).LastWriteTime = [datetime]::ParseExact($lf[1], 'yyyy-MM-dd HH:mm', $null)
+}
+$lo = (& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -NoClipboard | Out-String)
+Check ($LASTEXITCODE -eq 0 -and $lo.Contains('GW_BACKUP_20261112_020000.txt') -and -not $lo.Contains('GW_BACKUPX_') -and -not $lo.Contains('GW_LEFT_OUT_')) 'last report: the newest backup report is found, never another tool''s report'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'bad name!' -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 2) 'last report: a wrong -Name stops at once (exit 2)'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir (Join-Path $work 'lr-empty') -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 3) 'last report: no report found says so (exit 3)'
+# L119: the preview, live and remove-preview reports of one paste, in that order, only from this run (-SinceMinutes).
+$lNow = Get-Date
+foreach ($lf in @(@('GWH_HUB_V2_PREVIEW_20261109_210000.txt', -5000), @('GWH_HUB_V2_PREVIEW_20261113_200000.txt', -30), @('GWH_HUB_V2_LIVE_20261113_200500.txt', -25), @('GWH_HUB_V2_REMOVE-PREVIEW_20261113_200600.txt', -24), @('GWH_HUB_V2_CHECK_20261113_200700.txt', -23))) {
+    Write-Utf8 (Join-Path $lRep $lf[0]) ("report " + $lf[0] + "`nΤΕΛΟΣ`n")
+    (Get-Item -LiteralPath (Join-Path $lRep $lf[0])).LastWriteTime = $lNow.AddMinutes($lf[1])
+}
+$lSave = Join-Path $work 'lr-three.txt'
+$lo = (& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_PREVIEW,GWH_HUB_V2_LIVE,GWH_HUB_V2_REMOVE-PREVIEW' -SinceMinutes 180 -NoClipboard -SaveTo $lSave | Out-String)
+$lt = $(if (Test-Path -LiteralPath $lSave) { [System.IO.File]::ReadAllText($lSave) } else { '' })
+$lA = $lt.IndexOf('===== GWH_HUB_V2_PREVIEW_20261113_200000.txt')
+$lB = $lt.IndexOf('===== GWH_HUB_V2_LIVE_20261113_200500.txt')
+$lC = $lt.IndexOf('===== GWH_HUB_V2_REMOVE-PREVIEW_20261113_200600.txt')
+Check ($LASTEXITCODE -eq 0 -and $lA -ge 0 -and $lA -lt $lB -and $lB -lt $lC -and $lt.Contains('report GWH_HUB_V2_LIVE_20261113_200500.txt')) 'last report: three names give the three newest reports, in the order asked (L119)'
+Check (-not $lt.Contains('20261109') -and -not $lt.Contains('GWH_HUB_V2_CHECK_') -and -not $lt.Contains('ΔΕΝ βρέθηκε')) 'last report: an older report of the same tool and the reports of other steps stay out'
+Remove-Item -LiteralPath $lSave -Force -ErrorAction SilentlyContinue
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_PREVIEW,GWH_HUB_V2_LIVE' -SinceMinutes 10 -NoClipboard -SaveTo $lSave | Out-Null
+Check ($LASTEXITCODE -eq 3 -and -not (Test-Path -LiteralPath $lSave)) 'last report: with -SinceMinutes only reports of this run count; none gives exit 3'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_LIVE,GWH_HUB_V2_INDEXNOW' -NoClipboard -SaveTo $lSave | Out-Null
+$lt = $(if (Test-Path -LiteralPath $lSave) { [System.IO.File]::ReadAllText($lSave) } else { '' })
+Check ($LASTEXITCODE -eq 0 -and $lt.Contains('===== GWH_HUB_V2_LIVE_') -and $lt.Contains('ΔΕΝ βρέθηκε αναφορά: GWH_HUB_V2_INDEXNOW')) 'last report: a name without a report is named on the clipboard, the others are still there'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $lTool -HomeDir $lHome -Name 'GWH_HUB_V2_LIVE,bad name!' -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 2) 'last report: one wrong name in the list stops at once (exit 2)'
+
+# Lessons L118: the GitHub branch list is unrolled (Windows PowerShell 5.1 gives a JSON array back as one object).
+$gbt = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gw-backup.ps1'))
+Check ($gbt.Contains('$items = @($resp | ForEach-Object { $_ })') -and $gbt.Contains('branches?per_page=100&page={2}') -and -not $gbt.Contains('$list = @(Invoke-RestMethod')) 'gw-backup: the GitHub branch list is unrolled and paged (L118)'
+
+# gw-backup-remove-old.ps1 (lessons L117): deletes the old backup folder only after a complete new one, with the phrase.
+if ($isWin) {
+    Write-Host 'gw-backup-remove-old.ps1'
+    $rTool = Join-Path (Join-Path $repo 'tools') 'gw-backup-remove-old.ps1'
+    $rBase = Join-Path $work 'rm-drive'
+    $rOld = Join-Path $rBase 'GearWorldBackup'
+    $rNew = Join-Path $rBase 'GearWorldBackup-2026-11-12'
+    $rHome = Join-Path $work 'rm-home'
+    function New-ROld {
+        Write-Utf8 (Join-Path $rOld 'files\gear-world-hub\old.txt') 'old copy'
+        Write-Utf8 (Join-Path $rOld 'd1\test-db\schema.sql') 'CREATE TABLE t (a);'
+    }
+    New-ROld
+    Write-Utf8 (Join-Path $rNew 'files\gear-world-hub\new.txt') 'new copy'
+    Write-Utf8 (Join-Path $rNew 'd1\test-db\schema.sql') 'CREATE TABLE t (a);'
+    # Like the real 12/11 log: problems only in the GitHub part.
+    Write-Utf8 (Join-Path $rNew 'logs\GW_BACKUP_20261112_223400.txt') ("== Καθάρισμα παλιών αντιγράφων με κλειδιά ή πελάτες ==`n  Σβήστηκαν 0 από 0.`n`n== Αντιγραφή αρχείων ==`n  OK  x`n`n== GitHub ==`n  ΠΡΟΒΛΗΜΑ: gearworld-media a b`n  OK  gearworld-media: 0 κλάδοι`n`n== Βάσεις D1 ==`n  OK  test-db`n`nΤΕΛΟΣ ΜΕ 2 ΠΡΟΒΛΗΜΑΤΑ: τα υπόλοιπα αντιγράφηκαν.`n")
+    Write-Utf8 (Join-Path $rOld 'github\gear-world-code\main.zip') 'old zip'
+    function Run-R([string[]]$extra) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $rTool, '-HomeDir', $rHome, '-AllowSystemDrive', '-NoClipboard') + $extra
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Get-RReport { $r = @(Get-ChildItem -LiteralPath (Join-Path $rHome 'gear-world-reports') -Filter 'GW_BACKUP_REMOVE_OLD_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | Select-Object -Last 1); if ($r.Count) { return [System.IO.File]::ReadAllText($r[0].FullName) }; return '' }
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Test-Path -LiteralPath $rOld) -and (Get-RReport).Contains('README-RESTORE.txt')) 'remove old backup: a new backup without README-RESTORE.txt is not complete, nothing deleted (exit 3)'
+    Write-Utf8 (Join-Path $rNew 'README-RESTORE.txt') 'how to restore'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Get-RReport).Contains('zip του GitHub για gear-world-code')) 'remove old backup: refused while only the old folder has the GitHub zips of a repo (exit 3)'
+    Write-Utf8 (Join-Path $rNew 'github\gear-world-code\main.zip') 'new zip'
+    New-Item -ItemType Directory -Path (Join-Path $rNew 'd1\test-db.incomplete') -Force | Out-Null
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: a database that failed (d1\*.incomplete) means not complete (exit 3)'
+    Remove-Item -LiteralPath (Join-Path $rNew 'd1\test-db.incomplete') -Recurse -Force
+    Write-Utf8 (Join-Path $rNew 'logs\GW_BACKUP_20261113_090000.txt') ("== Αντιγραφή αρχείων ==`n  ΠΡΟΒΛΗΜΑ στο C:\x (robocopy 8)`n`n== Βάσεις D1 ==`n  OK  test-db`n")
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Get-RReport).Contains('γραμμές ΠΡΟΒΛΗΜΑ')) 'remove old backup: a newest full run with a copy problem means not complete (exit 3)'
+    Remove-Item -LiteralPath (Join-Path $rNew 'logs\GW_BACKUP_20261113_090000.txt') -Force
+    Check ((Run-R @('-Old', 'GearWorldBackup', '-Keep', $rNew)) -eq 2) 'remove old backup: a path that is not a full D:\... path is refused (exit 2)'
+    Check ((Run-R @('-Old', ($rOld + '%USERNAME%'), '-Keep', $rNew)) -eq 2 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: a path with % is refused (exit 2)'
+    $rLink = Join-Path $rBase 'GearWorldBackup-link'
+    & cmd /c ('mklink /J "{0}" "{1}" >nul 2>nul' -f $rLink, $rNew)
+    if (Test-Path -LiteralPath $rLink) {
+        Check ((Run-R @('-Old', $rOld, '-Keep', $rLink)) -eq 2 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: a junction as -Keep is refused (exit 2)'
+        & cmd /c ('rmdir "{0}"' -f $rLink)
+    }
+    Write-Utf8 (Join-Path $rOld 'logs\GW_BACKUP_20991231_235900.txt') 'a newer report in the old folder'
+    (Get-Item -LiteralPath (Join-Path $rOld 'logs\GW_BACKUP_20991231_235900.txt')).LastWriteTime = (Get-Date).AddDays(1)
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 3 -and (Get-RReport).Contains('νεότερη αναφορά')) 'remove old backup: refused when the old folder has a newer report (mixed up?) (exit 3)'
+    Remove-Item -LiteralPath (Join-Path $rOld 'logs') -Recurse -Force
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew)) -eq 0 -and (Test-Path -LiteralPath (Join-Path $rOld 'files\gear-world-hub\old.txt')) -and (Get-RReport).Contains('Μόνο έλεγχος') -and (Get-RReport).TrimEnd().EndsWith('ΤΕΛΟΣ ΣΒΗΣΙΜΑΤΟΣ')) 'remove old backup: without -Apply only shows what would go, deletes nothing'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew, '-Apply')) -eq 1 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: -Apply without the phrase deletes nothing (exit 1)'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BACKUP D')) -eq 1 -and (Test-Path -LiteralPath $rOld)) 'remove old backup: the wrong phrase deletes nothing'
+    Check ((Run-R @('-Old', $rNew, '-Keep', $rNew, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΣΒΗΣΙΜΟ ΠΑΛΙΟΥ BACKUP')) -eq 2 -and (Test-Path -LiteralPath $rNew)) 'remove old backup: the same folder twice is refused (exit 2)'
+    Write-Utf8 (Join-Path $rBase 'Photos\files\x.txt') 'not a backup'
+    Check ((Run-R @('-Old', (Join-Path $rBase 'Photos'), '-Keep', $rNew, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΣΒΗΣΙΜΟ ΠΑΛΙΟΥ BACKUP')) -eq 2 -and (Test-Path -LiteralPath (Join-Path $rBase 'Photos\files\x.txt'))) 'remove old backup: only folders named GearWorldBackup* are deleted (exit 2)'
+    Check ((Run-R @('-Old', $rOld, '-Keep', $rNew, '-Apply', '-Approve', 'egkrino ΣΒΗΣΙΜΟ ΠΑΛΙΟΥ BACKUP')) -eq 0 -and -not (Test-Path -LiteralPath $rOld) -and (Test-Path -LiteralPath (Join-Path $rNew 'files\gear-world-hub\new.txt')) -and (Get-RReport).Contains('σβήστηκε')) 'remove old backup: with the phrase the old folder goes, the new one stays'
+}
+
+# gw-cloudflare-export.ps1 (lessons L120): the Cloudflare settings of every domain on the backup drive. Reads Cloudflare
+# only (GET), with a read-only token kept encrypted on the PC (never in a report, never on the drive).
+$cft = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gw-cloudflare-export.ps1'))
+Check (-not ($cft -match '(?i)-Method\s+(Post|Put|Patch|Delete)') -and -not $cft.Contains('Invoke-RestMethod') -and ([regex]::Matches($cft, 'Invoke-WebRequest ')).Count -eq ([regex]::Matches($cft, 'Invoke-WebRequest -UseBasicParsing -Method Get ')).Count) 'cloudflare export: every request to Cloudflare is a GET (L120)'
+Check ($gbt.Contains("'gear-world-secrets'")) 'cloudflare export: the backup leaves gear-world-secrets (where the token is kept) out (L120)'
+if ($isWin) {
+    Write-Host 'gw-cloudflare-export.ps1'
+    $cTool = Join-Path (Join-Path $repo 'tools') 'gw-cloudflare-export.ps1'
+    $cHome = Join-Path $work 'cf-home'
+    $cApi = Join-Path $work 'cf-api'
+    $cClip = Join-Path $work 'cf-clip.txt'
+    $cTarget = Join-Path (Join-Path $work 'cf-drive') 'GearWorldBackup-2026-11-12'
+    $cToken = 'cfReadOnly' + ('A' * 20) + 'x9_-Zq01'
+    $cTokFile = Join-Path (Join-Path $cHome 'gear-world-secrets') 'cloudflare-read.token'
+    $cPhrase = 'ΕΓΚΡΙΝΩ BACKUP ' + (Split-Path -Qualifier $cTarget).TrimEnd(':').ToUpper()
+    function CfFake([string]$name, [string]$text) { Write-Utf8 (Join-Path $cApi ($name + '.txt')) $text }
+    CfFake 'user_tokens_verify' '{"success":true,"result":{"id":"t1","status":"active"}}'
+    CfFake 'accounts_per_page_50' '{"success":true,"result":[{"id":"acc1","name":"Gear World"}],"result_info":{"page":1,"total_pages":1}}'
+    CfFake 'zones_per_page_50_page_1' '{"success":true,"result":[{"id":"zone2","name":"second-gear.com"},{"id":"zone1","name":"example-gear.com"}],"result_info":{"page":1,"total_pages":1}}'
+    CfFake 'accounts_acc1_workers_domains' '{"success":true,"result":[{"hostname":"example-gear.com","service":"example-worker"}]}'
+    CfFake 'accounts_acc1_workers_scripts' '{"success":true,"result":[{"id":"example-worker"}]}'
+    CfFake 'accounts_acc1_d1_database_per_page_100_page_1' '{"success":true,"result":[{"name":"example-db"}],"result_info":{"page":1,"total_pages":1}}'
+    CfFake 'zones_zone1_dns_records_per_page_500_page_1' '{"success":true,"result":[{"name":"example-gear.com","type":"A"},{"name":"www.example-gear.com","type":"CNAME"}],"result_info":{"page":1,"total_pages":2}}'
+    CfFake 'zones_zone1_dns_records_per_page_500_page_2' '{"success":true,"result":[{"name":"example-gear.com","type":"MX"}],"result_info":{"page":2,"total_pages":2}}'
+    $cBind = ";; Ζώνη example-gear.com`nexample-gear.com.`t300`tIN`tA`t192.0.2.1`n"
+    CfFake 'zones_zone1_dns_records_export' $cBind
+    CfFake 'zones_zone1_settings' '{"success":true,"result":[{"id":"ssl","value":"strict"},{"id":"min_tls_version","value":"1.2"}]}'
+    CfFake 'zones_zone1_dnssec' '{"success":true,"result":{"status":"active"}}'
+    CfFake 'zones_zone1_rulesets' '{"success":true,"result":[{"id":"rs1","kind":"zone","phase":"http_ratelimit"},{"id":"rs2","kind":"managed","phase":"http_request_firewall_managed"},{"id":"rs3","kind":"zone","phase":"http_request_firewall_custom"}]}'
+    CfFake 'zones_zone1_rulesets_rs1' '{"success":true,"result":{"phase":"http_ratelimit","rules":[{"description":"Όριο αναζήτησης"}]}}'
+    CfFake 'zones_zone1_rulesets_rs3' '{"success":true,"result":{"phase":"http_request_firewall_custom","rules":[{"description":"Bots on /out/"},{"description":"Skip"}]}}'
+    CfFake 'zones_zone1_workers_routes' '{"success":true,"result":[]}'
+    CfFake 'zones_zone2_dns_records_per_page_500_page_1' '{"success":true,"result":[{"name":"second-gear.com","type":"A"}],"result_info":{"page":1,"total_pages":1}}'
+    CfFake 'zones_zone2_dns_records_export' "second-gear.com.`t300`tIN`tA`t192.0.2.2`n"
+    CfFake 'zones_zone2_settings' '{"success":true,"result":[{"id":"ssl","value":"strict"}]}'
+    CfFake 'zones_zone2_dnssec' '#403'
+    CfFake 'zones_zone2_rulesets' '{"success":true,"result":[]}'
+    CfFake 'zones_zone2_workers_routes' '{"success":true,"result":[{"pattern":"second-gear.com/sitemap.xml"}]}'
+    function Run-C([string[]]$extra) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $cTool, '-HomeDir', $cHome, '-FakeApiDir', $cApi, '-ClipboardFile', $cClip, '-NoClipboard', '-AllowSystemDrive') + $extra
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Get-CReport([string]$st) { $r = @(Get-ChildItem -LiteralPath (Join-Path $cHome 'gear-world-reports') -Filter ('GW_CLOUDFLARE_' + $st + '_*.txt') -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1); if ($r.Count) { return [System.IO.File]::ReadAllText($r[0].FullName) }; return '' }
+    # The token: only what is copied while it waits counts; it is saved encrypted and leaves the clipboard.
+    Check ((Run-C @('-Step', 'token')) -eq 3 -and (Get-CReport 'TOKEN').Contains('Δεν υπάρχει ακόμα κλειδί') -and -not (Test-Path -LiteralPath $cTokFile)) 'cloudflare export: token check without a token says so (exit 3), nothing saved'
+    Check ((Run-C @('-Step', 'token', '-Apply')) -eq 1 -and -not (Test-Path -LiteralPath $cTokFile)) 'cloudflare export: token -Apply without the phrase saves nothing (exit 1)'
+    Write-Utf8 $cClip $cToken
+    Check ((Run-C @('-Step', 'token', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΚΛΕΙΔΙ ΑΝΑΓΝΩΣΗΣ CLOUDFLARE', '-WaitSec', '3')) -eq 3 -and -not (Test-Path -LiteralPath $cTokFile)) 'cloudflare export: a token already on the clipboard before the wait is not taken (exit 3)'
+    Write-Utf8 $cClip 'powershell -NoProfile -ExecutionPolicy Bypass -File x.ps1'
+    $cJob = Start-Job -ScriptBlock { param($f, $t) Start-Sleep -Seconds 5; [System.IO.File]::WriteAllText($f, $t) } -ArgumentList $cClip, $cToken
+    $cCode = Run-C @('-Step', 'token', '-Apply', '-Approve', 'egkrino ΚΛΕΙΔΙ ΑΝΑΓΝΩΣΗΣ CLOUDFLARE', '-WaitSec', '40')
+    $null = Wait-Job $cJob -Timeout 60; Remove-Job $cJob -Force
+    $cRep = Get-CReport 'TOKEN'
+    Check ($cCode -eq 0 -and (Test-Path -LiteralPath $cTokFile) -and $cRep.Contains('σώθηκε κρυπτογραφημένο') -and $cRep.Contains('domains: 2')) 'cloudflare export: the token copied while it waits is checked and saved (exit 0)'
+    Check (-not ([System.IO.File]::ReadAllText($cTokFile)).Contains($cToken) -and -not $cRep.Contains($cToken) -and ([System.IO.File]::ReadAllText($cClip)).Trim() -eq '') 'cloudflare export: the token is encrypted on the PC, never in the report, and leaves the clipboard'
+    $cTokHash = (Get-FileHash -LiteralPath $cTokFile).Hash
+    Check ((Run-C @('-Step', 'token', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΚΛΕΙΔΙ ΑΝΑΓΝΩΣΗΣ CLOUDFLARE')) -eq 0 -and (Get-CReport 'TOKEN').Contains('υπάρχει ήδη') -and (Get-FileHash -LiteralPath $cTokFile).Hash -eq $cTokHash) 'cloudflare export: a saved token that works is kept'
+    $cUuid = (@('a1b2c3d4', 'e5f6', 'a7b8', 'c9d0', 'e1f2a3b4c5d6') -join '-')
+    Write-Utf8 $cClip 'something else'
+    $cJob = Start-Job -ScriptBlock { param($f, $t) Start-Sleep -Seconds 4; [System.IO.File]::WriteAllText($f, $t) } -ArgumentList $cClip, $cUuid
+    $cCode = Run-C @('-Step', 'token', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΚΛΕΙΔΙ ΑΝΑΓΝΩΣΗΣ CLOUDFLARE', '-Replace', '-WaitSec', '12')
+    $null = Wait-Job $cJob -Timeout 60; Remove-Job $cJob -Force
+    Check ($cCode -eq 3 -and (Get-FileHash -LiteralPath $cTokFile).Hash -eq $cTokHash) 'cloudflare export: a UUID on the clipboard (an Awin key has that form) is never taken; the saved token stays'
+    # check and export
+    Check ((Run-C @('-Step', 'check')) -eq 0 -and (Get-CReport 'CHECK').Contains('domains: 2 (example-gear.com, second-gear.com)') -and -not (Test-Path -LiteralPath (Join-Path $cTarget 'cloudflare'))) 'cloudflare export: check lists the domains and writes nothing'
+    Check ((Run-C @('-Step', 'export')) -eq 2) 'cloudflare export: export without -Target stops (exit 2)'
+    New-Item -ItemType Directory -Path $cTarget -Force | Out-Null
+    Check ((Run-C @('-Step', 'export', '-Target', $cTarget, '-Apply', '-Approve', $cPhrase)) -eq 2 -and -not (Test-Path -LiteralPath (Join-Path $cTarget 'cloudflare'))) 'cloudflare export: a folder that is not a backup (no README-RESTORE.txt) is refused (exit 2)'
+    Write-Utf8 (Join-Path $cTarget 'README-RESTORE.txt') 'how to restore'
+    $cPhotos = Join-Path (Join-Path $work 'cf-drive') 'Photos'
+    Write-Utf8 (Join-Path $cPhotos 'README-RESTORE.txt') 'x'
+    Check ((Run-C @('-Step', 'export', '-Target', $cPhotos, '-Apply', '-Approve', $cPhrase)) -eq 2 -and -not (Test-Path -LiteralPath (Join-Path $cPhotos 'cloudflare'))) 'cloudflare export: only a folder named GearWorldBackup* is written (exit 2)'
+    Check ((Run-C @('-Step', 'export', '-Target', $cTarget)) -eq 0 -and -not (Test-Path -LiteralPath (Join-Path $cTarget 'cloudflare'))) 'cloudflare export: without -Apply it only shows what it would write'
+    Check ((Run-C @('-Step', 'export', '-Target', $cTarget, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΚΛΕΙΔΙ ΑΝΑΓΝΩΣΗΣ CLOUDFLARE')) -eq 1 -and -not (Test-Path -LiteralPath (Join-Path $cTarget 'cloudflare'))) 'cloudflare export: the wrong phrase writes nothing (exit 1)'
+    Check ((Run-C @('-Step', 'export', '-Target', $cTarget, '-Apply', '-Approve', $cPhrase)) -eq 0) 'cloudflare export: export with the backup phrase (exit 0)'
+    $cOut = @(Get-ChildItem -LiteralPath (Join-Path $cTarget 'cloudflare') -Directory | Sort-Object Name | Select-Object -Last 1)[0].FullName
+    $cZ1 = Join-Path $cOut 'example-gear.com'
+    Check (([System.IO.File]::ReadAllText((Join-Path $cZ1 'dns.bind'))) -eq $cBind -and (Test-Path -LiteralPath (Join-Path $cZ1 'dns-1.json')) -and (Test-Path -LiteralPath (Join-Path $cZ1 'dns-2.json'))) 'cloudflare export: the DNS zone file exactly as Cloudflare sent it (UTF-8), and every page of records'
+    Check ((Test-Path -LiteralPath (Join-Path $cZ1 'rulesets\http_ratelimit.json')) -and (Test-Path -LiteralPath (Join-Path $cZ1 'rulesets\http_request_firewall_custom.json')) -and -not (Test-Path -LiteralPath (Join-Path $cZ1 'rulesets\http_request_firewall_managed.json')) -and ([System.IO.File]::ReadAllText((Join-Path $cZ1 'rulesets\http_ratelimit.json'))).Contains('Όριο αναζήτησης')) 'cloudflare export: the zone''s own rules per phase (Cloudflare''s managed sets only named)'
+    Check ((Test-Path -LiteralPath (Join-Path $cOut 'second-gear.com\settings.json')) -and (Test-Path -LiteralPath (Join-Path $cOut '_account\workers-domains.json')) -and (Test-Path -LiteralPath (Join-Path $cOut 'README-CLOUDFLARE.txt')) -and (Test-Path -LiteralPath (Join-Path $cOut 'summary.txt'))) 'cloudflare export: settings, Worker domains, how to restore and a summary are written'
+    $cRep = Get-CReport 'EXPORT'
+    Check ($cRep.Contains('example-gear.com: DNS 3, ρυθμίσεις 2, DNSSEC active, κανόνες 3') -and $cRep.Contains('ΠΡΟΣΟΧΗ: DNSSEC') -and $cRep.Contains('ΤΕΛΟΣ ΑΝΤΙΓΡΑΦΟΥ CLOUDFLARE') -and -not $cRep.Contains('zone1') -and -not $cRep.Contains('acc1')) 'cloudflare export: the report has domains and counts, no IDs'
+    $cLeak = @(Get-ChildItem -LiteralPath $cTarget -Recurse -File | Where-Object { ([System.IO.File]::ReadAllText($_.FullName)).Contains($cToken) })
+    Check ($cLeak.Count -eq 0) 'cloudflare export: the token is in no file on the drive'
+    CfFake 'zones_zone2_settings' '#500'
+    Check ((Run-C @('-Step', 'export', '-Target', $cTarget, '-Apply', '-Approve', $cPhrase)) -eq 12 -and (Get-CReport 'EXPORT').Contains('ΠΡΟΒΛΗΜΑ: ρυθμίσεις')) 'cloudflare export: a needed part that cannot be read is a problem (exit 12), the rest is written'
+    CfFake 'zones_zone2_settings' '{"success":true,"result":[{"id":"ssl","value":"strict"}]}'
+    CfFake 'user_tokens_verify' '{"success":true,"result":{"id":"t1","status":"disabled"}}'
+    Check ((Run-C @('-Step', 'export', '-Target', $cTarget, '-Apply', '-Approve', $cPhrase)) -eq 3 -and (Get-CReport 'EXPORT').Contains('δεν δουλεύει')) 'cloudflare export: a token that no longer works stops before writing (exit 3)'
+    CfFake 'user_tokens_verify' '#000'
+    Check ((Run-C @('-Step', 'check')) -eq 4) 'cloudflare export: no answer from Cloudflare (exit 4)'
+    CfFake 'user_tokens_verify' '{"success":true,"result":{"id":"t1","status":"active"}}'
 }
 
 # 10. gwh-code-export.ps1 (Hub code into the repo) on a fake hub folder: read-only, secrets/IDs/emails masked, exact text blocks
@@ -4377,7 +5019,8 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     # index.html (one more line, so they differ) and the 3 new files (not there yet). The baseline lists it exactly.
     $vCfg = "name = `"gear-world-hub`"`nmain = `"worker.js`"`n[[d1_databases]]`ndatabase_name = `"gear-world-registry`"`ndatabase_id = `"$vDb`"`n`n[[services]]`nbinding = `"POSTERS`"`nservice = `"gear-world-posters`"`n"
     Write-Utf8 (Join-Path $vHub 'wrangler.toml') $vCfg
-    foreach ($n in @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js')) { Copy-Item -LiteralPath (Join-Path $vRepo $n) -Destination (Join-Path $vHub $n) -Force }
+    # remind.js (L182) is on the "PC" already here, so the plan of this check stays the same 6 files.
+    foreach ($n in @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'remind.js', 'gr-pages.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js', 'blog.js', 'day-pick.js', 'push.js')) { Copy-Item -LiteralPath (Join-Path $vRepo $n) -Destination (Join-Path $vHub $n) -Force }
     Copy-Item -LiteralPath $vRepoPub -Destination $vHub -Recurse -Force
     $vPub = Join-Path $vHub 'public'
     foreach ($n in @('hub-v2.css', 'hub-v2.js', 'hub-deals.json')) { Remove-Item -LiteralPath (Join-Path $vPub $n) -Force }
@@ -4386,7 +5029,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Utf8 (Join-Path $vHub '.dev.vars') 'SECRET=never-in-the-zip'
     $vBase = Join-Path $work 'gwhv-baseline.txt'
     $bl = @('# test baseline', '# version: test hub v2-before', '# path | bytes | sha256 | kind')
-    $vRels = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js') + @(Get-ChildItem -LiteralPath $vPub -Recurse -File | Sort-Object FullName | ForEach-Object { 'public/' + $_.FullName.Substring($vPub.Length).TrimStart('\', '/').Replace('\', '/') })
+    $vRels = @('worker.js', 'photo-search.js', 'poster-scan.js', 'mailerlite.js', 'members.js', 'remind.js', 'gr-pages.js', 'photos-blocked.js', 'gr-texts.js', 'gr-lists.js', 'blog.js', 'day-pick.js', 'push.js') + @(Get-ChildItem -LiteralPath $vPub -Recurse -File | Sort-Object FullName | ForEach-Object { 'public/' + $_.FullName.Substring($vPub.Length).TrimStart('\', '/').Replace('\', '/') })
     foreach ($rel in $vRels) {
         $f = Join-Path $vHub ($rel.Replace('/', '\'))
         $bl += ('{0} | {1} | {2} | file' -f $rel, (Get-Item -LiteralPath $f).Length, (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash.ToLowerInvariant())
@@ -4463,9 +5106,15 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'if exist "%GW_FAKE_STATE%\salt.flag" echo Secret Name: PHOTO_LIMIT_SALT',
         'exit /b 0',
         ':secret',
+        'if exist "%GW_FAKE_STATE%\secretfail.flag" goto secretfail',
+        'for %%a in (%*) do @if exist %%a type %%a >> "%GW_FAKE_STATE%\secrets.log"',
+        'echo.>> "%GW_FAKE_STATE%\secrets.log"',
         'echo set> "%GW_FAKE_STATE%\salt.flag"',
         'echo Finished processing secrets file',
         'exit /b 0',
+        ':secretfail',
+        'echo X [ERROR] A request to the Cloudflare API failed. [code: 10013]',
+        'exit /b 1',
         ':deployments',
         'if exist "%GW_FAKE_STATE%\split.flag" goto split',
         ('echo Version(s):  (100%%) ' + $vVer),
@@ -4475,6 +5124,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         ('echo               (50%%) ' + [guid]::NewGuid().ToString()),
         'exit /b 0',
         ':deploy',
+        'if exist "%GW_FAKE_STATE%\halfmade.flag" goto halfmade',
         'if exist "%GW_FAKE_STATE%\failother.flag" goto deployfail',
         'echo Uploaded the Worker',
         'echo   https://gear-world-hub-preview.example-test.workers.dev',
@@ -4482,6 +5132,10 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'exit /b 0',
         ':deployfail',
         'echo X [ERROR] A request to the Cloudflare API failed. Something else. [code: 10021]',
+        'exit /b 1',
+        ':halfmade',
+        'del "%GW_FAKE_STATE%\halfmade.flag"',
+        'echo X [ERROR] Cannot read properties of null (reading ''tag'')',
         'exit /b 1'
     ) -join "`r`n"
     [System.IO.File]::WriteAllText((Join-Path $vBin 'npx.cmd'), $vNpx + "`r`n", [System.Text.Encoding]::ASCII)
@@ -4503,6 +5157,8 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     $oldPath = $env:PATH
     $env:PATH = $vBin + ';' + $oldPath
     $env:GW_FAKE_STATE = $vState
+    # L166: the Stores pages are checked against one fixed day, so the test gives the same result after their codes end.
+    $env:GW_STORES_TODAY = '2026-11-16'
     $vCalls = Join-Path $vState 'calls.log'
     function Run-V([string[]]$a) {
         $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $vTool, '-HubDir', $vHub, '-WorkDir', $vWork, '-OutDir', $vOut, '-BaselineFile', $vBase, '-SkipInstall', '-NoClipboard', '-NoHttpCheck') + $a
@@ -4525,8 +5181,8 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check (-not $r.Contains($vDb) -and -not $r.Contains($vVer)) 'hub v2 check: no database id or version id in the report'
         # preview
         Check ((Run-V @('-Step', 'preview')) -eq 0 -and (VCount 'deploy --config') -eq 0) 'hub v2 preview without -Apply: nothing changes'
-        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 1 -and (VCount 'deploy --config') -eq 0) 'hub v2 preview with the live phrase: nothing changes'
-        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'egkrino hub guide prices preview')) -eq 0 -and (VCount 'deploy --config') -eq 1) 'hub v2 preview with approval: deploys once'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 1 -and (VCount 'deploy --config') -eq 0) 'hub v2 preview with the live phrase: nothing changes'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'egkrino hub gr preview')) -eq 0 -and (VCount 'deploy --config') -eq 1) 'hub v2 preview with approval: deploys once'
         $c = VCalls
         Check ($c -match 'deploy --config "[^"]*wrangler\.preview\.toml"' -and $c -match 'secret bulk "[^"]+" --name gear-world-hub-preview') 'hub v2 preview: deploys the preview config, sets the photo secret of the test Worker'
         $cfgs = @(Get-ChildItem -LiteralPath (Join-Path $vWork 'deploy') -Recurse -Filter 'wrangler.preview.toml' -ErrorAction SilentlyContinue)
@@ -4536,45 +5192,51 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ($r.Contains('https://gear-world-hub-preview.example-test.workers.dev') -and -not $r.Contains('?gwh-date=') -and $r.Contains('Η Black Friday είναι ΚΛΕΙΣΤΗ') -and -not $r.Contains($vDb)) 'hub v2 preview: report has the test address, no Black Friday link while it is off (L107), not the database id'
         Check ($r.Contains('Προϊόντα των οδηγών δώρων: όλα φαίνονται κανονικά') -and (VCount 'FROM products WHERE id IN \(') -ge 5) 'hub v2 preview: every product of the gift guides read by id from its site (SELECT only) and reported (L107)'
         Check ((Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 preview: the hub folder on the PC is not changed'
-        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES PREVIEW')) -eq 0 -and (VCount 'secret bulk') -eq 1) 'hub v2 preview again: the existing secret of the test Worker is kept'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW')) -eq 0 -and (VCount 'secret bulk') -eq 1) 'hub v2 preview again: the existing secret of the test Worker is kept'
         # live: the posters go first
         Write-Utf8 (Join-Path $vHub 'wrangler.toml') ($vCfg.Substring(0, $vCfg.IndexOf('[[services]]')))
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 8 -and (VCount 'deploy --config') -eq 2) 'hub v2 live: refused before the poster counting is on the Hub'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 8 -and (VCount 'deploy --config') -eq 2) 'hub v2 live: refused before the poster counting is on the Hub'
         Write-Utf8 (Join-Path $vHub 'wrangler.toml') $vCfg
         Check ((Run-V @('-Step', 'live')) -eq 0 -and (VCount 'deploy --config') -eq 2 -and (Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live without -Apply: nothing changes'
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES PREVIEW')) -eq 1 -and (VCount 'deploy --config') -eq 2 -and (Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live with the preview phrase: nothing changes'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW')) -eq 1 -and (VCount 'deploy --config') -eq 2 -and (Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live with the preview phrase: nothing changes'
         Write-Utf8 (Join-Path $vState 'split.flag') 'split'
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 11 -and (VCount 'deploy --config') -eq 2 -and (Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live: no single live version to go back to: stops before any change'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 11 -and (VCount 'deploy --config') -eq 2 -and (Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live: no single live version to go back to: stops before any change'
         Remove-Item -LiteralPath (Join-Path $vState 'split.flag') -Force
         Write-Utf8 (Join-Path $vState 'failother.flag') 'always'
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 9 -and (VCount 'deploy --config') -eq 3) 'hub v2 live: a failed deploy stops at once (exit 9), no repeat'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 9 -and (VCount 'deploy --config') -eq 3) 'hub v2 live: a failed deploy stops at once (exit 9), no repeat'
         Check ((Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live: after a failed deploy the hub folder is back as it was (new files removed too)'
         Remove-Item -LiteralPath (Join-Path $vState 'failother.flag') -Force
         # Security fixes (L106): without the Hub's Turnstile keys the live step refuses, after the phrase, before any change.
         Write-Utf8 (Join-Path $vState 'nots.flag') 'no keys'
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 16 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live without the Turnstile keys of the Hub: refused (exit 16), nothing changed'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 16 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vHubBefore) 'hub v2 live without the Turnstile keys of the Hub: refused (exit 16), nothing changed'
         Check ((VLast).Contains('gw-security-fixes.ps1 -Step turnstile')) 'hub v2 live: the report says which step goes first'
         Remove-Item -LiteralPath (Join-Path $vState 'nots.flag') -Force
         # A wrangler.toml whose top-level workers_dev has another form: the step stops before any change (L106).
         Write-Utf8 (Join-Path $vHub 'wrangler.toml') $vCfg.Replace('name = "gear-world-hub"', "name = `"gear-world-hub`"`nworkers_dev = `"true`"")
         $vTreeT = Get-TreeHash $vHub
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 18 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeT) 'hub v2 live: workers_dev = false not certain at the top of wrangler.toml: stops before any change (exit 18)'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 18 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeT) 'hub v2 live: workers_dev = false not certain at the top of wrangler.toml: stops before any change (exit 18)'
         Write-Utf8 (Join-Path $vHub 'wrangler.toml') $vCfg
         # L107: a gift guide product whose page would show a notice (price checked 40 days ago): the live step refuses.
         Write-Utf8 (Join-Path $vState 'stale.flag') 'old'
         $vTreeS = Get-TreeHash $vHub
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 20 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeS -and (VLast).Contains('NOTICE ')) 'hub v2 live: refused while a gift guide links to a product that would show a notice (exit 20, L107)'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 20 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeS -and (VLast).Contains('NOTICE ')) 'hub v2 live: refused while a gift guide links to a product that would show a notice (exit 20, L107)'
         Remove-Item -LiteralPath (Join-Path $vState 'stale.flag') -Force
         # L109: a gift guide price that is not the price its site shows (PRICE): the preview only reports it, the live step
         # refuses (exit 20) before any change, and the report says in Greek that nothing went live.
         Write-Utf8 (Join-Path $vState 'price.flag') 'price'
         Check ((Run-V @('-Step', 'preview')) -eq 0 -and (VLast).Contains('PRICE ') -and (VLast).Contains('Τιμές των οδηγών δώρων: ΠΡΟΒΛΗΜΑ') -and (VCount 'deploy --config') -eq 3) 'hub v2 preview: a gift guide price that is not the price of its site is reported (L109)'
         $vTreeP = Get-TreeHash $vHub
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 20 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeP) 'hub v2 live: refused while a gift guide price is not the price of its site (exit 20, L109)'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 20 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeP) 'hub v2 live: refused while a gift guide price is not the price of its site (exit 20, L109)'
         $r = VLast
         Check ($r.Contains('PRICE ') -and -not $r.Contains('NOTICE ') -and $r.Contains('Τίποτα δεν ανέβηκε live') -and $r.Contains('θα ενημερώσει τις τιμές των οδηγών') -and -not $r.Contains('ΕΤΟΙΜΟ')) 'hub v2 live: the report says in Greek that nothing went live and Claude will update the guide prices (L109)'
         Remove-Item -LiteralPath (Join-Path $vState 'price.flag') -Force
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'egkrino hub guide prices live')) -eq 0 -and (VCount 'deploy --config') -eq 4) 'hub v2 live with approval: deploys once'
+        # L166: a code of the Stores pages that ended (UK day): the live step refuses (exit 24) before any change. The codes of
+        # 6/12/2026 left stores.json for the release of 7/12 (L282): the Joybuy campaigns end on 31/12, so the day after them.
+        $env:GW_STORES_TODAY = '2027-01-01'
+        $vTreeR = Get-TreeHash $vHub
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 24 -and (VCount 'deploy --config') -eq 3 -and (Get-TreeHash $vHub) -eq $vTreeR -and (VLast).Contains('ENDED ') -and (VLast).Contains('Σελίδες Stores: ΠΡΟΒΛΗΜΑ')) 'L166: hub v2 live refused while a Stores code has ended (exit 24), nothing changed'
+        $env:GW_STORES_TODAY = '2026-11-16'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'egkrino hub gr live')) -eq 0 -and (VCount 'deploy --config') -eq 4) 'hub v2 live with approval: deploys once'
         $c = VCalls
         Check ($c -match ('deploy --config "' + [regex]::Escape((Join-Path $vHub 'wrangler.toml')) + '"')) 'hub v2 live: deploys the hub folder with its own wrangler.toml (POSTERS kept)'
         Check ($c.LastIndexOf('deployments list --name gear-world-hub') -lt $c.LastIndexOf('deploy --config')) 'hub v2 live: live version read before deploying'
@@ -4604,17 +5266,90 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ($r.Contains('public/hub-v2.js | ') -and $r.Contains('ΕΤΟΙΜΟ') -and -not $r.Contains($vVer)) 'hub v2 live: the report has the new baseline lines, not the version id'
         # The live Hub must answer only on its domain (L106): a deploy that lists gear-world-hub.<...>.workers.dev is a problem.
         Write-Utf8 (Join-Path $vState 'livewd.flag') 'x'
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 19 -and (VCount 'deploy --config') -eq 5) 'hub v2 live: a deploy that still lists a workers.dev address of the live Hub ends as a problem (exit 19)'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 19 -and (VCount 'deploy --config') -eq 5) 'hub v2 live: a deploy that still lists a workers.dev address of the live Hub ends as a problem (exit 19)'
         $r = VLast
         Check ($r.Contains('απαντά ακόμα και σε *.workers.dev') -and $r.Contains('https://dash.cloudflare.com/?to=/:account/workers-and-pages') -and -not $r.Contains('ΕΤΟΙΜΟ: το νέο Hub')) 'hub v2 live: the report says how to close workers.dev, and not READY'
         Remove-Item -LiteralPath (Join-Path $vState 'livewd.flag') -Force
         Check ((Run-V @('-Step', 'check')) -eq 0 -and (VLast).Contains('έχει ήδη αυτή την έκδοση')) 'hub v2 check after live: the hub folder has this version'
+        # L119: the Mitgo code is a Worker secret given with -MitgoCode; here a code of the same form is built at run time
+        # (the runner refuses UUIDs written in files). -AfterPreview: live only after a clean preview of this version.
+        $vMitgo = (@('a1b2c3d4', 'e5f6', 'a7b8', 'c9d0', 'e1f2a3b4c5d6') -join '-')
+        $vSecrets = Join-Path $vState 'secrets.log'
+        $vDeploys = VCount 'deploy --config'
+        $vBulk = VCount 'secret bulk'
+        $vTreeM = Get-TreeHash $vHub
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW', '-MitgoCode', 'not-a-code')) -eq 21 -and (VCount 'deploy --config') -eq $vDeploys -and (VCount 'secret bulk') -eq $vBulk) 'L119: a -MitgoCode of another form: exit 21, nothing deployed, no secret'
+        Check ((VLast).Contains('δεν έχει τη μορφή που δίνει το Mitgo')) 'L119: the report says the code has another form'
+        Check ((Run-V @('-Step', 'check', '-MitgoCode', $vMitgo)) -eq 0 -and (VCount 'secret bulk') -eq $vBulk -and (VLast).Contains('μυστικό MITGO_VERIFICATION του Worker "gear-world-hub"') -and -not (VLast).Contains($vMitgo)) 'L119: check with the code: the plan names the secret, nothing is set, the code is never in the report'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW', '-MitgoCode', (' ' + $vMitgo.ToUpperInvariant() + ' '))) -eq 0 -and (VCount 'deploy --config') -eq ($vDeploys + 1) -and (VCount 'secret bulk') -eq ($vBulk + 1)) 'L119: preview with the Mitgo code: one deploy of the test Worker, one secret'
+        $c = VCalls
+        Check ($c.Substring($c.LastIndexOf('secret bulk')) -match '^secret bulk "[^"]+" --name gear-world-hub-preview\s') 'L119: the preview sets the code on the test Worker only'
+        $vSec = $(if (Test-Path -LiteralPath $vSecrets) { [System.IO.File]::ReadAllText($vSecrets) } else { '' })
+        Check ($vSec.Contains('{"MITGO_VERIFICATION":"' + $vMitgo + '"}')) 'L119: the secret is MITGO_VERIFICATION with the code in small letters, without spaces'
+        $r = VLast
+        Check ($r.Contains('Ο κωδικός επαλήθευσης του Mitgo μπήκε στο preview') -and $r.Contains('ΕΤΟΙΜΟ: άνοιξε τη δοκιμαστική') -and -not $r.Contains($vMitgo) -and -not $r.Contains($vMitgo.ToUpperInvariant()) -and -not $r.Contains('ΠΡΟΒΛΗΜΑ')) 'L119: the preview report says the code went in, never shows it, ends READY'
+        Check (@(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Filter 'gw-hubv2-secret-*.json' -ErrorAction SilentlyContinue).Count -eq 0 -and (Get-TreeHash $vHub) -eq $vTreeM) 'L119: the temporary secret file is gone; the preview does not change the hub folder on the PC'
+        # -AfterPreview: a preview report older than 2 hours stops the live step before any change.
+        $vPrevs = @(Get-ChildItem -LiteralPath $vOut -Filter 'GWH_HUB_V2_PREVIEW_*.txt' | Sort-Object LastWriteTime, Name)
+        $vPrevTimes = @($vPrevs | ForEach-Object { $_.LastWriteTime })
+        foreach ($f in $vPrevs) { $f.LastWriteTime = (Get-Date).AddHours(-3) }
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE', '-MitgoCode', $vMitgo, '-AfterPreview')) -eq 23 -and (VCount 'deploy --config') -eq ($vDeploys + 1) -and (VCount 'secret bulk') -eq ($vBulk + 1) -and (Get-TreeHash $vHub) -eq $vTreeM) 'L119: live -AfterPreview with an old preview report: exit 23, nothing changes'
+        Check ((VLast).Contains('πιο παλιά από 2 ώρες') -and (VLast).Contains('ΔΕΝ ανεβάζω το Hub')) 'L119: the report says why the live step did not go on'
+        for ($i = 0; $i -lt $vPrevs.Count; $i++) { $vPrevs[$i].LastWriteTime = $vPrevTimes[$i] }
+        # The code cannot go into the live Worker: the files go back, nothing is deployed (exit 22).
+        Write-Utf8 (Join-Path $vState 'secretfail.flag') 'fail'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE', '-MitgoCode', $vMitgo, '-AfterPreview')) -eq 22 -and (VCount 'deploy --config') -eq ($vDeploys + 1) -and (Get-TreeHash $vHub) -eq $vTreeM) 'L119: the code did not go into the live Worker: exit 22, nothing deployed, the hub folder as it was'
+        Check ((VLast).Contains('ΔΕΝ ανέβηκε τίποτα') -and -not (VLast).Contains('ΕΤΟΙΜΟ: το νέο Hub')) 'L119: the report says nothing went live'
+        Remove-Item -LiteralPath (Join-Path $vState 'secretfail.flag') -Force
+        # A clean preview of this version, then live with the code: the secret on gear-world-hub right before the deploy.
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE', '-MitgoCode', $vMitgo, '-AfterPreview')) -eq 0 -and (VCount 'deploy --config') -eq ($vDeploys + 2)) 'L119: live -AfterPreview after a clean preview: deploys once'
+        $c = VCalls
+        $vLiveBulk = [regex]::Matches($c, '(?m)^.*secret bulk "[^"]+" --name gear-world-hub\s*$')
+        Check ($vLiveBulk.Count -eq 2 -and $vLiveBulk[1].Index -lt $c.LastIndexOf('deploy --config') -and $vLiveBulk[1].Index -gt $c.LastIndexOf('deployments list --name gear-world-hub')) 'L119: the code goes into the live Worker (2 tries: the failed one above and this one), after the live version is read and before the deploy'
+        $vSec = [System.IO.File]::ReadAllText($vSecrets)
+        Check (([regex]::Matches($vSec, [regex]::Escape('{"MITGO_VERIFICATION":"' + $vMitgo + '"}'))).Count -eq 2) 'L119: the same secret on the live Worker'
+        $r = VLast
+        Check ($r.Contains('Preview αυτής της έκδοσης') -and $r.Contains('μπήκε στον Worker "gear-world-hub"') -and $r.Contains('ΕΤΟΙΜΟ: το νέο Hub') -and -not $r.Contains($vMitgo)) 'L119: the live report: clean preview, code in, READY, the code never shown'
+        $vNotes = @(Get-ChildItem -LiteralPath (Join-Path $vWork 'backups') -Filter 'gwh-before-v2-live-*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name)
+        Check ($vNotes.Count -ge 1 -and ([System.IO.File]::ReadAllText($vNotes[-1].FullName)).Contains('npx wrangler secret delete MITGO_VERIFICATION --name gear-world-hub') -and -not ([System.IO.File]::ReadAllText($vNotes[-1].FullName)).Contains($vMitgo)) 'L119: the rollback note says how to take the tag away, without the code'
+        # A preview that reported a problem (and was not approved) is not a clean preview.
+        Write-Utf8 (Join-Path $vState 'price.flag') 'price'
+        Check ((Run-V @('-Step', 'preview')) -eq 0) 'L119: a preview check that reports a PRICE'
+        Remove-Item -LiteralPath (Join-Path $vState 'price.flag') -Force
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE', '-MitgoCode', $vMitgo, '-AfterPreview')) -eq 23 -and (VCount 'deploy --config') -eq ($vDeploys + 2) -and (VLast).Contains('δεν τελείωσε με ΕΤΟΙΜΟ') -and (VLast).Contains('λέει ΠΡΟΒΛΗΜΑ')) 'L119: live -AfterPreview after a preview with a problem: exit 23, nothing deployed'
+        # L150: the Impact code, the same way as Mitgo (a secret, never in a report); built at run time (no UUID in files).
+        $vImpact = (@('0a1b2c3d', '4e5f', '6a7b', '8c9d', '0e1f2a3b4c5d') -join '-')
+        $vDeploysI = VCount 'deploy --config'
+        Check ((Run-V @('-Step', 'check', '-ImpactCode', 'bad-code')) -eq 21 -and (VLast).Contains('δεν έχει τη μορφή που δίνει το Impact')) 'L150: an -ImpactCode of another form: exit 21, nothing changes'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW', '-ImpactCode', $vImpact)) -eq 0 -and (VCount 'deploy --config') -eq ($vDeploysI + 1)) 'L150: preview with the Impact code'
+        $c = VCalls
+        Check ($c.Substring($c.LastIndexOf('secret bulk')) -match '^secret bulk "[^"]+" --name gear-world-hub-preview\s' -and ([System.IO.File]::ReadAllText($vSecrets)).Contains('{"IMPACT_VERIFICATION":"' + $vImpact + '"}') -and (VLast).Contains('Ο κωδικός επαλήθευσης του Impact μπήκε στο preview') -and -not (VLast).Contains($vImpact)) 'L150: the Impact code goes into the test Worker as IMPACT_VERIFICATION, never into the report'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE', '-ImpactCode', $vImpact, '-AfterPreview')) -eq 0 -and (VCount 'deploy --config') -eq ($vDeploysI + 2)) 'L150: live with the Impact code after a clean preview'
+        $c = VCalls
+        $vLiveImp = [regex]::Matches($c, '(?m)^.*secret bulk "[^"]+" --name gear-world-hub\s*$')
+        Check ($vLiveImp.Count -ge 1 -and $vLiveImp[$vLiveImp.Count - 1].Index -lt $c.LastIndexOf('deploy --config') -and $vLiveImp[$vLiveImp.Count - 1].Index -gt $c.LastIndexOf('deployments list --name gear-world-hub') -and ([regex]::Matches(([System.IO.File]::ReadAllText($vSecrets)), [regex]::Escape('{"IMPACT_VERIFICATION":"' + $vImpact + '"}'))).Count -eq 2) 'L150: the Impact code goes into the live Worker after the live version is read and before the deploy'
+        $r = VLast
+        $vNotes = @(Get-ChildItem -LiteralPath (Join-Path $vWork 'backups') -Filter 'gwh-before-v2-live-*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name)
+        Check ($r.Contains('μπήκε στον Worker "gear-world-hub" (μυστικό IMPACT_VERIFICATION') -and -not $r.Contains($vImpact) -and ([System.IO.File]::ReadAllText($vNotes[-1].FullName)).Contains('npx wrangler secret delete IMPACT_VERIFICATION --name gear-world-hub')) 'L150: the live report never shows the code; the rollback note says how to take the tag away'
+        # L213: the Convertiser code (Poland, 40 hex characters), the same way as Impact: a secret on the test Worker, then on
+        # the live Worker right before the deploy.
+        $vConv = ('0123456789abcdef' * 2) + '01234567'
+        $vDeploysC = VCount 'deploy --config'
+        Check ((Run-V @('-Step', 'check', '-ConvertiserCode', 'bad-code')) -eq 21 -and (VLast).Contains('δεν έχει τη μορφή που δίνει το Convertiser')) 'L213: a -ConvertiserCode of another form: exit 21, nothing changes'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW', '-ConvertiserCode', $vConv)) -eq 0 -and (VCount 'deploy --config') -eq ($vDeploysC + 1)) 'L213: preview with the Convertiser code'
+        $c = VCalls
+        Check ($c.Substring($c.LastIndexOf('secret bulk')) -match '^secret bulk "[^"]+" --name gear-world-hub-preview\s' -and ([System.IO.File]::ReadAllText($vSecrets)).Contains('{"CONVERTISER_VERIFICATION":"' + $vConv + '"}') -and (VLast).Contains('Ο κωδικός επαλήθευσης του Convertiser μπήκε στο preview')) 'L213: the Convertiser code goes into the test Worker as a secret'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE', '-ConvertiserCode', $vConv, '-AfterPreview')) -eq 0 -and (VCount 'deploy --config') -eq ($vDeploysC + 2)) 'L213: live with the Convertiser code after a clean preview'
+        $c = VCalls
+        $vLiveConv = [regex]::Matches($c, '(?m)^.*secret bulk "[^"]+" --name gear-world-hub\s*$')
+        Check ($vLiveConv.Count -ge 1 -and $vLiveConv[$vLiveConv.Count - 1].Index -lt $c.LastIndexOf('deploy --config') -and ([regex]::Matches(([System.IO.File]::ReadAllText($vSecrets)), [regex]::Escape('{"CONVERTISER_VERIFICATION":"' + $vConv + '"}'))).Count -eq 2 -and (VLast).Contains('μπήκε στον Worker "gear-world-hub" (μυστικό CONVERTISER_VERIFICATION')) 'L213: the Convertiser code goes into the live Worker right before the deploy'
+        $vD = VCount 'deploy --config'
         Write-Utf8 (Join-Path $vPub 'styles.css') 'body{}'
-        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 7 -and (VCount 'deploy --config') -eq 5) 'hub v2 live: refused when someone else changed the hub folder'
+        Check ((Run-V @('-Step', 'live', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 7 -and (VCount 'deploy --config') -eq $vD) 'hub v2 live: refused when someone else changed the hub folder'
         Check ((VLast).Contains('public/styles.css')) 'hub v2: the changed file is named in the report'
         # register: Pets Gear World in the Hub's list of sites (one D1 row, restore point first)
         Check ((Run-V @('-Step', 'register')) -eq 0 -and (VCount '--file') -eq 0) 'hub register without -Apply: nothing changes'
-        Check ((Run-V @('-Step', 'register', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 1 -and (VCount '--file') -eq 0) 'hub register with the live phrase: nothing changes'
+        Check ((Run-V @('-Step', 'register', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 1 -and (VCount '--file') -eq 0) 'hub register with the live phrase: nothing changes'
         Check ((Run-V @('-Step', 'register', '-Apply', '-Approve', 'egkrino hub zgw search')) -eq 0 -and (VCount '--file') -eq 1) 'hub register with approval: one SQL file runs'
         $c = VCalls
         Check ($c.LastIndexOf('time-travel info gear-world-registry') -lt $c.LastIndexOf('--file') -and $c.LastIndexOf('time-travel info gear-world-registry') -ge 0) 'hub register: restore point read before the change'
@@ -4624,17 +5359,32 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check ((Run-V @('-Step', 'register', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB ZGW SEARCH')) -eq 0 -and (VCount '--file') -eq 1 -and (VLast).Contains('ήδη στη λίστα')) 'hub register twice: the row is there, nothing runs again'
         # remove-preview: the test Worker goes, from a new empty folder (L83)
         Check ((Run-V @('-Step', 'remove-preview')) -eq 0 -and (VCount 'delete gear-world-hub-preview') -eq 0) 'hub remove-preview without -Apply: nothing deleted'
-        Check ((Run-V @('-Step', 'remove-preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE')) -eq 1 -and (VCount 'delete gear-world-hub-preview') -eq 0) 'hub remove-preview with the live phrase: nothing deleted'
+        Check ((Run-V @('-Step', 'remove-preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 1 -and (VCount 'delete gear-world-hub-preview') -eq 0) 'hub remove-preview with the live phrase: nothing deleted'
         $deploysNow = VCount 'deploy --config'
         Check ((Run-V @('-Step', 'remove-preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW')) -eq 0 -and (VCount 'delete gear-world-hub-preview') -eq 1 -and (VCount 'deploy --config') -eq $deploysNow) 'hub remove-preview with approval: deletes only the test Worker, no deploy'
         Check (-not ((VCalls) -match 'delete gear-world-hub(\s|$)')) 'hub remove-preview: the live Worker is never named'
         Check (@(Get-ChildItem -LiteralPath $vWork -Directory -Filter 'empty-for-delete-*' -ErrorAction SilentlyContinue).Count -eq 0) 'hub remove-preview: the empty folder is removed afterwards'
         Check ((Run-V @('-Step', 'remove-preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW')) -eq 0 -and (VLast).Contains('δεν υπάρχει ήδη')) 'hub remove-preview twice: already gone is fine'
+        # gr-domain (L293): gearworld.gr on the Hub Worker, the 4 Custom Domains from a temporary copy of wrangler.toml
+        $vT = VCount 'triggers deploy'
+        $vToml = [System.IO.File]::ReadAllText((Join-Path $vHub 'wrangler.toml'))
+        Check ((Run-V @('-Step', 'gr-domain')) -eq 0 -and (VCount 'triggers deploy') -eq $vT) 'L293: gr-domain without -Apply: nothing changes'
+        Check ((Run-V @('-Step', 'gr-domain', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR LIVE')) -eq 1 -and (VCount 'triggers deploy') -eq $vT) 'L293: gr-domain with the live phrase: nothing changes'
+        Check ((Run-V @('-Step', 'gr-domain', '-Apply', '-Approve', 'egkrino hub gr domain')) -eq 0 -and (VCount 'triggers deploy --config "[^"]*wrangler\.gr-domains\.toml"') -eq ($vT + 1)) 'L293: gr-domain with approval: one triggers deploy from the copy'
+        Check ((-not (Test-Path -LiteralPath (Join-Path $vHub 'wrangler.gr-domains.toml'))) -and [System.IO.File]::ReadAllText((Join-Path $vHub 'wrangler.toml')) -eq $vToml) 'L293: gr-domain: the copy is gone, the Hub wrangler.toml is unchanged'
+        Check ((VLast).Contains('gearworldhub.com, www.gearworldhub.com, gearworld.gr, www.gearworld.gr') -and -not ((VCalls) -match 'wrangler deploy --config[^\r\n]*gr-domains')) 'L293: gr-domain: all 4 domains, and the code is not uploaded again'
+        # L293: a half-made test Worker (Cloudflare, 10/12/2026) is deleted and uploaded once more, on the preview only
+        [System.IO.File]::WriteAllText((Join-Path $vState 'halfmade.flag'), 'x')
+        $vDel = VCount 'delete gear-world-hub-preview'
+        $vDep = VCount 'wrangler deploy --config'
+        Check ((Run-V @('-Step', 'preview', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB GR PREVIEW')) -eq 0 -and (VCount 'delete gear-world-hub-preview') -eq ($vDel + 1) -and (VCount 'wrangler deploy --config') -eq ($vDep + 2) -and -not (Test-Path -LiteralPath (Join-Path $vState 'halfmade.flag'))) 'L293: preview: a half-made test Worker is deleted and uploaded once more'
+        Check (-not ((VCalls) -match 'delete gear-world-hub(\s|$)')) 'L293: the half-made retry never names the live Worker'
         & $exe -NoProfile -ExecutionPolicy Bypass -File $vTool -Step check -HubDir (Join-Path $work 'no-hub-here') -WorkDir $vWork -OutDir $vOut -BaselineFile $vBase -SkipInstall -NoClipboard -NoHttpCheck | Out-Null
         Check ($LASTEXITCODE -eq 2) 'hub v2: no hub folder gives exit code 2'
     } finally {
         $env:PATH = $oldPath
         Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+        Remove-Item Env:\GW_STORES_TODAY -ErrorAction SilentlyContinue
     }
 }
 
@@ -6947,8 +7697,18 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
     $curly = ([string][char]0x2018) + ([string][char]0x2019) + ([string][char]0x201C) + ([string][char]0x201D)
     Check (@($l107Tools | Where-Object { $_.IndexOfAny($curly.ToCharArray()) -ge 0 }).Count -eq 0) 'L107: the two deploy tools have no curly quotes (Windows PowerShell 5.1 reads them as quotes)'
     Check ($l107Tools[1].Contains('then ΕΓΚΡΙΝΩ HUB COMPLIANCE LIVE together with remove-preview') -and $l107Tools[0].Contains('ΕΓΚΡΙΝΩ HUB COMPLIANCE LIVE')) 'L107: the Hub tool names ΕΓΚΡΙΝΩ HUB COMPLIANCE LIVE (live since 9/11/2026) and the sites tool names it'
-    # L109 (gift guide prices): the Hub asks its own new phrases, never one of an earlier release.
-    Check ($l107Tools[1].Contains("`$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES PREVIEW'") -and $l107Tools[1].Contains("`$PhraseLive = 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE'")) 'L109: the Hub asks ΕΓΚΡΙΝΩ HUB GUIDE PRICES PREVIEW and LIVE'
+    # L119 (Mitgo verification and guide prices, 13/11/2026): the Hub asks its own new phrases, never one of an earlier
+    # release (L109: HUB GUIDE PRICES, live since 9/11/2026).
+    Check ($l107Tools[1].Contains("`$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW'") -and $l107Tools[1].Contains("`$PhraseLive = 'ΕΓΚΡΙΝΩ HUB GR LIVE'") -and -not ($l107Tools[1] -match "\`$Phrase(Preview|Live) = 'ΕΓΚΡΙΝΩ (HUB (GUIDE PRICES|MITGO|SOVRN|IMPACT|BADGES|STORES|AI|LOOK)|CHRISTMAS DELIVERY) ")) 'L180: the Hub asks ΕΓΚΡΙΝΩ HUB GR PREVIEW and LIVE (L282 white first; L282 HUB LOOK live 6/12/2026; L271; L254 CHRISTMAS DELIVERY live 1/12/2026, L173 AI live 17/11/2026, L166 STORES live 16/11/2026, (L150 IMPACT, L121 SOVRN, L119 MITGO and L109 GUIDE PRICES are earlier releases)'
+    # L119: the Mitgo code is never in the repo: the Worker reads the secret MITGO_VERIFICATION, and every tool that compares
+    # the live Hub page with its file takes the tag (and the country bar) out first.
+    Check ($hubWorker.Contains('env.MITGO_VERIFICATION') -and -not ($hubWorker -match 'mitgo-verification" content="[0-9a-f]')) 'L119: the Worker takes the Mitgo code from its secret, never from its own text'
+    foreach ($lt in @('gwh-hub-v2.ps1', 'gwh-mailerlite.ps1', 'gwh-photo.ps1', 'gwh-search-labels.ps1', 'poster-setup.ps1')) {
+        $ltText = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') $lt))
+        Check ($ltText.Contains('<meta name="mitgo-verification" content="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}">') -and $ltText.Contains('<div class="gwh2-country-bar" role="note">')) ('L119: ' + $lt + ' takes the Mitgo tag and the country bar out before it compares the live Hub page')
+        Check ($ltText.Contains("<meta name='impact-site-verification' value='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'>")) ('L150: ' + $lt + ' takes the Impact tag out too')
+        Check ($ltText.Contains('<meta name="convertiser-verification" content="[0-9a-f]{40}">')) ('L213: ' + $lt + ' takes the Convertiser tag out too')
+    }
 }
 
 # L321: sites-hub-all.ps1 - the 13 sites, the Group AND the Hub with ONE approval (owner, 14 Dec 2026). A fake
@@ -7035,7 +7795,7 @@ $shFakeBackup = "param([switch]`$Apply, [string]`$Approve = '', [string]`$Target
     "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
     "Set-Content -LiteralPath (Join-Path `$OutDir ('GW_BACKUP_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value 'fake backup report' -Encoding UTF8`r`n" +
     "if (`$env:GW_FAKE_FAIL -eq 'backup') { exit 3 }`r`nexit 0`r`n"
-Write-Utf8 (Join-Path $shDir 'gw-backup.ps1') $shFakeBackup
+Write-Utf8 (Join-Path $shDir 'gw-backup-db.ps1') $shFakeBackup
 $shDbs = 'gear-world-prices,mega-stores-gear-world-catalog'
 Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
 $env:GW_FAKE_FAIL = ''
@@ -7064,17 +7824,83 @@ $shCode = $LASTEXITCODE
 $shText = & $shLast
 Check ($shCode -eq 12 -and (& $shLines).Count -eq 3 -and $shText.Contains('ΠΡΟΒΛΗΜΑ στο backup') -and $shText.Contains('το backup όχι')) 'L368: a backup that fails: exit 12, the sites and the Hub are up, the report says so'
 Remove-Item -LiteralPath $shLog -Force -ErrorAction SilentlyContinue
-Remove-Item -LiteralPath (Join-Path $shDir 'gw-backup.ps1') -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath (Join-Path $shDir 'gw-backup-db.ps1') -Force -ErrorAction SilentlyContinue
 $env:GW_FAKE_FAIL = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step apply -Apply -KeepGoing -HubRef $shRef -BackupDatabases $shDbs -ToolDir $shDir -OutDir $shOut -NoClipboard -Approve 'EGKRINO ALL UPDATES KAI HUB KAI BACKUP D' | Out-Null
-Check ($LASTEXITCODE -eq 8 -and (& $shLines).Count -eq 0) 'L368: without gw-backup.ps1 in the version nothing runs (exit 8)'
+Check ($LASTEXITCODE -eq 8 -and (& $shLines).Count -eq 0) 'L368: without gw-backup-db.ps1 in the version nothing runs (exit 8)'
 $env:GW_FAKE_FAIL = ''
 $env:GW_FAKE_LOG = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -OutDir $shOut -NoClipboard | Out-Null
 Check ($LASTEXITCODE -eq 0) 'L321: the real sites-update-all.ps1 and gw-run.ps1 are in this version'
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -BackupDatabases 'gear-world-prices,mega-stores-gear-world-catalog' -OutDir $shOut -NoClipboard | Out-Null
-Check ($LASTEXITCODE -eq 0) 'L368: the real gw-backup.ps1 is in this version too'
+Check ($LASTEXITCODE -eq 0) 'L368: the real gw-backup-db.ps1 is in this version too (L378)'
 Remove-Item -LiteralPath $shw -Recurse -Force -ErrorAction SilentlyContinue
+# L319: gwh-hub-all.ps1 - the Hub's preview, live -AfterPreview and remove-preview with ONE approval (owner, 14 Dec 2026).
+# A fake gwh-hub-v2.ps1 records what it is asked and writes a report; remove-preview runs even after a stop.
+Write-Host 'gwh-hub-all.ps1'
+$haTool = Join-Path (Join-Path $repo 'tools') 'gwh-hub-all.ps1'
+$haw = Join-Path ([System.IO.Path]::GetTempPath()) ('gw-huball-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$haDir = Join-Path $haw 'tools'
+$haOut = Join-Path $haw 'out'
+$haLog = Join-Path $haw 'log.txt'
+$haFake = "param([string]`$Step = 'check', [switch]`$Apply, [string]`$Approve = '', [string]`$OutDir = '', [switch]`$NoClipboard, [switch]`$AfterPreview)`r`n" +
+    "`$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB TEST PREVIEW'`r`n`$PhraseLive = 'ΕΓΚΡΙΝΩ HUB TEST LIVE'`r`n`$PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'`r`n" +
+    "Add-Content -LiteralPath `$env:GW_FAKE_LOG -Value (`$Step + '|' + `$Approve + '|' + `$Apply.IsPresent + '|' + `$AfterPreview.IsPresent + '|' + `$NoClipboard.IsPresent) -Encoding UTF8`r`n" +
+    "New-Item -ItemType Directory -Force -Path `$OutDir | Out-Null`r`n" +
+    "Set-Content -LiteralPath (Join-Path `$OutDir ('GWH_HUB_V2_' + `$Step.ToUpper() + '_' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.txt')) -Value ('fake report ' + `$Step) -Encoding UTF8`r`n" +
+    "if (`$env:GW_FAKE_FAIL -eq `$Step) { exit 20 }`r`nif (`$env:GW_FAKE_WARN -eq `$Step) { exit 26 }`r`nexit 0`r`n"
+Write-Utf8 (Join-Path $haDir 'gwh-hub-v2.ps1') $haFake
+$env:GW_FAKE_WARN = ''
+$env:GW_FAKE_LOG = $haLog
+$env:GW_FAKE_FAIL = ''
+$haLines = { if (Test-Path -LiteralPath $haLog) { @([System.IO.File]::ReadAllLines($haLog) | Where-Object { $_ }) } else { @() } }
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step check -ToolDir $haDir -OutDir $haOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0 -and (& $haLines).Count -eq 0) 'L319: check shows the plan and runs nothing'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+Check ($LASTEXITCODE -eq 0 -and (& $haLines).Count -eq 0) 'L319: apply without -Apply changes nothing'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB TEST LIVE' | Out-Null
+Check ($LASTEXITCODE -eq 1 -and (& $haLines).Count -eq 0) 'L319: a wrong phrase stops before any step'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'egkrino  hub all' | Out-Null
+$haRuns = & $haLines
+Check ($LASTEXITCODE -eq 0 -and $haRuns.Count -eq 3) ('L319: one phrase runs the 3 steps, ran ' + $haRuns.Count)
+Check ($haRuns.Count -eq 3 -and $haRuns[0] -eq 'preview|EGKRINO HUB TEST PREVIEW|True|False|True' -and $haRuns[1] -eq 'live|EGKRINO HUB TEST LIVE|True|True|True' -and $haRuns[2] -eq 'remove-preview|EGKRINO HUB REMOVE PREVIEW|True|False|True') 'L319: preview, live -AfterPreview, remove-preview, each with the phrase gwh-hub-v2.ps1 asks'
+$haRep = @(Get-ChildItem -LiteralPath $haOut -Filter 'GWH_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$haText = ''
+if ($haRep.Count -eq 1) { $haText = [System.IO.File]::ReadAllText($haRep[0].FullName) }
+Check ($haText.Contains('fake report preview') -and $haText.Contains('fake report live') -and $haText.Contains('fake report remove-preview') -and $haText.Contains('ΕΤΟΙΜΟ')) 'L319: one report with the end of the three reports'
+Remove-Item -LiteralPath $haLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'preview'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+$haRuns = & $haLines
+Check ($LASTEXITCODE -eq 12 -and $haRuns.Count -eq 2 -and $haRuns[0].StartsWith('preview|') -and $haRuns[1].StartsWith('remove-preview|')) 'L319: a preview that stops: no live, the test Worker is still deleted (exit 12)'
+Remove-Item -LiteralPath $haLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_FAIL = 'live'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+$haRuns = & $haLines
+$haRep = @(Get-ChildItem -LiteralPath $haOut -Filter 'GWH_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$haText = ''
+if ($haRep.Count -eq 1) { $haText = [System.IO.File]::ReadAllText($haRep[0].FullName) }
+Check ($LASTEXITCODE -eq 12 -and $haRuns.Count -eq 3 -and $haRuns[2].StartsWith('remove-preview|') -and $haText.Contains('ΣΤΑΜΑΤΗΣΕ στο live (κωδικός 20)')) 'L319: a live that stops (e.g. PRICE): the report says so, the test Worker is deleted'
+$env:GW_FAKE_FAIL = ''
+# L360: a live that went up with a ΠΡΟΒΛΗΜΑ line in its checks (exit 26): the test Worker is deleted and the end says
+# «ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ» with exit 26, never a plain «Αποτέλεσμα: ΕΤΟΙΜΟ».
+Remove-Item -LiteralPath $haLog -Force -ErrorAction SilentlyContinue
+$env:GW_FAKE_WARN = 'live'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step apply -Apply -ToolDir $haDir -OutDir $haOut -NoClipboard -Approve 'EGKRINO HUB ALL' | Out-Null
+$haCode = $LASTEXITCODE
+$haRuns = & $haLines
+$haRep = @(Get-ChildItem -LiteralPath $haOut -Filter 'GWH_HUB_ALL_APPLY_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+$haText = ''
+if ($haRep.Count -eq 1) { $haText = [System.IO.File]::ReadAllText($haRep[0].FullName) }
+Check ($haCode -eq 26 -and $haRuns.Count -eq 3 -and $haRuns[2].StartsWith('remove-preview|') -and $haText.Contains('live: ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ (κωδικός 26)') -and $haText.Contains('Αποτέλεσμα: ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ') -and -not $haText.Contains('Αποτέλεσμα: ΕΤΟΙΜΟ - ')) ('L360: a live with a ΠΡΟΒΛΗΜΑ check ends ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ (exit 26), the test Worker is deleted; exit ' + $haCode)
+$env:GW_FAKE_WARN = ''
+# L360: the real gwh-hub-v2.ps1 counts the ΠΡΟΒΛΗΜΑ lines of its live checks (exit 26) and asks a new page again after a 404.
+$hv2Text = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gwh-hub-v2.ps1'))
+Check ($hv2Text.Contains('Finish 26') -and $hv2Text.Contains('ΕΤΟΙΜΟ ΜΕ ΠΡΟΒΛΗΜΑ') -and $hv2Text.Contains("`$liveProblems = @(`$L | Select-Object -Skip `$liveFrom") -and $hv2Text.Contains("Get-WebNew (`$GrUrl + '/blog/?gwcheck=' + `$stamp) 'GR' '' `$isLive")) 'L360: the live step counts its ΠΡΟΒΛΗΜΑ lines (exit 26) and asks the new blog again after a 404'
+$env:GW_FAKE_LOG = ''
+& $exe -NoProfile -ExecutionPolicy Bypass -File $haTool -Step check -OutDir $haOut -NoClipboard | Out-Null
+Check ($LASTEXITCODE -eq 0) 'L319: the real gwh-hub-v2.ps1 is there and its 3 phrases are found'
+Remove-Item -LiteralPath $haw -Recurse -Force -ErrorAction SilentlyContinue
 
 # L131: sites-update-all.ps1 - the 13 sites and the Group with ONE approval (owner, 14 Nov 2026). Fake site tools record
 # what they are asked; the real tools must ask exactly the phrases the batch passes them.
@@ -8576,6 +9402,250 @@ if ($isWin) {
     New-Item -ItemType Directory -Path $pmNo -Force | Out-Null
     & $exe -NoProfile -ExecutionPolicy Bypass -File $pmTool -Source $pmNo -HomeDir $pmHome -OutDir $pmOut -NoClipboard -NoAntivirusCheck | Out-Null
     Check ($LASTEXITCODE -eq 3) 'gw-pc-move without the backup drive: exit 3, nothing copied (L376)'
+# 8z. gw-notify.ps1 and gw-notify-setup.ps1 (end-of-command notifications, owner 27 Nov 2026, lessons L240)
+Write-Host 'gw-notify.ps1'
+$gnTool = Join-Path (Join-Path $repo 'tools') 'gw-notify.ps1'
+$gnSetup = Join-Path (Join-Path $repo 'tools') 'gw-notify-setup.ps1'
+$gnText = [System.IO.File]::ReadAllText($gnTool)
+Check (-not ($gnText -match '(?m)^\s*exit\b') -and -not ($gnText -match '\$ErrorActionPreference\s*=\s*.Stop.')) 'gw-notify: no exit and no Stop, so it never stops or changes the command that calls it'
+$gnDry = Join-Path $work 'gn-dry.txt'
+function Gn-Dry { if (Test-Path -LiteralPath $gnDry) { $x = [System.IO.File]::ReadAllText($gnDry, [System.Text.Encoding]::UTF8); Remove-Item -LiteralPath $gnDry -Force; return @($x.Split("`n")) }; return @() }
+& $exe -NoProfile -ExecutionPolicy Bypass -File $gnTool -Name 'Τεστ εντολή' -Code 0 -Quiet -NoPopup -DryRunFile $gnDry | Out-Null
+$gnLines = @(Gn-Dry)
+Check ($LASTEXITCODE -eq 0 -and $gnLines.Count -eq 1 -and $gnLines[0] -eq ('Gear World ' + [char]0x2013 + ' Τεστ εντολή: ΕΤΟΙΜΟ')) 'gw-notify: code 0 gives «Gear World – <name>: ΕΤΟΙΜΟ», exit 0'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $gnTool -Name 'Τεστ εντολή' -Code 5 -Quiet -NoPopup -DryRunFile $gnDry | Out-Null
+$gnLines = @(Gn-Dry)
+Check ($LASTEXITCODE -eq 0 -and $gnLines.Count -eq 1 -and $gnLines[0].EndsWith('Τεστ εντολή: ΣΦΑΛΜΑ')) 'gw-notify: code 5 gives ΣΦΑΛΜΑ and still exits 0'
+& $exe -NoProfile -ExecutionPolicy Bypass -File $gnTool -Name 'x' -Phone -Quiet -NoPopup -TopicFile (Join-Path $work 'gn-none\ntfy-topic.dat') -DryRunFile $gnDry | Out-Null
+$gnLines = @(Gn-Dry)
+Check ($LASTEXITCODE -eq 0 -and $gnLines.Count -eq 1) 'gw-notify -Phone without a topic: sends nothing, exit 0'
+$gnRules = [System.IO.File]::ReadAllText((Join-Path $repo 'CLAUDE.md'))
+Check ($gnRules.Contains("gw-notify.ps1'; if (Test-Path `$nf) { powershell -NoProfile -ExecutionPolicy Bypass -File `$nf -Name") -and -not $gnRules.Contains('-Failed:')) 'CLAUDE.md: the notify line for every command (with -Code, not -Failed:)'
+if ($isWin) {
+    Write-Host 'gw-notify-setup.ps1 (DPAPI)'
+    $gnHome = Join-Path $work 'gn-home'
+    $gnTools = Join-Path $gnHome 'gear-world-tools'
+    $gnSec = Join-Path $gnHome 'gear-world-secrets'
+    $gnRep = Join-Path $gnHome 'gear-world-reports'
+    $gnArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $gnSetup, '-ToolsDir', $gnTools, '-SecretsDir', $gnSec, '-OutDir', $gnRep, '-NoClipboard', '-NoNotify', '-NoWait', '-NoTest')
+    function Gn-Report { $f = @(Get-ChildItem -LiteralPath $gnRep -File -Filter 'NOTIFY_SETUP_*.txt' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1); if ($f.Count -eq 1) { return [System.IO.File]::ReadAllText($f[0].FullName, [System.Text.Encoding]::UTF8) }; return '' }
+    function Gn-Topic { $p = Join-Path $gnSec 'ntfy-topic.dat'; if (-not (Test-Path -LiteralPath $p)) { return '' }; $s = ConvertTo-SecureString ([System.IO.File]::ReadAllText($p).Trim()); return [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)) }
+    & $exe @gnArgs | Out-Null
+    Check ($LASTEXITCODE -eq 0 -and (Gn-Report).Contains('Μόνο ανάγνωση') -and -not (Test-Path -LiteralPath $gnTools) -and -not (Test-Path -LiteralPath $gnSec)) 'notify setup read-only: exit 0, plan only, nothing written'
+    & $exe @gnArgs -Apply -Approve 'ΕΓΚΡΙΝΩ ΕΙΔΟΠΟΙΗΣΗ' | Out-Null
+    Check ($LASTEXITCODE -eq 1 -and -not (Test-Path -LiteralPath $gnSec)) 'notify setup with a wrong phrase: exit 1, nothing written'
+    Start-Sleep -Milliseconds 1100
+    $gnScreen = (& $exe @gnArgs -Apply -Approve 'egkrino eidopoihseis ntfy' 2>&1 | Out-String)
+    $gnT1 = Gn-Topic
+    $gnRep1 = Gn-Report
+    Check ($LASTEXITCODE -eq 0 -and $gnRep1.Contains('ΕΤΟΙΜΟ: οι ειδοποιήσεις στήθηκαν')) 'notify setup with the phrase (Latin form): exit 0'
+    Check ((Test-Path -LiteralPath (Join-Path $gnTools 'gw-notify.ps1')) -and (Get-FileHash -LiteralPath (Join-Path $gnTools 'gw-notify.ps1')).Hash -eq (Get-FileHash -LiteralPath $gnTool).Hash) 'notify setup: gw-notify.ps1 copied to gear-world-tools'
+    Check ($gnT1 -match '^gw(-[a-hj-km-np-z2-9]{4}){5}$') 'notify setup: a random topic gw-xxxx-xxxx-xxxx-xxxx-xxxx without i, l, o, 0, 1'
+    Check ($gnScreen.Contains($gnT1) -and -not $gnRep1.Contains($gnT1) -and -not ($gnRep1 -match 'gw(-[a-z0-9]{4}){5}')) 'notify setup: the topic is shown on the screen only, never in the report'
+    Check (-not ([System.IO.File]::ReadAllText((Join-Path $gnSec 'ntfy-topic.dat'))).Contains($gnT1)) 'notify setup: the topic file is encrypted (DPAPI)'
+    Start-Sleep -Milliseconds 1100
+    & $exe @gnArgs -Apply -Approve 'ΕΓΚΡΙΝΩ ΕΙΔΟΠΟΙΗΣΕΙΣ NTFY' | Out-Null
+    Check ($LASTEXITCODE -eq 0 -and (Gn-Topic) -eq $gnT1 -and @(Get-ChildItem -LiteralPath $gnTools -Filter 'gw-notify.ps1.bak-*').Count -eq 1) 'notify setup again: same topic (the phone stays subscribed), old script backed up'
+    Start-Sleep -Milliseconds 1100
+    & $exe @gnArgs -Apply -Approve 'ΕΓΚΡΙΝΩ ΕΙΔΟΠΟΙΗΣΕΙΣ NTFY' -NewTopic | Out-Null
+    $gnT2 = Gn-Topic
+    Check ($LASTEXITCODE -eq 0 -and $gnT2 -ne $gnT1 -and $gnT2 -match '^gw(-[a-z0-9]{4}){5}$' -and @(Get-ChildItem -LiteralPath $gnSec -Filter 'ntfy-topic.dat.bak-*').Count -eq 1) 'notify setup -NewTopic: a new topic, the old file backed up'
+    Start-Sleep -Milliseconds 1100
+    $gnScreen = (& $exe @gnArgs -ShowTopic 2>&1 | Out-String)
+    Check ($LASTEXITCODE -eq 0 -and $gnScreen.Contains($gnT2) -and -not (Gn-Report).Contains($gnT2)) 'notify setup -ShowTopic: on the screen, not in the report'
+    $gnFile = Join-Path $gnSec 'ntfy-topic.dat'
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $gnTool -Name 'Εισαγωγή Priority A 12345' -Code 0 -Phone -Quiet -NoPopup -TopicFile $gnFile -DryRunFile $gnDry | Out-Null
+    $gnLines = @(Gn-Dry)
+    $gnSent = ''
+    $gnJson = $null
+    if ($gnLines.Count -eq 3) { $gnSent = $gnLines[1] + "`n" + $gnLines[2]; try { $gnJson = ($gnLines[2] | ConvertFrom-Json) } catch { } }
+    Check ($LASTEXITCODE -eq 0 -and $gnLines.Count -eq 3 -and $gnLines[1] -eq 'https://ntfy.sh' -and $gnJson -and $gnJson.topic -eq $gnT2 -and $gnJson.title -eq 'Gear World' -and ([string]$gnJson.message) -match '^Τελείωσε \d\d:\d\d$') 'gw-notify -Phone: to ntfy.sh, only «Τελείωσε HH:mm» with the title Gear World'
+    Check (-not $gnSent.Contains('Priority') -and -not $gnSent.Contains('12345')) 'gw-notify -Phone: never the command name or its numbers'
+    & $exe -NoProfile -ExecutionPolicy Bypass -File $gnTool -Name 'x' -Code 3 -Phone -Quiet -NoPopup -TopicFile $gnFile -DryRunFile $gnDry | Out-Null
+    $gnLines = @(Gn-Dry)
+    $gnJson = $null
+    if ($gnLines.Count -eq 3) { try { $gnJson = ($gnLines[2] | ConvertFrom-Json) } catch { } }
+    Check ($LASTEXITCODE -eq 0 -and $gnJson -and ([string]$gnJson.message) -match '^Σφάλμα \d\d:\d\d$') 'gw-notify -Phone with code 3: only «Σφάλμα HH:mm»'
+}
+
+# 62. gwh-pc-refresh.ps1 (owner, 25 Dec 2026, L377: the Hub folder of GW-PC came from the 12:03 backup and the Hub went
+# live from the laptop at 13:26): the Hub folder of this computer brought to live-baseline.txt, each file checked by its
+# sha256 (Windows only). Fake files only, never the network (-RawDir, -LiveCommit).
+if ($isWin) {
+    Write-Host 'gwh-pc-refresh.ps1'
+    $prTool = Join-Path (Join-Path $repo 'tools') 'gwh-pc-refresh.ps1'
+    $prRoot = Join-Path $work 'pr'
+    $prHub = Join-Path $prRoot 'hub'
+    $prRaw = Join-Path $prRoot 'raw'
+    $prOut = Join-Path $prRoot 'out'
+    $prWork = Join-Path $prRoot 'work'
+    function Pr-Write([string]$path, [string]$text) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
+        [System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false)))
+    }
+    function Pr-Sha([string]$path) { return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant() }
+    Pr-Write (Join-Path $prRaw 'zz-pr-worker.js') 'export default 2;'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\index.html') '<p>live</p>'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\new.jpg') 'JPG2'
+    $prBase = Join-Path $prRoot 'live-baseline.txt'
+    $prRows = @('# test baseline', '# path | bytes | sha256 | kind')
+    foreach ($rel in @('zz-pr-worker.js', 'public/zz-pr/index.html', 'public/zz-pr/new.jpg')) {
+        $prF = Join-Path $prRaw ($rel.Replace('/', '\'))
+        $prRows += ('{0} | {1} | {2} | file' -f $rel, (Get-Item -LiteralPath $prF).Length, (Pr-Sha $prF))
+    }
+    [System.IO.File]::WriteAllLines($prBase, $prRows)
+    # The Hub folder one version behind: an older worker and page, a new picture missing, a file the live no longer has.
+    Pr-Write (Join-Path $prHub 'wrangler.toml') 'name = "gear-world-hub"'
+    Pr-Write (Join-Path $prHub 'zz-pr-worker.js') 'export default 1;'
+    Pr-Write (Join-Path $prHub 'public\zz-pr\index.html') '<p>old</p>'
+    Pr-Write (Join-Path $prHub 'public\zz-pr\gone.css') 'a{}'
+    function Run-Pr([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $prTool, '-HubDir', $prHub, '-BaselineFile', $prBase, '-OutDir', $prOut, '-WorkDir', $prWork, '-LiveCommit', ('cd' * 20), '-RawDir', $prRaw, '-NoClipboard') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Pr-Report {
+        $f = @(Get-ChildItem -LiteralPath $prOut -Filter 'GWH_PC_REFRESH_*.txt' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName, [System.Text.Encoding]::UTF8)
+    }
+    $prOld = Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')
+    $prToml = Pr-Sha (Join-Path $prHub 'wrangler.toml')
+    Check ((Run-Pr @()) -eq 0 -and (Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq $prOld -and (Pr-Report).Contains('3 αρχεία πίσω ή λείπουν, 1 αρχεία') -and (Pr-Report).Contains('public/zz-pr/new.jpg: λείπει εδώ')) 'gwh-pc-refresh check: the files behind, missing and extra; nothing changes (L377)'
+    Check ((Run-Pr @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB ALL')) -eq 1 -and (Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq $prOld) 'gwh-pc-refresh with the wrong phrase: exit 1, nothing changes (L377)'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\new.jpg') 'JPG-WRONG'
+    Check ((Run-Pr @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB PC SYNC')) -eq 13 -and (Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq $prOld -and -not (Test-Path -LiteralPath (Join-Path $prHub 'public\zz-pr\new.jpg'))) 'gwh-pc-refresh: a live file with another sha256 stops everything, nothing written (L377)'
+    Pr-Write (Join-Path $prRaw 'public\zz-pr\new.jpg') 'JPG2'
+    Check ((Run-Pr @('-Apply', '-Approve', 'egkrino hub pc sync')) -eq 0 -and (Pr-Report).Contains('ΕΤΟΙΜΟ')) 'gwh-pc-refresh with approval: done (L377)'
+    Check ((Pr-Sha (Join-Path $prHub 'zz-pr-worker.js')) -eq (Pr-Sha (Join-Path $prRaw 'zz-pr-worker.js')) -and (Pr-Sha (Join-Path $prHub 'public\zz-pr\index.html')) -eq (Pr-Sha (Join-Path $prRaw 'public\zz-pr\index.html')) -and (Test-Path -LiteralPath (Join-Path $prHub 'public\zz-pr\new.jpg')) -and -not (Test-Path -LiteralPath (Join-Path $prHub 'public\zz-pr\gone.css')) -and (Pr-Sha (Join-Path $prHub 'wrangler.toml')) -eq $prToml) 'gwh-pc-refresh: the folder is exactly the live version, wrangler.toml untouched (L377)'
+    $prBk = @(Get-ChildItem -LiteralPath $prWork -Recurse -File -Filter 'zz-pr-worker.js' -ErrorAction SilentlyContinue)
+    $prBkCss = @(Get-ChildItem -LiteralPath $prWork -Recurse -File -Filter 'gone.css' -ErrorAction SilentlyContinue)
+    Check ($prBk.Count -eq 1 -and (Pr-Sha $prBk[0].FullName) -eq $prOld -and $prBkCss.Count -eq 1) 'gwh-pc-refresh: the old files and the extra file are kept in the backup folder first (L377)'
+    Check ((Run-Pr @()) -eq 0 -and (Pr-Report).Contains('είναι ήδη ίδιος με το live')) 'gwh-pc-refresh again: nothing to do (L377)'
+    Remove-Item -LiteralPath (Join-Path $prHub 'wrangler.toml') -Force
+    Check ((Run-Pr @()) -eq 2) 'gwh-pc-refresh without the Hub folder: exit 2 (L377)'
+}
+
+# 63. gw-backup-db.ps1 (L378: the sites line's gw-backup, kept for -OnlyDatabases, L342/L343) with a fake home, a fake drive folder and a fake wrangler (Windows only: runs .cmd files and robocopy)
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'gw-backup-db.ps1 (fake home and wrangler)'
+    $bTool = Join-Path (Join-Path $repo 'tools') 'gw-backup-db.ps1'
+    $bHome = Join-Path $work 'bk-home'
+    $bTarget = Join-Path $work 'bk-drive\GearWorldBackup'
+    $bState = Join-Path $work 'bk-state'
+    $bBin = Join-Path $work 'bk-bin'
+    New-Item -ItemType Directory -Path $bState, $bBin -Force | Out-Null
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\worker.js') 'export default {}'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\.dev.vars') 'X=1'
+    Write-Utf8 (Join-Path $bHome 'gear-world-hub\node_modules\pkg\index.js') '// package'
+    Write-Utf8 (Join-Path $bHome 'construction-gear-world-engine\backups\note.txt') 'bookmark'
+    Write-Utf8 (Join-Path $bHome 'sporty-gear-world\wrangler.jsonc') '{}'
+    Write-Utf8 (Join-Path $bHome 'Documents\private.txt') 'not gear world'
+    Write-Utf8 (Join-Path $bHome 'Downloads\GW_AWIN_BULK_ARCHIVE\AWIN_1_2.csv.gz') 'feed'
+    Write-Utf8 (Join-Path $bHome 'Downloads\48473-retail-en_GB.csv.gz') 'google feed'
+    Write-Utf8 (Join-Path $bHome 'Downloads\holiday.jpg') 'photo'
+    $bNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'echo %* | findstr /C:"d1 list" >nul && goto d1list',
+        'echo %* | findstr /C:"sqlite_master" >nul && goto schema',
+        'echo %* | findstr /C:"price_log" >nul && goto keyed',
+        'echo %* | findstr /C:"MIN(rowid)" >nul && goto range',
+        'echo %* | findstr /C:"BETWEEN" >nul && goto rows',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':d1list',
+        'echo [{"uuid":"x","name":"test-db"},{"uuid":"y","name":"test-db2"}]',
+        'exit /b 0',
+        ':keyed',
+        'node "%GW_FAKE_STATE%\fake-keyed.js" %*',
+        'exit /b %ERRORLEVEL%',
+        ':schema',
+        'echo [{"results":[{"type":"table","name":"price_log","tbl_name":"price_log","sql":"CREATE TABLE price_log (site TEXT, day TEXT, PRIMARY KEY (site, day)) WITHOUT ROWID"},{"type":"table","name":"products","tbl_name":"products","sql":"CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT)"},{"type":"table","name":"products_fts","tbl_name":"products_fts","sql":"CREATE VIRTUAL TABLE products_fts USING fts5(name)"},{"type":"table","name":"products_fts_data","tbl_name":"products_fts_data","sql":"CREATE TABLE products_fts_data(id INTEGER PRIMARY KEY, block BLOB)"}],"success":true}]',
+        'exit /b 0',
+        ':range',
+        'echo [{"results":[{"a":1,"b":5,"n":5}],"success":true}]',
+        'exit /b 0',
+        ':rows',
+        'echo [{"results":[{"_rowid":1,"id":1,"name":"Drill"}],"success":true}]',
+        'exit /b 0'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $bBin 'npx.cmd'), $bNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    # L343: a table WITHOUT ROWID of 2,600 rows (keys site, day; Greek and a euro in the rows), answered page by page by
+    # the key the tool sends (BETWEEN the last key and X'FF', without the last key), and no rowid.
+    $fakeKeyed = @(
+        'const a = process.argv.slice(2).join(" ");',
+        'if (/MIN\(rowid\)/.test(a)) { process.stderr.write("no such column: rowid"); process.exit(1); }',
+        'if (/pragma_table_info/.test(a)) { process.stdout.write(JSON.stringify([{ results: [{ name: "site" }, { name: "day" }], success: true }])); process.exit(0); }',
+        'const rows = [];',
+        'for (const site of ["agw", "gr-Ελλάδα"]) for (let i = 0; i < 1300; i++) rows.push({ site, day: "d" + String(i).padStart(5, "0"), note: "Ελλάδα €" });',
+        'const cmp = (x, y) => (x.site < y.site ? -1 : x.site > y.site ? 1 : x.day < y.day ? -1 : x.day > y.day ? 1 : 0);',
+        'rows.sort((x, y) => Buffer.compare(Buffer.from(x.site), Buffer.from(y.site)) || cmp(x, y));',
+        'const lim = Number((a.match(/LIMIT (\d+)/) || [])[1] || 0);',
+        'const m = a.match(/BETWEEN \(CAST\(X.([0-9A-F]+). AS TEXT\), CAST\(X.([0-9A-F]+). AS TEXT\)\) AND \(X.FF., X.FF.\) AND \(site, day\) != /);',
+        'if (/[<>]/.test(a) || !lim || (/WHERE/.test(a) && !m)) { process.stderr.write("bad query: " + a); process.exit(1); }',
+        'let from = 0;',
+        'if (m) { const k = { site: Buffer.from(m[1], "hex").toString("utf8"), day: Buffer.from(m[2], "hex").toString("utf8") }; from = rows.findIndex(r => r.site === k.site && r.day === k.day) + 1; }',
+        'process.stdout.write(JSON.stringify([{ results: rows.slice(from, from + lim), success: true }]));'
+    ) -join "`n"
+    [System.IO.File]::WriteAllText((Join-Path $bState 'fake-keyed.js'), $fakeKeyed + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    $oldPath = $env:PATH
+    $env:PATH = $bBin + ';' + $oldPath
+    $env:GW_FAKE_STATE = $bState
+    function Run-B([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $bTool, '-Target', $bTarget, '-HomeDir', $bHome, '-AllowSystemDrive', '-SkipGitHub', '-PageRows', '3', '-NoClipboard') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    try {
+        $drive = ([string]$env:SystemDrive).TrimEnd(':').ToUpper()
+        Check ((Run-B @()) -eq 0 -and -not (Test-Path -LiteralPath $bTarget)) 'backup without -Apply: writes nothing'
+        $rep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Select-Object -Last 1)
+        $rt = $(if ($rep.Count) { [System.IO.File]::ReadAllText($rep[0].FullName) } else { '' })
+        Check ($rt.Contains('gear-world-hub') -and $rt.Contains('test-db') -and $rt.Contains('ΕΓΚΡΙΝΩ BACKUP ' + $drive) -and -not $rt.Contains('Documents')) 'backup plan: Gear World folders and databases, not other folders'
+        Check ((Run-B @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ BACKUP Q')) -eq 1 -and -not (Test-Path -LiteralPath $bTarget)) 'backup with the wrong phrase: writes nothing'
+        Check ((Run-B @('-Apply', '-Approve', ('egkrino backup ' + $drive))) -eq 0) 'backup with approval: exit 0'
+        $f = Join-Path $bTarget 'files'
+        Check ((Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js')) -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\.dev.vars')) -and (Test-Path -LiteralPath (Join-Path $f 'construction-gear-world-engine\backups\note.txt'))) 'backup: Gear World folders copied'
+        Check (Test-Path -LiteralPath (Join-Path $f 'sporty-gear-world\wrangler.jsonc')) 'backup: a new site folder (sporty-gear-world) is copied too'
+        Check (-not (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\node_modules')) -and -not (Test-Path -LiteralPath (Join-Path $f 'Documents'))) 'backup: node_modules and other folders skipped'
+        Check ((Test-Path -LiteralPath (Join-Path $f 'Downloads\GW_AWIN_BULK_ARCHIVE\AWIN_1_2.csv.gz')) -and (Test-Path -LiteralPath (Join-Path $f 'Downloads\48473-retail-en_GB.csv.gz')) -and -not (Test-Path -LiteralPath (Join-Path $f 'Downloads\holiday.jpg'))) 'backup: Awin feeds copied, other downloads not'
+        $d = Join-Path $bTarget 'd1\test-db'
+        Check ((Test-Path -LiteralPath (Join-Path $d 'products-0001.json')) -and (Test-Path -LiteralPath (Join-Path $d 'products-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $d 'products_fts_data-0001.json'))) 'backup: table rows in pages, search index tables skipped'
+        Check (([System.IO.File]::ReadAllText((Join-Path $d 'schema.sql'))).Contains('CREATE VIRTUAL TABLE products_fts')) 'backup: schema has every table'
+        # L343: Windows PowerShell 5.1 gave the JSON list of databases as ONE object, so 18 databases became one name.
+        Check ($rt.Contains('2 βάσεις: test-db, test-db2')) 'backup plan: every database of the list on its own (L343)'
+        Check ((Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\schema.sql')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\test-db2\products-0001.json'))) 'backup: the second database is copied too (L343)'
+        $calls = [System.IO.File]::ReadAllText((Join-Path $bState 'calls.log'))
+        Check (-not ($calls -match '(?i)INSERT|UPDATE|DELETE|DROP|deploy|time-travel restore')) 'backup: databases only read'
+        Check (Test-Path -LiteralPath (Join-Path $bTarget 'README-RESTORE.txt')) 'backup: restore instructions written'
+        # L343: the table WITHOUT ROWID in pages by its key: every row once, the Greek and the euro written right (UTF-8).
+        $kp = @(Get-ChildItem -LiteralPath $d -Filter 'price_log-*.json' | Sort-Object Name)
+        if ($kp.Count -lt 2) {
+            # What the tool said about the table, so a failure on Windows shows why.
+            $bkRep = @(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)
+            if ($bkRep.Count) { foreach ($ln in [System.IO.File]::ReadAllLines($bkRep[0].FullName)) { if ($ln -match 'ΠΡΟΒΛΗΜΑ|price_log') { Write-Host ('    report: ' + $ln) } } }
+            foreach ($ln in @([System.IO.File]::ReadAllLines((Join-Path $bState 'calls.log')) | Where-Object { $_ -match 'price_log' } | Select-Object -Last 4)) { Write-Host ('    call: ' + $ln) }
+        }
+        $kRows = @(); foreach ($kf in $kp) { $kRows += @((ConvertFrom-Json ([System.IO.File]::ReadAllText($kf.FullName)) | ForEach-Object { $_ })[0].results | ForEach-Object { $_ }) }
+        $kUnique = @($kRows | ForEach-Object { $_.site + '|' + $_.day } | Sort-Object -Unique)
+        Check ($kp.Count -ge 2 -and $kRows.Count -eq 2600 -and $kUnique.Count -eq 2600) ('backup: a table WITHOUT ROWID in pages by its key, every row once (L343): {0} pages, {1} rows, {2} unique' -f $kp.Count, $kRows.Count, $kUnique.Count)
+        $greek = [string]([char]0x0395) + [char]0x03BB + [char]0x03BB + [char]0x03AC + [char]0x03B4 + [char]0x03B1 + ' ' + [char]0x20AC
+        Check ($kp.Count -gt 0 -and [System.IO.File]::ReadAllText($kp[-1].FullName, [System.Text.Encoding]::UTF8).Contains($greek)) 'backup: Greek letters and the euro written right (wrangler read as UTF-8, L343)'
+        $rt2 = [System.IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)[0].FullName)
+        Check ($rt2.Contains('test-db.price_log: 2600') -and -not $rt2.Contains('ΠΡΟΒΛΗΜΑ')) 'backup report: the keyed table with its rows, no problem (L343)'
+        # L343: -OnlyDatabases: only that database, no folders, feeds or GitHub.
+        $bOnly = Join-Path $work 'bk-drive2\GearWorldBackup'
+        $oc = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -PageRows 3 -NoClipboard -OnlyDatabases 'test-db2' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc = $LASTEXITCODE
+        Check ($oc -eq 0 -and (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db2\price_log-0001.json')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'files'))) 'backup -OnlyDatabases: only that database, no folders (L343)'
+        $oc2 = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -NoClipboard -OnlyDatabases 'no-such-db' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc2 = $LASTEXITCODE
+        Check ($oc2 -eq 2) 'backup -OnlyDatabases with a database that does not exist: nothing, exit 2 (L343)'
+        Remove-Item -LiteralPath (Join-Path $bHome 'gear-world-hub\worker.js')
+        Check ((Run-B @('-Apply', '-Approve', ('ΕΓΚΡΙΝΩ BACKUP ' + $drive), '-SkipDatabases')) -eq 0 -and (Test-Path -LiteralPath (Join-Path $f 'gear-world-hub\worker.js'))) 'backup again: a file deleted on the PC stays on the drive'
+    } finally {
+        $env:PATH = $oldPath
+        Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+    }
 }
 
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue

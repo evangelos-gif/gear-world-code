@@ -16,7 +16,7 @@
                 with -KeepGoing too, and the Hub runs even when a site failed (the Hub reads each site's answers, whatever
                 its version). Exit 12 when anything failed; the report says what.
   -BackupDatabases 'gear-world-prices,mega-stores-gear-world-catalog' (owner, 23 Dec 2026, lessons L368: «ola me mia
-                egrisi»): after the sites and the Hub, whatever happened to them, tools/gw-backup.ps1 -OnlyDatabases copies
+                egrisi»): after the sites and the Hub, whatever happened to them, tools/gw-backup-db.ps1 -OnlyDatabases copies
                 ONLY those databases to -BackupTarget (default D:\GearWorldBackup; L343, read-only for Cloudflare). The one
                 phrase is then ΕΓΚΡΙΝΩ ALL UPDATES ΚΑΙ HUB ΚΑΙ BACKUP <drive letter>; the phrase without the backup is not
                 enough. A failed backup changes nothing on the sites or the Hub; the report says so (exit 12).
@@ -112,7 +112,7 @@ Say ''
 if ($HubRef -notmatch '^[0-9a-f]{40}$') { Say 'ΠΡΟΒΛΗΜΑ: λείπει η έκδοση του Hub (-HubRef, 40 χαρακτήρες). Δεν αλλάζω τίποτα. Στείλε στο Claude την εντολή που έτρεξες.' 'Magenta'; Finish 2 }
 $batch = Join-Path $ToolDir 'sites-update-all.ps1'
 $runner = Join-Path $ToolDir 'gw-run.ps1'
-$backupTool = Join-Path $ToolDir 'gw-backup.ps1'
+$backupTool = Join-Path $ToolDir 'gw-backup-db.ps1'   # L378: the keyed database backup of the sites line
 if ($backupDbs.Count -gt 0) {
     $badDb = @($backupDbs | Where-Object { $_ -cnotmatch '^[a-z0-9\-]{2,60}$' })
     if ($badDb.Count -gt 0 -or -not $backupLetter) { Say ('ΠΡΟΒΛΗΜΑ: λάθος βάση ή δίσκος για το backup ({0} · {1}). Δεν αλλάζω τίποτα.' -f ($backupDbs -join ', '), $BackupTarget) 'Magenta'; Finish 2 }
@@ -125,7 +125,7 @@ $here = Split-Path -Leaf (Split-Path -Parent $PSScriptRoot)
 Say 'Πλάνο (με αυτή τη σειρά, ένα-ένα):'
 Say ('  1. Τα 13 sites και η Group (sites-update-all.ps1, 20 βήματα, έκδοση {0}): κάθε site με το δικό του αντίγραφο, πρώτα ο έλεγχος έκδοσης L156· σταματά στο πρώτο πρόβλημα.' -f $here)
 Say ('  2. ΜΟΝΟ αν το 1 τελειώσει ΕΤΟΙΜΟ: το Hub από την έκδοση {0} (gwh-hub-all): preview, live -AfterPreview, σβήσιμο του preview (πάντα), με όλους τους ελέγχους του Hub.' -f $HubRef)
-if ($backupDbs.Count -gt 0) { Say ('  3. Μετά, ό,τι κι αν γίνει στα 1 και 2: backup ΜΟΝΟ των βάσεων {0} στο {1} (gw-backup.ps1 -OnlyDatabases, L343): μόνο ανάγνωση στο Cloudflare, γράφει μόνο στον δίσκο.' -f ($backupDbs -join ', '), $BackupTarget) }
+if ($backupDbs.Count -gt 0) { Say ('  3. Μετά, ό,τι κι αν γίνει στα 1 και 2: backup ΜΟΝΟ των βάσεων {0} στο {1} (gw-backup-db.ps1 -OnlyDatabases, L343, L378): μόνο ανάγνωση στο Cloudflare, γράφει μόνο στον δίσκο.' -f ($backupDbs -join ', '), $BackupTarget) }
 Say '  Η D1 των sites, οι εισαγωγές και ο gwh-sitemap ΔΕΝ αλλάζουν.'
 
 if ($Step -eq 'check' -or -not $Apply) {

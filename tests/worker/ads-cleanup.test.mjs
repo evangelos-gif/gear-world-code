@@ -231,17 +231,35 @@ test('the Hub: no shop, partner, sponsor or basket wording in any page, script o
   assert.match(readFileSync(`${PUB}/hub-v2.css`, 'utf8'), /\.gwh2-deal-retailer\{/);
 });
 
-test('the Hub legal pages say what is there: no affiliate links on the Hub, who runs it, honest dates', () => {
+test('the Hub legal pages say what is there: no affiliate links on the Hub (since L222), who runs it, honest dates', () => {
   const disc = readFileSync(`${PUB}/affiliate-disclosure/index.html`, 'utf8');
-  // 9/11/2026 (L107): the links of the sites go through Awin or CJ, so the date moved on with the text.
-  assert.match(disc, /<p class="lg-updated">Last updated: 9 November 2026<\/p>/);
-  assert.match(disc, /The Hub itself has no affiliate links and no paid placements\./);
-  assert.match(disc, /take you to pages of the Gear World sites, never straight to a retailer/);
+  // 9/11/2026 (L107): the links of the sites go through Awin or CJ, so the date moved on with the text. 17/11/2026
+  // (L176): from L121 (14/11/2026) the "Featured pick" card of the home page was a Sovrn Commerce link straight to the
+  // retailer, so the pages named that one exception. 24/11/2026 (L222): Sovrn turned the Hub down and the card went, so
+  // "The Hub itself has no affiliate links" is true again, and the date moved on with the text.
+  assert.match(disc, /<p class="lg-updated">Last updated: 24 November 2026<\/p>/);
+  assert.match(disc, /never straight to a retailer\. The Hub itself has no affiliate links and no paid placements\. On a Gear World site/);
+  assert.ok(!/Sovrn|Featured pick|one exception/.test(disc), 'no Sovrn card any more');
+  assert.match(disc, /\(search results, gift guides, deals and the site cards\) take you to pages of the Gear World sites, never straight to a retailer/);
+  // The card and its words are gone from the home page (L222).
+  const home = readFileSync(`${PUB}/index.html`, 'utf8');
+  assert.ok(!/data-gwh2="featured|Featured pick|sovrn/i.test(home), 'no Featured pick card');
+  for (const page of ['privacy', 'cookies', 'about']) {
+    assert.ok(!/Sovrn|Featured pick/.test(readFileSync(`${PUB}/${page}/index.html`, 'utf8')), `${page}: no Sovrn`);
+  }
+  assert.match(readFileSync(`${PUB}/cookies/index.html`, 'utf8'), /and the affiliate network \(Awin, or for a few retailers CJ\), may set their own cookies\./);
+  assert.match(readFileSync(`${PUB}/about/index.html`, 'utf8'), /we may earn a commission through the Awin and CJ affiliate networks\.<\/p>/);
   const priv = readFileSync(`${PUB}/privacy/index.html`, 'utf8');
-  // 8/11/2026 (L106): the sign-up forms use Cloudflare Turnstile, so the date moved on with the text.
-  assert.match(priv, /<p class="lg-updated">Last updated: 9 November 2026<\/p>/);
+  // 8/11/2026 (L106): the sign-up forms use Cloudflare Turnstile, so the date moved on with the text; 17/11/2026 (L175,
+  // L176): the language line and "outside the UK and the European Economic Area"; 20/11/2026 (L180): a search written
+  // as a sentence may be read by Cloudflare Workers AI (live 17/11/2026 21:19, so the date stays 17 November).
+  // 18/11/2026: the small sign-up window and "Remind me on 27 Nov" (L182). 24/11/2026: no Sovrn link any more (L222).
+  assert.match(priv, /<p class="lg-updated">Last updated: 26 December 2026<\/p>/); // L373: notifications
+  assert.match(priv, /Searches in a language other than English, or written as a sentence, may be read by Cloudflare Workers AI, inside our hosting provider, to translate them into English and to find the product, any price limit and who it is for\./);
   assert.match(priv, /also use Cloudflare Turnstile/);
   assert.match(priv, /The Hub itself has no affiliate links; the links to retailers on those sites go through the Awin affiliate network, or for a few retailers through CJ \(Commission Junction\)\./);
+  assert.match(priv, /the <a href="https:\/\/www\.awin\.com\/gb\/privacy">Awin privacy policy<\/a> and the <a href="https:\/\/www\.cj\.com\/legal\/privacy">CJ privacy policy<\/a>\./);
+  assert.ok(!/sovrn|Featured pick/i.test(priv), 'no Sovrn privacy policy any more');
   const terms = readFileSync(`${PUB}/terms/index.html`, 'utf8');
   assert.match(terms, /<p class="lg-updated">Last updated: 7 November 2026<\/p>/);
   assert.match(terms, /operated by Gear World \(run by Evangelos Kalogerakis, United Kingdom\)/);
@@ -283,10 +301,10 @@ test('the Hub deals slides speak of the retailers\' codes only while one runs, o
   }
   assert.equal(h.hasRealDeals(deals, true, at('2026-12-28')), true);
   assert.equal(h.hasRealDeals(deals, false, at('2026-12-28')), false);
-  // The winter slide is named after the season, like the others ("... across 13 Gear Worlds"), never "sales".
-  assert.equal(h.strings.salesTitle[0], 'After Christmas across 13 Gear Worlds');
+  // The winter slide is named after the season, like the others ("... across 13 sites", L336), never "sales".
+  assert.equal(h.strings.salesTitle[0], 'After Christmas across 13 sites'); // L336: sites, never Gear Worlds
   for (const k of ['salesTitle', 'salesEyebrow']) {
-    assert.equal(h.strings[k].length, 11);
+    assert.equal(h.strings[k].length, 12);
     for (const t of h.strings[k]) assert.ok(!/sale|soldes|saldi|rebajas|saldos|uitverkoop|ulje|reduceri|распродаж|εκπτώσ|Schlussverkauf/i.test(t), `${k}: ${t}`);
   }
   // The button of the seasonal video follows the same rule.
@@ -301,8 +319,8 @@ test('the Hub: styles.css (not loaded by the page) keeps no rule of the sponsore
   assert.ok(!/gwh-business|sponsor|shop/i.test(css));
   const index = readFileSync(`${PUB}/index.html`, 'utf8');
   assert.ok(!/\/styles\.css/.test(index), 'the page does not load styles.css');
-  assert.ok(index.includes('/translations.js?v=20261108-cleanup1'), 'translations.js');
-  assert.ok(/\/hub-v2\.css\?v=(20261108-cleanup1|20261109-compliance\d+)/.test(index), 'hub-v2.css (a later version since L107)');
+  assert.ok(/\/translations\.js\?v=(20261108-cleanup1|20261114-badges\d+|20261117-lang\d+|20261120-search\d+|20261201-pl\d+|20261207-look\d+|20261210-gr\d+|20261213-shop\d+|20261218-sites1)/.test(index), 'translations.js (a later version since L153, L175, L180)');
+  assert.ok(/\/hub-v2\.css\?v=(20261108-cleanup1|20261109-compliance\d+|20261116-stores\d+|20261120-popup\d+|20261123-mega\d+|20261123-app\d+|20261207-look\d+|20261217-app\d+)/.test(index), 'hub-v2.css (a later version since L107; L166 the Stores card; L218 the Google Play row)');
   assert.ok(!/partner/i.test(index));
 });
 
@@ -311,17 +329,28 @@ test('the Hub sitemap has /about/ (owner, 7/11/2026); the tools ask this release
   assert.ok(body.includes('<loc>https://gearworldhub.com/about/</loc>'));
   const hubTool = readFileSync('tools/gwh-hub-v2.ps1', 'utf8');
   // The releases after this one ask their own phrases (L105 robots.txt: HUB ROBOTS; L106 security fixes: HUB SECURITY).
-  // L107 Google Ads compliance: HUB COMPLIANCE (live 9/11/2026). L109 gift guide prices: HUB GUIDE PRICES.
-  assert.ok(hubTool.includes("$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES PREVIEW'") && hubTool.includes("$PhraseLive = 'ΕΓΚΡΙΝΩ HUB GUIDE PRICES LIVE'"));
-  assert.ok(!/\$Phrase(Preview|Live) = 'ΕΓΚΡΙΝΩ HUB (COMPLIANCE|SECURITY|ROBOTS|CLEANUP|WORDING|ADS|GUIDES|REGISTRY) /.test(hubTool), 'no phrase of an earlier release');
+  // L107 Google Ads compliance: HUB COMPLIANCE (live 9/11/2026). L109 gift guide prices: HUB GUIDE PRICES (live 9/11/2026).
+  // L119 Mitgo verification and guide prices of 13/11/2026: HUB MITGO.
+  // L121 Sovrn Commerce link of 14/11/2026: HUB SOVRN (L119 HUB MITGO live 13/11/2026).
+  // L150 Impact verification of 14/11/2026: HUB IMPACT (L121 HUB SOVRN live 14/11/2026 16:50).
+  // L153 delivery badges of 14/11/2026: HUB BADGES (L150 HUB IMPACT live 14/11/2026 18:48).
+  // L166 Stores of 16/11/2026: HUB STORES (L153 HUB BADGES live 14/11/2026 19:53).
+  // L173 search model of 17/11/2026: HUB AI (L166 HUB STORES live 16/11/2026 20:12).
+  // L180 search typed as a sentence (Idea 9) of 20/11/2026: HUB SEARCH (L173-L177 HUB AI live 17/11/2026 18:39).
+  // L271 (2/12/2026): NO TEMU, after L254 CHRISTMAS DELIVERY of 30/11/2026 (HUB SEARCH: L180 to L252).
+  // L282 (7/12/2026): the new look, HUB LOOK (L271 HUB NO TEMU live 3/12/2026).
+  // L282 (6/12/2026): white first, HUB LIGHT (HUB LOOK live 6/12/2026 13:42).
+  // L293 (10/12/2026): gearworld.gr, HUB GR (HUB LIGHT live 6/12/2026, the Christmas strip L286 9/12/2026).
+  assert.ok(hubTool.includes("$PhrasePreview = 'ΕΓΚΡΙΝΩ HUB GR PREVIEW'") && hubTool.includes("$PhraseLive = 'ΕΓΚΡΙΝΩ HUB GR LIVE'") && hubTool.includes("$PhraseDomain = 'ΕΓΚΡΙΝΩ HUB GR DOMAIN'"));
+  assert.ok(!/\$Phrase(Preview|Live) = 'ΕΓΚΡΙΝΩ HUB (COMPLIANCE|SECURITY|ROBOTS|CLEANUP|WORDING|ADS|GUIDES|GUIDE PRICES|MITGO|SOVRN|IMPACT|BADGES|STORES|REGISTRY|AI|SEARCH|NO TEMU|LOOK|LIGHT) /.test(hubTool), 'no phrase of an earlier release');
   assert.ok(hubTool.includes("$PhraseRemovePreview = 'ΕΓΚΡΙΝΩ HUB REMOVE PREVIEW'"));
   const tests = readFileSync('tests/run-tests.ps1', 'utf8');
-  assert.ok(tests.includes("'egkrino hub guide prices preview'") && tests.includes("'egkrino hub guide prices live'") && !/HUB WORDING|hub wording|HUB CLEANUP|hub cleanup|HUB ROBOTS|hub robots|hub security (preview|live)|hub compliance (preview|live)/.test(tests));
+  assert.ok(tests.includes("'egkrino hub gr preview'") && tests.includes("'egkrino hub gr live'") && !/HUB LIGHT (PREVIEW|LIVE)|hub light (preview|live)|HUB LOOK (PREVIEW|LIVE)|hub look (preview|live)|HUB NO TEMU (PREVIEW|LIVE)|hub no temu (preview|live)|CHRISTMAS DELIVERY (PREVIEW|LIVE)|christmas delivery (preview|live)|HUB WORDING|hub wording|HUB CLEANUP|hub cleanup|HUB ROBOTS|hub robots|hub security (preview|live)|hub compliance (preview|live)|hub guide prices (preview|live)|hub mitgo (preview|live)|hub sovrn (preview|live)|hub impact (preview|live)|hub badges (preview|live)|hub stores (preview|live)|hub ai (preview|live)|HUB AI (PREVIEW|LIVE)/.test(tests));
   const sitesTool = readFileSync('tools/ads-fixes-sites.ps1', 'utf8');
   assert.ok(sitesTool.includes("$Phrase = 'ΕΓΚΡΙΝΩ ADS FIXES'"));
   assert.ok(sitesTool.includes("'Browse by category'") && sitesTool.includes('data-i18n-keep="0"'), 'the live check looks for the L103 wording');
   // Colours the owner can tell apart (lessons L35): no red or green in the report.
   assert.ok(!/-ForegroundColor (Green|Red)|'(Green|Red)'/.test(sitesTool));
-  assert.ok(readFileSync('tools/gwh-sitemap.ps1', 'utf8').includes('13 σελίδες'));
+  assert.ok(readFileSync('tools/gwh-sitemap.ps1', 'utf8').includes('15 σελίδες')); // L254: the live sitemap had 14, the new one 15
   assert.match(readFileSync('docs/LESSONS.md', 'utf8'), /\n\| L103 \|/);
 });

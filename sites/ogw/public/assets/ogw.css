@@ -1,0 +1,270 @@
+/* Mega Stores Gear World: gift guides, the same family look as the Gear World sites (navy and gold).
+   Blue and gold only carry meaning (the owner's colour vision, lessons L35). No scripts. */
+:root { --page: #0a1222; --deep: #060b16; --panel: #0f1b30; --line: #22344f; --text: #e8edf5; --text-2: #a9b6c8; --gold: #f2b84b; --link: #6cc8ff; --gutter: 16px; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--page); color: var(--text); font: 400 1rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; }
+a { color: var(--link); }
+a:hover { color: #fff; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.skip { position: absolute; left: -9999px; top: 0; }
+.skip:focus { left: 8px; top: 8px; z-index: 10; padding: 8px 12px; background: var(--gold); color: var(--deep); }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; }
+h1 { font-size: clamp(1.8rem, 1.3rem + 2.2vw, 2.8rem); color: #fff; max-width: 24ch; }
+h2 { font-size: clamp(1.3rem, 1.15rem + .7vw, 1.8rem); color: var(--gold); }
+h3 { font-size: 1.1rem; }
+p { margin: 0 0 1em; }
+.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 var(--gutter); }
+.top { background: var(--deep); border-bottom: 1px solid var(--line); }
+.top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: #fff; text-decoration: none; font-weight: 700; font-size: 1.05rem; letter-spacing: .02em; }
+.brand img { flex: none; }
+.top-row { flex-wrap: wrap; }
+.top-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.top-link { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 600; text-decoration: none; }
+.top-link:hover { background: var(--gold); color: var(--deep); }
+.hero { background: linear-gradient(135deg, #0d1e3b, #0a1222 60%); border-bottom: 1px solid var(--line); padding: 40px 0 32px; }
+.hero-small { padding: 28px 0 24px; }
+.eyebrow { color: var(--gold); font-weight: 600; font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; }
+.eyebrow a { color: var(--gold); }
+.lede { color: #dbe3ee; max-width: 70ch; font-size: 1.05rem; }
+.count { display: inline-block; margin: 6px 0 0; padding: 8px 14px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 700; }
+.section { padding-top: 28px; padding-bottom: 4px; }
+.note { padding: 14px 16px; max-width: 80ch; background: #0f2747; border: 1px solid var(--link); border-radius: 10px; }
+.note p { margin: 0 0 .5em; }
+.note p:last-child { margin: 0; }
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); list-style: none; margin: 0; padding: 0; }
+.card { padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.card h3 a { color: #fff; text-decoration: none; }
+.card h3 a:hover { color: var(--gold); }
+.card p { color: var(--text-2); margin: 0; }
+.ideas, .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.idea, .steps li { padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.idea h2, .steps h2 { font-size: 1.15rem; }
+.idea p { color: var(--text-2); }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+.btn-market { background: var(--gold); color: var(--deep); }
+.btn-market:hover { background: #ffd27a; color: var(--deep); }
+.btn-gw { border: 1px solid var(--link); color: var(--link); }
+.btn-gw:hover { background: var(--link); color: var(--deep); }
+.ticks { list-style: none; margin: 0; padding: 0; max-width: 80ch; }
+.ticks li { position: relative; padding: 0 0 12px 28px; }
+.ticks li::before { content: "\2713"; position: absolute; left: 0; color: var(--gold); font-weight: 700; }
+.gw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.gw-list a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; }
+.foot { margin-top: 40px; padding: 24px 0; background: var(--deep); border-top: 1px solid var(--line); color: var(--text-2); font-size: .9rem; }
+.foot-links { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 0 20px; }
+.foot-links a { display: inline-flex; align-items: center; min-height: 40px; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.foot-links a:hover { color: var(--gold); }
+.prose { max-width: 760px; }
+.prose h1 { max-width: none; }
+.prose h2 { font-size: 1.25rem; margin-top: 1.2em; }
+.prose ul { padding-left: 1.2em; }
+.prose li { margin-bottom: .5em; }
+.updated { color: var(--text-2); }
+/* Stores (lessons L191): store cards on the home page, product cards on a store page, the Amazon page. Logos are the
+   stores' own files on a white tile, never stretched, cropped or recoloured; without one a text badge. */
+.section-lede { color: var(--text-2); max-width: 80ch; }
+.stores { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); list-style: none; margin: 0; padding: 0; }
+.store-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.store-card:hover, .store-card:focus-within { border-color: var(--gold); }
+.store-card h3 { margin: 0; }
+.store-card p { margin: 0; color: var(--text-2); }
+.store-link { color: #fff; text-decoration: none; }
+.store-link::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.store-link:hover { color: var(--gold); }
+.store-mark { display: flex; align-items: center; min-height: 64px; }
+.store-logo { display: inline-flex; align-items: center; justify-content: center; height: 64px; padding: 4px 10px; background: #fff; border-radius: 8px; }
+.store-logo img { display: block; height: 56px; width: auto; max-width: 168px; object-fit: contain; }
+.store-logo-lg { height: 84px; flex: none; }
+.store-logo-lg img { height: 76px; }
+/* A 120x60 logo (the Linkwise panel's, L221) at its own size, never enlarged. */
+.store-logo-lg img[height="60"] { height: 60px; }
+.store-badge { display: inline-flex; align-items: center; min-height: 48px; padding: 6px 14px; background: #fff; color: var(--deep); border-radius: 8px; font-weight: 800; font-size: 1.15rem; letter-spacing: .01em; }
+.store-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin: 4px 0 0; padding: 0; }
+.store-thumbs li { aspect-ratio: 1; background: #fff; border-radius: 8px; overflow: hidden; }
+.store-thumbs img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.store-meta { margin-top: auto !important; font-size: .9rem; color: var(--gold) !important; font-weight: 600; }
+.store-title { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: .5em; }
+.store-title h1 { margin: 0; }
+.pcards { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+.pcard { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.pcard-photo { display: block; aspect-ratio: 1; background: #fff; border-radius: 8px; overflow: hidden; }
+.pcard-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.pcard-name { margin: 4px 0 0; font-size: .95rem; line-height: 1.35; color: #fff; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pcard p { margin: 0; font-size: .85rem; color: var(--text-2); }
+.pcard-brand { font-weight: 600; color: var(--text) !important; }
+.pcard-btn { margin-top: auto; min-height: 44px; padding: 8px 10px; font-size: .88rem; line-height: 1.25; text-align: center; }
+.empty { padding: 14px 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--text-2); max-width: 80ch; }
+.site-links { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; }
+.site-links li { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.site-links a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; }
+.amz-guides { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 14px; }
+.amz-guide { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.amz-photo { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; object-fit: cover; }
+.amz-body { padding: 16px; }
+.amz-body h2 { font-size: 1.2rem; }
+.amz-body h2 a { color: #fff; }
+.amz-body > p { color: var(--text-2); }
+.amz-mark img { max-height: 40px; width: auto; }
+.amz-ideas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.amz-ideas li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+.amz-idea { font-weight: 600; }
+.btn-sm { min-height: 40px; padding: 0 12px; font-size: .9rem; }
+@media (min-width: 640px) { .pcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .pcards { grid-template-columns: repeat(4, minmax(0, 1fr)); } .amz-guides { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 900px) { .hero { padding: 64px 0 48px; } .ideas { grid-template-columns: 1fr 1fr; } }
+/* Languages (lessons L24, L195): the sites' menu look (globe, the language's own name, a gold caret) as a list of
+   links that opens without a script (<details>). */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.prefs { background: #050912; border-bottom: 1px solid var(--line); }
+.prefs-row { display: flex; justify-content: flex-end; align-items: center; padding-top: 6px; padding-bottom: 6px; }
+.lang-menu { position: relative; }
+.lang-current { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 30px 0 10px; font-weight: 600; font-size: .92rem; color: var(--text); background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23f2b84b'/%3E%3C/svg%3E") no-repeat right 10px center; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; list-style: none; }
+.lang-current::-webkit-details-marker { display: none; }
+.lang-current:hover, .lang-menu[open] .lang-current { border-color: var(--gold); }
+.pref-icon { flex: none; color: var(--gold); }
+.lang-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 180px; margin: 0; padding: 6px; list-style: none; background: var(--panel); border: 1px solid var(--gold); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
+.lang-list a { display: flex; align-items: center; min-height: 40px; padding: 0 10px; border-radius: 6px; color: var(--text); text-decoration: none; font-weight: 600; }
+.lang-list a:hover { background: #17294a; color: #fff; }
+.lang-list a[aria-current] { color: var(--gold); }
+.lang-list a[aria-current]::after { content: "\2713"; margin-left: auto; padding-left: 12px; }
+/* The Hub strip and the footer link (like the sites' hub strip, L174, L195). */
+.hub-strip { background: linear-gradient(90deg, #0d1e3b, #10284d 50%, #0d1e3b); border-top: 1px solid var(--line); }
+.hub-row { display: flex; align-items: center; justify-content: center; gap: 8px 18px; flex-wrap: wrap; padding-top: 9px; padding-bottom: 9px; text-align: center; }
+.hub-name { color: var(--gold); font-weight: 600; font-size: .78rem; letter-spacing: .18em; text-transform: uppercase; }
+.hub-tagline { color: #fff; font-weight: 600; }
+.hub-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--gold); border-radius: 999px; color: var(--gold); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.hub-link:hover { background: var(--gold); color: var(--deep); }
+.foot-hub a { display: inline-flex; align-items: center; min-height: 40px; color: var(--gold); font-weight: 600; }
+.amz-tr { color: var(--text-2); }
+.lang-note { padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text-2); }
+@media (max-width: 620px) {
+  .hub-row { flex-wrap: nowrap; justify-content: space-between; gap: 10px; padding-top: 5px; padding-bottom: 5px; text-align: left; }
+  .hub-tagline { display: none; }
+  .hub-name { font-size: .72rem; letter-spacing: .12em; }
+  .hub-link { font-size: .88rem; padding: 0 12px; white-space: nowrap; }
+}
+/* Black Friday (owner, 18 Nov 2026, lessons L188, L195): a countdown worked out on the server (nothing moves), the
+   dates, the stores that have started and their codes. Blue and gold only (L35). */
+.bf { scroll-margin-top: 12px; }
+.bf h2 { margin-bottom: .3em; }
+.bf-count { display: inline-flex; align-items: baseline; gap: .35em; flex-wrap: wrap; margin: 0 0 .4em; padding: 10px 18px; background: #0f2747; border: 2px solid var(--gold); border-radius: 12px; color: #fff; font-size: clamp(1.25rem, 1rem + 1.4vw, 1.9rem); font-weight: 800; line-height: 1.2; }
+.bf-num { color: var(--gold); font-size: 1.5em; line-height: 1; }
+.bf-dates { color: var(--gold); font-weight: 700; }
+.bf-sub { margin-top: 1.2em; font-size: 1.2rem; color: #fff; }
+.bf-started { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); list-style: none; margin: 0 0 16px; padding: 0; }
+.bf-store { display: flex; flex-direction: column; gap: 6px; padding: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.bf-store-name { margin: 0; font-size: 1.15rem; color: #fff; }
+.bf-store p { margin: 0; }
+.bf-when { color: var(--gold); font-weight: 600; }
+.bf-sites { color: var(--text-2); font-size: .92rem; }
+.bf-sites a { color: var(--link); }
+.bf-own a { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; }
+.bf-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 0; }
+.promo-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); list-style: none; margin: 8px 0 12px; padding: 0; }
+.bf-store .promo-list { grid-template-columns: 1fr; margin-bottom: 0; }
+.promo-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: #0c1628; border: 1px dashed var(--gold); border-radius: 10px; }
+.promo-card p { margin: 0; }
+.promo-store { font-weight: 800; color: #fff; }
+.promo-campaign { color: var(--text-2); font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; }
+.promo-code-label { color: var(--text-2); font-size: .9rem; }
+.promo-code strong { color: var(--gold); font-size: 1.1rem; letter-spacing: .06em; }
+.promo-offer { color: #fff; font-weight: 600; }
+.promo-valid { color: var(--text-2); font-size: .9rem; }
+.promo-link { display: inline-flex; align-items: center; min-height: 40px; font-weight: 600; }
+.promo-note { color: var(--text-2); max-width: 80ch; font-size: .92rem; }
+.store-codes h2 { font-size: 1.25rem; }
+/* A store's own announced perk (lessons L281): on its card and at the top of its page, in the dashed gold box of the codes. */
+.store-perk { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: #0c1628; border: 1px dashed var(--gold); border-radius: 8px; }
+.store-card .store-perk .promo-offer { color: #fff; font-weight: 600; }
+.store-card .store-perk .promo-valid { font-size: .85rem; }
+.store-perks .promo-list { margin-top: 0; }
+/* The buttons on the right of the home page's hero (owner, 21 Nov 2026, lessons L208): the countdown, the stores, the
+   gift guides and the first guides, each a link. Under the text on a phone, two per row. Blue and gold only (L35). */
+.hero-grid { display: grid; gap: 22px; }
+.jumps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; list-style: none; margin: 0; padding: 0; }
+.jumps li { display: flex; }
+.jump-wide { grid-column: 1 / -1; }
+.jump { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; width: 100%; min-height: 64px; padding: 10px 34px 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: #fff; font-weight: 700; line-height: 1.25; text-decoration: none; }
+.jump::after { content: "\2192"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--gold); font-weight: 700; }
+.jump:hover, .jump:focus-visible { background: #13284a; border-color: var(--gold); color: #fff; }
+.jump-label { font-size: .98rem; hyphens: auto; -webkit-hyphens: auto; }
+.jump-meta { color: var(--text-2); font-size: .85rem; font-weight: 600; }
+.jump-bf { min-height: 76px; background: #0f2747; border: 2px solid var(--gold); }
+.jump-bf .jump-label { font-size: clamp(1.2rem, 1rem + .9vw, 1.6rem); font-weight: 800; }
+.jump-bf .jump-meta { color: var(--gold); }
+.jump-num { color: var(--gold); font-size: 1.35em; line-height: 1; }
+#stores, #guides { scroll-margin-top: 12px; }
+@media (min-width: 900px) { .hero-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: center; } }
+/* The home page starts with the countdown (owner, 4 Dec 2026, lessons L279): the page's h1 is the small gold line, then
+   the buttons across the page, three per row on a computer. */
+.hero-grid.hero-start { gap: 14px; }
+.hero-start h1.eyebrow { max-width: none; margin: 0; line-height: 1.4; }
+@media (min-width: 900px) { .hero-grid.hero-start { grid-template-columns: minmax(0, 1fr); gap: 16px; } .hero-start .jumps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* The Gear World app on Google Play (lessons L218): Google's own badge, unchanged, with clear space of a quarter of its
+   height around it. Hidden on iPhone and iPad (also an iPad that asks for desktop pages): only their Safari knows
+   -webkit-touch-callout. */
+.app-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 18px 0 0; }
+.hero-grid > .app-bar { grid-column: 1 / -1; margin: 0; }
+.app-text { margin: 0; max-width: 44ch; color: #dbe3ee; }
+.app-name { color: var(--gold); font-weight: 700; }
+.app-badge { display: inline-flex; padding: 0; line-height: 0; }
+.app-badge img { display: block; height: 60px; width: auto; }
+@media (max-width: 699px) { .app-text { flex-basis: 100%; font-size: .95rem; } .app-badge img { height: 54px; } }
+@supports (-webkit-touch-callout: none) { .app-bar { display: none; } }
+/* The showcase of a store (lessons L221): sets of products that go together and gift ideas; a price only on the pages
+   of the 5 big Linkwise stores on /gr/, from the store's own feed (.sc-price, L227).
+   Phone first: one set per row, its products side by side; ideas one per row, two or three on wider screens. */
+.sc-sets, .sc-ideas, .sc-items { list-style: none; margin: 0; padding: 0; }
+.sc-sets { display: grid; gap: 14px; }
+.sc-set, .sc-idea { padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.sc-set h3, .sc-idea h3 { margin: 0 0 4px; color: #fff; }
+.sc-line { margin: 0 0 10px; color: var(--text-2); font-size: .92rem; }
+.sc-items { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sc-item { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.sc-photo { display: block; aspect-ratio: 1; background: #fff; border-radius: 8px; overflow: hidden; }
+.sc-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sc-name { margin: 0; font-size: .82rem; line-height: 1.3; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* The store's own price from its Linkwise feed, with the time it was read (L227): plain text, no colour of its own. */
+.sc-price { margin: 0; font-size: .95rem; font-weight: 700; color: #fff; }
+.sc-when { display: block; font-size: .75rem; font-weight: 400; color: var(--text-2); }
+.sc-link { margin-top: auto; display: inline-flex; align-items: center; min-height: 44px; font-size: .85rem; font-weight: 600; }
+.sc-ideas { display: grid; gap: 14px; }
+.sc-idea .sc-item { height: auto; max-width: 260px; }
+@media (min-width: 640px) { .sc-ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .sc-sets { grid-template-columns: 1fr 1fr; } .sc-ideas { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* The catalogue of a big Linkwise store (lessons L228): its own categories and one page of its products, one store per
+   page. Phone first: two products side by side, four on wider screens; text, never a colour of its own. */
+.cat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.cat-list li { padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.cat-list a { font-weight: 600; }
+.cat-n { display: block; font-size: .8rem; color: var(--text-2); }
+/* L231: the categories of a store as photo cards, like the other Gear World sites (the photo is one of its products) */
+.cat-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 720px) { .cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1100px) { .cat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cat-tile { display: flex; flex-direction: column; height: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: var(--text); text-decoration: none; transition: border-color .15s ease, transform .15s ease; }
+.cat-tile img, .cat-tile .cat-noimg { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: contain; background: #fff; padding: 10px; box-sizing: border-box; }
+.cat-tile .cat-noimg { background: linear-gradient(135deg, #13243f, #0a1222); padding: 0; }
+.cat-text { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; min-width: 0; }
+.cat-name { font-weight: 700; line-height: 1.2; color: var(--gold); overflow-wrap: anywhere; }
+.cat-count { color: var(--text-2); font-size: .85rem; }
+.cat-tile:hover { border-color: var(--gold); }
+@media (prefers-reduced-motion: no-preference) { .cat-tile:hover { transform: translateY(-2px); } }
+.cat-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 760px) { .cat-items { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cat-item { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+.cat-brand { margin: 0; font-size: .78rem; color: var(--text-2); }
+.cat-pages { margin-top: 16px; }
+/* The search of every page (L278): one line under the brand on a phone, beside the menu on a wide screen; no script. */
+.site-search { display: flex; gap: 6px; flex: 1 1 100%; min-width: 0; }
+.site-search input { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--text); font: inherit; }
+.site-search input::placeholder { color: var(--text-2); }
+.site-search button { flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--gold); color: var(--deep); font: inherit; font-weight: 700; cursor: pointer; }
+.site-search button:hover { background: #ffd27a; }
+@media (min-width: 900px) { .site-search { flex: 0 1 360px; } }
+.search-none { padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.from-guide { margin: 8px 0 0; font-size: .9rem; }
+.search-hub .btn { display: inline-flex; }

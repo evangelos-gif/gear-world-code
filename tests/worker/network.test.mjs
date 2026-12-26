@@ -7,7 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createWorker } from '../../src/engine.js';
 import { GEAR_WORLDS, networkFor } from '../../promos/network.js';
 
-const NOT_SHOPS = new Set(['group', 'gwh']);
+const NOT_SHOPS = new Set(['group', 'gwh', 'ogw']);
 const codes = readdirSync('sites').filter(c => !NOT_SHOPS.has(c) && existsSync(`sites/${c}/site.config.js`));
 
 test('the shared list has every Gear World site of sites/, with its own name and domain, and nothing else', async () => {
@@ -23,7 +23,8 @@ test('the shared list has every Gear World site of sites/, with its own name and
 
 test('the order is the order of the Hub home page', () => {
   const hub = readFileSync('sites/gwh/public/index.html', 'utf8');
-  const order = [...new Set((hub.match(/https:\/\/[a-z]+gearworld\.com\//g) || []))];
+  // L192: the Mega Stores bar above the worlds links to megastoresgearworld.com, a guides site that is not in this list.
+  const order = [...new Set((hub.match(/https:\/\/[a-z]+gearworld\.com\//g) || []))].filter(u => u !== 'https://megastoresgearworld.com/');
   assert.deepEqual(GEAR_WORLDS.map(w => w.url), order);
 });
 

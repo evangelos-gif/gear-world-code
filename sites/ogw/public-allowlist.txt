@@ -1,0 +1,53 @@
+# Files allowed in public/ (lessons L04).
+_headers
+assets/ogw.css
+assets/logo.svg
+assets/favicon.svg
+# The stores' own logos (Awin advertiser profiles, copied unchanged, lessons L191).
+assets/logos/joybuy.png
+assets/logos/tooled-up.png
+assets/logos/my-tool-shed.png
+assets/logos/pchub-uk.png
+assets/logos/gs-workwear.jpg
+assets/logos/back-to-the-office.png
+# The Greek stores' programme logos of the Linkwise panel, copied unchanged (lessons L221).
+assets/logos/kouzinika-gr.png
+assets/logos/katoikein-gr.png
+assets/logos/minipini-gr.png
+assets/logos/xxxl-leo-gr.png
+assets/logos/casualshoes-gr.png
+assets/logos/parex-gr.jpg
+assets/logos/tsakiris-mallas-gr.png
+# The programme logos of the Linkwise panel of the 5 direct stores (lessons L226): the panel's pixels, without the
+# editor's notes inside the file (Adobe XMP and Exif, GIMP and time stamps).
+assets/logos/kotsovolos-gr.png
+assets/logos/public-gr.png
+assets/logos/sephora-gr.png
+assets/logos/e-shop-gr.jpg
+assets/logos/ab-gr.png
+# Our own photos of the Gear Worlds (the Hub's, sites/gwh/public/hub-<code>.jpg) for the Amazon page.
+assets/worlds/agw.jpg
+assets/worlds/bgw.jpg
+assets/worlds/cgw.jpg
+assets/worlds/ggw.jpg
+assets/worlds/hgw.jpg
+assets/worlds/kgw.jpg
+assets/worlds/mgw.jpg
+assets/worlds/pgw.jpg
+assets/worlds/sgw.jpg
+assets/worlds/tgw.jpg
+assets/worlds/vgw.jpg
+assets/worlds/wgw.jpg
+assets/worlds/zgw.jpg
+# Google's own "Get it on Google Play" badges, unchanged, one per language (lessons L218).
+assets/app/google-play-en.png
+assets/app/google-play-el.png
+assets/app/google-play-de.png
+assets/app/google-play-it.png
+assets/app/google-play-es.png
+assets/app/google-play-fr.png
+assets/app/google-play-nl.png
+assets/app/google-play-pl.png
+assets/app/google-play-pt.png
+assets/app/google-play-ro.png
+assets/app/google-play-ru.png

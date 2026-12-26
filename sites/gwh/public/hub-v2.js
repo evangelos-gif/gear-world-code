@@ -1,129 +1,154 @@
 /* Gear World Hub V2 ("Συνδυασμός", 27/10/2026): campaigns with arrows, photo button, gift finder, deals and the
    search dock of the phone. It only adds to the page: search, voice, camera, sign-up and consent keep their own
    scripts. Nothing moves, blinks or turns by itself: slides change only with the arrows (lessons L35: no red or
-   green). Texts of the 11 languages are here; the older texts stay in translations.js. */
+   green). Texts of the 12 languages are here; the older texts stay in translations.js. */
 (() => {
   "use strict";
 
-  const LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU"];
+  const LOCALES = ["en-GB", "el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "ru-RU", "pl-PL"];
 
   // One line per text, in the order of LOCALES. {name} is filled in by the page.
   const T = {
-    lead: ["Type it, say it or take a photo. We search all 13 Gear Worlds at once.", "Γράψτε το, πείτε το ή φωτογραφίστε το. Ψάχνουμε σε όλα τα 13 Gear Worlds μαζί.", "Tippen, sprechen oder fotografieren. Wir durchsuchen alle 13 Gear Worlds auf einmal.", "Tapez-le, dites-le ou prenez-le en photo. Nous cherchons dans les 13 Gear Worlds à la fois.", "Scrivilo, dillo o fotografalo. Cerchiamo in tutti i 13 Gear Worlds insieme.", "Escríbelo, dilo o hazle una foto. Buscamos en los 13 Gear Worlds a la vez.", "Escreva, diga ou tire uma foto. Pesquisamos nos 13 Gear Worlds ao mesmo tempo.", "Typ het, zeg het of maak een foto. We zoeken in alle 13 Gear Worlds tegelijk.", "Shkruaje, thuaje ose bëji një foto. Kërkojmë në të 13 Gear Worlds njëherësh.", "Scrieți, spuneți sau faceți o fotografie. Căutăm în toate cele 13 Gear Worlds deodată.", "Напишите, скажите или сфотографируйте. Мы ищем сразу во всех 13 Gear Worlds."],
-    photoBtn: ["Search with a photo", "Αναζήτηση με φωτογραφία", "Mit Foto suchen", "Rechercher par photo", "Cerca con una foto", "Buscar con una foto", "Pesquisar com uma foto", "Zoeken met een foto", "Kërko me foto", "Caută cu o fotografie", "Поиск по фото"],
-    dockPhoto: ["Photo", "Φωτογραφία", "Foto", "Photo", "Foto", "Foto", "Foto", "Foto", "Foto", "Foto", "Фото"],
-    popular: ["Popular:", "Δημοφιλή:", "Beliebt:", "Populaire :", "Più cercati:", "Populares:", "Populares:", "Populair:", "Të kërkuarat:", "Populare:", "Популярное:"],
-    navDeals: ["Deals", "Προσφορές", "Angebote", "Offres", "Offerte", "Ofertas", "Ofertas", "Aanbiedingen", "Oferta", "Oferte", "Скидки"],
-    navGifts: ["Gift finder", "Ιδέες δώρων", "Geschenkefinder", "Idées cadeaux", "Trova regali", "Buscador de regalos", "Encontrar presentes", "Cadeauzoeker", "Gjej dhuratë", "Găsește un cadou", "Подбор подарков"],
-    campaigns: ["Campaigns", "Καμπάνιες", "Aktionen", "Campagnes", "Campagne", "Campañas", "Campanhas", "Acties", "Fushata", "Campanii", "Акции"],
-    prev: ["Previous", "Προηγούμενο", "Zurück", "Précédent", "Precedente", "Anterior", "Anterior", "Vorige", "E mëparshmja", "Anterior", "Назад"],
-    next: ["Next", "Επόμενο", "Weiter", "Suivant", "Successivo", "Siguiente", "Seguinte", "Volgende", "Tjetra", "Următor", "Далее"],
-    slideAria: ["Campaign {n} of {total}", "Καμπάνια {n} από {total}", "Aktion {n} von {total}", "Campagne {n} sur {total}", "Campagna {n} di {total}", "Campaña {n} de {total}", "Campanha {n} de {total}", "Actie {n} van {total}", "Fushata {n} nga {total}", "Campania {n} din {total}", "Акция {n} из {total}"],
-    bfEyebrow: ["27–30 NOVEMBER", "27–30 ΝΟΕΜΒΡΙΟΥ", "27.–30. NOVEMBER", "27–30 NOVEMBRE", "27–30 NOVEMBRE", "27–30 DE NOVIEMBRE", "27–30 DE NOVEMBRO", "27 T/M 30 NOVEMBER", "27–30 NËNTOR", "27–30 NOIEMBRIE", "27–30 НОЯБРЯ"],
-    bfTitle: ["Black Friday across 13 Gear Worlds", "Black Friday σε 13 Gear Worlds", "Black Friday in 13 Gear Worlds", "Black Friday dans 13 Gear Worlds", "Black Friday in 13 Gear Worlds", "Black Friday en 13 Gear Worlds", "Black Friday em 13 Gear Worlds", "Black Friday in 13 Gear Worlds", "Black Friday në 13 Gear Worlds", "Black Friday în 13 Gear Worlds", "Чёрная пятница в 13 Gear Worlds"],
-    bfText: ["The retailers' offers in one place, each with its end date.", "Οι προσφορές των καταστημάτων σε ένα μέρος, η καθεμία με την ημερομηνία λήξης της.", "Die Angebote der Händler an einem Ort, jedes mit Enddatum.", "Les offres des marchands au même endroit, chacune avec sa date de fin.", "Le offerte dei negozi in un unico posto, ognuna con la sua data di fine.", "Las ofertas de las tiendas en un solo lugar, cada una con su fecha de fin.", "As ofertas das lojas num só lugar, cada uma com a sua data de fim.", "De aanbiedingen van de winkels op één plek, elk met een einddatum.", "Ofertat e dyqaneve në një vend, secila me datën e mbarimit.", "Ofertele magazinelor într-un singur loc, fiecare cu data de încheiere.", "Предложения магазинов в одном месте, у каждого указан срок."],
-    bfCta: ["See the deals", "Δείτε τις προσφορές", "Angebote ansehen", "Voir les offres", "Vedi le offerte", "Ver las ofertas", "Ver as ofertas", "Bekijk de aanbiedingen", "Shiko ofertat", "Vezi ofertele", "Смотреть предложения"],
-    soonEyebrow: ["BLACK FRIDAY · 27 NOVEMBER", "BLACK FRIDAY · 27 ΝΟΕΜΒΡΙΟΥ", "BLACK FRIDAY · 27. NOVEMBER", "BLACK FRIDAY · 27 NOVEMBRE", "BLACK FRIDAY · 27 NOVEMBRE", "BLACK FRIDAY · 27 DE NOVIEMBRE", "BLACK FRIDAY · 27 DE NOVEMBRO", "BLACK FRIDAY · VANAF 27 NOVEMBER", "BLACK FRIDAY · 27 NËNTOR", "BLACK FRIDAY · 27 NOIEMBRIE", "ЧЁРНАЯ ПЯТНИЦА · 27 НОЯБРЯ"],
-    soonTitle: ["Black Friday is coming", "Έρχεται η Black Friday", "Black Friday kommt bald", "Le Black Friday arrive", "Arriva il Black Friday", "Llega el Black Friday", "A Black Friday está a chegar", "Black Friday komt eraan", "Po vjen Black Friday", "Vine Black Friday", "Скоро Чёрная пятница"],
-    soonText: ["Sign up and hear about the offers first.", "Εγγραφείτε και μάθετε πρώτοι τις προσφορές.", "Melden Sie sich an und erfahren Sie die Angebote zuerst.", "Inscrivez-vous et découvrez les offres en premier.", "Iscriviti e scopri per primo le offerte.", "Suscríbete y entérate de las ofertas antes que nadie.", "Inscreva-se e conheça as ofertas primeiro.", "Schrijf u in en hoor als eerste over de aanbiedingen.", "Regjistrohu dhe mëso i pari për ofertat.", "Abonați-vă și aflați primii despre oferte.", "Подпишитесь и узнавайте о предложениях первыми."],
-    soonCta: ["Tell me first", "Θέλω να μάθω πρώτος", "Zuerst informieren", "Me prévenir", "Avvisami", "Avísame", "Avise-me", "Houd me op de hoogte", "Më njofto", "Anunță-mă", "Сообщить мне"],
-    xmasEyebrow: ["CHRISTMAS", "ΧΡΙΣΤΟΥΓΕΝΝΑ", "WEIHNACHTEN", "NOËL", "NATALE", "NAVIDAD", "NATAL", "KERST", "KRISHTLINDJE", "CRĂCIUN", "РОЖДЕСТВО"],
-    xmasTitle: ["Gifts for everyone, from 13 Gear Worlds", "Δώρα για όλους, από 13 Gear Worlds", "Geschenke für alle, aus 13 Gear Worlds", "Des cadeaux pour tous, dans 13 Gear Worlds", "Regali per tutti, da 13 Gear Worlds", "Regalos para todos, de 13 Gear Worlds", "Presentes para todos, de 13 Gear Worlds", "Cadeaus voor iedereen, uit 13 Gear Worlds", "Dhurata për të gjithë, nga 13 Gear Worlds", "Cadouri pentru toți, din 13 Gear Worlds", "Подарки для всех из 13 Gear Worlds"],
-    xmasText: ["Ideas by person and budget.", "Ιδέες ανά άτομο και budget.", "Ideen nach Person und Budget.", "Des idées par personne et par budget.", "Idee per persona e budget.", "Ideas por persona y presupuesto.", "Ideias por pessoa e orçamento.", "Ideeën per persoon en budget.", "Ide sipas personit dhe buxhetit.", "Idei după persoană și buget.", "Идеи по получателю и бюджету."],
-    xmasCta: ["Find a gift", "Βρείτε δώρο", "Geschenk finden", "Trouver un cadeau", "Trova un regalo", "Encontrar un regalo", "Encontrar um presente", "Vind een cadeau", "Gjej një dhuratë", "Găsește un cadou", "Найти подарок"],
-    halloweenEyebrow: ["HALLOWEEN WEEK", "ΕΒΔΟΜΑΔΑ HALLOWEEN", "HALLOWEEN-WOCHE", "SEMAINE D'HALLOWEEN", "SETTIMANA DI HALLOWEEN", "SEMANA DE HALLOWEEN", "SEMANA DO HALLOWEEN", "HALLOWEENWEEK", "JAVA E HALLOWEEN", "SĂPTĂMÂNA DE HALLOWEEN", "НЕДЕЛЯ ХЭЛЛОУИНА"],
-    halloweenTitle: ["Halloween across 13 Gear Worlds", "Halloween σε 13 Gear Worlds", "Halloween in 13 Gear Worlds", "Halloween dans 13 Gear Worlds", "Halloween in 13 Gear Worlds", "Halloween en 13 Gear Worlds", "Halloween em 13 Gear Worlds", "Halloween in 13 Gear Worlds", "Halloween në 13 Gear Worlds", "Halloween în 13 Gear Worlds", "Хэллоуин в 13 Gear Worlds"],
-    halloweenText: ["Discount codes from retailers listed on Gear World, each with its end date.", "Κωδικοί έκπτωσης από καταστήματα που εμφανίζονται στο Gear World, ο καθένας με ημερομηνία λήξης.", "Rabattcodes von Händlern, die auf Gear World gelistet sind, jeder mit Enddatum.", "Des codes promo de marchands présents sur Gear World, chacun avec sa date de fin.", "Codici sconto da negozi presenti su Gear World, ognuno con la sua data di fine.", "Códigos de descuento de tiendas que aparecen en Gear World, cada uno con su fecha de fin.", "Códigos de desconto de lojas presentes na Gear World, cada um com a sua data de fim.", "Kortingscodes van winkels die op Gear World staan, elk met een einddatum.", "Kode zbritjeje nga dyqanet që shfaqen në Gear World, secili me datë mbarimi.", "Coduri de reducere de la magazine prezente pe Gear World, fiecare cu data de final.", "Промокоды магазинов, представленных на Gear World, у каждого своя дата окончания."],
-    salesEyebrow: ["26 DECEMBER – 15 JANUARY", "26 ΔΕΚΕΜΒΡΙΟΥ – 15 ΙΑΝΟΥΑΡΙΟΥ", "26. DEZEMBER – 15. JANUAR", "26 DÉCEMBRE – 15 JANVIER", "26 DICEMBRE – 15 GENNAIO", "26 DE DICIEMBRE – 15 DE ENERO", "26 DE DEZEMBRO – 15 DE JANEIRO", "26 DECEMBER T/M 15 JANUARI", "26 DHJETOR – 15 JANAR", "26 DECEMBRIE – 15 IANUARIE", "26 ДЕКАБРЯ – 15 ЯНВАРЯ"],
-    salesTitle: ["After Christmas across 13 Gear Worlds", "Μετά τα Χριστούγεννα σε 13 Gear Worlds", "Nach Weihnachten in 13 Gear Worlds", "Après Noël dans 13 Gear Worlds", "Dopo Natale in 13 Gear Worlds", "Después de Navidad en 13 Gear Worlds", "Depois do Natal em 13 Gear Worlds", "Na Kerst in 13 Gear Worlds", "Pas Krishtlindjeve në 13 Gear Worlds", "După Crăciun în 13 Gear Worlds", "После Рождества в 13 Gear Worlds"],
-    fitnessEyebrow: ["JANUARY", "ΙΑΝΟΥΑΡΙΟΣ", "JANUAR", "JANVIER", "GENNAIO", "ENERO", "JANEIRO", "JANUARI", "JANAR", "IANUARIE", "ЯНВАРЬ"],
-    fitnessTitle: ["New year, new routine", "Νέα χρονιά, νέα ρουτίνα", "Neues Jahr, neue Routine", "Nouvelle année, nouvelle routine", "Anno nuovo, nuova routine", "Año nuevo, nueva rutina", "Ano novo, nova rotina", "Nieuw jaar, nieuwe routine", "Vit i ri, rutinë e re", "An nou, rutină nouă", "Новый год — новые привычки"],
-    fitnessText: ["Fitness, running and home gym, from Sporty Gear World.", "Γυμναστική, τρέξιμο και γυμναστήριο στο σπίτι, από το Sporty Gear World.", "Fitness, Laufen und Heimtraining von Sporty Gear World.", "Fitness, course et salle de sport à la maison, avec Sporty Gear World.", "Fitness, corsa e palestra in casa, da Sporty Gear World.", "Fitness, running y gimnasio en casa, en Sporty Gear World.", "Fitness, corrida e ginásio em casa, na Sporty Gear World.", "Fitness, hardlopen en thuis trainen, bij Sporty Gear World.", "Fitnes, vrapim dhe palestër në shtëpi, nga Sporty Gear World.", "Fitness, alergare și sală acasă, de la Sporty Gear World.", "Фитнес, бег и домашний спортзал от Sporty Gear World."],
-    fitnessCta: ["See sport gear", "Δείτε τα αθλητικά", "Sport entdecken", "Voir le sport", "Vedi lo sport", "Ver deporte", "Ver desporto", "Bekijk sport", "Shiko sportin", "Vezi sport", "Смотреть спорт"],
-    valEyebrow: ["VALENTINE'S DAY · 14 FEBRUARY", "ΑΓΙΟΣ ΒΑΛΕΝΤΙΝΟΣ · 14 ΦΕΒΡΟΥΑΡΙΟΥ", "VALENTINSTAG · 14. FEBRUAR", "SAINT-VALENTIN · 14 FÉVRIER", "SAN VALENTINO · 14 FEBBRAIO", "SAN VALENTÍN · 14 DE FEBRERO", "DIA DOS NAMORADOS · 14 DE FEVEREIRO", "VALENTIJNSDAG · 14 FEBRUARI", "SHËN VALENTINI · 14 SHKURT", "ZIUA ÎNDRĂGOSTIȚILOR · 14 FEBRUARIE", "ДЕНЬ СВЯТОГО ВАЛЕНТИНА · 14 ФЕВРАЛЯ"],
-    valTitle: ["Gifts for him and for her", "Δώρα για εκείνον και για εκείνη", "Geschenke für ihn und für sie", "Des cadeaux pour lui et pour elle", "Regali per lui e per lei", "Regalos para él y para ella", "Presentes para ele e para ela", "Cadeaus voor hem en voor haar", "Dhurata për të dashurin dhe të dashurën", "Cadouri pentru el și pentru ea", "Подарки для него и для неё"],
-    allEyebrow: ["13 GEAR WORLDS · ONE SEARCH", "13 GEAR WORLDS · ΜΙΑ ΑΝΑΖΗΤΗΣΗ", "13 GEAR WORLDS · EINE SUCHE", "13 GEAR WORLDS · UNE RECHERCHE", "13 GEAR WORLDS · UNA RICERCA", "13 GEAR WORLDS · UNA BÚSQUEDA", "13 GEAR WORLDS · UMA PESQUISA", "13 GEAR WORLDS · ÉÉN ZOEKOPDRACHT", "13 GEAR WORLDS · NJË KËRKIM", "13 GEAR WORLDS · O SINGURĂ CĂUTARE", "13 GEAR WORLDS · ОДИН ПОИСК"],
-    allTitle: ["13 price-comparison sites, one search", "13 sites σύγκρισης τιμών, μία αναζήτηση", "13 Preisvergleichsseiten, eine Suche", "13 sites de comparaison de prix, une seule recherche", "13 siti di confronto prezzi, una sola ricerca", "13 comparadores de precios, una sola búsqueda", "13 sites de comparação de preços, uma só pesquisa", "13 prijsvergelijkers, één zoekopdracht", "13 faqe krahasimi çmimesh, një kërkim", "13 site-uri de comparare a prețurilor, o singură căutare", "13 сайтов сравнения цен, один поиск"],
-    allText: ["Choose a world or search them all at once.", "Διαλέξτε κόσμο ή ψάξτε σε όλους μαζί.", "Wählen Sie eine Welt oder durchsuchen Sie alle auf einmal.", "Choisissez un monde ou cherchez dans tous à la fois.", "Scegli un mondo o cerca in tutti insieme.", "Elige un mundo o busca en todos a la vez.", "Escolha um mundo ou pesquise em todos ao mesmo tempo.", "Kies een wereld of zoek in alle tegelijk.", "Zgjidh një botë ose kërko në të gjitha njëherësh.", "Alegeți o lume sau căutați în toate deodată.", "Выберите мир или ищите сразу во всех."],
-    allCta: ["Choose a world", "Διαλέξτε κόσμο", "Welt wählen", "Choisir un monde", "Scegli un mondo", "Elegir un mundo", "Escolher um mundo", "Kies een wereld", "Zgjidh një botë", "Alege o lume", "Выбрать мир"],
-    worldsSub: ["13 specialist worlds, one network", "13 εξειδικευμένοι κόσμοι, ένα δίκτυο", "13 Fachwelten, ein Netzwerk", "13 mondes spécialisés, un seul réseau", "13 mondi specializzati, una sola rete", "13 mundos especializados, una sola red", "13 mundos especializados, uma só rede", "13 gespecialiseerde werelden, één netwerk", "13 botë të specializuara, një rrjet", "13 lumi de specialitate, o singură rețea", "13 специализированных миров, одна сеть"],
-    giftDesc: ["Who is it for, and how much do you want to spend? We search the right Gear Worlds.", "Για ποιον είναι και πόσα θέλετε να δώσετε; Ψάχνουμε στα σωστά Gear Worlds.", "Für wen ist es und wie viel möchten Sie ausgeben? Wir suchen in den passenden Gear Worlds.", "Pour qui, et quel budget ? Nous cherchons dans les bons Gear Worlds.", "Per chi è e quanto vuoi spendere? Cerchiamo nei Gear Worlds giusti.", "¿Para quién es y cuánto quieres gastar? Buscamos en los Gear Worlds adecuados.", "Para quem é e quanto quer gastar? Pesquisamos nos Gear Worlds certos.", "Voor wie is het en hoeveel wilt u uitgeven? Wij zoeken in de juiste Gear Worlds.", "Për kë është dhe sa dëshiron të shpenzosh? Kërkojmë në Gear Worlds e duhura.", "Pentru cine este și cât doriți să cheltuiți? Căutăm în Gear Worlds potrivite.", "Для кого подарок и сколько вы готовы потратить? Мы ищем в нужных Gear Worlds."],
-    giftWho: ["For whom?", "Για ποιον;", "Für wen?", "Pour qui ?", "Per chi?", "¿Para quién?", "Para quem?", "Voor wie?", "Për kë?", "Pentru cine?", "Для кого?"],
-    giftBudget: ["Up to how much?", "Μέχρι πόσο;", "Bis wie viel?", "Jusqu'à combien ?", "Fino a quanto?", "¿Hasta cuánto?", "Até quanto?", "Tot hoeveel?", "Deri në sa?", "Până la cât?", "До какой суммы?"],
-    giftAny: ["Any price", "Οποιαδήποτε τιμή", "Jeder Preis", "Tous les prix", "Qualsiasi prezzo", "Cualquier precio", "Qualquer preço", "Elke prijs", "Çdo çmim", "Orice preț", "Любая цена"],
-    giftUpTo: ["Up to {price}", "Έως {price}", "Bis {price}", "Jusqu'à {price}", "Fino a {price}", "Hasta {price}", "Até {price}", "Tot {price}", "Deri në {price}", "Până la {price}", "До {price}"],
-    giftIdeas: ["Ideas:", "Ιδέες:", "Ideen:", "Idées :", "Idee:", "Ideas para regalar:", "Ideias:", "Ideeën:", "Ide:", "Idei:", "Идеи:"],
-    giftGo: ["Show me ideas", "Δείξτε μου ιδέες", "Ideen zeigen", "Voir des idées", "Mostrami idee", "Muéstrame ideas", "Mostrar ideias", "Toon ideeën", "Më trego ide", "Arată-mi idei", "Показать идеи"],
-    giftSearching: ["Looking for ideas...", "Ψάχνουμε ιδέες...", "Wir suchen Ideen...", "Recherche d'idées...", "Cerchiamo idee...", "Buscando ideas...", "A procurar ideias...", "Ideeën zoeken...", "Po kërkojmë ide...", "Căutăm idei...", "Ищем идеи..."],
-    giftNone: ["Nothing found within this budget. Try another idea or a higher price.", "Δεν βρέθηκε κάτι σε αυτό το budget. Δοκιμάστε άλλη ιδέα ή μεγαλύτερη τιμή.", "In diesem Budget nichts gefunden. Probieren Sie eine andere Idee oder einen höheren Preis.", "Rien trouvé dans ce budget. Essayez une autre idée ou un prix plus élevé.", "Niente in questo budget. Prova un'altra idea o un prezzo più alto.", "No hay nada con este presupuesto. Prueba otra idea o un precio más alto.", "Nada encontrado neste orçamento. Experimente outra ideia ou um preço mais alto.", "Niets gevonden binnen dit budget. Probeer een ander idee of een hogere prijs.", "Nuk u gjet asgjë me këtë buxhet. Provo një ide tjetër ose një çmim më të lartë.", "Nu am găsit nimic în acest buget. Încercați altă idee sau un preț mai mare.", "В этом бюджете ничего не найдено. Попробуйте другую идею или цену повыше."],
-    giftError: ["The gift finder is not available right now. Please try again in a moment.", "Η αναζήτηση δώρων δεν είναι διαθέσιμη τώρα. Δοκιμάστε ξανά σε λίγο.", "Der Geschenkefinder ist gerade nicht verfügbar. Bitte versuchen Sie es gleich noch einmal.", "La recherche de cadeaux n'est pas disponible pour le moment. Réessayez dans un instant.", "La ricerca regali non è disponibile ora. Riprova tra poco.", "El buscador de regalos no está disponible ahora. Inténtalo de nuevo en un momento.", "A pesquisa de presentes não está disponível agora. Tente novamente daqui a pouco.", "De cadeauzoeker is nu niet beschikbaar. Probeer het zo opnieuw.", "Kërkimi i dhuratave nuk është i disponueshëm tani. Provo përsëri pas pak.", "Căutarea de cadouri nu este disponibilă acum. Încercați din nou în curând.", "Подбор подарков сейчас недоступен. Попробуйте ещё раз чуть позже."],
-    giftFound: ["{count} ideas · {idea} · {budget}", "{count} ιδέες · {idea} · {budget}", "{count} Ideen · {idea} · {budget}", "{count} idées · {idea} · {budget}", "{count} idee · {idea} · {budget}", "{count} ideas para regalar · {idea} · {budget}", "{count} ideias · {idea} · {budget}", "{count} ideeën · {idea} · {budget}", "{count} ide · {idea} · {budget}", "{count} idei · {idea} · {budget}", "Идей: {count} · {idea} · {budget}"],
+    lead: ["Type it, say it or take a photo. We search all 13 of our sites at once.", "Γράψτε το, πείτε το ή φωτογραφίστε το. Ψάχνουμε σε όλες τις 13 ιστοσελίδες μας μαζί.", "Tippen, sprechen oder fotografieren. Wir durchsuchen alle 13 unserer Websites auf einmal.", "Tapez-le, dites-le ou prenez-le en photo. Nous cherchons sur nos 13 sites à la fois.", "Scrivilo, dillo o fotografalo. Cerchiamo in tutti i nostri 13 siti insieme.", "Escríbelo, dilo o hazle una foto. Buscamos en nuestros 13 sitios a la vez.", "Escreva, diga ou tire uma foto. Pesquisamos nos nossos 13 sites ao mesmo tempo.", "Typ het, zeg het of maak een foto. We zoeken op al onze 13 websites tegelijk.", "Shkruaje, thuaje ose bëji një foto. Kërkojmë në të 13 faqet tona njëherësh.", "Scrieți, spuneți sau faceți o fotografie. Căutăm pe toate cele 13 site-uri ale noastre deodată.", "Напишите, скажите или сфотографируйте. Мы ищем сразу на всех 13 наших сайтах.", "Wpisz, powiedz albo zrób zdjęcie. Szukamy naraz na wszystkich 13 naszych stronach."],
+    photoBtn: ["Search with a photo", "Αναζήτηση με φωτογραφία", "Mit Foto suchen", "Rechercher par photo", "Cerca con una foto", "Buscar con una foto", "Pesquisar com uma foto", "Zoeken met een foto", "Kërko me foto", "Caută cu o fotografie", "Поиск по фото", "Szukaj zdjęciem"],
+    dockPhoto: ["Photo", "Φωτογραφία", "Foto", "Photo", "Foto", "Foto", "Foto", "Foto", "Foto", "Foto", "Фото", "Zdjęcie"],
+    popular: ["Popular:", "Δημοφιλή:", "Beliebt:", "Populaire :", "Più cercati:", "Populares:", "Populares:", "Populair:", "Të kërkuarat:", "Populare:", "Популярное:", "Popularne:"],
+    navDeals: ["Codes & campaigns", "Κωδικοί & καμπάνιες", "Codes & Aktionen", "Codes et campagnes", "Codici e campagne", "Códigos y campañas", "Códigos e campanhas", "Codes & acties", "Kode e fushata", "Coduri și campanii", "Коды и акции", "Kody i kampanie"],
+    navGifts: ["Gift finder", "Ιδέες δώρων", "Geschenkefinder", "Idées cadeaux", "Trova regali", "Buscador de regalos", "Encontrar presentes", "Cadeauzoeker", "Gjej dhuratë", "Găsește un cadou", "Подбор подарков", "Pomysły na prezent"],
+    campaigns: ["Campaigns", "Καμπάνιες", "Aktionen", "Campagnes", "Campagne", "Campañas", "Campanhas", "Acties", "Fushata", "Campanii", "Акции", "Kampanie"],
+    prev: ["Previous", "Προηγούμενο", "Zurück", "Précédent", "Precedente", "Anterior", "Anterior", "Vorige", "E mëparshmja", "Anterior", "Назад", "Poprzedni"],
+    next: ["Next", "Επόμενο", "Weiter", "Suivant", "Successivo", "Siguiente", "Seguinte", "Volgende", "Tjetra", "Următor", "Далее", "Następny"],
+    slideAria: ["Campaign {n} of {total}", "Καμπάνια {n} από {total}", "Aktion {n} von {total}", "Campagne {n} sur {total}", "Campagna {n} di {total}", "Campaña {n} de {total}", "Campanha {n} de {total}", "Actie {n} van {total}", "Fushata {n} nga {total}", "Campania {n} din {total}", "Акция {n} из {total}", "Kampania {n} z {total}"],
+    bfEyebrow: ["27–30 NOVEMBER", "27–30 ΝΟΕΜΒΡΙΟΥ", "27.–30. NOVEMBER", "27–30 NOVEMBRE", "27–30 NOVEMBRE", "27–30 DE NOVIEMBRE", "27–30 DE NOVEMBRO", "27 T/M 30 NOVEMBER", "27–30 NËNTOR", "27–30 NOIEMBRIE", "27–30 НОЯБРЯ", "27–30 LISTOPADA"],
+    bfTitle: ["Black Friday across 13 sites", "Black Friday σε 13 ιστοσελίδες", "Black Friday auf 13 Websites", "Black Friday sur 13 sites", "Black Friday su 13 siti", "Black Friday en 13 sitios", "Black Friday em 13 sites", "Black Friday op 13 websites", "Black Friday në 13 faqe", "Black Friday pe 13 site-uri", "Чёрная пятница на 13 сайтах", "Black Friday na 13 stronach"],
+    bfText: ["The retailers' offers in one place, each with its end date.", "Οι προσφορές των καταστημάτων σε ένα μέρος, η καθεμία με την ημερομηνία λήξης της.", "Die Angebote der Händler an einem Ort, jedes mit Enddatum.", "Les offres des marchands au même endroit, chacune avec sa date de fin.", "Le offerte dei negozi in un unico posto, ognuna con la sua data di fine.", "Las ofertas de las tiendas en un solo lugar, cada una con su fecha de fin.", "As ofertas das lojas num só lugar, cada uma com a sua data de fim.", "De aanbiedingen van de winkels op één plek, elk met een einddatum.", "Ofertat e dyqaneve në një vend, secila me datën e mbarimit.", "Ofertele magazinelor într-un singur loc, fiecare cu data de încheiere.", "Предложения магазинов в одном месте, у каждого указан срок.", "Oferty sprzedawców w jednym miejscu, każda z datą końcową."],
+    bfCta: ["See codes and campaigns", "Δείτε κωδικούς και καμπάνιες", "Codes und Aktionen ansehen", "Voir les codes et campagnes", "Vedi codici e campagne", "Ver códigos y campañas", "Ver códigos e campanhas", "Bekijk codes en acties", "Shiko kodet dhe fushatat", "Vezi coduri și campanii", "Смотреть коды и акции", "Zobacz kody i kampanie"],
+    soonEyebrow: ["BLACK FRIDAY · 27 NOVEMBER", "BLACK FRIDAY · 27 ΝΟΕΜΒΡΙΟΥ", "BLACK FRIDAY · 27. NOVEMBER", "BLACK FRIDAY · 27 NOVEMBRE", "BLACK FRIDAY · 27 NOVEMBRE", "BLACK FRIDAY · 27 DE NOVIEMBRE", "BLACK FRIDAY · 27 DE NOVEMBRO", "BLACK FRIDAY · VANAF 27 NOVEMBER", "BLACK FRIDAY · 27 NËNTOR", "BLACK FRIDAY · 27 NOIEMBRIE", "ЧЁРНАЯ ПЯТНИЦА · 27 НОЯБРЯ", "BLACK FRIDAY · 27 LISTOPADA"],
+    soonTitle: ["Black Friday is coming", "Έρχεται η Black Friday", "Black Friday kommt bald", "Le Black Friday arrive", "Arriva il Black Friday", "Llega el Black Friday", "A Black Friday está a chegar", "Black Friday komt eraan", "Po vjen Black Friday", "Vine Black Friday", "Скоро Чёрная пятница", "Black Friday już wkrótce"],
+    soonText: ["Sign up and hear about the offers first.", "Εγγραφείτε και μάθετε πρώτοι τις προσφορές.", "Melden Sie sich an und erfahren Sie die Angebote zuerst.", "Inscrivez-vous et découvrez les offres en premier.", "Iscriviti e scopri per primo le offerte.", "Suscríbete y entérate de las ofertas antes que nadie.", "Inscreva-se e conheça as ofertas primeiro.", "Schrijf u in en hoor als eerste over de aanbiedingen.", "Regjistrohu dhe mëso i pari për ofertat.", "Abonați-vă și aflați primii despre oferte.", "Подпишитесь и узнавайте о предложениях первыми.", "Zapisz się, a powiadomimy cię o ofertach od razu."],
+    soonCta: ["Tell me first", "Θέλω να μάθω πρώτος", "Zuerst informieren", "Me prévenir", "Avvisami", "Avísame", "Avise-me", "Houd me op de hoogte", "Më njofto", "Anunță-mă", "Сообщить мне", "Powiadom mnie"],
+    xmasEyebrow: ["CHRISTMAS", "ΧΡΙΣΤΟΥΓΕΝΝΑ", "WEIHNACHTEN", "NOËL", "NATALE", "NAVIDAD", "NATAL", "KERST", "KRISHTLINDJE", "CRĂCIUN", "РОЖДЕСТВО", "BOŻE NARODZENIE"],
+    xmasTitle: ["Compare prices, for you or as a gift", "Συγκρίνετε τιμές, για εσάς ή για δώρο", "Preise vergleichen, für Sie oder als Geschenk", "Comparez les prix, pour vous ou en cadeau", "Confronta i prezzi, per te o da regalare", "Compara precios, para ti o para regalar", "Compare preços, para si ou para oferecer", "Vergelijk prijzen, voor jezelf of als cadeau", "Krahasoni çmimet, për ju ose si dhuratë", "Comparați prețurile, pentru tine sau cadou", "Сравнивайте цены, для себя или в подарок", "Porównaj ceny, dla siebie lub na prezent"],
+    xmasText: ["Ideas by person and budget.", "Ιδέες ανά άτομο και budget.", "Ideen nach Person und Budget.", "Des idées par personne et par budget.", "Idee per persona e budget.", "Ideas por persona y presupuesto.", "Ideias por pessoa e orçamento.", "Ideeën per persoon en budget.", "Ide sipas personit dhe buxhetit.", "Idei după persoană și buget.", "Идеи по получателю и бюджету.", "Pomysły według osoby i budżetu."],
+    xmasCta: ["Find a gift", "Βρείτε δώρο", "Geschenk finden", "Trouver un cadeau", "Trova un regalo", "Encontrar un regalo", "Encontrar um presente", "Vind een cadeau", "Gjej një dhuratë", "Găsește un cadou", "Найти подарок", "Znajdź prezent"],
+    halloweenEyebrow: ["HALLOWEEN WEEK", "ΕΒΔΟΜΑΔΑ HALLOWEEN", "HALLOWEEN-WOCHE", "SEMAINE D'HALLOWEEN", "SETTIMANA DI HALLOWEEN", "SEMANA DE HALLOWEEN", "SEMANA DO HALLOWEEN", "HALLOWEENWEEK", "JAVA E HALLOWEEN", "SĂPTĂMÂNA DE HALLOWEEN", "НЕДЕЛЯ ХЭЛЛОУИНА", "TYDZIEŃ HALLOWEEN"],
+    halloweenTitle: ["Halloween across 13 sites", "Halloween σε 13 ιστοσελίδες", "Halloween auf 13 Websites", "Halloween sur 13 sites", "Halloween su 13 siti", "Halloween en 13 sitios", "Halloween em 13 sites", "Halloween op 13 websites", "Halloween në 13 faqe", "Halloween pe 13 site-uri", "Хэллоуин на 13 сайтах", "Halloween na 13 stronach"],
+    halloweenText: ["Discount codes from retailers listed on Gear World, each with its end date.", "Κωδικοί έκπτωσης από καταστήματα που εμφανίζονται στο Gear World, ο καθένας με ημερομηνία λήξης.", "Rabattcodes von Händlern, die auf Gear World gelistet sind, jeder mit Enddatum.", "Des codes promo de marchands présents sur Gear World, chacun avec sa date de fin.", "Codici sconto da negozi presenti su Gear World, ognuno con la sua data di fine.", "Códigos de descuento de tiendas que aparecen en Gear World, cada uno con su fecha de fin.", "Códigos de desconto de lojas presentes na Gear World, cada um com a sua data de fim.", "Kortingscodes van winkels die op Gear World staan, elk met een einddatum.", "Kode zbritjeje nga dyqanet që shfaqen në Gear World, secili me datë mbarimi.", "Coduri de reducere de la magazine prezente pe Gear World, fiecare cu data de final.", "Промокоды магазинов, представленных на Gear World, у каждого своя дата окончания.", "Kody rabatowe od sprzedawców z Gear World, każdy z datą końcową."],
+    salesEyebrow: ["26 DECEMBER – 15 JANUARY", "26 ΔΕΚΕΜΒΡΙΟΥ – 15 ΙΑΝΟΥΑΡΙΟΥ", "26. DEZEMBER – 15. JANUAR", "26 DÉCEMBRE – 15 JANVIER", "26 DICEMBRE – 15 GENNAIO", "26 DE DICIEMBRE – 15 DE ENERO", "26 DE DEZEMBRO – 15 DE JANEIRO", "26 DECEMBER T/M 15 JANUARI", "26 DHJETOR – 15 JANAR", "26 DECEMBRIE – 15 IANUARIE", "26 ДЕКАБРЯ – 15 ЯНВАРЯ", "26 GRUDNIA – 15 STYCZNIA"],
+    salesTitle: ["After Christmas across 13 sites", "Μετά τα Χριστούγεννα σε 13 ιστοσελίδες", "Nach Weihnachten auf 13 Websites", "Après Noël sur 13 sites", "Dopo Natale su 13 siti", "Después de Navidad en 13 sitios", "Depois do Natal em 13 sites", "Na Kerst op 13 websites", "Pas Krishtlindjeve në 13 faqe", "După Crăciun pe 13 site-uri", "После Рождества на 13 сайтах", "Po świętach na 13 stronach"],
+    fitnessEyebrow: ["JANUARY", "ΙΑΝΟΥΑΡΙΟΣ", "JANUAR", "JANVIER", "GENNAIO", "ENERO", "JANEIRO", "JANUARI", "JANAR", "IANUARIE", "ЯНВАРЬ", "STYCZEŃ"],
+    fitnessTitle: ["New year, new routine", "Νέα χρονιά, νέα ρουτίνα", "Neues Jahr, neue Routine", "Nouvelle année, nouvelle routine", "Anno nuovo, nuova routine", "Año nuevo, nueva rutina", "Ano novo, nova rotina", "Nieuw jaar, nieuwe routine", "Vit i ri, rutinë e re", "An nou, rutină nouă", "Новый год — новые привычки", "Nowy rok, nowe nawyki"],
+    fitnessText: ["Fitness, running and home gym, from Sporty Gear World.", "Γυμναστική, τρέξιμο και γυμναστήριο στο σπίτι, από το Sporty Gear World.", "Fitness, Laufen und Heimtraining von Sporty Gear World.", "Fitness, course et salle de sport à la maison, avec Sporty Gear World.", "Fitness, corsa e palestra in casa, da Sporty Gear World.", "Fitness, running y gimnasio en casa, en Sporty Gear World.", "Fitness, corrida e ginásio em casa, na Sporty Gear World.", "Fitness, hardlopen en thuis trainen, bij Sporty Gear World.", "Fitnes, vrapim dhe palestër në shtëpi, nga Sporty Gear World.", "Fitness, alergare și sală acasă, de la Sporty Gear World.", "Фитнес, бег и домашний спортзал от Sporty Gear World.", "Fitness, bieganie i domowa siłownia ze Sporty Gear World."],
+    fitnessCta: ["See sport gear", "Δείτε τα αθλητικά", "Sport entdecken", "Voir le sport", "Vedi lo sport", "Ver deporte", "Ver desporto", "Bekijk sport", "Shiko sportin", "Vezi sport", "Смотреть спорт", "Zobacz sprzęt sportowy"],
+    valEyebrow: ["VALENTINE'S DAY · 14 FEBRUARY", "ΑΓΙΟΣ ΒΑΛΕΝΤΙΝΟΣ · 14 ΦΕΒΡΟΥΑΡΙΟΥ", "VALENTINSTAG · 14. FEBRUAR", "SAINT-VALENTIN · 14 FÉVRIER", "SAN VALENTINO · 14 FEBBRAIO", "SAN VALENTÍN · 14 DE FEBRERO", "DIA DOS NAMORADOS · 14 DE FEVEREIRO", "VALENTIJNSDAG · 14 FEBRUARI", "SHËN VALENTINI · 14 SHKURT", "ZIUA ÎNDRĂGOSTIȚILOR · 14 FEBRUARIE", "ДЕНЬ СВЯТОГО ВАЛЕНТИНА · 14 ФЕВРАЛЯ", "WALENTYNKI · 14 LUTEGO"],
+    valTitle: ["Gifts for him and for her", "Δώρα για εκείνον και για εκείνη", "Geschenke für ihn und für sie", "Des cadeaux pour lui et pour elle", "Regali per lui e per lei", "Regalos para él y para ella", "Presentes para ele e para ela", "Cadeaus voor hem en voor haar", "Dhurata për të dashurin dhe të dashurën", "Cadouri pentru el și pentru ea", "Подарки для него и для неё", "Prezenty dla niego i dla niej"],
+    newYearEyebrow: ["NEW YEAR", "ΠΡΩΤΟΧΡΟΝΙΑ", "NEUJAHR", "NOUVEL AN", "CAPODANNO", "AÑO NUEVO", "ANO NOVO", "NIEUWJAAR", "VITI I RI", "ANUL NOU", "НОВЫЙ ГОД", "NOWY ROK"],
+    newYearTitle: ["Counting down to New Year {year}", "Αντίστροφη μέτρηση για την Πρωτοχρονιά {year}", "Countdown bis Neujahr {year}", "Compte à rebours jusqu'au Nouvel An {year}", "Conto alla rovescia per il Capodanno {year}", "Cuenta atrás para el Año Nuevo {year}", "Contagem decrescente para o Ano Novo {year}", "Aftellen naar Nieuwjaar {year}", "Numërimi mbrapsht për Vitin e Ri {year}", "Numărătoarea inversă până la Anul Nou {year}", "Обратный отсчёт до Нового {year} года", "Odliczanie do Nowego Roku {year}"],
+    newYearCount: ["{d} d {h} h {m} min to go", "Απομένουν {d} ημ. {h} ώρ. {m} λεπ.", "Noch {d} T. {h} Std. {m} Min.", "Encore {d} j {h} h {m} min", "Mancano {d} g {h} h {m} min", "Faltan {d} d {h} h {m} min", "Faltam {d} d {h} h {m} min", "Nog {d} d {h} u {m} min", "Edhe {d} d {h} o {m} min", "Mai sunt {d} z {h} h {m} min", "Осталось {d} д {h} ч {m} мин", "Jeszcze {d} d {h} godz. {m} min"],
+    newYearCountHours: ["{h} h {m} min to go", "Απομένουν {h} ώρ. {m} λεπ.", "Noch {h} Std. {m} Min.", "Encore {h} h {m} min", "Mancano {h} h {m} min", "Faltan {h} h {m} min", "Faltam {h} h {m} min", "Nog {h} u {m} min", "Edhe {h} o {m} min", "Mai sunt {h} h {m} min", "Осталось {h} ч {m} мин", "Jeszcze {h} godz. {m} min"],
+    newYearHappy: ["Happy New Year {year}!", "Καλή χρονιά! Καλό {year}!", "Frohes neues Jahr {year}!", "Bonne année {year} !", "Buon anno {year}!", "¡Feliz Año Nuevo {year}!", "Feliz Ano Novo {year}!", "Gelukkig nieuwjaar {year}!", "Gëzuar Vitin e Ri {year}!", "La mulți ani {year}!", "С Новым {year} годом!", "Szczęśliwego Nowego Roku {year}!"],
+    allEyebrow: ["13 SITES · ONE SEARCH", "13 ΙΣΤΟΣΕΛΙΔΕΣ · ΜΙΑ ΑΝΑΖΗΤΗΣΗ", "13 WEBSITES · EINE SUCHE", "13 SITES · UNE RECHERCHE", "13 SITI · UNA RICERCA", "13 SITIOS · UNA BÚSQUEDA", "13 SITES · UMA PESQUISA", "13 WEBSITES · ÉÉN ZOEKOPDRACHT", "13 FAQE · NJË KËRKIM", "13 SITE-URI · O SINGURĂ CĂUTARE", "13 САЙТОВ · ОДИН ПОИСК", "13 STRON · JEDNO WYSZUKIWANIE"],
+    allTitle: ["13 price-comparison sites, one search", "13 ιστοσελίδες σύγκρισης τιμών, μία αναζήτηση", "13 Preisvergleichsseiten, eine Suche", "13 sites de comparaison de prix, une seule recherche", "13 siti di confronto prezzi, una sola ricerca", "13 comparadores de precios, una sola búsqueda", "13 sites de comparação de preços, uma só pesquisa", "13 prijsvergelijkers, één zoekopdracht", "13 faqe krahasimi çmimesh, një kërkim", "13 site-uri de comparare a prețurilor, o singură căutare", "13 сайтов сравнения цен, один поиск", "13 porównywarek cen, jedno wyszukiwanie"],
+    allText: ["Choose a site or search them all at once.", "Διαλέξτε ιστοσελίδα ή ψάξτε σε όλες μαζί.", "Wählen Sie eine Website oder durchsuchen Sie alle auf einmal.", "Choisissez un site ou cherchez sur tous à la fois.", "Scegli un sito o cerca in tutti insieme.", "Elige un sitio o busca en todos a la vez.", "Escolha um site ou pesquise em todos ao mesmo tempo.", "Kies een website of zoek op alle tegelijk.", "Zgjidh një faqe ose kërko në të gjitha njëherësh.", "Alegeți un site sau căutați pe toate deodată.", "Выберите сайт или ищите сразу на всех.", "Wybierz stronę albo przeszukaj wszystkie naraz."],
+    allCta: ["What are you looking for?", "Τι ψάχνετε;", "Was suchen Sie?", "Que cherchez-vous ?", "Cosa stai cercando?", "¿Qué estás buscando?", "O que procura?", "Waar bent u naar op zoek?", "Çfarë kërkoni?", "Ce căutați?", "Что вы ищете?", "Czego szukasz?"],
+    worldsSub: ["13 specialist sites, one network", "13 εξειδικευμένες ιστοσελίδες, ένα δίκτυο", "13 spezialisierte Websites, ein Netzwerk", "13 sites spécialisés, un seul réseau", "13 siti specializzati, una sola rete", "13 sitios especializados, una sola red", "13 sites especializados, uma só rede", "13 gespecialiseerde websites, één netwerk", "13 faqe të specializuara, një rrjet", "13 site-uri de specialitate, o singură rețea", "13 специализированных сайтов, одна сеть", "13 wyspecjalizowanych stron, jedna sieć"],
+    giftDesc: ["Who is it for, and how much do you want to spend? We search the right sites.", "Για ποιον είναι και πόσα θέλετε να δώσετε; Ψάχνουμε στις σωστές ιστοσελίδες.", "Für wen ist es und wie viel möchten Sie ausgeben? Wir suchen auf den passenden Websites.", "Pour qui, et quel budget ? Nous cherchons sur les bons sites.", "Per chi è e quanto vuoi spendere? Cerchiamo nei siti giusti.", "¿Para quién es y cuánto quieres gastar? Buscamos en los sitios adecuados.", "Para quem é e quanto quer gastar? Pesquisamos nos sites certos.", "Voor wie is het en hoeveel wilt u uitgeven? Wij zoeken op de juiste websites.", "Për kë është dhe sa dëshiron të shpenzosh? Kërkojmë në faqet e duhura.", "Pentru cine este și cât doriți să cheltuiți? Căutăm pe site-urile potrivite.", "Для кого подарок и сколько вы готовы потратить? Мы ищем на нужных сайтах.", "Dla kogo i ile chcesz wydać? Przeszukamy właściwe strony."],
+    giftWho: ["For whom?", "Για ποιον;", "Für wen?", "Pour qui ?", "Per chi?", "¿Para quién?", "Para quem?", "Voor wie?", "Për kë?", "Pentru cine?", "Для кого?", "Dla kogo?"],
+    giftBudget: ["Up to how much?", "Μέχρι πόσο;", "Bis wie viel?", "Jusqu'à combien ?", "Fino a quanto?", "¿Hasta cuánto?", "Até quanto?", "Tot hoeveel?", "Deri në sa?", "Până la cât?", "До какой суммы?", "Do jakiej kwoty?"],
+    giftAny: ["Any price", "Οποιαδήποτε τιμή", "Jeder Preis", "Tous les prix", "Qualsiasi prezzo", "Cualquier precio", "Qualquer preço", "Elke prijs", "Çdo çmim", "Orice preț", "Любая цена", "Dowolna cena"],
+    giftUpTo: ["Up to {price}", "Έως {price}", "Bis {price}", "Jusqu'à {price}", "Fino a {price}", "Hasta {price}", "Até {price}", "Tot {price}", "Deri në {price}", "Până la {price}", "До {price}", "Do {price}"],
+    giftIdeas: ["Ideas:", "Ιδέες:", "Ideen:", "Idées :", "Idee:", "Ideas para regalar:", "Ideias:", "Ideeën:", "Ide:", "Idei:", "Идеи:", "Pomysły:"],
+    giftGo: ["Show me ideas", "Δείξτε μου ιδέες", "Ideen zeigen", "Voir des idées", "Mostrami idee", "Muéstrame ideas", "Mostrar ideias", "Toon ideeën", "Më trego ide", "Arată-mi idei", "Показать идеи", "Pokaż pomysły"],
+    giftSearching: ["Looking for ideas...", "Ψάχνουμε ιδέες...", "Wir suchen Ideen...", "Recherche d'idées...", "Cerchiamo idee...", "Buscando ideas...", "A procurar ideias...", "Ideeën zoeken...", "Po kërkojmë ide...", "Căutăm idei...", "Ищем идеи...", "Szukamy pomysłów..."],
+    giftNone: ["Nothing found within this budget. Try another idea or a higher price.", "Δεν βρέθηκε κάτι σε αυτό το budget. Δοκιμάστε άλλη ιδέα ή μεγαλύτερη τιμή.", "In diesem Budget nichts gefunden. Probieren Sie eine andere Idee oder einen höheren Preis.", "Rien trouvé dans ce budget. Essayez une autre idée ou un prix plus élevé.", "Niente in questo budget. Prova un'altra idea o un prezzo più alto.", "No hay nada con este presupuesto. Prueba otra idea o un precio más alto.", "Nada encontrado neste orçamento. Experimente outra ideia ou um preço mais alto.", "Niets gevonden binnen dit budget. Probeer een ander idee of een hogere prijs.", "Nuk u gjet asgjë me këtë buxhet. Provo një ide tjetër ose një çmim më të lartë.", "Nu am găsit nimic în acest buget. Încercați altă idee sau un preț mai mare.", "В этом бюджете ничего не найдено. Попробуйте другую идею или цену повыше.", "Nic nie znaleziono w tym budżecie. Wybierz inny pomysł albo wyższą kwotę."],
+    giftError: ["The gift finder is not available right now. Please try again in a moment.", "Η αναζήτηση δώρων δεν είναι διαθέσιμη τώρα. Δοκιμάστε ξανά σε λίγο.", "Der Geschenkefinder ist gerade nicht verfügbar. Bitte versuchen Sie es gleich noch einmal.", "La recherche de cadeaux n'est pas disponible pour le moment. Réessayez dans un instant.", "La ricerca regali non è disponibile ora. Riprova tra poco.", "El buscador de regalos no está disponible ahora. Inténtalo de nuevo en un momento.", "A pesquisa de presentes não está disponível agora. Tente novamente daqui a pouco.", "De cadeauzoeker is nu niet beschikbaar. Probeer het zo opnieuw.", "Kërkimi i dhuratave nuk është i disponueshëm tani. Provo përsëri pas pak.", "Căutarea de cadouri nu este disponibilă acum. Încercați din nou în curând.", "Подбор подарков сейчас недоступен. Попробуйте ещё раз чуть позже.", "Wyszukiwarka prezentów jest teraz niedostępna. Spróbuj ponownie za chwilę."],
+    giftFound: ["{count} ideas · {idea} · {budget}", "{count} ιδέες · {idea} · {budget}", "{count} Ideen · {idea} · {budget}", "{count} idées · {idea} · {budget}", "{count} idee · {idea} · {budget}", "{count} ideas para regalar · {idea} · {budget}", "{count} ideias · {idea} · {budget}", "{count} ideeën · {idea} · {budget}", "{count} ide · {idea} · {budget}", "{count} idei · {idea} · {budget}", "Идей: {count} · {idea} · {budget}", "{count} pomysłów · {idea} · {budget}"],
     // Gift guides (4/11/2026): links under the gift finder to /guides/<slug>/ (the guide pages are in English).
-    guidesLead: ["Christmas gift guides:", "Οδηγοί δώρων για τα Χριστούγεννα:", "Weihnachtliche Geschenkideen:", "Guides cadeaux de Noël :", "Guide ai regali di Natale:", "Guías de regalos de Navidad:", "Guias de presentes de Natal:", "Kerstcadeaugidsen:", "Udhëzues dhuratash për Krishtlindje:", "Ghiduri de cadouri de Crăciun:", "Подборки подарков к Рождеству:"],
-    guideHim: ["For him", "Για εκείνον", "Für ihn", "Pour lui", "Per lui", "Para él", "Para ele", "Voor hem", "Për burra", "Pentru el", "Для него"],
-    guideHer: ["For her", "Για εκείνη", "Für sie", "Pour elle", "Per lei", "Para ella", "Para ela", "Voor haar", "Për gra", "Pentru ea", "Для неё"],
-    guideKids: ["For kids", "Για παιδιά", "Für Kinder", "Pour les enfants", "Per bambini", "Para niños", "Para crianças", "Voor kinderen", "Për fëmijë", "Pentru copii", "Для детей"],
-    guideDiy: ["For DIY lovers", "Για μάστορες", "Für Heimwerker", "Pour les bricoleurs", "Per chi ama il fai da te", "Para amantes del bricolaje", "Para amantes de bricolage", "Voor klussers", "Për mjeshtrit", "Pentru pasionații de bricolaj", "Для мастеров"],
-    guideTravel: ["For travellers", "Για ταξιδιώτες", "Für Reisende", "Pour les voyageurs", "Per chi viaggia", "Para viajeros", "Para viajantes", "Voor reizigers", "Për udhëtarët", "Pentru călători", "Для путешественников"],
-    dealsTitle: ["This week's deals", "Προσφορές της εβδομάδας", "Angebote der Woche", "Les offres de la semaine", "Le offerte della settimana", "Ofertas de la semana", "Ofertas da semana", "Aanbiedingen van de week", "Ofertat e javës", "Ofertele săptămânii", "Предложения недели"],
-    dealsSub: ["From retailers listed on Gear World, each with its end date.", "Από καταστήματα που εμφανίζονται στο Gear World, η καθεμία με ημερομηνία λήξης.", "Von Händlern, die auf Gear World gelistet sind, jedes mit Enddatum.", "De marchands présents sur Gear World, chacune avec sa date de fin.", "Da negozi presenti su Gear World, ognuna con la sua data di fine.", "De tiendas que aparecen en Gear World, cada una con su fecha de fin.", "De lojas presentes na Gear World, cada uma com a sua data de fim.", "Van winkels die op Gear World staan, elk met een einddatum.", "Nga dyqane që shfaqen në Gear World, secila me datën e mbarimit.", "De la magazine prezente pe Gear World, fiecare cu data de încheiere.", "От магазинов, представленных на Gear World, у каждого указан срок."],
-    dealCode: ["{off} off when you spend {min} or more", "{off} έκπτωση σε αγορές από {min}", "{off} Rabatt ab {min} Einkaufswert", "{off} de réduction dès {min} d'achat", "{off} di sconto su una spesa di almeno {min}", "{off} de descuento en compras desde {min}", "{off} de desconto em compras a partir de {min}", "{off} korting vanaf {min} besteding", "{off} zbritje për blerje nga {min}", "{off} reducere la cumpărături de minimum {min}", "Скидка {off} при покупке от {min}"],
-    dealCodeNoMin: ["{off} off with a code", "{off} έκπτωση με κωδικό", "{off} Rabatt mit Code", "{off} de réduction avec un code", "{off} di sconto con un codice", "{off} de descuento con un código", "{off} de desconto com um código", "{off} korting met een code", "{off} zbritje me kod", "{off} reducere cu un cod", "Скидка {off} по коду"],
-    dealWithCode: ["With a code", "Με κωδικό", "Mit Code", "Avec un code", "Con un codice", "Con un código", "Com um código", "Met een code", "Me kod", "Cu un cod", "По коду"],
-    dealSale: ["Sale", "Εκπτώσεις", "Aktion", "Soldes", "Saldi", "Rebajas", "Saldos", "Uitverkoop", "Ulje", "Reduceri", "Распродажа"],
-    dealUntil: ["until {date}", "έως {date}", "bis {date}", "jusqu'au {date}", "fino al {date}", "hasta el {date}", "até {date}", "t/m {date}", "deri më {date}", "până la {date}", "до {date}"],
+    guidesLead: ["Christmas gift guides:", "Οδηγοί δώρων για τα Χριστούγεννα:", "Weihnachtliche Geschenkideen:", "Guides cadeaux de Noël :", "Guide ai regali di Natale:", "Guías de regalos de Navidad:", "Guias de presentes de Natal:", "Kerstcadeaugidsen:", "Udhëzues dhuratash për Krishtlindje:", "Ghiduri de cadouri de Crăciun:", "Подборки подарков к Рождеству:", "Poradniki prezentowe na Boże Narodzenie:"],
+    guideHim: ["For him", "Για εκείνον", "Für ihn", "Pour lui", "Per lui", "Para él", "Para ele", "Voor hem", "Për burra", "Pentru el", "Для него", "Dla niego"],
+    guideHer: ["For her", "Για εκείνη", "Für sie", "Pour elle", "Per lei", "Para ella", "Para ela", "Voor haar", "Për gra", "Pentru ea", "Для неё", "Dla niej"],
+    guideKids: ["For kids", "Για παιδιά", "Für Kinder", "Pour les enfants", "Per bambini", "Para niños", "Para crianças", "Voor kinderen", "Për fëmijë", "Pentru copii", "Для детей", "Dla dzieci"],
+    guideDiy: ["For DIY lovers", "Για μάστορες", "Für Heimwerker", "Pour les bricoleurs", "Per chi ama il fai da te", "Para amantes del bricolaje", "Para amantes de bricolage", "Voor klussers", "Për mjeshtrit", "Pentru pasionații de bricolaj", "Для мастеров", "Dla majsterkowiczów"],
+    guideTravel: ["For travellers", "Για ταξιδιώτες", "Für Reisende", "Pour les voyageurs", "Per chi viaggia", "Para viajeros", "Para viajantes", "Voor reizigers", "Për udhëtarët", "Pentru călători", "Для путешественников", "Dla podróżników"],
+    // The Black Friday 2026 page of the Hub (owner, 18/11/2026, lessons L188): a quiet link, no countdown, no saving.
+    bfLead: ["Black Friday, 27 Nov:", "Black Friday, 27 Νοε:", "Black Friday, 27. Nov.:", "Black Friday, 27 nov. :", "Black Friday, 27 nov:", "Black Friday, 27 nov.:", "Black Friday, 27 nov.:", "Black Friday, 27 nov.:", "Black Friday, 27 nën:", "Black Friday, 27 nov.:", "Чёрная пятница, 27 нояб.:", "Black Friday, 27 listopada:"],
+    bfLink: ["dates and discount codes", "ημερομηνίες και εκπτωτικοί κωδικοί", "Termine und Rabattcodes", "dates et codes de réduction", "date e codici sconto", "fechas y códigos de descuento", "datas e códigos de desconto", "data en kortingscodes", "datat dhe kodet e zbritjes", "date și coduri de reducere", "даты и промокоды", "daty i kody rabatowe"],
+    // "Will it arrive before Christmas?" (30/11/2026, lessons L254): the link under the gift finder, after Cyber Monday
+    // in the place of the Black Friday one (the page /black-friday/ stays). The page itself is in English.
+    xdLead: ["Christmas delivery:", "Παράδοση για τα Χριστούγεννα:", "Lieferung bis Weihnachten:", "Livraison pour Noël :", "Consegna per Natale:", "Entrega para Navidad:", "Entrega para o Natal:", "Levering voor Kerstmis:", "Dërgesa për Krishtlindje:", "Livrare de Crăciun:", "Доставка к Рождеству:", "Dostawa na święta:"],
+    xdLink: ["last order dates by country", "τελευταίες ημερομηνίες παραγγελίας ανά χώρα", "letzte Bestelltermine nach Land", "dernières dates de commande par pays", "ultime date per ordinare, per paese", "últimas fechas de pedido por país", "últimas datas de encomenda por país", "laatste besteldata per land", "datat e fundit të porosisë sipas vendit", "ultimele date de comandă, pe țări", "последние даты заказа по странам", "ostatnie terminy zamówień według kraju"],
+    // Stores (16/11/2026, lessons L166): the card after the 13 worlds, to /stores/ (the pages are in English).
+    storesTitle: ["Stores", "Καταστήματα", "Händler", "Marchands", "Negozi", "Tiendas", "Lojas", "Winkels", "Dyqanet", "Magazine", "Магазины", "Sklepy"],
+    storesDesc: ["Joybuy, Tooled Up, PCHUB.UK and more: codes, campaigns and where to find them.", "Joybuy, Tooled Up, PCHUB.UK και άλλα: κωδικοί, καμπάνιες και πού θα τα βρείτε.", "Joybuy, Tooled Up, PCHUB.UK und mehr: Codes, Kampagnen und wo Sie sie finden.", "Joybuy, Tooled Up, PCHUB.UK et d'autres : codes, campagnes et où les trouver.", "Joybuy, Tooled Up, PCHUB.UK e altri: codici, campagne e dove trovarli.", "Joybuy, Tooled Up, PCHUB.UK y más: códigos, campañas y dónde encontrarlos.", "Joybuy, Tooled Up, PCHUB.UK e mais: códigos, campanhas e onde os encontrar.", "Joybuy, Tooled Up, PCHUB.UK en meer: codes, campagnes en waar je ze vindt.", "Joybuy, Tooled Up, PCHUB.UK dhe të tjera: kode, fushata dhe ku t'i gjeni.", "Joybuy, Tooled Up, PCHUB.UK și altele: coduri, campanii și unde le găsiți.", "Joybuy, Tooled Up, PCHUB.UK и другие: коды, кампании и где их найти.", "Joybuy, Tooled Up, PCHUB.UK i inni: kody, kampanie i gdzie je znaleźć."],
+    storesCta: ["See all →", "Δείτε όλα →", "Alle ansehen →", "Tout voir →", "Vedi tutti →", "Ver todas →", "Ver todas →", "Alles bekijken →", "Shiko të gjitha →", "Vezi toate →", "Смотреть все →", "Zobacz wszystkie →"],
+    // The Mega Stores bar above everything (owner, 18/11/2026, lessons L192): its line, and the sentence that gives screen
+    // readers the store names once ({name}: the names, never translated). "Mega Stores" itself is a name (translate="no").
+    // The Gear World app on Google Play (lessons L218): its line, the badge link (Google's own words in each language; Albanian shows the English badge, so its words) and the close button.
+    appLine: ["Search all our sites from your phone.", "Αναζητήστε σε όλες τις ιστοσελίδες μας από το κινητό σας.", "Durchsuchen Sie alle unsere Websites mit Ihrem Handy.", "Cherchez sur tous nos sites depuis votre téléphone.", "Cerca in tutti i nostri siti dal tuo telefono.", "Busca en todos nuestros sitios desde tu móvil.", "Pesquise em todos os nossos sites a partir do seu telemóvel.", "Zoek op al onze websites vanaf je telefoon.", "Kërko në të gjitha faqet tona nga telefoni yt.", "Căutați pe toate site-urile noastre de pe telefon.", "Ищите на всех наших сайтах прямо с телефона.", "Przeszukuj wszystkie nasze strony z telefonu."],
+    appBadge: ["Get it on Google Play", "Αποκτήστε το στο Google Play", "Jetzt bei Google Play", "Disponible sur Google Play", "Disponibile su Google Play", "Disponible en Google Play", "Obter no Google Play", "Ontdek het op Google Play", "Get it on Google Play", "Descarcă de pe Google Play", "Скачать из Google Play", "Get it on Google Play"],
+    // The App Store badge link (L332): the words of Apple's own badge in each language; Albanian shows the English badge.
+    appStore: ["Download on the App Store", "Λήψη στο App Store", "Laden im App Store", "Télécharger dans l’App Store", "Scarica su App Store", "Consíguelo en el App Store", "Descarregar na App Store", "Download in de App Store", "Download on the App Store", "Descărcați de pe App Store", "Загрузите в App Store", "Pobierz w App Store"],
+    megaNames: ["Stores: {name}.", "Καταστήματα: {name}.", "Händler: {name}.", "Enseignes : {name}.", "Negozi: {name}.", "Tiendas: {name}.", "Lojas: {name}.", "Winkels: {name}.", "Dyqanet: {name}.", "Magazine: {name}.", "Магазины: {name}.", "Sklepy: {name}."],
+    dealsTitle: ["Retailer codes and campaigns", "Κωδικοί και καμπάνιες καταστημάτων", "Codes und Aktionen der Händler", "Codes et campagnes des marchands", "Codici e campagne dei venditori", "Códigos y campañas de los vendedores", "Códigos e campanhas dos vendedores", "Codes en acties van verkopers", "Kode dhe fushata të shitësve", "Coduri și campanii ale comercianților", "Коды и акции продавцов", "Kody i kampanie sprzedawców"],
+    dealsSub: ["From retailers listed on Gear World, each with its end date.", "Από καταστήματα που εμφανίζονται στο Gear World, η καθεμία με ημερομηνία λήξης.", "Von Händlern, die auf Gear World gelistet sind, jedes mit Enddatum.", "De marchands présents sur Gear World, chacune avec sa date de fin.", "Da negozi presenti su Gear World, ognuna con la sua data di fine.", "De tiendas que aparecen en Gear World, cada una con su fecha de fin.", "De lojas presentes na Gear World, cada uma com a sua data de fim.", "Van winkels die op Gear World staan, elk met een einddatum.", "Nga dyqane që shfaqen në Gear World, secila me datën e mbarimit.", "De la magazine prezente pe Gear World, fiecare cu data de încheiere.", "От магазинов, представленных на Gear World, у каждого указан срок.", "Od sprzedawców z Gear World, każda z datą końcową."],
+    dealCode: ["{off} off when you spend {min} or more", "{off} έκπτωση σε αγορές από {min}", "{off} Rabatt ab {min} Einkaufswert", "{off} de réduction dès {min} d'achat", "{off} di sconto su una spesa di almeno {min}", "{off} de descuento en compras desde {min}", "{off} de desconto em compras a partir de {min}", "{off} korting vanaf {min} besteding", "{off} zbritje për blerje nga {min}", "{off} reducere la cumpărături de minimum {min}", "Скидка {off} при покупке от {min}", "Rabat {off} przy zakupach od {min}"],
+    dealCodeNoMin: ["{off} off with a code", "{off} έκπτωση με κωδικό", "{off} Rabatt mit Code", "{off} de réduction avec un code", "{off} di sconto con un codice", "{off} de descuento con un código", "{off} de desconto com um código", "{off} korting met een code", "{off} zbritje me kod", "{off} reducere cu un cod", "Скидка {off} по коду", "Rabat {off} z kodem"],
+    dealWithCode: ["With a code", "Με κωδικό", "Mit Code", "Avec un code", "Con un codice", "Con un código", "Com um código", "Met een code", "Me kod", "Cu un cod", "По коду", "Z kodem"],
+    // L275 (4/12/2026): a store's own campaign, never the word "sale" in any language (L107).
+    dealSale: ["Store campaign", "Καμπάνια καταστήματος", "Kampagne des Händlers", "Campagne du marchand", "Campagna del negozio", "Campaña de la tienda", "Campanha da loja", "Campagne van de winkel", "Fushatë e dyqanit", "Campania magazinului", "Кампания магазина", "Kampania sklepu"],
+    dealUntil: ["until {date}", "έως {date}", "bis {date}", "jusqu'au {date}", "fino al {date}", "hasta el {date}", "até {date}", "t/m {date}", "deri më {date}", "până la {date}", "до {date}", "do {date}"],
     // The bar above the header for a visitor outside the UK (the Worker adds it, lessons L107).
-    countryBar: ["We're adding retailers for your country. Most retailers below deliver to the UK only. Check delivery before you buy.", "Προσθέτουμε καταστήματα για τη χώρα σας. Τα περισσότερα καταστήματα πιο κάτω παραδίδουν μόνο στο Ηνωμένο Βασίλειο. Ελέγξτε την αποστολή πριν αγοράσετε.", "Wir nehmen gerade Händler für Ihr Land auf. Die meisten Händler unten liefern nur ins Vereinigte Königreich. Prüfen Sie die Lieferung vor dem Kauf.", "Nous ajoutons des marchands pour votre pays. La plupart des marchands ci-dessous ne livrent qu’au Royaume-Uni. Vérifiez la livraison avant d’acheter.", "Stiamo aggiungendo negozi per il tuo paese. La maggior parte dei negozi qui sotto spedisce solo nel Regno Unito. Controlla la consegna prima di acquistare.", "Estamos añadiendo tiendas para tu país. La mayoría de las tiendas de abajo solo envían al Reino Unido. Comprueba el envío antes de comprar.", "Estamos a adicionar lojas para o seu país. A maioria das lojas abaixo só envia para o Reino Unido. Confirme a entrega antes de comprar.", "We voegen winkels voor jouw land toe. De meeste winkels hieronder leveren alleen in het Verenigd Koninkrijk. Controleer de levering voordat je koopt.", "Po shtojmë dyqane për vendin tuaj. Shumica e dyqaneve më poshtë dërgojnë vetëm në Mbretërinë e Bashkuar. Kontrolloni dërgesën para se të blini.", "Adăugăm magazine pentru țara ta. Majoritatea magazinelor de mai jos livrează doar în Regatul Unit. Verifică livrarea înainte să cumperi.", "Мы добавляем магазины для вашей страны. Большинство магазинов ниже доставляют только в Великобританию. Проверьте доставку перед покупкой."],
-    seasonAria: ["Seasonal banner", "Εποχικό μπάνερ", "Saison-Banner", "Bannière de saison", "Banner di stagione", "Banner de temporada", "Banner da época", "Seizoensbanner", "Baner sezonal", "Banner de sezon", "Сезонный баннер"],
-    seasonHalloween: ["HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "ХЭЛЛОУИН"],
-    seasonBlackFriday: ["BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "ЧЁРНАЯ ПЯТНИЦА"],
-    countdown: ["Ends in {d} d {h} h {m} min", "Λήγει σε {d} ημ. {h} ώρ. {m} λεπ.", "Endet in {d} T. {h} Std. {m} Min.", "Se termine dans {d} j {h} h {m} min", "Termina tra {d} g {h} h {m} min", "Termina en {d} d {h} h {m} min", "Termina em {d} d {h} h {m} min", "Eindigt over {d} d {h} u {m} min", "Mbaron pas {d} d {h} o {m} min", "Se încheie în {d} z {h} h {m} min", "До конца {d} д {h} ч {m} мин"],
-    countdownHours: ["Ends in {h} h {m} min", "Λήγει σε {h} ώρ. {m} λεπ.", "Endet in {h} Std. {m} Min.", "Se termine dans {h} h {m} min", "Termina tra {h} h {m} min", "Termina en {h} h {m} min", "Termina em {h} h {m} min", "Eindigt over {h} u {m} min", "Mbaron pas {h} o {m} min", "Se încheie în {h} h {m} min", "До конца {h} ч {m} мин"],
-    pause: ["Pause", "Παύση", "Pause", "Pause", "Pausa", "Pausa", "Pausa", "Pauze", "Ndalo", "Pauză", "Пауза"],
-    play: ["Play", "Αναπαραγωγή", "Abspielen", "Lecture", "Riproduci", "Reproducir", "Reproduzir", "Afspelen", "Luaj", "Redă", "Воспроизвести"],
-    dealCta: ["See the offer", "Δείτε την προσφορά", "Zum Angebot", "Voir l'offre", "Vedi l'offerta", "Ver la oferta", "Ver a oferta", "Bekijk de aanbieding", "Shiko ofertën", "Vezi oferta", "Смотреть предложение"],
-    dock: ["Search all Gear Worlds", "Αναζήτηση σε όλα τα Gear Worlds", "Alle Gear Worlds durchsuchen", "Chercher dans tous les Gear Worlds", "Cerca in tutti i Gear Worlds", "Buscar en todos los Gear Worlds", "Pesquisar em todos os Gear Worlds", "Zoek in alle Gear Worlds", "Kërko në të gjitha Gear Worlds", "Caută în toate Gear Worlds", "Искать во всех Gear Worlds"],
+    countryBar: ["We're adding retailers for your country. Most retailers below deliver to the UK only. Check delivery before you buy.", "Προσθέτουμε καταστήματα για τη χώρα σας. Τα περισσότερα καταστήματα πιο κάτω παραδίδουν μόνο στο Ηνωμένο Βασίλειο. Ελέγξτε την αποστολή πριν αγοράσετε.", "Wir nehmen gerade Händler für Ihr Land auf. Die meisten Händler unten liefern nur ins Vereinigte Königreich. Prüfen Sie die Lieferung vor dem Kauf.", "Nous ajoutons des marchands pour votre pays. La plupart des marchands ci-dessous ne livrent qu’au Royaume-Uni. Vérifiez la livraison avant d’acheter.", "Stiamo aggiungendo negozi per il tuo paese. La maggior parte dei negozi qui sotto spedisce solo nel Regno Unito. Controlla la consegna prima di acquistare.", "Estamos añadiendo tiendas para tu país. La mayoría de las tiendas de abajo solo envían al Reino Unido. Comprueba el envío antes de comprar.", "Estamos a adicionar lojas para o seu país. A maioria das lojas abaixo só envia para o Reino Unido. Confirme a entrega antes de comprar.", "We voegen winkels voor jouw land toe. De meeste winkels hieronder leveren alleen in het Verenigd Koninkrijk. Controleer de levering voordat je koopt.", "Po shtojmë dyqane për vendin tuaj. Shumica e dyqaneve më poshtë dërgojnë vetëm në Mbretërinë e Bashkuar. Kontrolloni dërgesën para se të blini.", "Adăugăm magazine pentru țara ta. Majoritatea magazinelor de mai jos livrează doar în Regatul Unit. Verifică livrarea înainte să cumperi.", "Мы добавляем магазины для вашей страны. Большинство магазинов ниже доставляют только в Великобританию. Проверьте доставку перед покупкой.", "Dodajemy sprzedawców dla twojego kraju. Większość sprzedawców poniżej dostarcza tylko do Wielkiej Brytanii. Sprawdź dostawę przed zakupem."],
+    seasonAria: ["Seasonal banner", "Εποχικό μπάνερ", "Saison-Banner", "Bannière de saison", "Banner di stagione", "Banner de temporada", "Banner da época", "Seizoensbanner", "Baner sezonal", "Banner de sezon", "Сезонный баннер", "Baner sezonowy"],
+    seasonHalloween: ["HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "HALLOWEEN", "ХЭЛЛОУИН", "HALLOWEEN"],
+    seasonBlackFriday: ["BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "BLACK FRIDAY", "ЧЁРНАЯ ПЯТНИЦА", "BLACK FRIDAY"],
+    countdown: ["Ends in {d} d {h} h {m} min", "Λήγει σε {d} ημ. {h} ώρ. {m} λεπ.", "Endet in {d} T. {h} Std. {m} Min.", "Se termine dans {d} j {h} h {m} min", "Termina tra {d} g {h} h {m} min", "Termina en {d} d {h} h {m} min", "Termina em {d} d {h} h {m} min", "Eindigt over {d} d {h} u {m} min", "Mbaron pas {d} d {h} o {m} min", "Se încheie în {d} z {h} h {m} min", "До конца {d} д {h} ч {m} мин", "Koniec za {d} d. {h} godz. {m} min"],
+    countdownHours: ["Ends in {h} h {m} min", "Λήγει σε {h} ώρ. {m} λεπ.", "Endet in {h} Std. {m} Min.", "Se termine dans {h} h {m} min", "Termina tra {h} h {m} min", "Termina en {h} h {m} min", "Termina em {h} h {m} min", "Eindigt over {h} u {m} min", "Mbaron pas {h} o {m} min", "Se încheie în {h} h {m} min", "До конца {h} ч {m} мин", "Koniec za {h} godz. {m} min"],
+    pause: ["Pause", "Παύση", "Pause", "Pause", "Pausa", "Pausa", "Pausa", "Pauze", "Ndalo", "Pauză", "Пауза", "Pauza"],
+    play: ["Play", "Αναπαραγωγή", "Abspielen", "Lecture", "Riproduci", "Reproducir", "Reproduzir", "Afspelen", "Luaj", "Redă", "Воспроизвести", "Odtwórz"],
+    dealCta: ["See the offer", "Δείτε την προσφορά", "Zum Angebot", "Voir l'offre", "Vedi l'offerta", "Ver la oferta", "Ver a oferta", "Bekijk de aanbieding", "Shiko ofertën", "Vezi oferta", "Смотреть предложение", "Zobacz ofertę"],
+    dock: ["Search all our sites", "Αναζήτηση σε όλες τις ιστοσελίδες μας", "Alle unsere Websites durchsuchen", "Chercher sur tous nos sites", "Cerca in tutti i nostri siti", "Buscar en todos nuestros sitios", "Pesquisar em todos os nossos sites", "Zoek op al onze websites", "Kërko në të gjitha faqet tona", "Caută pe toate site-urile noastre", "Искать на всех наших сайтах", "Szukaj na wszystkich naszych stronach"],
 
     // Gift finder: who the gift is for (they answer "For whom?").
-    whoHim: ["Him", "Εκείνον", "Ihn", "Lui", "Lui", "Él", "Ele", "Hem", "Burra", "El", "Ему"],
-    whoHer: ["Her", "Εκείνη", "Sie", "Elle", "Lei", "Ella", "Ela", "Haar", "Gra", "Ea", "Ей"],
-    whoKids: ["Kids", "Παιδιά", "Kinder", "Enfants", "Bambini", "Niños", "Crianças", "Kinderen", "Fëmijë", "Copii", "Детям"],
-    whoHome: ["Home & garden", "Σπίτι & κήπο", "Haus & Garten", "Maison & jardin", "Casa e giardino", "Casa y jardín", "Casa e jardim", "Huis & tuin", "Shtëpi & kopsht", "Casă & grădină", "Для дома и сада"],
-    whoTech: ["Tech lover", "Λάτρη της τεχνολογίας", "Technikfan", "Fan de tech", "Amante della tecnologia", "Fan de la tecnología", "Fã de tecnologia", "Techliefhebber", "Fans i teknologjisë", "Pasionat de tehnologie", "Любителю техники"],
-    whoTravel: ["Traveller", "Ταξιδιώτη", "Reisende", "Voyageur", "Viaggiatore", "Viajero", "Viajante", "Reiziger", "Udhëtar", "Călător", "Путешественнику"],
-    whoSport: ["Sporty type", "Αθλητικό τύπο", "Sportler", "Sportif", "Sportivo", "Deportista", "Desportista", "Sporter", "Sportist", "Sportiv", "Спортсмену"],
-    whoDiy: ["DIY & car fan", "Μάστορα & οδηγό", "Heimwerker & Autofans", "Bricoleur & auto", "Fai da te e auto", "Bricolaje y coche", "Bricolage e carro", "Klusser & autofan", "Mjeshtër & makina", "Bricolaj & mașină", "Мастеру и автолюбителю"],
+    whoHim: ["Him", "Εκείνον", "Ihn", "Lui", "Lui", "Él", "Ele", "Hem", "Burra", "El", "Ему", "Dla niego"],
+    whoHer: ["Her", "Εκείνη", "Sie", "Elle", "Lei", "Ella", "Ela", "Haar", "Gra", "Ea", "Ей", "Dla niej"],
+    whoKids: ["Kids", "Παιδιά", "Kinder", "Enfants", "Bambini", "Niños", "Crianças", "Kinderen", "Fëmijë", "Copii", "Детям", "Dla dzieci"],
+    whoHome: ["Home & garden", "Σπίτι & κήπο", "Haus & Garten", "Maison & jardin", "Casa e giardino", "Casa y jardín", "Casa e jardim", "Huis & tuin", "Shtëpi & kopsht", "Casă & grădină", "Для дома и сада", "Dom i ogród"],
+    whoTech: ["Tech lover", "Λάτρη της τεχνολογίας", "Technikfan", "Fan de tech", "Amante della tecnologia", "Fan de la tecnología", "Fã de tecnologia", "Techliefhebber", "Fans i teknologjisë", "Pasionat de tehnologie", "Любителю техники", "Fan technologii"],
+    whoTravel: ["Traveller", "Ταξιδιώτη", "Reisende", "Voyageur", "Viaggiatore", "Viajero", "Viajante", "Reiziger", "Udhëtar", "Călător", "Путешественнику", "Podróżnik"],
+    whoSport: ["Sporty type", "Αθλητικό τύπο", "Sportler", "Sportif", "Sportivo", "Deportista", "Desportista", "Sporter", "Sportist", "Sportiv", "Спортсмену", "Sportowiec"],
+    whoDiy: ["DIY & car fan", "Μάστορα & οδηγό", "Heimwerker & Autofans", "Bricoleur & auto", "Fai da te e auto", "Bricolaje y coche", "Bricolage e carro", "Klusser & autofan", "Mjeshtër & makina", "Bricolaj & mașină", "Мастеру и автолюбителю", "Majsterkowicz i fan aut"],
 
     // Gift ideas (the search itself is always in English: the sites' catalogues are in English).
-    ideaWatch: ["Watch", "Ρολόι", "Uhr", "Montre", "Orologio", "Reloj", "Relógio", "Horloge", "Orë", "Ceas", "Часы"],
-    ideaAftershave: ["Aftershave", "Λοσιόν ξυρίσματος", "Rasierwasser", "Après-rasage", "Dopobarba", "Loción para después del afeitado", "Loção pós-barba", "Aftershavelotion", "Locion pas rroje", "Loțiune după ras", "Лосьон после бритья"],
-    ideaHeadphones: ["Headphones", "Ακουστικά", "Kopfhörer", "Casque audio", "Cuffie", "Auriculares", "Auscultadores", "Koptelefoon", "Kufje", "Căști", "Наушники"],
-    ideaHandbag: ["Handbag", "Τσάντα", "Handtasche", "Sac à main", "Borsa", "Bolso", "Mala de mão", "Handtas", "Çantë dore", "Geantă", "Сумка"],
-    ideaPerfume: ["Perfume", "Άρωμα", "Parfüm", "Parfum", "Profumo", "Perfume", "Perfume", "Parfum", "Parfum", "Parfum", "Парфюм"],
-    ideaScarf: ["Scarf", "Κασκόλ", "Schal", "Écharpe", "Sciarpa", "Bufanda", "Cachecol", "Sjaal", "Shall", "Eșarfă", "Шарф"],
-    ideaBackpack: ["Backpack", "Σακίδιο", "Rucksack", "Sac à dos", "Zaino", "Mochila", "Mochila", "Rugzak", "Çantë shpine", "Rucsac", "Рюкзак"],
-    ideaTrainers: ["Trainers", "Αθλητικά παπούτσια", "Turnschuhe", "Chaussures de sport", "Scarpe da ginnastica", "Zapatillas", "Ténis", "Sneakers", "Atlete", "Adidași", "Кроссовки"],
-    ideaPyjamas: ["Pyjamas", "Πιτζάμες", "Schlafanzug", "Pyjama", "Pigiama", "Pijama", "Pijama", "Pyjama", "Pizhame", "Pijama", "Пижама"],
-    ideaLamp: ["Lamp", "Φωτιστικό", "Lampe", "Lampe", "Lampada", "Lámpara", "Candeeiro", "Lamp", "Llambë", "Lampă", "Лампа"],
-    ideaCandle: ["Candle", "Κερί", "Kerze", "Bougie", "Candela", "Vela", "Vela", "Kaars", "Qiri", "Lumânare", "Свеча"],
-    ideaPlanter: ["Planter", "Γλάστρα", "Pflanzkübel", "Jardinière", "Fioriera", "Macetero", "Floreira", "Plantenbak", "Vazo lulesh", "Jardinieră", "Кашпо"],
-    ideaCharger: ["Charger", "Φορτιστής", "Ladegerät", "Chargeur", "Caricabatterie", "Cargador", "Carregador", "Oplader", "Karikues", "Încărcător", "Зарядное устройство"],
-    ideaSpeaker: ["Speaker", "Ηχείο", "Lautsprecher", "Enceinte", "Altoparlante", "Altavoz", "Coluna", "Luidspreker", "Altoparlant", "Boxă", "Колонка"],
-    ideaSuitcase: ["Suitcase", "Βαλίτσα", "Koffer", "Valise", "Valigia", "Maleta", "Mala de viagem", "Koffer", "Valixhe", "Valiză", "Чемодан"],
-    ideaPackingCubes: ["Packing cubes", "Οργανωτές βαλίτσας", "Packwürfel", "Cubes de rangement", "Organizer da valigia", "Organizadores de maleta", "Organizadores de mala", "Bagage-organizers", "Organizues valixhe", "Organizatoare de bagaj", "Органайзеры для чемодана"],
-    ideaYogaMat: ["Yoga mat", "Στρώμα γιόγκα", "Yogamatte", "Tapis de yoga", "Tappetino yoga", "Esterilla de yoga", "Tapete de ioga", "Yogamat", "Tapet joga", "Saltea de yoga", "Коврик для йоги"],
-    ideaWaterBottle: ["Water bottle", "Παγούρι", "Trinkflasche", "Gourde", "Borraccia", "Botella de agua", "Garrafa de água", "Waterfles", "Shishe uji", "Sticlă de apă", "Бутылка для воды"],
-    ideaDumbbells: ["Dumbbells", "Αλτήρες", "Hanteln", "Haltères", "Manubri", "Mancuernas", "Halteres", "Halters", "Pesha dore", "Gantere", "Гантели"],
-    ideaDrill: ["Drill", "Δράπανο", "Bohrmaschine", "Perceuse", "Trapano", "Taladro", "Berbequim", "Boormachine", "Trapan", "Bormașină", "Дрель"],
-    ideaWorkGloves: ["Work gloves", "Γάντια εργασίας", "Arbeitshandschuhe", "Gants de travail", "Guanti da lavoro", "Guantes de trabajo", "Luvas de trabalho", "Werkhandschoenen", "Doreza pune", "Mănuși de lucru", "Рабочие перчатки"],
-    ideaDashCam: ["Dash cam", "Κάμερα αυτοκινήτου", "Dashcam", "Caméra embarquée", "Dashcam", "Cámara para coche", "Câmara para carro", "Dashcam", "Kamerë makine", "Cameră auto", "Видеорегистратор"]
+    ideaWatch: ["Watch", "Ρολόι", "Uhr", "Montre", "Orologio", "Reloj", "Relógio", "Horloge", "Orë", "Ceas", "Часы", "Zegarek"],
+    ideaAftershave: ["Aftershave", "Λοσιόν ξυρίσματος", "Rasierwasser", "Après-rasage", "Dopobarba", "Loción para después del afeitado", "Loção pós-barba", "Aftershavelotion", "Locion pas rroje", "Loțiune după ras", "Лосьон после бритья", "Woda po goleniu"],
+    ideaHeadphones: ["Headphones", "Ακουστικά", "Kopfhörer", "Casque audio", "Cuffie", "Auriculares", "Auscultadores", "Koptelefoon", "Kufje", "Căști", "Наушники", "Słuchawki"],
+    ideaHandbag: ["Handbag", "Τσάντα", "Handtasche", "Sac à main", "Borsa", "Bolso", "Mala de mão", "Handtas", "Çantë dore", "Geantă", "Сумка", "Torebka"],
+    ideaPerfume: ["Perfume", "Άρωμα", "Parfüm", "Parfum", "Profumo", "Perfume", "Perfume", "Parfum", "Parfum", "Parfum", "Парфюм", "Perfumy"],
+    ideaScarf: ["Scarf", "Κασκόλ", "Schal", "Écharpe", "Sciarpa", "Bufanda", "Cachecol", "Sjaal", "Shall", "Eșarfă", "Шарф", "Szalik"],
+    ideaBackpack: ["Backpack", "Σακίδιο", "Rucksack", "Sac à dos", "Zaino", "Mochila", "Mochila", "Rugzak", "Çantë shpine", "Rucsac", "Рюкзак", "Plecak"],
+    ideaTrainers: ["Trainers", "Αθλητικά παπούτσια", "Turnschuhe", "Chaussures de sport", "Scarpe da ginnastica", "Zapatillas", "Ténis", "Sneakers", "Atlete", "Adidași", "Кроссовки", "Sneakersy"],
+    ideaPyjamas: ["Pyjamas", "Πιτζάμες", "Schlafanzug", "Pyjama", "Pigiama", "Pijama", "Pijama", "Pyjama", "Pizhame", "Pijama", "Пижама", "Piżama"],
+    ideaLamp: ["Lamp", "Φωτιστικό", "Lampe", "Lampe", "Lampada", "Lámpara", "Candeeiro", "Lamp", "Llambë", "Lampă", "Лампа", "Lampa"],
+    ideaCandle: ["Candle", "Κερί", "Kerze", "Bougie", "Candela", "Vela", "Vela", "Kaars", "Qiri", "Lumânare", "Свеча", "Świeca"],
+    ideaPlanter: ["Planter", "Γλάστρα", "Pflanzkübel", "Jardinière", "Fioriera", "Macetero", "Floreira", "Plantenbak", "Vazo lulesh", "Jardinieră", "Кашпо", "Doniczka"],
+    ideaCharger: ["Charger", "Φορτιστής", "Ladegerät", "Chargeur", "Caricabatterie", "Cargador", "Carregador", "Oplader", "Karikues", "Încărcător", "Зарядное устройство", "Ładowarka"],
+    ideaSpeaker: ["Speaker", "Ηχείο", "Lautsprecher", "Enceinte", "Altoparlante", "Altavoz", "Coluna", "Luidspreker", "Altoparlant", "Boxă", "Колонка", "Głośnik"],
+    ideaSuitcase: ["Suitcase", "Βαλίτσα", "Koffer", "Valise", "Valigia", "Maleta", "Mala de viagem", "Koffer", "Valixhe", "Valiză", "Чемодан", "Walizka"],
+    ideaPackingCubes: ["Packing cubes", "Οργανωτές βαλίτσας", "Packwürfel", "Cubes de rangement", "Organizer da valigia", "Organizadores de maleta", "Organizadores de mala", "Bagage-organizers", "Organizues valixhe", "Organizatoare de bagaj", "Органайзеры для чемодана", "Organizery do walizki"],
+    ideaYogaMat: ["Yoga mat", "Στρώμα γιόγκα", "Yogamatte", "Tapis de yoga", "Tappetino yoga", "Esterilla de yoga", "Tapete de ioga", "Yogamat", "Tapet joga", "Saltea de yoga", "Коврик для йоги", "Mata do jogi"],
+    ideaWaterBottle: ["Water bottle", "Παγούρι", "Trinkflasche", "Gourde", "Borraccia", "Botella de agua", "Garrafa de água", "Waterfles", "Shishe uji", "Sticlă de apă", "Бутылка для воды", "Bidon"],
+    ideaDumbbells: ["Dumbbells", "Αλτήρες", "Hanteln", "Haltères", "Manubri", "Mancuernas", "Halteres", "Halters", "Pesha dore", "Gantere", "Гантели", "Hantle"],
+    ideaDrill: ["Drill", "Δράπανο", "Bohrmaschine", "Perceuse", "Trapano", "Taladro", "Berbequim", "Boormachine", "Trapan", "Bormașină", "Дрель", "Wiertarka"],
+    ideaWorkGloves: ["Work gloves", "Γάντια εργασίας", "Arbeitshandschuhe", "Gants de travail", "Guanti da lavoro", "Guantes de trabajo", "Luvas de trabalho", "Werkhandschoenen", "Doreza pune", "Mănuși de lucru", "Рабочие перчатки", "Rękawice robocze"],
+    ideaDashCam: ["Dash cam", "Κάμερα αυτοκινήτου", "Dashcam", "Caméra embarquée", "Dashcam", "Cámara para coche", "Câmara para carro", "Dashcam", "Kamerë makine", "Cameră auto", "Видеорегистратор", "Wideorejestrator"]
   };
 
   // Texts that are the same word as in English on purpose (a name, or the same word in that language).
   const SAME_AS_ENGLISH = {
-    dockPhoto: ["fr-FR"], ideaPerfume: ["es-ES", "pt-PT"], ideaLamp: ["nl-NL"], pause: ["de-DE", "fr-FR"],
-    seasonHalloween: ["el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO"],
-    seasonBlackFriday: ["el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO"]
+    dockPhoto: ["fr-FR"], ideaPerfume: ["es-ES", "pt-PT"], ideaLamp: ["nl-NL"], pause: ["de-DE", "fr-FR"], appBadge: ["sq-AL", "pl-PL"], appStore: ["sq-AL"],
+    seasonHalloween: ["el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "pl-PL"],
+    seasonBlackFriday: ["el-GR", "de-DE", "fr-FR", "it-IT", "es-ES", "pt-PT", "nl-NL", "sq-AL", "ro-RO", "pl-PL"]
   };
 
   // Campaign slides: the seasons of the year only (no "new site" slides, the owner's wish of 27/10/2026). They promise
@@ -133,7 +158,7 @@
   // one they show the e-mail sign-up text and button instead (campaignView, lessons L103). Add the next seasons here.
   // Seasons that may show at all (lessons L107): nothing seasonal switches on by its dates alone. Copied from
   // promos/promos.js SEASONS_ON by tools/gwh-deals.mjs (the tests check that both say the same); do not edit here.
-  const SEASONS_ON = {"halloween":false,"black-friday":false,"christmas":true,"winter-sales":false,"new-year-fitness":false,"valentines-day":false}; // gwh-deals.mjs
+  const SEASONS_ON = {"halloween":false,"black-friday":false,"christmas":true,"winter-sales":false,"new-year-fitness":false,"valentines-day":false,"new-year":true}; // gwh-deals.mjs
   // The season switch of each campaign slide ("Black Friday is coming" belongs to Black Friday).
   const CAMPAIGN_SEASON = { "black-friday-soon": "black-friday" };
   const seasonOn = id => SEASONS_ON[CAMPAIGN_SEASON[id] || id] === true;
@@ -141,7 +166,7 @@
     { id: "halloween", start: "2026-10-20", end: "2026-10-31", art: "halloween", eyebrow: "halloweenEyebrow", title: "halloweenTitle", text: "halloweenText", cta: "bfCta", href: "#deals" },
     { id: "black-friday", start: "2026-11-27", end: "2026-11-30", art: "black-friday", eyebrow: "bfEyebrow", title: "bfTitle", text: "bfText", cta: "bfCta", href: "#deals" },
     { id: "black-friday-soon", start: "2026-11-13", end: "2026-11-26", art: "black-friday-soon", eyebrow: "soonEyebrow", title: "soonTitle", text: "soonText", cta: "soonCta", href: "#newsletter" },
-    { id: "christmas", start: "2026-11-01", end: "2026-12-24", art: "christmas", eyebrow: "xmasEyebrow", title: "xmasTitle", text: "xmasText", cta: "xmasCta", href: "#gifts" },
+    { id: "christmas", start: "2026-11-01", end: "2026-12-24", art: "christmas", eyebrow: "xmasEyebrow", title: "xmasTitle", text: "allText", cta: "allCta", href: "#worlds" },
     { id: "winter-sales", start: "2026-12-26", end: "2027-01-15", art: "winter-sales", eyebrow: "salesEyebrow", title: "salesTitle", text: "bfText", cta: "bfCta", href: "#deals" },
     { id: "new-year-fitness", start: "2027-01-01", end: "2027-01-31", art: "new-year-fitness", eyebrow: "fitnessEyebrow", title: "fitnessTitle", text: "fitnessText", cta: "fitnessCta", href: "https://sportygearworld.com/" },
     { id: "valentines-day", start: "2027-02-01", end: "2027-02-14", art: "valentines-day", eyebrow: "valEyebrow", title: "valTitle", text: "xmasText", cta: "xmasCta", href: "#gifts" }
@@ -201,7 +226,7 @@
   }
 
   // Deals from hub-deals.json (made from promos/promos.js by tools/gwh-deals.mjs): only those that run today, codes
-  // first (smaller minimum spend first), then sales (as listed). A sale says "Sale" and its campaign, never a percentage
+  // first (smaller minimum spend first), then sales (as listed). A sale says "Store campaign" (L275) and its campaign, never a percentage
   // or a saving (Google Ads compliance, lessons L107). Every link is a retailer page of a site.
   // The campaign name of a deal ("Halloween") once that season is over: not shown, the code itself still runs to its
   // end date (owner, 1/11/2026: the Joybuy codes of the Halloween campaign run to 31/12).
@@ -211,7 +236,10 @@
     const today = ukToday(now);
     const year = Number(today.slice(0, 4));
     for (const s of seasonsOf(year)) if (SEASON_WORDS[s.id] && SEASON_WORDS[s.id].test(name) && today > s.end) return "";
-    return name;
+    // In the visitor's language when the site's dictionary has it (campaignNames, made by tools/gwh-deals.mjs).
+    const names = d && d.campaignNames && typeof d.campaignNames === "object" ? d.campaignNames : null;
+    const own = names && typeof names[locale()] === "string" ? names[locale()].trim() : "";
+    return own || name;
   }
 
   function activeDeals(deals, now) {
@@ -235,8 +263,21 @@
     return { text: "soonText", cta: "soonCta", href: "#newsletter" };
   }
 
+  // The currency of the gift finder's price chips (GR · Manager 11 Dec 2026: «δώρα σε £» on gearworld.gr, L305): euros
+  // on gearworld.gr and for a visitor whose country (the Worker's <html data-country-lang>) pays in euros, else pounds.
+  // The search compares the number with the product's own price, so the chip says the visitor's currency.
+  const EURO_COUNTRIES = ["AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"];
+  function giftCurrency(root) {
+    const el = root || (typeof document !== "undefined" ? document.documentElement : null);
+    if (!el || !el.getAttribute) return "GBP";
+    if (el.getAttribute("data-gw-edition") === "gr") return "EUR";
+    const region = String(el.getAttribute("data-country-lang") || "").split("-")[1] || "";
+    return EURO_COUNTRIES.includes(region.toUpperCase()) ? "EUR" : "GBP";
+  }
+
   function giftSearchUrl(idea, budget) {
-    const params = new URLSearchParams({ q: idea[1], worlds: idea[2].join(",") });
+    // photos=1 (L303): only products whose photos load.
+    const params = new URLSearchParams({ q: idea[1], worlds: idea[2].join(","), photos: "1" });
     if (budget > 0) params.set("max_price", String(budget));
     return `/api/search?${params.toString()}`;
   }
@@ -301,14 +342,15 @@
   // Between seasons: the first 10 Gear Worlds side by side (5 x 2 pictures; their own pictures are right for "choose a world").
   const WORLD_PICTURES = ["cgw", "mgw", "wgw", "kgw", "hgw", "ggw", "tgw", "agw", "vgw", "sgw"];
   const mosaic = () => `<div class="gwh2-art gwh2-mosaic" aria-hidden="true">${WORLD_PICTURES.map(w => `<img src="/hub-${w}.jpg" alt="" width="700" height="420" loading="lazy" decoding="async">`).join("")}</div>`;
+  // The drawn pictures stay exported (tests check their colours) but the season strip (6/12/2026) shows none.
   const artFor = c => ART[c.art] || mosaic();
 
-  // ---------- seasonal video banner at the top of the deals (owner, 27/10/2026; files from the gearworld-media repo,
-  // served from our own domain). A calendar that repeats every year by itself (UK days):
+  // ---------- the seasons (owner, 27/10/2026). A calendar that repeats every year by itself (UK days):
   //   Halloween 20/10-31/10; Black Friday from 7 days before to 4 days after Black Friday (2026: 20/11-1/12) with a
-  //   countdown to the Monday after it, 23:59 UK time (2026: 30/11; November is always GMT); Christmas 2/12-24/12.
-  // Outside these days there is no banner. The video loops (muted) only when the visitor can afford it: with "reduce
-  // motion", Save-Data or a slow connection only the still picture shows, and the Pause button stops it.
+  //   countdown to the Monday after it, 23:59 UK time (2026: 30/11; November is always GMT); Christmas 1/11-24/12.
+  // Since 6/12/2026 (owner, idea A) the Hub shows a season as one line of text under the products, without its video.
+  // The video files (gearworld-media repo) stay in public/seasonal/ with this ?v=: the banners of the sites load them
+  // from the Hub (src/lib/seasons.js).
   const SEASON_MEDIA_VERSION = "29bd24c";
   function blackFridayDay(year) {
     const firstDay = new Date(Date.UTC(year, 10, 1)).getUTCDay();
@@ -324,7 +366,12 @@
       // Owner, 1/11/2026: the Christmas video (the fireplace) from 1 November; during Black Friday (listed first) that one shows.
       // Its button opens the gift finder, not the deals (owner, 1/11/2026: "See deals" led to the Joybuy Halloween codes).
       // Its title speaks of gifts, never of offers that may not exist (Google Ads review, 7/11/2026, L101).
-      { id: "christmas", start: `${year}-11-01`, end: `${year}-12-24`, file: "christmas", name: "xmasEyebrow", title: "xmasTitle", mirror: true, gifts: true }
+      // Owner, 13/12/2026 (L312): Gear World compares prices first, so the title is "Compare prices, for you or as a
+      // gift" (under the CHRISTMAS label) and the button opens the 13 Gear Worlds; the 5 gift guides stay beside it as one topic, not the identity.
+      { id: "christmas", start: `${year}-11-01`, end: `${year}-12-24`, file: "christmas", name: "xmasEyebrow", title: "xmasTitle", mirror: true, gifts: true },
+      // Owner, 6/12/2026: from 25/12 00:00 (UK day) a countdown to New Year, to midnight of 1 January in the visitor's
+      // own time (Greece is 2 hours before the UK); its button opens the 13 Gear Worlds. No video or picture.
+      { id: "new-year", start: `${year}-12-25`, end: `${year}-12-31`, name: "newYearEyebrow", title: "newYearTitle", newYear: year + 1, worlds: true }
     ];
   }
   function seasonFor(now) {
@@ -346,25 +393,54 @@
     return day ? Date.parse(`${day}T12:00:00Z`) : Date.now();
   }
   // The countdown text, or "" when the countdown is over (or the season has none).
+  // Milliseconds left: Black Friday to its UK end; New Year to midnight of 1 January in the visitor's own time.
+  function countdownLeft(season, now) {
+    if (season && season.newYear) return new Date(season.newYear, 0, 1, 0, 0, 0).getTime() - now;
+    if (season && season.countdownTo) return Date.parse(season.countdownTo) - now;
+    return NaN;
+  }
   function countdownText(season, now) {
-    if (!season || !season.countdownTo) return "";
-    const left = Date.parse(season.countdownTo) - now;
-    if (!(left > 0)) return "";
+    if (!season || !(season.countdownTo || season.newYear)) return "";
+    const left = countdownLeft(season, now);
+    if (!(left > 0)) return season.newYear ? tx("newYearHappy", { year: season.newYear }) : "";
     const mins = Math.floor(left / 60000);
     const d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+    if (season.newYear) return d > 0 ? tx("newYearCount", { d, h, m }) : tx("newYearCountHours", { h, m });
     return d > 0 ? tx("countdown", { d, h, m }) : tx("countdownHours", { h, m });
   }
-  // Only the still picture: "reduce motion", Save-Data, or a slow connection.
-  function stillOnly() {
-    try {
-      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
-      const c = typeof navigator !== "undefined" && (navigator.connection || navigator.mozConnection || navigator.webkitConnection);
-      if (c && (c.saveData || /^(slow-2g|2g|3g)$/.test(String(c.effectiveType || "")))) return true;
-    } catch (_) { /* ignore */ }
-    return false;
+
+  // Lessons L174 (Linkwise, 17/11/2026): a visitor who reads the Hub in Greek opened a Gear World site in English,
+  // because each site keeps its own language. A link to one of the 13 sites now carries the language the visitor
+  // CHOSE on the Hub (?lang=, which the sites keep like a choice in their menu, L162), English included. A language the
+  // visitor did not choose (the default, or their country's, L175) adds nothing: the site finds the same one itself and
+  // does not save it. Added only when the link is used, so the page itself, and what Google reads, keeps the plain
+  // addresses; /go/ or /out/ links are never touched. Search results go through the site's /?search= redirect, which
+  // keeps ?lang= from L175 of the sites.
+  const SITE_HOSTS = ["constructiongearworld.com", "mensgearworld.com", "womensgearworld.com", "kidsgearworld.com",
+    "homegearworld.com", "gardengearworld.com", "technologygearworld.com", "cargearworld.com", "travelgearworld.com",
+    "sportygearworld.com", "bikergearworld.com", "gaminggearworld.com", "petsgearworld.com"];
+
+  function withLanguage(href, lang, chosen = true) {
+    if (!chosen || !LOCALES.includes(lang)) return href;
+    let url;
+    try { url = new URL(String(href || ""), "https://gearworldhub.com/"); } catch (_) { return href; }
+    if (url.protocol !== "https:" || !SITE_HOSTS.includes(url.hostname.replace(/^www\./, ""))) return href;
+    if (/^\/(go|out)\//.test(url.pathname)) return href;
+    if (url.searchParams.get("lang") === lang) return href;
+    url.searchParams.set("lang", lang);
+    return url.toString();
   }
 
-  window.GearWorldHubV2 = { seasonsOn: SEASONS_ON, heroSlides, campaignLabel, seasonFor, seasonsOf, blackFridayDay, countdownText, seasonMediaVersion: SEASON_MEDIA_VERSION, art: ART, artFor, locales: LOCALES, strings: T, sameAsEnglish: SAME_AS_ENGLISH, campaigns: CAMPAIGNS, fallbackCampaign: FALLBACK_CAMPAIGN, gifts: GIFTS, budgets: BUDGETS, popular: POPULAR, activeCampaigns, activeDeals, campaignView, hasRealDeals, giftSearchUrl, ukToday };
+  function languageOnLink(event) {
+    const link = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    if (!link) return;
+    const href = link.getAttribute("href");
+    const chosen = typeof window.GWH_languageChosen === "function" ? window.GWH_languageChosen() : false;
+    const next = withLanguage(href, locale(), chosen);
+    if (next !== href) link.setAttribute("href", next);
+  }
+
+  window.GearWorldHubV2 = { siteHosts: SITE_HOSTS, withLanguage, seasonsOn: SEASONS_ON, heroSlides, campaignLabel, seasonFor, seasonsOf, blackFridayDay, countdownText, countdownLeft, seasonMediaVersion: SEASON_MEDIA_VERSION, art: ART, artFor, locales: LOCALES, strings: T, sameAsEnglish: SAME_AS_ENGLISH, campaigns: CAMPAIGNS, fallbackCampaign: FALLBACK_CAMPAIGN, gifts: GIFTS, budgets: BUDGETS, popular: POPULAR, activeCampaigns, activeDeals, campaignView, hasRealDeals, giftSearchUrl, giftCurrency, ukToday };
 
   // ------------------------------------------------------------ page
   const $ = (selector, root) => (root || document).querySelector(selector);
@@ -412,8 +488,25 @@
     else form.dispatchEvent(new Event("submit", { cancelable: true }));
   }
 
+  // A text with {name} (a retailer or its website, lessons L103): the name goes in its own <span translate="no">.
+  function fillText(el, key) {
+    const name = el.getAttribute("data-gwh2-name");
+    const text = tx(key);
+    if (!name || !text.includes("{name}")) { el.textContent = text; return; }
+    el.textContent = "";
+    text.split("{name}").forEach((part, i) => {
+      if (i) {
+        const span = document.createElement("span");
+        span.setAttribute("translate", "no");
+        span.textContent = name;
+        el.appendChild(span);
+      }
+      if (part) el.appendChild(document.createTextNode(part));
+    });
+  }
+
   function applyTexts() {
-    document.querySelectorAll("[data-gwh2]").forEach(el => { el.textContent = tx(el.getAttribute("data-gwh2")); });
+    document.querySelectorAll("[data-gwh2]").forEach(el => { fillText(el, el.getAttribute("data-gwh2")); });
     document.querySelectorAll("[data-gwh2-aria]").forEach(el => { el.setAttribute("aria-label", tx(el.getAttribute("data-gwh2-aria"))); });
   }
 
@@ -432,6 +525,17 @@
               <button type="button" class="gwh2-round" data-gwh2-slide="1" aria-label="${esc(tx("next"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
             </div>` : "");
 
+  // The season in one line of text under the products (owner, 6/12/2026, idea A: «text strip»): the season or campaign of
+  // the day with its days, its title and its button; arrows when two run. No picture or video any more in the hero (the
+  // fireplace card was too dark on the light page). The seasonal files stay in public/seasonal/: the sites' banners use
+  // them (src/lib/seasons.js, SEASON_MEDIA_VERSION).
+  // The 5 Christmas gift guides of the Hub (owner, 7 Dec 2026): buttons in the season card on the PC (hidden on the phone).
+  const GIFT_GUIDES = [{ slug: "him", key: "guideHim" }, { slug: "her", key: "guideHer" }, { slug: "kids", key: "guideKids" },
+    { slug: "diy-lovers", key: "guideDiy" }, { slug: "travellers", key: "guideTravel" }];
+  // L323 (15 Dec 2026): not on gearworld.gr, where the English guides (£, most products not to Greece) are not offered.
+  const guideButtons = () => {
+    try { return document.documentElement.getAttribute("data-gw-edition") !== "gr"; } catch (_) { return true; }
+  };
   function renderCampaigns() {
     const box = document.getElementById("gwh2Campaigns");
     if (!box) return;
@@ -439,56 +543,43 @@
     if (slide >= list.length) slide = 0;
     const c = list[slide];
     if (c.season) {
-      // The seasonal video with its text on top (HTML, 11 languages), a dark shade at the bottom and on the left.
       const season = c.season;
       box.innerHTML = `
-      <div class="gwh2-slide gwh2-slide-video gwh2-season-${esc(season.id)}${season.mirror ? " gwh2-season-mirror" : ""}" data-campaign="${esc(c.id)}" role="group" aria-label="${esc(tx("seasonAria"))}">
-        <img class="gwh2-season-media" src="${esc(mediaUrl(season, "jpg"))}" alt="" width="960" height="528" decoding="async">
-        <div class="gwh2-season-shade"></div>
-        <div class="gwh2-season-text">
-          <span class="gwh2-eyebrow">${esc(`${tx(season.name)} · ${seasonRange(season)}`)}</span>
-          <strong class="gwh2-season-title">${esc(tx(season.title))}</strong>
-          <span class="gwh2-season-count" data-gwh2-count hidden></span>
-          <div class="gwh2-slide-foot">
-            ${season.gifts
-              ? `<a class="gwh2-btn" href="#gifts" data-gwh2-jump="#gifts">${esc(tx("xmasCta"))}</a>`
-              : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
-            ${slideNav(list.length)}
-          </div>
+      <div class="gwh2-slide gwh2-strip gwh2-strip-season" data-campaign="${esc(c.id)}" data-gwh2-season role="group" aria-label="${esc(tx("seasonAria"))}">
+        <span class="gwh2-eyebrow">${esc(`${tx(season.name)} · ${seasonRange(season)}`)}</span>
+        <strong class="gwh2-slide-title gwh2-season-title">${esc(tx(season.title, { year: season.newYear || "" }))}</strong>
+        <span class="gwh2-season-count" data-gwh2-count hidden></span>
+        <div class="gwh2-slide-foot">
+          ${season.gifts || season.worlds
+            ? `<a class="gwh2-btn" href="#worlds" data-gwh2-jump="#worlds">${esc(tx("allCta"))}</a>`
+            : `<a class="gwh2-btn" href="#gwh2Deals" data-gwh2-jump="#gwh2Deals" data-gwh2-season-cta>${esc(hasRealDeals(deals, dealsLoaded) ? tx("bfCta") : tx("soonCta"))}</a>`}
+          ${season.gifts && guideButtons() ? `<nav class="gwh2-strip-guides" aria-label="${esc(tx("xmasCta"))}">${GIFT_GUIDES.map(g => `<a class="gwh2-chip" href="/guides/christmas-gifts-for-${g.slug}/">${esc(tx(g.key))}</a>`).join("")}</nav>` : ""}
+          ${slideNav(list.length)}
         </div>
-        <button type="button" class="gwh2-season-pause" hidden aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span></span></button>
       </div>`;
       updateCountdown();
-      if (seasonVideoAllowedAfterLoad) startSeasonVideo();
       return;
     }
     const view = campaignView(c, deals, dealsLoaded);
     const external = /^https:\/\//.test(view.href);
     const title = c.title ? tx(c.title) : c.titleText;
     box.innerHTML = `
-      <div class="gwh2-slide" data-campaign="${esc(c.id)}"${c.href === "#deals" ? " data-gwh2-deals-slide" : ""}>
-        ${artFor(c)}
-        <div class="gwh2-slide-body">
-          <span class="gwh2-eyebrow">${esc(tx(c.eyebrow))}</span>
-          <strong class="gwh2-slide-title">${esc(title)}</strong>
-          <span class="gwh2-slide-text">${esc(tx(view.text))}</span>
-          <div class="gwh2-slide-foot">
-            <a class="gwh2-btn" href="${esc(view.href)}"${external ? "" : ` data-gwh2-jump="${esc(view.href)}"`}>${esc(tx(view.cta))}</a>
-            ${slideNav(list.length)}
-          </div>
+      <div class="gwh2-slide gwh2-strip" data-campaign="${esc(c.id)}"${c.href === "#deals" ? " data-gwh2-deals-slide" : ""}>
+        <span class="gwh2-eyebrow">${esc(tx(c.eyebrow))}</span>
+        <strong class="gwh2-slide-title">${esc(title)}</strong>
+        <span class="gwh2-slide-text">${esc(tx(view.text))}</span>
+        <div class="gwh2-slide-foot">
+          <a class="gwh2-btn" href="${esc(view.href)}"${external ? "" : ` data-gwh2-jump="${esc(view.href)}"`}>${esc(tx(view.cta))}</a>
+          ${slideNav(list.length)}
         </div>
       </div>`;
   }
 
   // ---------- deals
-  // ---------- the seasonal video of the hero (video loop with the text on top, in HTML)
-  let seasonVideoAllowedAfterLoad = false;
+  // ---------- the season strip: its countdown (Black Friday), updated each minute
   let dealsLoaded = false;
-  const seasonBox = () => document.querySelector("#gwh2Campaigns .gwh2-slide-video");
+  const seasonBox = () => document.querySelector("#gwh2Campaigns [data-gwh2-season]");
   let countdownTimer = null;
-  const pausedByVisitor = () => { try { return localStorage.getItem("gwh2-season-paused") === "1"; } catch (_) { return false; } };
-  const rememberPaused = (yes) => { try { if (yes) localStorage.setItem("gwh2-season-paused", "1"); else localStorage.removeItem("gwh2-season-paused"); } catch (_) { /* ignore */ } };
-  const mediaUrl = (season, ext) => `/seasonal/${season.file}.${ext}?v=${SEASON_MEDIA_VERSION}`;
 
   function seasonRange(season) {
     const a = new Date(`${season.start}T12:00:00Z`), b = new Date(`${season.end}T12:00:00Z`);
@@ -510,65 +601,7 @@
     el.textContent = text;
     el.hidden = !text;
     // The next update at the next full minute (the countdown shows minutes, nothing ticks every second).
-    if (text && !previewDay()) countdownTimer = setTimeout(updateCountdown, 60000 - (Date.now() % 60000) + 50);
-  }
-
-  function setPauseButton(video) {
-    const box = seasonBox();
-    const btn = box && box.querySelector(".gwh2-season-pause");
-    if (!btn) return;
-    const paused = !video || video.paused;
-    btn.hidden = !video;
-    btn.setAttribute("aria-pressed", paused ? "true" : "false");
-    const label = btn.querySelector("span");
-    if (label) label.textContent = paused ? tx("play") : tx("pause");
-    btn.setAttribute("aria-label", paused ? tx("play") : tx("pause"));
-    btn.innerHTML = btn.innerHTML.replace(/<svg[\s\S]*?<\/svg>/, paused
-      ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'
-      : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>');
-  }
-
-  // The video is made only after the page has loaded, and only when the visitor can afford it. It plays while the
-  // hero is on the screen; if the browser cannot play it, the still picture stays.
-  function startSeasonVideo() {
-    const box = seasonBox();
-    const season = seasonFor();
-    if (!box || !season || !seasonVideoAllowedAfterLoad || stillOnly() || box.querySelector("video")) return;
-    const video = document.createElement("video");
-    video.className = "gwh2-season-media";
-    video.muted = true;
-    video.defaultMuted = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.preload = "none";
-    video.setAttribute("muted", "");
-    video.setAttribute("loop", "");
-    video.setAttribute("playsinline", "");
-    if (!pausedByVisitor()) video.setAttribute("autoplay", "");
-    video.setAttribute("preload", "none");
-    video.setAttribute("poster", mediaUrl(season, "jpg"));
-    video.setAttribute("aria-hidden", "true");
-    video.setAttribute("tabindex", "-1");
-    const source = document.createElement("source");
-    source.src = mediaUrl(season, "mp4");
-    source.type = "video/mp4";
-    video.appendChild(source);
-    const still = box.querySelector("img.gwh2-season-media");
-    const fail = () => { video.remove(); if (still) still.hidden = false; setPauseButton(null); };
-    source.addEventListener("error", fail);
-    video.addEventListener("error", fail);
-    video.addEventListener("playing", () => { if (still) still.hidden = true; setPauseButton(video); });
-    video.addEventListener("pause", () => setPauseButton(video));
-    box.insertBefore(video, box.firstChild);
-    setPauseButton(video);
-    const play = () => { const p = video.play(); if (p && typeof p.catch === "function") p.catch(() => setPauseButton(video)); };
-    if (typeof IntersectionObserver === "function") {
-      new IntersectionObserver(entries => {
-        const seen = entries.some(e => e.isIntersecting);
-        if (seen && !pausedByVisitor() && video.isConnected) play();
-        else if (!seen && !video.paused) { video.pause(); }
-      }, { rootMargin: "200px 0px" }).observe(box);
-    } else if (!pausedByVisitor()) play();
+    if (countdownLeft(season, seasonNow()) > 0 && !previewDay()) countdownTimer = setTimeout(updateCountdown, 60000 - (Date.now() % 60000) + 50);
   }
 
   let deals = [];
@@ -617,7 +650,7 @@
   }
 
   function budgetLabel(b) {
-    return b > 0 ? tx("giftUpTo", { price: money(b, "GBP") }) : tx("giftAny");
+    return b > 0 ? tx("giftUpTo", { price: money(b, giftCurrency()) }) : tx("giftAny");
   }
 
   function renderGift() {
@@ -632,6 +665,8 @@
   }
 
   function productCard(p) {
+    // The new card of the Hub (hub-look.js, L282): the product's page on its Gear World site, "+ Save" to My list.
+    if (typeof window.GWH_card === "function") return window.GWH_card(p);
     const url = /^https:\/\//.test(String(p.product_url || "")) ? p.product_url : "";
     if (!url) return "";
     const img = /^https:\/\//.test(String(p.image_url || ""))
@@ -643,7 +678,7 @@
     return `
       <a class="gwh-search-item" href="${esc(url)}">
         ${img}
-        <div class="gwh-search-details"><span class="gwh-search-source">${esc(code)}</span><div class="gwh-search-name">${esc(p.product_name)}</div><div class="gwh-search-meta">${meta}</div></div>
+        <div class="gwh-search-details"><span class="gwh-search-source">${esc(code)}</span><div class="gwh-search-name">${esc(p.product_name)}</div><div class="gwh-search-meta">${meta}</div>${window.GWH_deliveryHtml ? window.GWH_deliveryHtml(p) : ""}</div>
         <div class="gwh-search-price">${esc(money(p.price, p.currency))}<span class="gwh-search-view">${esc(view)} →</span></div>
       </a>`;
   }
@@ -762,15 +797,6 @@
       if (again) again.focus();
       return;
     }
-    const pause = t.closest("#gwh2Campaigns .gwh2-season-pause");
-    if (pause) {
-      const video = document.querySelector("#gwh2Campaigns video");
-      if (!video) return;
-      if (video.paused) { rememberPaused(false); const p = video.play(); if (p && typeof p.catch === "function") p.catch(() => {}); }
-      else { rememberPaused(true); video.pause(); }
-      setPauseButton(video);
-      return;
-    }
     const jump = t.closest("[data-gwh2-jump]");
     if (jump) {
       // Black Friday without any deal running: the button goes to the e-mail sign-up instead.
@@ -798,8 +824,42 @@
     if (box) { box.hidden = true; box.innerHTML = ""; }
   }
 
+  // ---------- the Gear World app on the App Store (L332) and Google Play (owner, 22 Nov 2026, lessons L218)
+  // The row is in the page, hidden. The Worker takes it out for a visitor from a country of neither store, and the App
+  // Store badge for a country of Google Play only (worker.js GWH-APP-COUNTRY); here it shows, without the Google Play
+  // badge on an iPhone or iPad (an iPad that asks for desktop pages says "Macintosh" and has a touch screen) and without the
+  // App Store badge on Android; with no badge left, no row. No close button (owner, 17 Dec 2026: "the two links permanent,
+  // so nobody can remove them"): a close remembered from before is cleared. Each badge is its store's
+  // own file in the page's language; Albanian keeps English for both, and Polish keeps English for Google Play until a
+  // Polish file of Google's is in play/ (L255): its text stays "Get it on Google Play" with it.
+  const APP_BADGES = ["el", "de", "fr", "it", "es", "pt", "nl", "ro", "ru"];
+  const APP_STORE_BADGES = ["el", "de", "fr", "it", "es", "pt", "nl", "pl", "ro", "ru"];
+  const appleMobile = () => {
+    const ua = String(navigator.userAgent || "");
+    return /\b(iPhone|iPad|iPod)\b/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  };
+  const androidPhone = () => /\bAndroid\b/.test(String(navigator.userAgent || ""));
+  function appBadge() {
+    const base = locale().split("-")[0];
+    const img = document.querySelector("[data-gwh2-badge]");
+    if (img) img.src = img.getAttribute("src").replace(/google-play-[a-z]+\.png/, `google-play-${APP_BADGES.includes(base) ? base : "en"}.png`);
+    const apple = document.querySelector("[data-gwh2-store]");
+    if (apple) apple.src = apple.getAttribute("src").replace(/app-store-[a-z]+\.svg/, `app-store-${APP_STORE_BADGES.includes(base) ? base : "en"}.svg`);
+  }
+  function setupApp() {
+    try { localStorage.removeItem("gwh2-app-closed"); } catch (_) { /* private mode: nothing kept */ }
+    const row = document.getElementById("gwh2App");
+    if (!row) return;
+    const drop = (sel, when) => { const el = row.querySelector(sel); if (el && when && el.parentNode) el.parentNode.remove(); };
+    drop("[data-gwh2-badge]", appleMobile());
+    drop("[data-gwh2-store]", androidPhone());
+    if (!row.querySelector("[data-gwh2-badge]") && !row.querySelector("[data-gwh2-store]")) { row.remove(); return; }
+    row.hidden = false;
+  }
+
   function renderAll() {
     applyTexts();
+    appBadge();
     renderPopular();
     renderCampaigns();
     renderDeals();
@@ -808,15 +868,20 @@
 
   function init() {
     if (!document.body || !document.getElementById("gwh2Campaigns")) return;
+    setupApp();
     renderAll();
     loadDeals();
     setupPhoto();
     setupDock();
     document.addEventListener("click", onClick);
-    // The seasonal video starts only after the whole page has loaded.
-    const allowVideo = () => { seasonVideoAllowedAfterLoad = true; startSeasonVideo(); };
-    if (document.readyState === "complete") allowVideo(); else window.addEventListener("load", allowVideo, { once: true });
+    // L174: the Hub's language goes with the link at the moment it is used (tap, click, middle click, long press).
+    for (const type of ["pointerdown", "click", "auxclick", "contextmenu"]) document.addEventListener(type, languageOnLink, true);
     window.addEventListener("gwh-language-change", () => setTimeout(renderAll, 0));
+    // A search sent from another Gear World page (the search of Mega Stores, L278): /?q=<words> runs it once, as if
+    // typed in the Hub's own box (at most 60 characters; nothing for one letter).
+    let asked = "";
+    try { asked = (new URLSearchParams(location.search).get("q") || "").replace(/\s+/g, " ").trim().slice(0, 60); } catch (e) { asked = ""; }
+    if (asked.length >= 2) { runSearch(asked); scrollToSearch(); }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });

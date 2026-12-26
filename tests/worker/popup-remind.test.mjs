@@ -20,7 +20,7 @@ const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKi
 const FX_FETCH = async () => new Response('[]', { headers: { 'Content-Type': 'application/json' } });
 const SITEKEY = '0x4AAAAAAAtest_sitekey-01';
 const TOKEN = 'turnstile-token-from-the-widget';
-const NOT_SHOPS = new Set(['group', 'gwh', 'posters', 'awin']);
+const NOT_SHOPS = new Set(['group', 'gwh', 'ogw', 'posters', 'awin']);
 const codes = readdirSync('sites').filter(c => !NOT_SHOPS.has(c) && existsSync(`sites/${c}/site.config.js`));
 const LANGS = ['de-DE', 'el-GR', 'es-ES', 'fr-FR', 'it-IT', 'nl-NL', 'pl-PL', 'pt-PT', 'ro-RO', 'ru-RU', 'sq-AL'];
 const JS = readFileSync('sites/tgw/public/assets/site.js', 'utf8');

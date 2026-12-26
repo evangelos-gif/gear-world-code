@@ -1,0 +1,9 @@
+/* Gear World Hub - "Will it arrive before Christmas?" (30/11/2026, lessons L254). Blue and orange, never red/green
+   alone; no motion of any kind. */
+.xd-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0 8px; }
+.xd-pick label { font-weight: 700; }
+.xd-pick select { font: inherit; min-height: 44px; padding: 8px 12px; border: 2px solid #1f4078; border-radius: 10px; background: #fff; color: #0c1a3a; }
+.xd-country h3 { margin-top: 22px; }
+.xd-world-name { margin: 16px 0 6px; color: #1f4078; }
+.xd-dates .gd-item h4 { margin: 0; border-left: 4px solid #e07b00; padding-left: 10px; }
+.xd-page .gd-item h4 { font-size: 1.02rem; }

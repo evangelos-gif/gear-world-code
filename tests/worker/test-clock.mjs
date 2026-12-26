@@ -7,3 +7,7 @@ import { useClock } from '../../src/lib/visibility.js';
 
 export const TEST_DAY = '2026-10-21';
 useClock(() => Date.parse(`${TEST_DAY}T12:00:00Z`));
+// The Hub's Christmas strip (L286) goes by its own clock: the same fixed day, so no Hub page of a test carries it unless
+// the test gives the day itself (tests/worker/gwh-xmas-strip.test.mjs).
+import { useHubXmasClock } from '../../sites/gwh/worker.js';
+useHubXmasClock(() => Date.parse(`${TEST_DAY}T12:00:00Z`));

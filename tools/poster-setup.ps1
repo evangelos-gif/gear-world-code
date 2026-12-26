@@ -287,6 +287,19 @@ function Get-LiveSha([string]$url, [bool]$isHtml) {
         $enc = New-Object System.Text.UTF8Encoding($false)
         $text = $enc.GetString($bytes)
         $clean = [regex]::Replace($text, '<script[^>]*static\.cloudflareinsights\.com/beacon\.min\.js[^>]*></script>\r?\n?', '')
+        # What the Hub Worker adds to each answer, never in the file (L107, L119): the bar for a visitor outside the UK and
+        # the Mitgo verification tag of the home page.
+        $clean = [regex]::Replace($clean, '<div class="gwh2-country-bar" role="note"><p class="container" data-gwh2="countryBar">[^<]*</p></div>', '')
+        $clean = [regex]::Replace($clean, '<meta name="mitgo-verification" content="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}">', '')
+        $clean = [regex]::Replace($clean, "<meta name='impact-site-verification' value='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'>", '')
+        # L213: the Convertiser tag too (the Worker secret CONVERTISER_VERIFICATION, 40 hex characters).
+        $clean = [regex]::Replace($clean, '<meta name="convertiser-verification" content="[0-9a-f]{40}">', '')
+        # L175: the language of the PC's country on <html> of the home page (a PC outside the UK).
+        $clean = [regex]::Replace($clean, ' data-country-lang="[a-z]{2}-[A-Z]{2}"', '')
+        # L286: the Christmas strip the Worker adds at the top of <body> for the visitor's country (9-24 Dec 2026).
+        $clean = [regex]::Replace($clean, '<!--GWH-XMAS-->[\s\S]*?<!--/GWH-XMAS-->', '')
+        # L361: the blog's menu link and home card, and the <div hidden> around the season card (worker.js GWH-BLOG-HOME).
+        $clean = [regex]::Replace($clean, '<!--GWH-BLOG-->[\s\S]*?<!--/GWH-BLOG-->', '')
         if ($clean -ne $text) { $bytes = $enc.GetBytes($clean) }
     }
     return (Get-Sha $bytes)

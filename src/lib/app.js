@@ -1,7 +1,7 @@
 // The Gear World app on Google Play (owner, 22 Nov 2026: "we got the app, put it on the page so people can download
 // it", lessons L218) and, from L332, on the App Store too (iPhone 1.0.4, released 17 Dec 2026 in the United Kingdom and
 // Greece). The official badges sit at the top of the home page, under the hero buttons, on every site on this engine,
-// and in the hero of gearworldgroup.com. Each badge shows only to a visitor from a country where that store has the app:
+// and in the hero of gearworldgroup.com and megastoresgearworld.com. Each badge shows only to a visitor from a country where that store has the app:
 // Apple's "Download on the App Store" first (Apple's rule for a row of badges), then Google's "Get it on Google Play".
 // An iPhone or an iPad never gets the Google Play badge, an Android phone never gets the App Store one. Never in a cached
 // copy of a page: the engine adds the row to each answer (src/engine.js withAppBar), like the country bar.
