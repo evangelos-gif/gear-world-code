@@ -18,6 +18,7 @@ test('robots.txt: the Hub has its own, with the sitemap the gwh-sitemap Worker s
   assert.match(r, /^Allow: \/$/m);
   assert.match(r, /^Disallow: \/api\/$/m);
   assert.match(r, /^Sitemap: https:\/\/gearworldhub\.com\/sitemap\.xml$/m);
+  assert.match(r, /^Sitemap: https:\/\/gearworldhub\.com\/blog\/sitemap\.xml$/m, 'L378: the sitemap of the blog, from the Hub itself');
   assert.ok(!readdirSync(pub).includes('sitemap.xml'), 'the sitemap stays with the gwh-sitemap Worker');
 });
 

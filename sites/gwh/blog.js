@@ -645,6 +645,51 @@ export async function blogSitemapPaths(env, lang, now = new Date()) {
   } catch (_) { return []; }
 }
 
+// ---- The sitemap of the Hub's blog (L378) ----
+// gearworldhub.com/sitemap.xml is the gwh-sitemap Worker (a fixed list of pages, it does not read the D1), so the blog has
+// its own file: gearworldhub.com/blog/sitemap.xml, named in public/robots.txt too. The English articles, the lists and
+// articles of every language with a published translation, each article with its other languages (hreflang) as on its
+// page. Published rows of today or earlier only. gearworld.gr has its articles in its own sitemap.xml (L359): 404 there.
+export const BLOG_SITEMAP_PATH = "/blog/sitemap.xml";
+export async function blogSitemapXml(db, today) {
+  const ed = EDITIONS.en;
+  let rows = [];
+  if (db) {
+    try {
+      const r = await db.prepare(`SELECT lang, slug, title, status, published_at, updated_at, translation_of FROM ${BLOG_TABLE} WHERE status = 'published' AND published_at <= ? ORDER BY published_at DESC, id DESC LIMIT 5000`).bind(today).all();
+      rows = (r && r.results) || [];
+    } catch (err) { if (!missingTable(err)) throw err; }
+  }
+  const order = ["en", ...BLOG_TR_LANGS];
+  const items = rows.map(x => {
+    const translation = x.lang !== "en";
+    if (translation && !BLOG_TR_LANGS.includes(x.lang)) return null;
+    const a = cleanArticle(x, x.lang, today, { translation });
+    return a ? { lang: x.lang, slug: a.slug, group: translation ? a.translationOf : a.slug, day: a.updated || a.published } : null;
+  }).filter(Boolean);
+  const groups = new Map();
+  for (const x of items) {
+    const g = groups.get(x.group) || groups.set(x.group, []).get(x.group);
+    if (!g.some(v => v.lang === x.lang)) g.push(x);
+  }
+  for (const g of groups.values()) g.sort((a, b) => order.indexOf(a.lang) - order.indexOf(b.lang));
+  const entry = (href, day, alt = "") => `<url><loc>${escHtml(href)}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}${alt}</url>`;
+  const alts = g => {
+    if (g.length < 2) return "";
+    const link = (lang, v) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${escHtml(versionHref(ed, v))}"/>`;
+    const en = g.find(v => v.lang === "en");
+    return g.map(v => link(htmlLangOf(v.lang), v)).join("") + (en ? link("x-default", en) : "");
+  };
+  const urls = [];
+  for (const lang of order) {
+    const mine = items.filter(x => x.lang === lang);
+    if (!mine.length) continue;
+    urls.push(entry(versionHref(ed, { lang }), mine.map(x => x.day).sort().pop()));
+    for (const x of mine) urls.push(entry(versionHref(ed, x), x.day, alts(groups.get(x.group))));
+  }
+  return urls.length ? `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join("\n")}\n</urlset>\n` : "";
+}
+
 // ---- The home page (L361) ----
 // Owner, 23 Dec 2026: «Πάνω με λίνκ στο μπλογκ και κάρτα με τα τρία νεότερα άρθρα με Λινκ στον τίτλο τους», his marked
 // screenshot of the phone page (the menu row; the place of the season card), and «βγάλε το What are you looking for, το
@@ -760,6 +805,19 @@ export async function blogResponse(request, env, ctx, isGr, opts = {}) {
     return new Response(request.method === "HEAD" ? null : BLOG_HOME_STYLE, {
       headers: { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=86400", "X-Content-Type-Options": "nosniff" }
     });
+  }
+  // L378: the sitemap of the Hub's blog. A busy database = 503 that no cache keeps, never an empty list for Google.
+  if (url.pathname === BLOG_SITEMAP_PATH && !isGr) {
+    let xml = "";
+    try { xml = await blogSitemapXml(env && env.gear_world_registry, londonDay(opts.now || new Date())); } catch (err) {
+      console.error("blog sitemap read failed", err && err.message);
+      return new Response(null, { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "300" } });
+    }
+    if (xml) {
+      return new Response(request.method === "HEAD" ? null : xml, {
+        headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff" }
+      });
+    }
   }
   let route = blogRoute(url.pathname);
   if (!route) return null;

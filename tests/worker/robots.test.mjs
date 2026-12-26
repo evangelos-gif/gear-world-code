@@ -41,7 +41,7 @@ test('a site serves it at /robots.txt on its domain; a test address still says D
   }
 });
 
-test('the Hub: the same two lines first, its own lines exactly as before', () => {
+test('the Hub: the same two lines first, its own lines as before, and the sitemap of its blog (L378)', () => {
   const hub = readFileSync('sites/gwh/public/robots.txt', 'utf8');
-  assert.equal(hub, HUB_BLOCK + 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://gearworldhub.com/sitemap.xml\n');
+  assert.equal(hub, HUB_BLOCK + 'User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: https://gearworldhub.com/sitemap.xml\nSitemap: https://gearworldhub.com/blog/sitemap.xml\n');
 });
