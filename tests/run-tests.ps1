@@ -9433,6 +9433,8 @@ if ($isWin) {
     New-Item -ItemType Directory -Path $pmNo -Force | Out-Null
     & $exe -NoProfile -ExecutionPolicy Bypass -File $pmTool -Source $pmNo -HomeDir $pmHome -OutDir $pmOut -NoClipboard -NoAntivirusCheck | Out-Null
     Check ($LASTEXITCODE -eq 3) 'gw-pc-move without the backup drive: exit 3, nothing copied (L376)'
+}
+
 # 8z. gw-notify.ps1 and gw-notify-setup.ps1 (end-of-command notifications, owner 27 Nov 2026, lessons L240)
 Write-Host 'gw-notify.ps1'
 $gnTool = Join-Path (Join-Path $repo 'tools') 'gw-notify.ps1'
