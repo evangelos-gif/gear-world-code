@@ -113,8 +113,8 @@ test('L381: GR\'s changes of 25 and 26 Dec, the week of 28 Dec, and each week on
   assert.deepEqual(videoWeeks(GR_VIDEO_WEEKS, mon).map(w => w.week).slice(0, 2), ['2026-12-28', '2026-12-21']);
 });
 
-test('L381: /dora/stefanos/ no longer asks to order before Christmas (GR · Social, 26 Dec 2026)', () => {
-  const p = GR_GIFT_PAGES.find(x => x.slug === 'stefanos');
-  assert.ok(!/πριν από τα Χριστούγεννα/.test(JSON.stringify(p)));
-  assert.ok(p.intro.includes('δες στο κατάστημα πότε φτάνει η παραγγελία'));
+test('L381: /dora/stefanos/ and /dora/christos/ no longer ask to order before Christmas (GR · Social, GR · Ελεγκτής, 26 Dec 2026)', () => {
+  for (const slug of ['stefanos', 'christos']) assert.ok(!/πριν από τα Χριστούγεννα/.test(JSON.stringify(GR_GIFT_PAGES.find(x => x.slug === slug))), slug);
+  assert.ok(GR_GIFT_PAGES.find(x => x.slug === 'stefanos').intro.includes('δες στο κατάστημα πότε φτάνει η παραγγελία'));
+  assert.ok(GR_GIFT_PAGES.find(x => x.slug === 'christos').intro.includes('Τις μέρες των γιορτών οι αποστολές αργούν περισσότερο'));
 });
