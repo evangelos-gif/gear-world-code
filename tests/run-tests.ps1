@@ -9683,6 +9683,84 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 63. ogw-daily.ps1 (owner, 26 Dec 2026, L382): the daily renewal of the Mega Stores prices as a Windows task, with fake tools
+# (Windows only: Task Scheduler). The test task has its own name and is always deleted.
+if ($isWin) {
+    Write-Host 'ogw-daily.ps1'
+    $odRef = 'a' * 40
+    $odRepo = Join-Path $work ('od\gear-world-code-' + $odRef)
+    $odHome = Join-Path $work 'od-home'
+    $odOut = Join-Path $work 'od-out'
+    $odFake = Join-Path $work 'od-fake'
+    $odTask = 'Gear World test ' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    New-Item -ItemType Directory -Path (Join-Path $odRepo 'tools'), $odOut, $odFake -Force | Out-Null
+    foreach ($n in @('ogw-daily.ps1', 'gw-run.ps1')) { Copy-Item -LiteralPath (Join-Path (Join-Path $repo 'tools') $n) -Destination (Join-Path $odRepo 'tools') }
+    $odTool = Join-Path $odRepo 'tools\ogw-daily.ps1'
+    $odLog = Join-Path $odOut 'calls.log'
+    $odBody = @'
+$out = $args[[array]::IndexOf($args, '-OutDir') + 1]
+[System.IO.File]::AppendAllText((Join-Path $out 'calls.log'), ('NAME ' + ($args -join '|') + "`n"), (New-Object System.Text.UTF8Encoding($false)))
+[System.IO.File]::WriteAllText((Join-Path $out 'REPORT_1.txt'), 'fake report NAME', (New-Object System.Text.UTF8Encoding($true)))
+if (Test-Path -LiteralPath (Join-Path $out 'fail-NAME')) { exit 9 }
+exit 0
+'@
+    Write-Utf8 (Join-Path $odFake 'linkwise-feed-download.ps1') $odBody.Replace('NAME', 'feeds').Replace('REPORT_1', 'LINKWISE_FEED_DOWNLOAD_1')
+    Write-Utf8 (Join-Path $odFake 'ogw-site.ps1') $odBody.Replace('NAME', 'catalog').Replace('REPORT_1', 'OGW_SITE_CATALOG_1')
+    function Run-Od([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $odTool, '-HomeDir', $odHome, '-ToolsDir', $odFake, '-OutDir', $odOut, '-TaskName', $odTask, '-NoClipboard', '-WaitMinutes', '0') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function Od-Report {
+        $f = @(Get-ChildItem -LiteralPath $odOut -Filter 'OGW_DAILY_*.txt' -File | Sort-Object LastWriteTime, Name | Select-Object -Last 1)
+        if ($f.Count -eq 0) { return '' }
+        return [System.IO.File]::ReadAllText($f[0].FullName, [System.Text.Encoding]::UTF8)
+    }
+    $odPhrase = 'ΕΓΚΡΙΝΩ ΕΡΓΑΣΙΑ MEGA STORES ΚΑΘΕ ΜΕΡΑ'
+    try {
+        Check ((Run-Od @()) -eq 3 -and -not (Get-ScheduledTask -TaskName $odTask -ErrorAction SilentlyContinue)) 'ogw-daily: without the Linkwise code on the computer: exit 3, no task (L382)'
+        Write-Utf8 (Join-Path $odHome 'gear-world-secrets\linkwise-code.dat') 'fake'
+        Check ((Run-Od @()) -eq 0 -and (Od-Report).Contains('Μόνο ανάγνωση') -and (Od-Report).Contains($odPhrase) -and -not (Get-ScheduledTask -TaskName $odTask -ErrorAction SilentlyContinue)) 'ogw-daily plan: shows the phrase, makes no task (L382)'
+        Check ((Run-Od @('-Step', 'run', '-Apply')) -eq 1 -and -not (Test-Path -LiteralPath $odLog)) 'ogw-daily run without the approval kept by install: exit 1, no tool runs (L382)'
+        Check ((Run-Od @('-Step', 'install', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ')) -eq 1 -and -not (Get-ScheduledTask -TaskName $odTask -ErrorAction SilentlyContinue)) 'ogw-daily install with the wrong phrase: exit 1, no task (L382)'
+        Check ((Run-Od @('-Step', 'install', '-Apply', '-Time', '25:00', '-Approve', $odPhrase)) -eq 2) 'ogw-daily: a wrong time is refused (L382)'
+        $odCode = Run-Od @('-Step', 'install', '-Apply', '-Approve', $odPhrase)
+        $odT = Get-ScheduledTask -TaskName $odTask -ErrorAction SilentlyContinue
+        $odArg = ''
+        if ($odT) { $odArg = [string]$odT.Actions[0].Arguments }
+        Check ($odCode -eq 0 -and $odArg.Contains('-Ref ' + $odRef) -and $odArg.Contains('-Tool ogw-daily -NoNotify -Step run -Apply') -and $odArg.Contains('-NonInteractive') -and [string]$odT.Principal.RunLevel -eq 'Limited' -and $odT.Settings.StartWhenAvailable) 'ogw-daily install: the task is there, pinned to the version, without administrator rights (L382)'
+        Check (-not (Test-Path -LiteralPath $odLog) -and (Test-Path -LiteralPath (Join-Path $odHome 'gear-world-tools\mega-daily\gw-run.ps1'))) 'ogw-daily install without -RunNow: no renewal, its own gw-run.ps1 (L382)'
+        # Old copies: a 10-day-old one goes, the newest of each programme and other programmes stay.
+        $odOld = Join-Path $odHome 'Downloads\GW_AWIN_BULK_ARCHIVE\_old'
+        foreach ($x in @(@('t1', '138', 20), @('t2', '138', 10), @('t3', '469', 10), @('t1', '11890', 20))) {
+            $xf = Join-Path $odOld ('{0}\LINKWISE_{1}.csv.gz' -f $x[0], $x[1])
+            Write-Utf8 $xf 'feed'
+            (Get-Item -LiteralPath (Split-Path -Parent $xf)).CreationTime = (Get-Date).AddDays(-1 * $x[2])
+        }
+        $odCode = Run-Od @('-Step', 'run', '-Apply')
+        $odCalls = @([System.IO.File]::ReadAllLines($odLog, [System.Text.Encoding]::UTF8))
+        Check ($odCode -eq 0 -and $odCalls.Count -eq 2 -and $odCalls[0].StartsWith('feeds ') -and $odCalls[0].Contains('-Program|138,469,13026,11754,12158|') -and $odCalls[0].Contains('ΕΓΚΡΙΝΩ LINKWISE FEED DOWNLOAD') -and $odCalls[1].StartsWith('catalog -Step|catalog|') -and $odCalls[1].Contains('ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ') -and $odCalls[1].Contains('-NoClipboard')) 'ogw-daily run: first the 5 feeds, then the catalogue, never the clipboard (L382)'
+        Check (-not (Test-Path -LiteralPath (Join-Path $odOld 't1\LINKWISE_138.csv.gz')) -and (Test-Path -LiteralPath (Join-Path $odOld 't2\LINKWISE_138.csv.gz')) -and (Test-Path -LiteralPath (Join-Path $odOld 't3\LINKWISE_469.csv.gz')) -and (Test-Path -LiteralPath (Join-Path $odOld 't1\LINKWISE_11890.csv.gz'))) 'ogw-daily run: old copies of its 5 feeds only, the newest of each stays (L382)'
+        Check ((Od-Report).Contains('fake report feeds') -and (Od-Report).Contains('fake report catalog') -and (Od-Report).Contains('ΕΤΟΙΜΟ')) 'ogw-daily run: one report with both steps (L382)'
+        Write-Utf8 (Join-Path $odOut 'fail-catalog') 'x'
+        Check ((Run-Od @('-Step', 'run', '-Apply')) -eq 12 -and (Od-Report).Contains('🔴 ΠΡΟΒΛΗΜΑ')) 'ogw-daily run: a step that fails gives exit 12 and says so (L382)'
+        Remove-Item -LiteralPath (Join-Path $odOut 'fail-catalog') -Force
+        # Another Gear World command is running: with no time to wait it skips.
+        Remove-Item -LiteralPath $odLog -Force
+        $odSleep = Join-Path $odFake 'gw-run.ps1'
+        Write-Utf8 $odSleep 'Start-Sleep -Seconds 60'
+        $odP = Start-Process -FilePath $exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $odSleep + '"'), '-Tool', 'gw-backup') -PassThru -WindowStyle Hidden
+        Start-Sleep -Seconds 3
+        $odCode = Run-Od @('-Step', 'run', '-Apply')
+        try { $odP.Kill() } catch { }
+        Check ($odCode -eq 5 -and -not (Test-Path -LiteralPath $odLog) -and (Od-Report).Contains('gw-backup')) 'ogw-daily run: another command is running: exit 5, nothing changes (L382)'
+        Check ((Run-Od @('-Step', 'install', '-Apply', '-Approve', $odPhrase, '-RunNow')) -eq 0 -and @([System.IO.File]::ReadAllLines($odLog)).Count -eq 2 -and @(Get-ChildItem -LiteralPath (Join-Path $odHome 'gear-world-tools\mega-daily') -Filter 'task-before-*.xml').Count -eq 1) 'ogw-daily install -RunNow again: the old task is kept as XML and the renewal follows (L382)'
+        Check ((Run-Od @('-Step', 'remove', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΣΒΗΣΙΜΟ ΕΡΓΑΣΙΑ MEGA STORES')) -eq 0 -and -not (Get-ScheduledTask -TaskName $odTask -ErrorAction SilentlyContinue) -and (Run-Od @('-Step', 'run', '-Apply')) -eq 1) 'ogw-daily remove: no task and no approval left (L382)'
+    } finally {
+        Unregister-ScheduledTask -TaskName $odTask -Confirm:$false -ErrorAction SilentlyContinue
+    }
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
