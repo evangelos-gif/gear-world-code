@@ -25,7 +25,8 @@ export const GR_GIFT_MIN = 8;
 export const GR_GIFT_MAX = 12;
 // 48 (13 Dec 2026): GR's week of 14-20 Dec has 42 products (videos, Stories, the PlayStation of Wednesday).
 // 96 (L351, 21 Dec 2026): GR's week of 21-27 Dec has 91 (Reels, TikTok, Shorts, name-day cards, carousels).
-export const GR_VIDEO_MAX = 96;
+// 100 (L381, 26 Dec 2026): with GR's changes of 25 and 26 Dec the week of 21-27 Dec has 99.
+export const GR_VIDEO_MAX = 100;
 
 // ---- The lists (GR writes them in the plan; chat 4 copies them here) ----
 // A week of «Είδες στο βίντεο»: week = the Monday of that week (YYYY-MM-DD); intro = GR's sentence (optional); items =
@@ -81,9 +82,16 @@ function isMonday(day) {
   const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
   return d.getUTCDay() === 1 && d.toISOString().slice(0, 10) === day;
 }
-export function videoWeeks(list = GR_VIDEO_WEEKS) {
+// L381 (26 Dec 2026): a week is on gearworld.gr from its own Monday, Athens time, so a week GR writes ahead (the one of
+// 28 Dec, in the release of 27 Dec) never takes /video/ from the week whose videos are still coming out. The clock is
+// Date.now(); the unit tests fix it (tests/worker/test-clock.mjs) so their pages do not change with the real date.
+let grVideoNow = () => Date.now();
+export function useGrVideoClock(fn) { grVideoNow = typeof fn === "function" ? fn : () => Date.now(); }
+const athensIso = now => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Athens", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
+export function videoWeeks(list = GR_VIDEO_WEEKS, now = grVideoNow()) {
+  const today = athensIso(now);
   return (Array.isArray(list) ? list : [])
-    .filter(w => w && isMonday(w.week) && cleanItems(w.items).length)
+    .filter(w => w && isMonday(w.week) && w.week <= today && cleanItems(w.items).length)
     .slice().sort((a, b) => (a.week < b.week ? 1 : a.week > b.week ? -1 : 0));
 }
 export function giftPages(list = GR_GIFT_PAGES) {
@@ -244,7 +252,7 @@ const GR_STYLE = `<style>
 // The share picture of gearworld.gr (1200×630, L302 og): a page whose first product has no picture shows it.
 export const GR_OG_IMAGE = "/og-gr.jpg";
 // The cached copies of these pages (one an hour) are kept under this version: a new one with every change of the page.
-export const GR_PAGE_CACHE_VERSION = "20261226-l373";
+export const GR_PAGE_CACHE_VERSION = "20261227-l381";
 // «Για τη Βασιλική: «Χρόνια πολλά…»» -> label «Για τη Βασιλική», wish «Χρόνια πολλά…» (the copy button copies the wish).
 export function splitWish(text) {
   let t = String(text || "").normalize("NFC").trim().replace(/^«\s*/, "").replace(/\s*»$/, "");
@@ -415,7 +423,8 @@ export async function grPageResponse(request, env, ctx, isGr, opts = {}) {
   if (route.kind === "redirect") return Response.redirect(GR_PAGES_ORIGIN + route.to, 301);
   const cache = opts.cache === undefined ? (typeof caches !== "undefined" ? caches.default : null) : opts.cache;
   // L344: the version is in the key, so a release shows its own page at once, not the copy of the hour before.
-  const key = new Request(`${GR_PAGES_ORIGIN}/__gr-page-${GR_PAGE_CACHE_VERSION}${route.path}`, { method: "GET" });
+  // L381: and the week, so /video/ moves to the new week on its Monday, not an hour later.
+  const key = new Request(`${GR_PAGES_ORIGIN}/__gr-page-${GR_PAGE_CACHE_VERSION}${route.path}${route.week ? `@${route.week.week}` : ""}`, { method: "GET" });
   let html = null;
   if (cache) { try { const hit = await cache.match(key); if (hit) html = await hit.text(); } catch (_) { html = null; } }
   if (html === null) {

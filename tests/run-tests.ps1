@@ -9563,10 +9563,10 @@ if ($isWin) {
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'gw-backup-db.ps1 (fake home and wrangler)'
     $bTool = Join-Path (Join-Path $repo 'tools') 'gw-backup-db.ps1'
-    $bHome = Join-Path $work 'bk-home'
-    $bTarget = Join-Path $work 'bk-drive\GearWorldBackup'
-    $bState = Join-Path $work 'bk-state'
-    $bBin = Join-Path $work 'bk-bin'
+    $bHome = Join-Path $work 'bkdb-home'
+    $bTarget = Join-Path $work 'bkdb-drive\GearWorldBackup'
+    $bState = Join-Path $work 'bkdb-state'
+    $bBin = Join-Path $work 'bkdb-bin'
     New-Item -ItemType Directory -Path $bState, $bBin -Force | Out-Null
     Write-Utf8 (Join-Path $bHome 'gear-world-hub\worker.js') 'export default {}'
     Write-Utf8 (Join-Path $bHome 'gear-world-hub\.dev.vars') 'X=1'
@@ -9668,7 +9668,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $rt2 = [System.IO.File]::ReadAllText(@(Get-ChildItem -LiteralPath (Join-Path $bHome 'gear-world-reports') -Filter 'GW_BACKUP_*.txt' | Sort-Object LastWriteTime | Select-Object -Last 1)[0].FullName)
         Check ($rt2.Contains('test-db.price_log: 2600') -and -not $rt2.Contains('ΠΡΟΒΛΗΜΑ')) 'backup report: the keyed table with its rows, no problem (L343)'
         # L343: -OnlyDatabases: only that database, no folders, feeds or GitHub.
-        $bOnly = Join-Path $work 'bk-drive2\GearWorldBackup'
+        $bOnly = Join-Path $work 'bkdb-drive2\GearWorldBackup'
         $oc = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -PageRows 3 -NoClipboard -OnlyDatabases 'test-db2' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc = $LASTEXITCODE
         Check ($oc -eq 0 -and (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db2\price_log-0001.json')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'd1\test-db')) -and -not (Test-Path -LiteralPath (Join-Path $bOnly 'files'))) 'backup -OnlyDatabases: only that database, no folders (L343)'
         $oc2 = & $exe -NoProfile -ExecutionPolicy Bypass -File $bTool -Target $bOnly -HomeDir $bHome -AllowSystemDrive -NoClipboard -OnlyDatabases 'no-such-db' -Apply -Approve ('ΕΓΚΡΙΝΩ BACKUP ' + $drive) | Out-Null; $oc2 = $LASTEXITCODE

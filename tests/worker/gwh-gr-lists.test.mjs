@@ -29,9 +29,10 @@ test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 
     assert.ok(!BANNED.test(JSON.stringify(p)), p.slug);
   }
   // L351 (21 Dec 2026): GR · Social's week of 21-27 Dec, 91 products; the week of 14 Dec moves to /video/2026-12-14/.
-  assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2026-12-21', 91], ['2026-12-14', 42], ['2026-12-07', 15]]);
+  // L381 (26 Dec 2026): GR's week of 28 Dec (33) and the week of 21 Dec with GR's changes of 25 and 26 Dec (99).
+  assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2026-12-28', 33], ['2026-12-21', 99], ['2026-12-14', 42], ['2026-12-07', 15]]);
   for (const w of GR_VIDEO_WEEKS) for (const it of w.items) assert.ok(GR_PAGE_SITES[it.site] && it.id > 0 && it.q && it.max > 0 && it.min > 0 && it.min < it.max && it.sub, `${w.week} ${it.id}`);
-  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-14/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/fotis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
+  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-21/', '/video/2026-12-14/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/fotis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
   // L350: GR · Manager's changes of 19 Dec: christos without the trimmer and the car polish, vasilis without the trimmer.
   const ids = slug => GR_GIFT_PAGES.find(p => p.slug === slug).items.map(it => it.id);
   assert.ok(ids('christos').includes(888293) && ids('christos').includes(155796) && !ids('christos').includes(299482) && !ids('christos').includes(462963));
@@ -40,7 +41,7 @@ test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 
   // L351: all 91 fit on the page (GR_VIDEO_MAX 96), GR's order kept, no product twice.
   const w21 = GR_VIDEO_WEEKS.find(w => w.week === '2026-12-21');
   assert.ok(GR_VIDEO_MAX >= w21.items.length);
-  assert.equal(new Set(w21.items.map(it => `${it.site}:${it.id}`)).size, 91);
+  assert.equal(new Set(w21.items.map(it => `${it.site}:${it.id}`)).size, 99);
   assert.deepEqual(w21.items.slice(0, 2).map(it => it.id), [1897207, 1523924]);
 });
 
@@ -86,4 +87,34 @@ test('L309: a name-day page: title with the date, heading without it, GR\'s tips
   assert.equal((html.match(/class="grp-card"/g) || []).length, page.items.length);
   assert.ok(!/\/(out|go)\//.test(html));
   assert.deepEqual(splitWish('«Χρόνια πολλά!»'), { label: '', wish: 'Χρόνια πολλά!' });
+});
+
+test('L381: GR\'s changes of 25 and 26 Dec, the week of 28 Dec, and each week on /video/ only from its Monday (Athens)', () => {
+  const week = d => GR_VIDEO_WEEKS.find(w => w.week === d).items.map(it => it.id);
+  const w21 = week('2026-12-21');
+  assert.ok(!w21.includes(90312) && !w21.includes(823998) && w21.includes(89923) && w21.includes(309914) && w21.includes(258650));
+  for (const id of [347512, 823936, 2187358, 136213, 148738, 771089, 465732, 507546]) assert.ok(w21.includes(id), `Τα κόλπα της Κατερίνας ${id}`);
+  assert.equal(w21.indexOf(89923), 52, 'the new beanie in the old one\'s place');
+  assert.deepEqual(w21.slice(w21.indexOf(258650) + 1, w21.indexOf(258650) + 9), [347512, 823936, 2187358, 136213, 148738, 771089, 465732, 507546]);
+  const w28 = GR_VIDEO_WEEKS.find(w => w.week === '2026-12-28');
+  const ids28 = w28.items.map(it => it.id);
+  assert.ok(!ids28.includes(671429) && ids28.includes(664456) && !ids28.includes(1150547) && ids28.includes(2801662));
+  assert.equal(w28.items.find(it => it.id === 684316).max, 105);
+  assert.deepEqual(ids28.slice(0, 2), [228827, 2801662]);
+  assert.deepEqual(ids28.slice(-6), [152901, 1058095, 268102, 271128, 211599, 291252]);
+  assert.equal(new Set(w28.items.map(it => `${it.site}:${it.id}`)).size, 33);
+  assert.ok(GR_VIDEO_MAX >= 99 && !BANNED.test(JSON.stringify(w28)));
+  // Sunday 27 Dec 23:59 in Athens (21:59 UTC): /video/ is still the week of 21 Dec, the week of 28 Dec is nowhere.
+  const sun = Date.parse('2026-12-27T21:59:00Z');
+  assert.equal(videoWeeks(GR_VIDEO_WEEKS, sun)[0].week, '2026-12-21');
+  assert.ok(!videoWeeks(GR_VIDEO_WEEKS, sun).some(w => w.week === '2026-12-28'));
+  // Monday 28 Dec 00:00 in Athens (22:00 UTC on Sunday): the new week is /video/, the week of 21 Dec moves to its address.
+  const mon = Date.parse('2026-12-27T22:00:00Z');
+  assert.deepEqual(videoWeeks(GR_VIDEO_WEEKS, mon).map(w => w.week).slice(0, 2), ['2026-12-28', '2026-12-21']);
+});
+
+test('L381: /dora/stefanos/ no longer asks to order before Christmas (GR · Social, 26 Dec 2026)', () => {
+  const p = GR_GIFT_PAGES.find(x => x.slug === 'stefanos');
+  assert.ok(!/πριν από τα Χριστούγεννα/.test(JSON.stringify(p)));
+  assert.ok(p.intro.includes('δες στο κατάστημα πότε φτάνει η παραγγελία'));
 });

@@ -11,3 +11,7 @@ useClock(() => Date.parse(`${TEST_DAY}T12:00:00Z`));
 // the test gives the day itself (tests/worker/gwh-xmas-strip.test.mjs).
 import { useHubXmasClock } from '../../sites/gwh/worker.js';
 useHubXmasClock(() => Date.parse(`${TEST_DAY}T12:00:00Z`));
+// L381: the weeks of «Είδες στο βίντεο» go by their own clock (each week from its Monday): in the tests every week of the
+// lists is out, whatever the real date (tests/worker/gwh-gr-lists.test.mjs gives the day itself where it tests that rule).
+import { useGrVideoClock } from '../../sites/gwh/gr-pages.js';
+useGrVideoClock(() => Date.parse('2099-01-05T12:00:00Z'));
