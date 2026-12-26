@@ -4430,6 +4430,8 @@ $ogSrc = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'ogw
 Check ($ogSrc.Contains("[string]`$Chat = '1 · Gear World Manager'") -and $ogSrc.Contains('Πήγαινε στη συζήτηση με το Claude «{0}» και πάτα Ctrl+V.') -and -not $ogSrc.Contains('Claude «1 · Gear World Manager» και πάτα')) 'ogw-site.ps1: the clipboard line names the chat that gave the command (-Chat, the Manager by default) (L116, L208)'
 # L216: the Hub tool checks that a gift guide has its quick answers and FAQPage live.
 $l216Hub = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gwh-hub-v2.ps1'))
+# L381 (26 Dec 2026): the Greek home page check asks for the Christmas line only until 25 Dec (Athens), and for no line from 26 Dec (grXmasLineOver, L373).
+Check ($l216Hub.Contains("ConvertTimeBySystemTimeZoneId(`$now, 'GTB Standard Time')") -and $l216Hub.Contains('($xmasOver -and $xmasLine) -or (-not $xmasOver -and -not $xmasLine)')) 'gwh-hub-v2.ps1: gearworld.gr without the Christmas line from 26 Dec, Athens time (L381)'
 Check ($l216Hub.Contains("Get-Web (`$base + '/guides/christmas-gifts-for-him/?gwcheck=' + `$stamp) 'GB'") -and $l216Hub.Contains('"@type":"FAQPage"')) 'gwh-hub-v2.ps1: a gift guide with its Quick answers and FAQPage is checked (L216)'
 # L221: the store page of a Greek store shows its Linkwise logo, its sets and its gift ideas.
 Check ($ogSrc.Contains("if (`$url -match '\.workers\.dev') {") -and $ogSrc.Contains('function Get-PageOnce(')) 'ogw-site.ps1: a preview page is asked again on 0, 404 or 5xx, the live domain once (L221)'

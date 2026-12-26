@@ -862,6 +862,14 @@ function Test-PreviewReport {
 # L293: gearworld.gr. Both addresses: the Hub home page names both (hreflang) and gearworldhub.com/gr/ sends to
 # gearworld.gr. The test address: the Greek page itself (header X-GW-Edition: gr), its sitemap, and the page without
 # the header stays the Hub's. On the live Hub the Greek page is checked by -Step gr-domain, once gearworld.gr exists.
+# L373/L381 (26 Dec 2026): from 26 Dec, Athens time, the Worker leaves the Christmas line of gearworld.gr out
+# (grXmasLineOver in worker.js, until the end of January). The check asks for the line only before that, and for its
+# absence after it ('GTB Standard Time' is the Windows name of the time of Athens).
+function Test-GrXmasOver {
+    $now = [DateTime]::UtcNow
+    try { $ath = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId($now, 'GTB Standard Time') } catch { $ath = $now.AddHours(2) }
+    return (($ath.Month -eq 12 -and $ath.Day -ge 26) -or $ath.Month -eq 1)
+}
 function Test-GrHome([string]$grHtml) {
     $miss = @()
     if (-not $grHtml.Contains('data-gw-edition="gr"')) { $miss += 'data-gw-edition' }
@@ -876,8 +884,11 @@ function Test-GrHome([string]$grHtml) {
     if (-not $grHtml.Contains('<meta property="og:image" content="https://gearworld.gr/og-gr.jpg">')) { $miss += 'προεπισκόπηση og-gr.jpg' }
     if ($grHtml.Contains('>Gift finder<') -or $grHtml.Contains('>Choose a world<') -or $grHtml.Contains('>Show me ideas<')) { $miss += 'αγγλικά κείμενα (L305)' }
     if (-not $grHtml.Contains('<option value="el-GR" selected>')) { $miss += 'μενού γλώσσας' }
-    # L323: no link to the English gift guides or /christmas-delivery/, the Greek line in their place.
-    if ($grHtml.Contains('href="/guides/') -or $grHtml.Contains('href="/christmas-delivery') -or -not $grHtml.Contains('<p class="gwh2-guides gwh2-gr-xmas">Παράδοση πριν από τα Χριστούγεννα:')) { $miss += 'links οδηγών/παράδοσης (L323)' }
+    # L323: no link to the English gift guides or /christmas-delivery/, the Greek line in their place until 25 Dec
+    # (Athens) and no line from 26 Dec (L373, L381).
+    $xmasLine = $grHtml.Contains('<p class="gwh2-guides gwh2-gr-xmas">Παράδοση πριν από τα Χριστούγεννα:')
+    $xmasOver = Test-GrXmasOver
+    if ($grHtml.Contains('href="/guides/') -or $grHtml.Contains('href="/christmas-delivery') -or ($xmasOver -and $xmasLine) -or (-not $xmasOver -and -not $xmasLine)) { $miss += 'links οδηγών/παράδοσης (L323)' }
     return $miss
 }
 # L323: gearworld.gr/guides/... and /christmas-delivery/ send to the Greek home page #gifts (302); read without following.
