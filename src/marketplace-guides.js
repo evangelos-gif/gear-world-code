@@ -51,7 +51,7 @@ export const QA_COUNTRY_HEADER = 'X-GW-QA-Country';
 export const OTHER_CRAWLER = /(?<!cu)bot\b|bot\/|crawler|spider|slurp|bingpreview|facebookexternalhit|embedly/i; // not Cubot phones
 // Google's crawlers count as UK visitors (src/engine.js GOOGLE_CRAWLER, the same text): the English page, as on the 13 sites.
 // Some of them (Google-InspectionTool, GoogleOther, Mediapartners-Google) have no "bot" in their name (review 19/11/2026).
-// L378: the same rule as the engine (src/engine.js), Bing's crawlers included.
+// L380: the same rule as the engine (src/engine.js), Bing's crawlers included.
 export const GOOGLE_CRAWLER = /\b(Googlebot|AdsBot-Google(-Mobile)?|Google-InspectionTool|Storebot-Google|Mediapartners-Google|GoogleOther|bingbot|adidxbot|BingPreview)\b/i;
 export function readsEnglish(request) {
   const ua = request.headers.get('user-agent') || '';

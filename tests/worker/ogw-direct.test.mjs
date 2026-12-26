@@ -335,7 +335,7 @@ test('L226: no Linkwise affiliate code anywhere in the repository (the only one 
   for (const f of files) {
     let text = '';
     try { text = readFileSync(f, 'latin1'); } catch { continue; }
-    for (const m of text.matchAll(/(?<![A-Za-z0-9])CD\d{3,9}(?!\d)/g)) if (m[0] !== 'CD12345' && m[0] !== 'CD123') found.push(`${f}: ${m[0]}`); // L378: CD123 is the fake of the sites' tests
+    for (const m of text.matchAll(/(?<![A-Za-z0-9])CD\d{3,9}(?!\d)/g)) if (m[0] !== 'CD12345' && m[0] !== 'CD123') found.push(`${f}: ${m[0]}`); // L380: CD123 is the fake of the sites' tests
   }
   assert.deepEqual(found, []);
 });

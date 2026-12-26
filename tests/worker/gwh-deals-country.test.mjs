@@ -53,8 +53,8 @@ test('L357: /hub-deals.json is the file for the UK, and only the visitor\'s own 
   assert.ok(WORKER.includes('return withHubHeaders(await withDayPick(request, env, ctx, await withBlogHome(request, env, ctx, await withDealsCountry(request, await withSiteVerification(request, env, await withGrEdition('), 'on every answer (L361: inside the blog\'s home card; L367: inside the card of the day)');
 });
 
-test('L357 + L324 (L378): a promo for some countries only stays on its site; the Hub file stays the UK file', () => {
-  // The two lines joined on 26 Dec 2026 (L378): /hub-deals.json is the file for the UK and a visitor from the UK gets it as
+test('L357 + L324 (L380): a promo for some countries only stays on its site; the Hub file stays the UK file', () => {
+  // The two lines joined on 26 Dec 2026 (L380): /hub-deals.json is the file for the UK and a visitor from the UK gets it as
   // it is, so a code for other countries only (L324: NORMA24 DE's, for Germany) is not put in it.
   const base = { retailer: 'R', slug: 'r', kind: 'code', off: 10, start: '2026-12-01', end: '2026-12-31', sites: ['HGW'] };
   const deals = buildDeals([{ ...base, id: 'a', countries: ['de', 'AT', 'de', 'xx1'] }, { ...base, id: 'b' }], { HGW: 'homegearworld.com' });

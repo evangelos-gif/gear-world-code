@@ -7864,7 +7864,7 @@ $env:GW_FAKE_LOG = ''
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -OutDir $shOut -NoClipboard | Out-Null
 Check ($LASTEXITCODE -eq 0) 'L321: the real sites-update-all.ps1 and gw-run.ps1 are in this version'
 & $exe -NoProfile -ExecutionPolicy Bypass -File $shTool -Step check -HubRef $shRef -BackupDatabases 'gear-world-prices,mega-stores-gear-world-catalog' -OutDir $shOut -NoClipboard | Out-Null
-Check ($LASTEXITCODE -eq 0) 'L368: the real gw-backup-db.ps1 is in this version too (L378)'
+Check ($LASTEXITCODE -eq 0) 'L368: the real gw-backup-db.ps1 is in this version too (L380)'
 Remove-Item -LiteralPath $shw -Recurse -Force -ErrorAction SilentlyContinue
 # L319: gwh-hub-all.ps1 - the Hub's preview, live -AfterPreview and remove-preview with ONE approval (owner, 14 Dec 2026).
 # A fake gwh-hub-v2.ps1 records what it is asked and writes a report; remove-preview runs even after a stop.
@@ -9559,7 +9559,7 @@ if ($isWin) {
     Check ((Run-Pr @()) -eq 2) 'gwh-pc-refresh without the Hub folder: exit 2 (L377)'
 }
 
-# 63. gw-backup-db.ps1 (L378: the sites line's gw-backup, kept for -OnlyDatabases, L342/L343) with a fake home, a fake drive folder and a fake wrangler (Windows only: runs .cmd files and robocopy)
+# 63. gw-backup-db.ps1 (L380: the sites line's gw-backup, kept for -OnlyDatabases, L342/L343) with a fake home, a fake drive folder and a fake wrangler (Windows only: runs .cmd files and robocopy)
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'gw-backup-db.ps1 (fake home and wrangler)'
     $bTool = Join-Path (Join-Path $repo 'tools') 'gw-backup-db.ps1'

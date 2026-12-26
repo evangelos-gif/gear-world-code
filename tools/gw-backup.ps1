@@ -17,7 +17,7 @@
                not downloaded again).
     d1\        every Cloudflare D1 database: schema.sql, tables.txt (every table and its rows) and the rows as JSON
                pages. Rowid tables are read by rowid ranges, WITHOUT ROWID tables (price_log, price_last ...) in key
-               order, each page starting after the last key of the one before (L313, L343, L378: never a page that reads
+               order, each page starting after the last key of the one before (L313, L343, L380: never a page that reads
                again every row before it). READ-ONLY for Cloudflare: only SELECT.
     README-RESTORE.txt  how to get everything back.
   NOT on the drive (the drive is not encrypted): .dev.vars, .env, key files (*.pem, *.key ...), the folder
@@ -467,7 +467,7 @@ function Get-OrderBy([string]$sql) {
     if ($cols.Count -eq 0) { return '' }
     return (' ORDER BY ' + ($cols -join ', '))
 }
-# L343 (sites line) / L378: a big JSON page (more than 2 MB) is too long for ConvertFrom-Json of Windows PowerShell 5.1.
+# L343 (sites line) / L380: a big JSON page (more than 2 MB) is too long for ConvertFrom-Json of Windows PowerShell 5.1.
 function Read-BigJson([string]$text) {
     Add-Type -AssemblyName System.Web.Extensions
     $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
@@ -476,7 +476,7 @@ function Read-BigJson([string]$text) {
     # The comma keeps the list whole: PowerShell unrolls an array a function returns.
     return ,($ser.DeserializeObject($text))
 }
-# L343 / L378: a primary key value as SQL text that survives the .cmd file and cmd.exe: text as hex (no quote, %, & or
+# L343 / L380: a primary key value as SQL text that survives the .cmd file and cmd.exe: text as hex (no quote, %, & or
 # non-English letter ever reaches the command line), numbers as numbers. $null when it cannot be written.
 function Format-KeyValue($v) {
     if ($null -eq $v) { return $null }
@@ -508,7 +508,7 @@ function Backup-Table([string]$db, [string]$t, [string]$sql, [string]$dir) {
         $keys = @()
         if ($order) { $keys = @($order.Substring(' ORDER BY '.Length).Split(',') | ForEach-Object { $_.Trim() }) }
         if ($keys.Count -eq 0) {
-            # L313 / L378: without its key a table WITHOUT ROWID is not paged at all (a page that skips the rows before it reads them all again
+            # L313 / L380: without its key a table WITHOUT ROWID is not paged at all (a page that skips the rows before it reads them all again
             # before it: 5.7 billion rows read in one day on 6 Dec 2026). The old copy stays.
             Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1}: δεν βρήκα το κλειδί του πίνακα, δεν τον διάβασα' -f $db, $t) 'Red'
             return @{ ok = $false; mode = 'σελίδες με κλειδί'; rows = $n; pages = 0 }
