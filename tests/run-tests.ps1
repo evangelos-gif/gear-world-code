@@ -4189,9 +4189,9 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo %* | findstr /C:"FROM bad" >nul && goto fail',
         'echo %* | findstr /C:"MIN(rowid)" >nul && goto range',
         'echo %* | findstr /C:"COUNT(" >nul && goto count',
-        'echo %* | findstr /C:"FROM grow" >nul && echo %* | findstr /C:"OFFSET" >nul && goto growpage',
-        'echo %* | findstr /C:"OFFSET 0" >nul && goto page1',
-        'echo %* | findstr /C:"OFFSET 3" >nul && goto page2',
+        'echo %* | findstr /C:"FROM grow" >nul && goto growpage',
+        'echo %* | findstr /C:"FROM price_log" >nul && echo %* | findstr /C:"BETWEEN" >nul && goto page2',
+        'echo %* | findstr /C:"FROM price_log" >nul && goto page1',
         'echo %* | findstr /C:"OFFSET" >nul && goto pageempty',
         'echo %* | findstr /C:"BETWEEN" >nul && goto rows',
         'echo unknown command 1>&2',
@@ -4231,7 +4231,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         'echo [{"results":[{"site":"cgw","pkey":"d","day":"2026-11-01","price":4},{"site":"cgw","pkey":"e","day":"2026-11-01","price":5}],"success":true}]',
         'exit /b 0',
         ':growpage',
-        'echo [{"results":[{"k":"a","v":"1"}],"success":true}]',
+        'echo [{"results":[{"k":"a","v":"1"},{"k":"a","v":"1"},{"k":"a","v":"1"}],"success":true}]',
         'exit /b 0',
         ':pageempty',
         'echo [{"results":[],"success":true}]',
@@ -4357,7 +4357,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         Check (([System.IO.File]::ReadAllText((Join-Path $d 'schema.sql'))).Contains('CREATE VIRTUAL TABLE products_fts')) 'backup: schema has every table'
         $p = Join-Path $bTarget 'd1\prices-db'
         $calls = [System.IO.File]::ReadAllText((Join-Path $bState 'calls.log'))
-        Check ((Test-Path -LiteralPath (Join-Path $p 'price_log-0001.json')) -and (Test-Path -LiteralPath (Join-Path $p 'price_log-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $p 'price_log-0003.json')) -and $calls.Contains('ORDER BY site, pkey, day LIMIT 3 OFFSET 3')) 'backup: WITHOUT ROWID table read in key-order pages (L113)'
+        Check ((Test-Path -LiteralPath (Join-Path $p 'price_log-0001.json')) -and (Test-Path -LiteralPath (Join-Path $p 'price_log-0002.json')) -and -not (Test-Path -LiteralPath (Join-Path $p 'price_log-0003.json')) -and $calls.Contains("WHERE (site, pkey, day) BETWEEN (CAST(X'636777' AS TEXT), CAST(X'63' AS TEXT), CAST(X'323032362D31312D3031' AS TEXT))") -and -not ($calls -match 'OFFSET')) 'backup: WITHOUT ROWID table read in key-order pages (L113)'
         $bd = Join-Path $bTarget 'd1\broken-db'
         Check ((Test-Path -LiteralPath (Join-Path $bd 'items-0001.json')) -and ([System.IO.File]::ReadAllText((Join-Path $bd 'items-0001.json'))).Contains('Old') -and -not (Test-Path -LiteralPath (Join-Path $bd 'signups-0001.json')) -and (Test-Path -LiteralPath (Join-Path $bTarget 'd1\broken-db.incomplete\items-0001.json'))) 'backup: a database with a failing table keeps its old copy (without customers), the new one is .incomplete'
         Check (-not ($calls -match '(?i)INSERT|UPDATE|DELETE|DROP|deploy|time-travel restore')) 'backup: databases only read'

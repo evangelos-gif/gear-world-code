@@ -513,11 +513,11 @@ test('store pages: the store\'s codes with their end dates; each disappears afte
   assert.ok(t.includes('<h2 id="codes-h">Codes from <span translate="no">Tooled Up</span></h2>'));
   for (const c of ['CLAIMFIFTY', 'CLAIMSEVFY', 'EIN15PCDD']) assert.ok(t.includes(`<strong translate="no">${c}</strong>`), c);
   assert.ok(t.includes('<p class="promo-offer">£50 off when you spend £500</p>') && t.includes('<p class="promo-valid">Valid until 6 Dec 2026</p>'));
-  assert.ok(t.includes('<p class="promo-offer">15% off when you spend £50</p>') && t.includes('<p class="promo-valid">Valid until 30 Dec 2026</p>'));
+  assert.ok(t.includes('<p class="promo-offer">15% off when you spend £50</p>') && t.includes('<p class="promo-valid">Valid until 22 Dec 2026</p>')); // L364: EIN15PCDD ended on 22 Dec (sites line, L378)
   assert.ok(t.includes('<p class="count bf-when" data-end="2026-12-06">Black Friday from 9 Nov · until 6 Dec</p>'), 'its Black Friday dates');
   assert.equal((t.match(/href="https:\/\/constructiongearworld\.com\/discount-codes\/tooled-up\/"/g) || []).length >= 3, true);
   t = await tu('2026-12-07');
-  assert.ok(!t.includes('CLAIMFIFTY') && t.includes('EIN15PCDD'), '7 Dec: the Black Friday codes are gone, Einhell runs to 30 Dec');
+  assert.ok(!t.includes('CLAIMFIFTY') && t.includes('EIN15PCDD'), '7 Dec: the Black Friday codes are gone, Einhell runs to 22 Dec');
   assert.ok(!t.includes('bf-when'), 'its Black Friday is over');
   t = await tu('2026-12-31');
   assert.ok(!t.includes('codes-h') && !t.includes('/discount-codes/'), '31 Dec: no code left');

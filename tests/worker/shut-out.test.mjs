@@ -7,7 +7,7 @@ import { readdirSync, existsSync } from 'node:fs';
 import { createWorker } from '../../src/engine.js';
 import { SHUT_OUT_UA, shutOut } from '../../src/lib/security.js';
 
-const NOT_SHOPS = new Set(['group', 'gwh']);
+const NOT_SHOPS = new Set(['group', 'gwh', 'ogw']); // L378: ogw is Mega Stores (its own Worker, src/marketplace-guides.js)
 const codes = readdirSync('sites').filter(c => !NOT_SHOPS.has(c) && existsSync(`sites/${c}/site.config.js`));
 const LIGHTPANDA = 'Lightpanda/1.0';
 const ELEVENLABS = 'Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io/docs/bots)';

@@ -17,7 +17,8 @@
                not downloaded again).
     d1\        every Cloudflare D1 database: schema.sql, tables.txt (every table and its rows) and the rows as JSON
                pages. Rowid tables are read by rowid ranges, WITHOUT ROWID tables (price_log, price_last ...) in key
-               order with LIMIT/OFFSET pages. READ-ONLY for Cloudflare: only SELECT.
+               order, each page starting after the last key of the one before (L313, L343, L378: never a page that reads
+               again every row before it). READ-ONLY for Cloudflare: only SELECT.
     README-RESTORE.txt  how to get everything back.
   NOT on the drive (the drive is not encrypted): .dev.vars, .env, key files (*.pem, *.key ...), the folder
   gear-world-secrets, any file with a key or token in it, any file with several e-mail addresses that are not ours
@@ -466,6 +467,28 @@ function Get-OrderBy([string]$sql) {
     if ($cols.Count -eq 0) { return '' }
     return (' ORDER BY ' + ($cols -join ', '))
 }
+# L343 (sites line) / L378: a big JSON page (more than 2 MB) is too long for ConvertFrom-Json of Windows PowerShell 5.1.
+function Read-BigJson([string]$text) {
+    Add-Type -AssemblyName System.Web.Extensions
+    $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $ser.MaxJsonLength = [int]::MaxValue
+    $ser.RecursionLimit = 100
+    # The comma keeps the list whole: PowerShell unrolls an array a function returns.
+    return ,($ser.DeserializeObject($text))
+}
+# L343 / L378: a primary key value as SQL text that survives the .cmd file and cmd.exe: text as hex (no quote, %, & or
+# non-English letter ever reaches the command line), numbers as numbers. $null when it cannot be written.
+function Format-KeyValue($v) {
+    if ($null -eq $v) { return $null }
+    if ($v -is [string]) {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($v)
+        $hex = -join ($bytes | ForEach-Object { $_.ToString('X2') })
+        return ("CAST(X'{0}' AS TEXT)" -f $hex)
+    }
+    if ($v -is [int] -or $v -is [long] -or $v -is [int16] -or $v -is [byte]) { return ([long]$v).ToString([System.Globalization.CultureInfo]::InvariantCulture) }
+    if ($v -is [decimal] -or $v -is [double] -or $v -is [single]) { return ([double]$v).ToString('R', [System.Globalization.CultureInfo]::InvariantCulture) }
+    return $null
+}
 # One table into JSON pages in $dir. Returns ok, mode, rows (from COUNT), pages.
 function Backup-Table([string]$db, [string]$t, [string]$sql, [string]$dir) {
     if (Test-CountOnly $t $sql) {
@@ -482,11 +505,21 @@ function Backup-Table([string]$db, [string]$t, [string]$sql, [string]$dir) {
         if ($null -eq $c -or $c.Count -eq 0) { return @{ ok = $false; mode = 'σελίδες με κλειδί'; rows = -1; pages = 0 } }
         $n = [long]$c[0].n
         $order = Get-OrderBy $sql
+        $keys = @()
+        if ($order) { $keys = @($order.Substring(' ORDER BY '.Length).Split(',') | ForEach-Object { $_.Trim() }) }
+        if ($keys.Count -eq 0) {
+            # L313 / L378: without its key a table WITHOUT ROWID is not paged at all (a page that skips the rows before it reads them all again
+            # before it: 5.7 billion rows read in one day on 6 Dec 2026). The old copy stays.
+            Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1}: δεν βρήκα το κλειδί του πίνακα, δεν τον διάβασα' -f $db, $t) 'Red'
+            return @{ ok = $false; mode = 'σελίδες με κλειδί'; rows = $n; pages = 0 }
+        }
+        $top = (@($keys | ForEach-Object { "X'FF'" })) -join ', '
+        $where = ''; $lastSig = ''
         $ok = $true; $page = 0; $done = $false; $read = [long]0; $fails = 0
         $max = [long][Math]::Ceiling($n / $PageRows) * 2 + 10
         for ($i = 0; $i -lt $max; $i++) {
             Beat ('{0}.{1}: σελίδα {2} από περίπου {3}' -f $db, $t, ($i + 1), [long][Math]::Ceiling($n / $PageRows))
-            $x = Invoke-Wrangler $WorkDir ('d1 execute {0} --remote --json --command "SELECT * FROM {1}{2} LIMIT {3} OFFSET {4}"' -f $db, $t, $order, $PageRows, ($i * [long]$PageRows))
+            $x = Invoke-Wrangler $WorkDir ('d1 execute {0} --remote --json --command "SELECT * FROM {1}{2}{3} LIMIT {4}"' -f $db, $t, $where, $order, $PageRows)
             $j = Get-JsonText $x.text
             if ($x.code -ne 0 -or -not $j) {
                 $ok = $false; $fails++; Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1} σελίδα {2}' -f $db, $t, ($i + 1)) 'Red'
@@ -494,18 +527,33 @@ function Backup-Table([string]$db, [string]$t, [string]$sql, [string]$dir) {
                 continue
             }
             $fails = 0
-            $got = -1
-            try { $got = @(($j | ConvertFrom-Json)[0].results).Count } catch { $got = -1 }
-            if ($got -lt 0) { $ok = $false; Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1} σελίδα {2} δεν διαβάστηκε' -f $db, $t, ($i + 1)) 'Red'; continue }
+            $rows = $null
+            try { $o = Read-BigJson $j; $first = $o; if ($o -is [System.Array]) { $first = $o[0] }; $rows = @($first['results']) } catch { $rows = $null }
+            if ($null -eq $rows) { $ok = $false; Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1} σελίδα {2} δεν διαβάστηκε' -f $db, $t, ($i + 1)) 'Red'; $done = $true; break }
+            $got = $rows.Count
             if ($got -eq 0) { $done = $true; break }
             $read += $got
             $page++
             [System.IO.File]::WriteAllText((Join-Path $dir ('{0}-{1:D4}.json' -f $t, $page)), $j, $enc)
+            if ($got -lt $PageRows) { $done = $true; break }
+            # The next page starts after the last key of this one. No < or > (Invoke-Wrangler refuses them, they redirect
+            # in cmd.exe): BETWEEN the last key and X'FF' (a BLOB sorts after every number and text), without the last key.
+            $last = $rows[$got - 1]
+            $vals = @()
+            foreach ($k in $keys) {
+                $lit = Format-KeyValue $last[$k]
+                if ($null -eq $lit) { $vals = $null; break }
+                $vals += $lit
+            }
+            if ($null -eq $vals) { Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1}: ένα κλειδί δεν έχει τιμή που να διαβάζεται' -f $db, $t) 'Red'; break }
+            $sig = $vals -join ', '
+            if ($sig -eq $lastSig) { break }
+            $lastSig = $sig
+            $where = (' WHERE ({0}) BETWEEN ({1}) AND ({2}) AND ({0}) != ({1})' -f ($keys -join ', '), $sig, $top)
         }
         if (-not $done) { $ok = $false; Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1}: δεν έφτασα στο τέλος του πίνακα μετά από {2} σελίδες' -f $db, $t, $max) 'Red' }
         elseif ($read -lt $n) { $ok = $false; Say ('  ΠΡΟΒΛΗΜΑ: {0}.{1}: διάβασα {2} γραμμές από {3}' -f $db, $t, $read, $n) 'Red' }
         $mode = 'σελίδες με κλειδί'
-        if (-not $order) { $mode = 'σελίδες χωρίς σειρά κλειδιού' }
         return @{ ok = $ok; mode = $mode; rows = $n; pages = $page }
     }
     $range = Select-Rows $db ('SELECT MIN(rowid) AS a, MAX(rowid) AS b, COUNT(*) AS n FROM {0}' -f $t)

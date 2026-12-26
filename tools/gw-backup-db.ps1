@@ -3,7 +3,7 @@
   gw-backup-db.ps1 (25-26 Dec 2026, the two lines of the repo joined, L378): the version of gw-backup.ps1 of the sites line
   (L342, L343), kept for ONE job: sites-hub-all.ps1 -BackupDatabases calls it with -OnlyDatabases for the big databases
   gear-world-prices and mega-stores-gear-world-catalog, whose WITHOUT ROWID tables it reads in pages by their primary key
-  (gw-backup.ps1 reads them with OFFSET, too slow for a 1 GB table). The FULL backup is tools/gw-backup.ps1 (L113: no
+  (gw-backup.ps1 reads them the same way since L378). The FULL backup is tools/gw-backup.ps1 (L113: no
   keys and no customer e-mails on the drive). Use this one only with -OnlyDatabases and databases without customer data.
   Gear World - full backup of everything on this PC, the GitHub code and the site databases, to an external drive.
 

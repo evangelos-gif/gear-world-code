@@ -2191,11 +2191,11 @@ export const GR_GIFTS_HOME = "/#gifts";
 // The guides and the delivery paragraph of the home page (public/index.html) become the one Greek line.
 // L373 (GR · Έλεγχος σαν πελάτης, 25 Dec 2026): from 26 December to the end of January (date of Athens) the line about
 // delivery before Christmas goes too, with the paragraphs it replaces.
-export function grXmasLineOver(now = Date.now()) {
+export function grXmasLineOver(now = hubXmasClock()) {
   const [, mo, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Athens", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now)).split("-").map(Number);
   return (mo === 12 && d >= 26) || mo === 1;
 }
-export function grGiftLinksOut(html, now = Date.now()) {
+export function grGiftLinksOut(html, now = hubXmasClock()) {
   if (grXmasLineOver(now)) return String(html).replace(/<p class="gwh2-guides"><span data-gwh2="guidesLead">[\s\S]*?<\/p>\s*<p class="gwh2-guides"><span data-gwh2="xdLead">[\s\S]*?<\/p>/, "");
   return String(html).replace(/<p class="gwh2-guides"><span data-gwh2="guidesLead">[\s\S]*?<\/p>\s*<p class="gwh2-guides"><span data-gwh2="xdLead">[\s\S]*?<\/p>/,
     `<p class="gwh2-guides gwh2-gr-xmas">${GR_XMAS_LINE}</p>`);

@@ -302,7 +302,8 @@ test('L199: the affiliate code is never in the repository', () => {
   const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(f => f && !/\.(gz|png|jpg|webp|ico|woff2?)$/i.test(f));
   for (const f of files) {
     if (!existsSync(f)) continue;
-    assert.ok(!/(?<![A-Za-z0-9])CD\d{4,9}(?!\d)/.test(readFileSync(f, 'utf8')), `${f} has a Linkwise affiliate code`);
+    // L378: the two lines joined: 'CD12345' is the fake code of the Mega Stores tests (L226), like 'CD123' here.
+    assert.ok(![...readFileSync(f, 'utf8').matchAll(/(?<![A-Za-z0-9])CD\d{4,9}(?!\d)/g)].some(m => m[0] !== 'CD12345'), `${f} has a Linkwise affiliate code`);
   }
 });
 

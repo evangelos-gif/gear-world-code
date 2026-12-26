@@ -53,11 +53,13 @@ test('L357: /hub-deals.json is the file for the UK, and only the visitor\'s own 
   assert.ok(WORKER.includes('return withHubHeaders(await withDayPick(request, env, ctx, await withBlogHome(request, env, ctx, await withDealsCountry(request, await withSiteVerification(request, env, await withGrEdition('), 'on every answer (L361: inside the blog\'s home card; L367: inside the card of the day)');
 });
 
-test('L357: tools/gwh-deals.mjs passes a promo\'s countries on, upper case, and leaves them out when there are none', () => {
+test('L357 + L324 (L378): a promo for some countries only stays on its site; the Hub file stays the UK file', () => {
+  // The two lines joined on 26 Dec 2026 (L378): /hub-deals.json is the file for the UK and a visitor from the UK gets it as
+  // it is, so a code for other countries only (L324: NORMA24 DE's, for Germany) is not put in it.
   const base = { retailer: 'R', slug: 'r', kind: 'code', off: 10, start: '2026-12-01', end: '2026-12-31', sites: ['HGW'] };
-  const [a, b] = buildDeals([{ ...base, id: 'a', countries: ['de', 'AT', 'de', 'xx1'] }, { ...base, id: 'b' }], { HGW: 'homegearworld.com' });
-  assert.deepEqual(a.countries, ['DE', 'AT']);
-  assert.equal('countries' in b, false);
+  const deals = buildDeals([{ ...base, id: 'a', countries: ['de', 'AT', 'de', 'xx1'] }, { ...base, id: 'b' }], { HGW: 'homegearworld.com' });
+  assert.deepEqual(deals.map(d => d.id), ['b']);
+  assert.equal('countries' in deals[0], false);
 });
 
 test('L357: a product whose price needs a check goes below a fresh one of the same match, and still shows when it is the only one', () => {
