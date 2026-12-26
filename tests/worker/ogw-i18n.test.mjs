@@ -85,7 +85,9 @@ const OFFER_KEYS = new Set(['{0} off when you spend {1}', '{0} off your order', 
   'For {0} products, when you spend {1} or more on {0}', 'On your order, no minimum spend']);
 // Texts that are names or the same word in a language on purpose.
 const SAME = new Set(['Black Friday', 'Black Friday {0}', 'Black Friday: {0} · Cyber Monday: {1}', 'Einhell', 'Code', 'Cookies', 'Contact',
-  'Hosting.', 'Email.', 'Smartwatch', 'Webcam', 'Fitness tracker', 'Slow cooker', 'Dash cam', 'E-reader', 'Extra controller']);
+  'Hosting.', 'Email.', 'Smartwatch', 'Webcam', 'Fitness tracker', 'Slow cooker', 'Dash cam', 'E-reader', 'Extra controller',
+  // Big Christmas gifts (9 Dec 2026): the same word in several languages (Laptop in German, Tablet in Italian, Smart TV in Portuguese).
+  'Laptop', 'Tablet', 'Smart TV']);
 // A key the current data does not use but a code without a minimum spend would (src/pages/offers.js has it too).
 // Since L208 (owner, 21 Nov 2026) the hero shows the Black Friday countdown as its first button; the Black Friday lines of
 // countdown() stay for the tools (English) and for the day the line comes back.
@@ -134,7 +136,7 @@ test('L195: 11 dictionaries, the same texts in each, the sites\' layout (code-po
         assert.ok(typeof v === 'string' && v.trim() && v === v.trim(), `${l}: "${k}" has a text`);
         assert.equal(placeholders(v), placeholders(k), `${l}: the same {0} in "${k}"`);
         // L218: the Albanian badge is Google's English one (its sq file has the old logo), so its label is the English words.
-        if (!SAME.has(k) && !(l === 'sq-AL' && k === 'Get it on Google Play')) assert.notEqual(v, k, `${l}: "${k}" is translated`);
+        if (!SAME.has(k) && !(l === 'sq-AL' && (k === 'Get it on Google Play' || k === 'Download on the App Store'))) assert.notEqual(v, k, `${l}: "${k}" is translated`);
         for (const n of NAMES) if (new RegExp(`(^|[^A-Za-z])${n.replace(/[.']/g, '\\$&')}([^A-Za-z]|$)`).test(k)) {
           assert.ok(v.replace(/-/g, ' ').includes(n), `${l}: "${n}" stays in "${k}" => "${v}"`);
         }
@@ -449,7 +451,7 @@ test('Early Black Friday: the stores that started, from the Hub\'s black-friday.
   }
   // The Hub's page and, only with Amazon links, Amazon's own Black Friday page (an Amazon Special Link, no logo).
   assert.ok(block.includes('<a class="btn btn-gw" href="https://gearworldhub.com/black-friday/"><span>All Black Friday dates and codes on <span translate="no">Gear World Hub</span></span></a>'));
-  assert.ok(block.includes('<a class="btn btn-market" href="https://www.amazon.co.uk/blackfriday?tag=gearworld04-21" rel="sponsored nofollow noopener" target="_blank">Black Friday on Amazon</a>'));
+  assert.ok(/<a class="btn btn-market" href="https:\/\/www\.amazon\.co\.uk\/blackfriday\?tag=gearworld04-21" rel="sponsored nofollow noopener" target="_blank" ping="\/api\/click\?p=[^"]+">Black Friday on Amazon<\/a>/.test(block), 'the Amazon Black Friday link, with its click ping (L375)');
   assert.ok(text.indexOf(AMAZON_STATEMENT) < text.indexOf('amazon.co.uk/blackfriday'), 'the statement before the Amazon link');
   assert.ok(!/<img[^>]+amazon/i.test(block), 'no Amazon logo');
   const pre = (await get('/', PRE)).text;

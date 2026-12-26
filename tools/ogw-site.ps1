@@ -73,12 +73,17 @@
                         a refresh writes only the changes. The photo column of the categories is added first when
                         it is missing. The site is not deployed again: it reads the database at once. Exit 14: no
                         database yet; 12: a file failed (the same step again finishes it).
+  -Step clicks-table    CHANGES THE AWIN DATABASE gear-world-awin ONLY, one approval: ΕΓΚΡΙΝΩ OGW CLICKS (L375). First a
+                        Time Travel restore point (a note with the rollback), then the new table hub_clicks and its index
+                        (sites/awin/migrations/0002_hub_clicks.sql, IF NOT EXISTS: nothing already there changes).
   Preview and live give the Worker the database (binding CATALOG) when it exists; without it the store pages keep
-  only their sets and ideas.
+  only their sets and ideas. They also give it gear-world-awin (binding CLICKS, L375) once its table hub_clicks is
+  there: every click of a store link is a row (time, source mega, store, country, click reference; no IP, no name,
+  no email).
   Report: <home>\gear-world-reports\OGW_SITE_<STEP>_<time>.txt (also copied to the clipboard)
 #>
 param(
-    [ValidateSet('check', 'preview', 'live', 'remove-preview', 'catalog-db', 'catalog')]
+    [ValidateSet('check', 'preview', 'live', 'remove-preview', 'catalog-db', 'catalog', 'clicks-table')]
     [string]$Step = 'check',
     [switch]$Apply,
     [string]$Approve = '',
@@ -112,6 +117,9 @@ $PhraseRemovePreview = 'ΕΓΚΡΙΝΩ OGW REMOVE PREVIEW'
 $PhraseDb = 'ΕΓΚΡΙΝΩ OGW ΒΑΣΗ'
 $PhraseCatalog = 'ΕΓΚΡΙΝΩ OGW ΚΑΤΑΛΟΓΟΣ'
 $CatalogDb = 'mega-stores-gear-world-catalog'   # L228: the catalogue's own D1 database
+# L375 (owner, 25 Dec 2026): the clicks to a store go to hub_clicks of the Awin database (binding CLICKS of the Worker).
+$ClicksDb = 'gear-world-awin'
+$PhraseClicks = 'ΕΓΚΡΙΝΩ OGW CLICKS'
 $CatalogPrograms = @('138', '469', '13026', '11754', '12158')   # Kotsovolos, Public, Sephora, e-shop.gr, AB Vasilopoulos (L231)
 $Ok = 'Green'; $Warn = 'Yellow'; $Bad = 'Magenta'
 if (-not $WorkDir) { $WorkDir = Join-Path $HOME 'mega-stores-gear-world' }
@@ -253,17 +261,24 @@ function Prepare-Deploy {
 # The real wrangler.jsonc from the template: the test Worker (its own name, workers.dev on) or the live Worker (the
 # two custom domains). The template has no database id and no secrets: the catalogue's database (L228) is added here,
 # with the id Cloudflare gives at each deploy.
-function Write-Config([string]$folder, [bool]$preview, [string]$catalogId = '') {
+function Write-Config([string]$folder, [bool]$preview, [string]$catalogId = '', [string]$clicksId = '') {
     $text = [System.IO.File]::ReadAllText((Join-Path $folder 'wrangler.jsonc.example'))
     $nameLine = ('"name": "{0}",' -f $WorkerName)
     $devLine = '"workers_dev": false,'
     $obs = '"observability": { "enabled": true }'
     if ($text.IndexOf($nameLine) -lt 0 -or $text.IndexOf($devLine) -lt 0 -or $text.IndexOf($obs) -lt 0) { Say 'Το πρότυπο wrangler.jsonc.example δεν έχει τη μορφή που περίμενα. Δεν άλλαξε τίποτα.' $Bad; Finish 9 }
     # L228: the catalogue's database (its id is read from Cloudflare at each deploy, never written in the repository).
+    $dbs = @()
     if ($catalogId) {
         if ($catalogId -notmatch '^[A-Za-z0-9\-]{6,64}$') { Say 'Λάθος id της βάσης του καταλόγου. Δεν άλλαξε τίποτα.' $Bad; Finish 9 }
-        $text = $text.Replace($obs, ('"d1_databases": [ {{ "binding": "CATALOG", "database_name": "{0}", "database_id": "{1}" }} ],' -f $CatalogDb, $catalogId) + "`r`n  " + $obs)
+        $dbs += ('{{ "binding": "CATALOG", "database_name": "{0}", "database_id": "{1}" }}' -f $CatalogDb, $catalogId)
     }
+    # L375: the clicks to a store (hub_clicks of gear-world-awin).
+    if ($clicksId) {
+        if ($clicksId -notmatch '^[A-Za-z0-9\-]{6,64}$') { Say 'Λάθος id της βάσης gear-world-awin. Δεν άλλαξε τίποτα.' $Bad; Finish 9 }
+        $dbs += ('{{ "binding": "CLICKS", "database_name": "{0}", "database_id": "{1}" }}' -f $ClicksDb, $clicksId)
+    }
+    if ($dbs.Count -gt 0) { $text = $text.Replace($obs, ('"d1_databases": [ {0} ],' -f ($dbs -join ', ')) + "`r`n  " + $obs) }
     if ($preview) {
         $text = $text.Replace($nameLine, ('"name": "{0}",' -f $PreviewName)).Replace($devLine, '"workers_dev": true,')
         $file = Join-Path $folder 'wrangler.preview.jsonc'
@@ -473,6 +488,11 @@ function Test-Site([string]$base, [string]$mode) {
     $appDe = $appDePage.text.Contains('class="app-bar"')
     if ($appGbPage.status -eq 200 -and $appDePage.status -eq 200 -and $appGb -and -not $appDe) { Say '  Γραμμή «Gear World app» με το κουμπί Google Play (L218): ΕΝΤΑΞΕΙ - UK ναι, Γερμανία όχι' $Ok }
     else { Say ('  Γραμμή «Gear World app» (L218): ΠΡΟΒΛΗΜΑ - UK: {0} (απάντηση {1}), Γερμανία: {2} (απάντηση {3})' -f $appGb, $appGbPage.status, $appDe, $appDePage.status) $Bad; $all = $false }
+    # L338: Apple's App Store badge too, for the UK (its own App Store country in the link), never for Germany.
+    $storeGb = $appGbPage.text.Contains('href="https://apps.apple.com/gb/app/gear-world/id6826229215"')
+    $storeDe = $appDePage.text.Contains('apps.apple.com')
+    if ($appGbPage.status -eq 200 -and $appDePage.status -eq 200 -and $storeGb -and -not $storeDe) { Say '  Κουμπί App Store (L338): ΕΝΤΑΞΕΙ - UK με το App Store του UK, Γερμανία όχι' $Ok }
+    else { Say ('  Κουμπί App Store (L338): ΠΡΟΒΛΗΜΑ - UK: {0}, Γερμανία: {1}' -f $storeGb, $storeDe) $Bad; $all = $false }
     # L214 (owner, 21 Nov 2026): Mega Stores for Greece at its own address, the page Google shows in Greece. Greek for every
     # visitor (this check asks as a UK one), the 7 Greek stores, no UK store, code or Amazon, its own canonical and the
     # hreflang next to the UK page; a Greek store page in Greek, indexed, with its own canonical; /gr/ in the sitemap.
@@ -774,6 +794,26 @@ function Find-CatalogDb([string]$folder) {
     }
     return @{ ok = $true; found = $false; id = ''; text = '' }
 }
+# L375: the Awin database of the clicks, and whether its table hub_clicks is there. @{ ok; found; id; table }
+function Find-ClicksDb([string]$folder) {
+    $r = Invoke-Wrangler $folder 'd1 list --json' -NonInteractive -Retry
+    $list = Get-JsonArray $r.text
+    if ($null -eq $list) { return @{ ok = $false; found = $false; id = ''; table = $false } }
+    $id = ''
+    foreach ($db in $list) { if ($db.name -eq $ClicksDb) { $id = [string]$db.uuid } }
+    if (-not $id) { return @{ ok = $true; found = $false; id = ''; table = $false } }
+    $q = Invoke-Wrangler $folder ('d1 execute {0} --remote --json --command "SELECT name FROM sqlite_master WHERE type = ''table'' AND name = ''hub_clicks''"' -f $ClicksDb) -NonInteractive -Retry
+    $rows = Get-JsonArray $q.text
+    if ($null -eq $rows) { return @{ ok = $false; found = $true; id = $id; table = $false } }
+    return @{ ok = $true; found = $true; id = $id; table = (@($rows[0].results).Count -gt 0) }
+}
+function Get-ClicksId([string]$folder) {
+    $f = Find-ClicksDb $folder
+    if (-not $f.ok) { Say 'Η Cloudflare δεν απάντησε για τη βάση των κλικ (L375): για ασφάλεια ΔΕΝ ανεβάζω τίποτα. Ξανατρέξε σε λίγα λεπτά.' $Bad; Finish 11 }
+    if ($f.found -and $f.table) { Say ('  - Τα κλικ προς καταστήματα (L375): ο Worker γράφει στον πίνακα hub_clicks της βάσης "{0}".' -f $ClicksDb); return $f.id }
+    Say '  - Τα κλικ προς καταστήματα (L375): ο πίνακας hub_clicks δεν υπάρχει ακόμα (βήμα clicks-table)· ο Worker ανεβαίνει χωρίς αυτόν και δεν γράφει τίποτα.' $Warn
+    return ''
+}
 # L231: the two columns a database made before them lacks: categories.image (the photo of each card) and stores.run
 # (the id of each store's last load, review 25/11/2026). @{ image; run } ($true when there), $null when the database does
 # not answer.
@@ -944,6 +984,47 @@ if ($Step -eq 'catalog-db') {
     Finish 0
 }
 
+# ---------------- clicks-table: hub_clicks in gear-world-awin (L375) ----------------
+if ($Step -eq 'clicks-table') {
+    $mig = Join-Path (Join-Path (Join-Path (Join-Path $repo 'sites') 'awin') 'migrations') '0002_hub_clicks.sql'
+    if (-not (Test-Path -LiteralPath $mig)) { Say 'Λείπει το sites\awin\migrations\0002_hub_clicks.sql. Δεν άλλαξε τίποτα.' $Bad; Finish 9 }
+    $sqlCode = [regex]::Replace([System.IO.File]::ReadAllText($mig), '--[^\r\n]*', '')
+    if ($sqlCode -match '(?i)\b(DROP|DELETE|UPDATE|ALTER|INSERT)\b' -or $sqlCode -notmatch '(?i)CREATE TABLE IF NOT EXISTS hub_clicks') { Say 'Το αρχείο της αλλαγής έχει κάτι άλλο εκτός από CREATE: δεν αλλάζω τίποτα.' $Bad; Finish 9 }
+    $f = Find-ClicksDb $ogw
+    if (-not $f.ok) { Say 'Η Cloudflare δεν απάντησε για τις βάσεις D1. Δεν άλλαξε τίποτα. Ξανατρέξε σε λίγα λεπτά.' $Bad; Finish 11 }
+    if (-not $f.found) { Say ('Δεν βρήκα τη βάση "{0}". Δεν άλλαξε τίποτα. Στείλε στο Claude αυτή την αναφορά.' -f $ClicksDb) $Bad; Finish 11 }
+    if ($f.table) { Say ('Ο πίνακας hub_clicks υπάρχει ήδη στη βάση "{0}": τίποτα να κάνω.' -f $ClicksDb) $Ok; Finish 0 }
+    Say ''
+    Say 'Τι θα γίνει:'
+    Say ('  1. Σημείο επαναφοράς (Cloudflare Time Travel) της βάσης "{0}", γραμμένο σε σημείωμα μαζί με την επαναφορά.' -f $ClicksDb)
+    Say '  2. Νέος πίνακας hub_clicks (clicked_at, source, retailer, country_code, click_ref, page_path) και ένα ευρετήριο. Κανένας άλλος πίνακας, καμία γραμμή δεν αλλάζει. Χωρίς IP, ονόματα ή email.'
+    Say ('  - Το {0} αρχίζει να γράφει τα κλικ όταν ανέβει ο νέος κώδικας (live). Τα 13 sites, ο Hub και οι βάσεις τους ΔΕΝ αλλάζουν.' -f $Domain)
+    if (-not $Apply) { Say ''; Say 'Δοκιμή μόνο (χωρίς -Apply): δεν άλλαξε τίποτα.' $Ok; Finish 0 }
+    if (-not (Confirm-Approval $PhraseClicks)) { Say 'Δεν δόθηκε η έγκριση για τον πίνακα: σταμάτησα χωρίς αλλαγές.' $Warn; Finish 1 }
+    $bdir = Join-Path $WorkDir 'backups'
+    if (-not (Test-Path -LiteralPath $bdir)) { New-Item -ItemType Directory -Path $bdir -Force | Out-Null }
+    $tt = Invoke-Wrangler $ogw ('d1 time-travel info {0}' -f $ClicksDb) -NonInteractive -Retry
+    $bm = [regex]::Match([string]$tt.text, '[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{8}-[0-9a-f]{32}')
+    if (-not $bm.Success) { Say 'Δεν βρήκα σημείο επαναφοράς της βάσης: για ασφάλεια ΔΕΝ αλλάζω τίποτα.' $Bad; Finish 11 }
+    $note = @(
+        ('gear-world-awin before the table hub_clicks (L375), {0}, {1}' -f (Split-Path -Leaf $repo), (Get-Date -Format 'yyyy-MM-dd HH:mm')),
+        ('D1 restore point: npx wrangler d1 time-travel restore {0} --bookmark={1}' -f $ClicksDb, $bm.Value),
+        'To go back (only with approval), in PowerShell:',
+        ('  npx wrangler d1 execute {0} --remote --command "DROP TABLE IF EXISTS hub_clicks"' -f $ClicksDb),
+        'The Mega Stores Worker then writes nothing (its insert fails quietly); the store links work as before.'
+    ) -join "`r`n"
+    $noteFile = Join-Path $bdir ('ogw-before-hub-clicks-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.txt')
+    [System.IO.File]::WriteAllText($noteFile, $note, (New-Object System.Text.UTF8Encoding($true)))
+    if (-not (Test-Path -LiteralPath $noteFile)) { Say 'Το σημείωμα επαναφοράς δεν γράφτηκε: ΔΕΝ άλλαξα τίποτα.' $Bad; Finish 11 }
+    Say ('Σημείο επαναφοράς και οδηγίες: {0}' -f $noteFile) $Ok
+    $x = Invoke-Wrangler $ogw ('d1 execute {0} --remote --file "{1}"' -f $ClicksDb, $mig) -NonInteractive -Retry
+    $after = Find-ClicksDb $ogw
+    if (-not $after.table) { Say 'Ο πίνακας hub_clicks δεν φτιάχτηκε: ΠΡΟΒΛΗΜΑ. Έξοδος:' $Bad; Say $x.text; Finish 12 }
+    Say ('ΕΤΟΙΜΟ: ο πίνακας hub_clicks υπάρχει στη βάση "{0}".' -f $ClicksDb) $Ok
+    Say ('Επαναφορά (μόνο με έγκριση): npx wrangler d1 execute {0} --remote --command "DROP TABLE IF EXISTS hub_clicks"' -f $ClicksDb)
+    Finish 0
+}
+
 # ---------------- catalog: the stores' products into it (L228, L231) ----------------
 if ($Step -eq 'catalog') {
     # Each programme once (review 25/11/2026: twice would send its files twice).
@@ -1109,9 +1190,10 @@ if ($Step -eq 'preview') {
     Say ('  - Το {0}, τα Gear World sites, το Hub και οι βάσεις ΔΕΝ αλλάζουν.' -f $Domain)
     Use-LinkwiseCode
     $catId = Get-CatalogId $ogw
+    $clicksId = Get-ClicksId $ogw
     if (-not $Apply) { Say ''; Say 'Δοκιμή μόνο (χωρίς -Apply): δεν άλλαξε τίποτα.' $Ok; Finish 0 }
     if (-not (Confirm-Approval $PhrasePreview)) { Say 'Δεν δόθηκε η έγκριση για τη δοκιμαστική διεύθυνση: σταμάτησα (δεν ανέβηκε τίποτα).' $Warn; Finish 1 }
-    $cfg = Write-Config $ogw $true $catId
+    $cfg = Write-Config $ogw $true $catId $clicksId
     $d = Invoke-Deploy $ogw (('deploy --config "{0}" --var AMAZON_LINKS:preview' -f $cfg) + $GwVersionVar)
     if ($d.code -ne 0) { Say 'Το ανέβασμα της δοκιμαστικής διεύθυνσης απέτυχε. Τίποτα άλλο δεν άλλαξε. Έξοδος:' $Bad; Say $d.text; Finish 9 }
     $um = [regex]::Match($d.text, 'https://[A-Za-z0-9\.\-]+\.workers\.dev')
@@ -1170,6 +1252,7 @@ if (-not $live) { Say '  - Πρώτη φορά: η Cloudflare φτιάχνει �
 Say '  - Τα Gear World sites, το Hub, η Group και οι βάσεις ΔΕΝ αλλάζουν. Καμία βάση, κανένα cookie.'
 Use-LinkwiseCode
 $catId = Get-CatalogId $ogw
+$clicksId = Get-ClicksId $ogw
 if ($AmazonOff) { Say '  - Κουμπιά Amazon: ΒΓΑΙΝΟΥΝ (-AmazonOff). Μένουν μόνο τα κουμπιά προς τα Gear World sites.' }
 elseif ($liveAmazon) { Say ('  - Κουμπιά Amazon: είναι ήδη live με το {0}, μένουν.' -f $AmazonTag) }
 else { Say ('  - Κουμπιά Amazon: μόνο με τη φράση {0} (ότι πρόσθεσες το {1} στο Amazon Associates).' -f $PhraseAmazon, $Domain) }
@@ -1191,7 +1274,7 @@ else {
     else { Say 'Amazon: χωρίς φράση: το site ανεβαίνει χωρίς κουμπιά Amazon.' $Warn }
 }
 
-$cfg = Write-Config $ogw $false $catId
+$cfg = Write-Config $ogw $false $catId $clicksId
 $d = Invoke-Deploy $ogw (('deploy --config "{0}" --var AMAZON_LINKS:{1}' -f $cfg, $mode) + $GwVersionVar)
 if ($d.code -ne 0) {
     Say 'Το ανέβασμα απέτυχε. Τίποτα άλλο δεν άλλαξε. Έξοδος:' $Bad

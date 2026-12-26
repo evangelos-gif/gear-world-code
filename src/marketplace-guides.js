@@ -22,7 +22,7 @@ import { GEAR_WORLDS } from '../promos/network.js';
 import { promosFor } from '../promos/promos.js';
 import { activePromos } from './lib/promos.js';
 import { COUNTRY_LANGUAGES, MULTI_LANGUAGE_COUNTRIES } from './lib/country-language.js';
-import { APP_BAR_TEXT, APP_BADGE_LABEL, appBarWanted, appPlayUrl, appBadgeFile } from './lib/app.js';
+import { APP_BAR_TEXT, APP_BADGE_LABEL, APP_STORE_LABEL, appBadges, appPlayUrl, appBadgeFile, appStoreUrl, appStoreSize } from './lib/app.js';
 import { PRICE_MAX_AGE_MS, priceKey } from './lib/price-key.js';
 import { catalogState, catalogFresh, catalogTop, catalogCategory, catalogSitemap } from './lib/ogw-catalog.js';
 
@@ -34,8 +34,9 @@ const AMAZON_TRADEMARK = 'Amazon and the Amazon logo are trademarks of Amazon.co
 export const AMAZON_ABROAD = 'Amazon UK (amazon.co.uk) delivers to the United Kingdom. Before you choose, check on Amazon whether it delivers to your country too.';
 export const AMAZON_FOOT = 'Gift ideas on Amazon UK (delivery to the United Kingdom)';
 // The legal texts last changed on this day (UK and EU GDPR wording as approved for the Gear World sites on 17 Nov 2026;
-// 19 Nov 2026: how the page language is chosen, L195; 24 Nov 2026: the Linkwise links of the direct stores, L226).
-const LEGAL_UPDATED = '2026-11-24';
+// 19 Nov 2026: how the page language is chosen, L195; 24 Nov 2026: the Linkwise links of the direct stores, L226;
+// 10 Dec 2026: the Awin links of the Joybuy and AliExpress buttons on the tech ideas, L103).
+const LEGAL_UPDATED = '2026-12-27';   // L375: the clicks to a store
 
 const asset = (site, p) => `/assets/${p}?v=${encodeURIComponent(site.assetVersion)}`;
 
@@ -389,6 +390,69 @@ export function ebayStoreShown(site, mode, country = VIEW_BASE) {
   return m === 'preview' || EBAY_CAMPID.test(String((site.ebay || {}).campid || ''));
 }
 
+// ---------------- Joybuy UK and AliExpress UK on the tech ideas (owner, 9 Dec 2026) ----------------
+// «Kane to kai sto Amazon Kai eBay Kai joybay», «Kai AliExpress», «Ola pou ehoun tehnologia».
+// An idea with `tech: true` gets, after eBay, «See prices on Joybuy» and «See prices on AliExpress»: a search on the
+// store's own site for the idea's words, as an Awin deep link (the pattern of affiliateTarget in src/engine.js:
+// cread.php?awinmid=<advertiser>&awinaffid=<publisher>&clickref=<ours>&ued=<search page>), straight from the page (never
+// /out/ or /go/), rel sponsored, text only. Only for the countries the store delivers to (its deliversTo in
+// site.stores: the UK), under the same switch as Amazon and eBay: 'on' = the Awin link (never without our publisher ID
+// and the advertiser ID), 'preview' (the test Worker) = the plain search, nothing of ours in it, 'off' = no button.
+// The search pages, checked on the stores' own sites (never through Awin) on 10 Dec 2026:
+// - Joybuy UK: https://www.joybuy.co.uk/s?k=<words> (its search box builds "/s?" + URLSearchParams({ k: <words>, ... });
+//   /s?k=wireless+earbuds answers with the title "wireless earbuds | Search | Joybuy").
+// - AliExpress: https://www.aliexpress.com/w/wholesale-<words-joined-by-hyphens>.html (the page of "wireless earbuds"
+//   is /w/wholesale-wireless-earbuds.html, title "Wireless earbuds-AliExpress", hreflang en = www.aliexpress.com; its
+//   related searches are written the same way, e.g. "wireless earphones tws" = wholesale-wireless-earphones-tws.html).
+// Each store has its own switch: false = no button for that store, whatever the mode.
+export const JOYBUY_SEARCH = true;
+export const ALIEXPRESS_SEARCH = true;
+const AWIN_SEARCHES = {
+  joybuy: {
+    on: () => JOYBUY_SEARCH, name: 'Joybuy', label: 'See prices on Joybuy',
+    url: q => { const u = new URL('https://www.joybuy.co.uk/s'); u.searchParams.set('k', q); return u.toString(); }
+  },
+  aliexpress: {
+    on: () => ALIEXPRESS_SEARCH, name: 'AliExpress', label: 'See prices on AliExpress',
+    url: q => {
+      const words = q.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      return words ? `https://www.aliexpress.com/w/wholesale-${words}.html` : '';
+    }
+  }
+};
+export const AWIN_SEARCH_KEYS = Object.keys(AWIN_SEARCHES);
+// The store of site.stores an Awin search belongs to (site.awinSearch.<key>.store), if it is listed.
+function awinSearchStore(site, key) {
+  const cfg = site && site.awinSearch ? site.awinSearch[key] : null;
+  if (!cfg) return null;
+  const store = (site.stores || []).find(s => s.slug === cfg.store);
+  return store && storeListed(site, store) ? store : null;
+}
+export function awinSearchHere(site, key, country = VIEW_BASE) {
+  const store = awinSearchStore(site, key);
+  return Boolean(store) && deliversHere(store, country);
+}
+export function awinSearchUrl(site, key, q, mode, clickref = '') {
+  if (mode !== 'on' && mode !== 'preview') return '';
+  const s = AWIN_SEARCHES[key];
+  const cfg = site && site.awinSearch ? site.awinSearch[key] : null;
+  if (!s || !cfg || !s.on() || !String(q || '').trim()) return '';
+  const target = s.url(String(q).trim());
+  if (!target) return '';
+  if (mode === 'preview') return target;
+  const mid = Number(cfg.awinmid);
+  const aff = Number(site.awinPublisherId);
+  if (!(Number.isInteger(mid) && mid > 0) || !(Number.isInteger(aff) && aff > 0)) return '';
+  const deep = new URL('https://www.awin1.com/cread.php');
+  deep.searchParams.set('awinmid', String(mid));
+  deep.searchParams.set('awinaffid', String(aff));
+  // Awin's Click Reference report shows 50 characters (src/engine.js cuts promo clickrefs at 50 too, L294).
+  const ref = String(clickref || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 50);
+  if (ref) deep.searchParams.set('clickref', ref);
+  deep.searchParams.set('ued', target);
+  return deep.toString();
+}
+
 // The search words of an idea on another country's Amazon (L252): without the UK words of the UK searches ("hair styler
 // uk plug" is "hair styler" on amazon.com and amazon.nl, "smart plug uk" is "smart plug").
 export function marketQuery(q) {
@@ -546,7 +610,7 @@ ${languageMenu(c)}
 </div>
 <div class="hub-strip" data-gw-network><div class="wrap hub-row">
   <span class="hub-name" translate="no">${hubName}</span>
-  <span class="hub-tagline">${t('One Hub. Every Gear World.')}</span>
+  <span class="hub-tagline">${t('One Hub. All our sites.')}</span>
   <a class="hub-link" href="${c.hub('/')}">${t('Explore the Hub')} <span aria-hidden="true">&rarr;</span></a>
 </div></div>
 </header>
@@ -572,11 +636,18 @@ function ideaButtons(c, idea) {
   const amazon = amazonUrl(site, idea.q, mode);
   // eBay UK only for the countries it is for (L289), under the same switch as Amazon.
   const ebay = ebayHere(site, c.country) ? ebayUrl(site, idea.q, mode, ebayCustomId(c.path)) : '';
+  // Joybuy UK and AliExpress UK only on the tech ideas, only for the countries they deliver to, under the same switch.
+  const awin = idea.tech === true
+    ? AWIN_SEARCH_KEYS.filter(key => awinSearchHere(site, key, c.country))
+      .map(key => ({ key, label: AWIN_SEARCHES[key].label, href: awinSearchUrl(site, key, idea.q, mode, ebayCustomId(c.path)) }))
+      .filter(b => b.href)
+    : [];
   const gw = gearWorldFor(idea.gw);
   const gwUrl = gearWorldUrl(idea.gw, idea.cat);
   return html`<p class="buttons">
     ${amazon ? html`<a class="btn btn-market" href="${amazon}" rel="sponsored nofollow noopener" target="_blank">${t('See prices on Amazon')}</a>` : ''}
     ${ebay ? html`<a class="btn btn-market btn-ebay" href="${ebay}" rel="sponsored nofollow noopener" target="_blank">${t('See prices on eBay')}</a>` : ''}
+    ${awin.map(b => html`<a class="btn btn-market btn-${b.key}" href="${b.href}" rel="sponsored nofollow noopener" target="_blank">${t(b.label)}</a>`)}
     ${gwUrl ? html`<a class="btn btn-gw" href="${c.gw(gwUrl)}" rel="noopener" target="_blank"><span>${t('Browse on {0}', keep(gw.name))}</span></a>` : ''}
   </p>`;
 }
@@ -764,6 +835,21 @@ export function blackFridayParts(site, now = Date.now(), country = VIEW_BASE) {
   const elsewhere = all.started.length + all.extra.length - here.started.length - here.extra.length;
   return { today, bf, cyber, days: daysBetween(today, bf), started: here.started, extra: here.extra, elsewhere };
 }
+
+// The 7 checks (site.checks) as the lists and their page show them: the Black Friday title and intro only in the window
+// of the Black Friday block and the hero's Black Friday button (from the countdown to the end of Cyber Monday, UK day,
+// the same site.blackFriday and site.cyberMonday, L208); after Cyber Monday its `after` title and intro (chat 1, 10 Dec
+// 2026). The same address and steps either way, so no link breaks and nothing says Black Friday until the next countdown.
+export function checksText(site, now = Date.now()) {
+  const k = site.checks;
+  if (!k) return null;
+  const today = ukDay(new Date(now));
+  const bf = site.blackFriday;
+  const cyber = site.cyberMonday || (bf ? addDays(bf, 3) : '');
+  return bf && cyber && today <= cyber ? k : { ...k, ...(k.after || {}) };
+}
+// The moment a page is written for (the Worker gives c.now; a page built without it: now).
+const pageNow = c => (Number.isFinite(c.now) ? c.now : Date.now());
 
 function blackFridayBlock(c, now) {
   const { site, t } = c;
@@ -1957,15 +2043,28 @@ export function heroButtons(c, now = new Date()) {
   return html`<nav class="hero-jump" aria-label="${storesHere(c) ? c.tx('Stores and gift guides') : c.tx('Gift guides')}"><ul class="jumps">${tiles}</ul></nav>`;
 }
 
-// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "yes" to Mega Stores too): Google's own badge in
-// the page's language (Albanian: English) after the hero buttons (the countdown and the stores stay on the first screen
-// of a phone, L208; on a computer the row runs under both columns), only when the Worker set c.app (a visitor from a country
-// of the app, not on an iPhone or iPad; the CSS also hides it on an iPad that asks for desktop pages). No close button:
-// this site has no script and stores nothing on the device.
+// The Gear World app on Google Play (owner, 22 Nov 2026, lessons L218: "yes" to Mega Stores too) and, from L338 (19 Dec
+// 2026, Calendar «Mega Stores: ιστοσελίδα + App Store»), on the App Store: the stores' own badges in the page's language
+// (Albanian: English) after the hero buttons (the countdown and the stores stay on the first screen of a phone, L208; on
+// a computer the row runs under both columns), only when the Worker set c.app = appBadges(...) with a badge to show.
+// Apple's first (Apple's rule for a row of badges), for a visitor from the UK or Greece who is not on Android; Google's
+// for a country of Google Play, never on an iPhone or iPad. An iPad that asks for desktop pages says "Macintosh": the CSS
+// hides Google's badge there, and the whole row when it has no other (data-play-only). No close button: this site has no
+// script and stores nothing on the device.
+export function appWanted(country, userAgent) {
+  const b = appBadges(country, userAgent);
+  return b.apple || b.play ? { ...b, country: String(country || '').toUpperCase() } : null;
+}
 export function appRow(c) {
-  return html`<div class="app-bar">
+  const b = c.app && typeof c.app === 'object' ? c.app : { apple: false, play: true, country: '' };
+  if (!b.apple && !b.play) return '';
+  const lang = appBadgeFile(c.lang);
+  const [w, h] = appStoreSize(c.lang);
+  const apple = b.apple ? html`<a class="app-badge app-badge-apple" href="${appStoreUrl(b.country)}" target="_blank" rel="noopener" aria-label="${c.tx(APP_STORE_LABEL)}"><img src="${asset(c.site, `app/app-store-${lang}.svg`)}" alt="" width="${w}" height="${h}" decoding="async"></a>` : '';
+  const play = b.play ? html`<a class="app-badge app-badge-play" href="${appPlayUrl('megastores')}" target="_blank" rel="noopener" aria-label="${c.tx(APP_BADGE_LABEL)}"><img src="${asset(c.site, `app/google-play-${lang}.png`)}" alt="" width="646" height="250" decoding="async"></a>` : '';
+  return html`<div class="app-bar"${b.apple ? '' : html` data-play-only`}>
   <p class="app-text"><span class="app-name" translate="no">Gear World app</span> <span class="app-words">${c.t(APP_BAR_TEXT)}</span></p>
-  <a class="app-badge" href="${appPlayUrl('megastores')}" target="_blank" rel="noopener" aria-label="${c.tx(APP_BADGE_LABEL)}"><img src="${asset(c.site, `app/google-play-${appBadgeFile(c.lang)}.png`)}" alt="" width="646" height="250" decoding="async"></a>
+  ${apple}${play}
 </div>`;
 }
 
@@ -1974,7 +2073,7 @@ export function appRow(c) {
 // buttons (the countdown first, full width), with no big title or paragraph before them, on a phone and on a computer.
 export function homePage(c, now = new Date(), storeData = {}) {
   const { site, t, tx, mode } = c;
-  const all = [...site.guides, site.checks].filter(Boolean);
+  const all = [...site.guides, checksText(site, now instanceof Date ? now.getTime() : Number(now))].filter(Boolean);
   const hubName = (site.hub && site.hub.name) || 'Gear World Hub';
   // The edition's country after the title (L214): «… · Ελλάδα».
   const where = c.edition ? ` · ${c.region}` : '';
@@ -2040,14 +2139,14 @@ export function guidePage(c, guide) {
   </li>`)}</ol>
 </section>
 <section class="wrap section">
-  <p><a href="${c.href(`/guides/${site.checks.slug}/`)}">${t(site.checks.title)}</a> · <a href="${c.href('/#guides')}">${t('All gift guides')}</a></p>
+  <p><a href="${c.href(`/guides/${site.checks.slug}/`)}">${t(checksText(site, pageNow(c)).title)}</a> · <a href="${c.href('/#guides')}">${t('All gift guides')}</a></p>
 </section>`
   });
 }
 
 export function checksPage(c) {
   const { site, t, tx } = c;
-  const k = site.checks;
+  const k = checksText(site, pageNow(c));
   return shell(c, {
     title: `${tx(k.title)} | ${site.name}`,
     description: `${tx(k.teaser)} ${tx('Seven checks that take a few minutes.')}`,
@@ -2075,6 +2174,18 @@ const storeNames = list => (list.length ? html`${list.map((s, i) => html`${i ? '
 const directNames = c => storeNames(directStores(c.site, ANY_COUNTRY, c.lw));
 // The direct stores with prices right now (L227): the legal pages say "prices" only while some are shown.
 const pricedNames = c => storeNames(directStores(c.site, ANY_COUNTRY, c.lw).filter(s => freshPrices(c.prices, s, c.now)));
+// The stores whose buttons on the tech ideas are our own Awin links on this page (Joybuy and AliExpress, owner 9 Dec
+// 2026), as "Joybuy and AliExpress" in the page's language (the names never translated), or '' without them: only
+// where the buttons are (Amazon links on: the test Worker has plain searches, off has none; their countries, L210).
+function awinNames(c) {
+  if (c.mode !== 'on' || !(c.site.guides || []).some(g => (g.ideas || []).some(i => i.tech === true))) return '';
+  const names = AWIN_SEARCH_KEYS.filter(key => awinSearchHere(c.site, key, c.country) && awinSearchUrl(c.site, key, 'gift', 'on'))
+    .map(key => AWIN_SEARCHES[key].name);
+  if (!names.length) return '';
+  let parts = null;
+  try { parts = new Intl.ListFormat(c.lang, { style: 'long', type: 'conjunction' }).formatToParts(names); } catch { parts = null; }
+  return parts ? html`${parts.map(p => (p.type === 'element' ? keep(p.value) : p.value))}` : storeNames(names.map(name => ({ name })));
+}
 const LEGAL = {
   '/about/': c => ({
     title: 'About',
@@ -2112,6 +2223,7 @@ ${withMarkets(c.mode)
     ? html`<p>${c.t('The buttons of the gift guides open categories of the Gear World sites. Those sites link to retailers through affiliate networks and may earn a commission; you pay the same price.')}</p>`
     : html`<p>${c.t('At the moment this site has no affiliate links of its own: its buttons open categories of the Gear World sites. Those sites link to retailers through affiliate networks and may earn a commission; you pay the same price.')}</p>`}
 ${c.mode === 'on' || c.amazonLegal === 'on' ? html`<h2 translate="no">Amazon</h2><p>${amazonStatement(c)}</p><p>${c.t(AMAZON_TRADEMARK)}</p>` : ''}
+${awinNames(c) ? html`<h2 translate="no">Awin</h2><p>${c.t('On the tech gift ideas, the buttons that open a search on {0} are our own affiliate links through Awin, an affiliate network. If you buy after following one, the store may pay us a commission. You pay the same price as you would if you went to the store directly.', awinNames(c))}</p>` : ''}
 ${directNames(c) ? html`<h2 translate="no">Linkwise</h2><p>${c.t('The gift ideas on the pages of {0} are our own affiliate links through Linkwise, an affiliate network. If you buy after following one, the store may pay us a commission. You pay the same price as you would if you went to the store directly.', directNames(c))}</p>` : ''}
 <h2>${c.t('The Gear World sites')}</h2>
 <p>${directNames(c)
@@ -2136,11 +2248,13 @@ ${directNames(c) ? html`<h2 translate="no">Linkwise</h2><p>${c.t('The gift ideas
 ${item(c, 'Visiting the site.', 'The site has no forms, no accounts, no analytics and no advertising tags. We do not record your visit ourselves. Our hosting provider, Cloudflare, keeps technical records of each request (such as the time, the page and the IP address) for up to 7 days, for security and to fix errors.')}
 ${item(c, 'Language.', 'The page opens in the language of the country your visit comes from, as our hosting provider reports it, or of your browser, unless you choose another one. A language you choose stays in the address of the page, not on your device. We do not keep either.')}
 ${item(c, 'Email.', 'If you email us, we keep your message and email address to reply (legitimate interests) and delete them when they are no longer needed.')}
+${item(c, 'Clicks to a store.', 'When you follow a link to a store, your browser tells us which store you opened. We keep one line per click: the time, the store, the page and the country your visit comes from, as our hosting provider reports it, so we can see which stores visitors find useful (legitimate interests). We keep no IP address, no name and no cookie. Some browsers do not send this; the link works the same.')}
 ${item(c, 'Hosting.', 'The site is hosted by Cloudflare, which processes technical data such as IP addresses to deliver and protect the site.')}
 ${item(c, 'Product photos.', 'The photos on the store pages load from the retailers\' image servers, which receive technical data such as your IP address to send the image. We tell them nothing about the page you are on.')}
 </ul>
 <h2>${c.t('When you follow a link')}</h2>
-<p>${c.t('When you follow a link to another site, that site\'s own privacy policy applies. The site you open may set its own cookies to know where you came from, so it can pay a commission.')}${directNames(c) ? html` ${c.t('The gift ideas on the pages of {0} first pass through Linkwise (go.linkwi.se), which records the click and may set a cookie so the store can pay the commission.', directNames(c))}` : ''}</p>
+<p>${c.t('When you follow a link to another site, that site\'s own privacy policy applies. The site you open may set its own cookies to know where you came from, so it can pay a commission.')}${directNames(c) ? html` ${c.t('The gift ideas on the pages of {0} first pass through Linkwise (go.linkwi.se), which records the click and may set a cookie so the store can pay the commission.', directNames(c))}` : ''}${awinNames(c) ? html` ${c.t('On the tech gift ideas, the buttons that open a search on {0} first pass through Awin (awin1.com), which records the click and may set a cookie so the store can pay the commission.', awinNames(c))}` : ''}</p>
+${awinNames(c) ? html`<p><a href="https://www.awin.com/gb/privacy">${c.t('Awin privacy policy')}</a></p>` : ''}
 <h2>${c.t('Sharing and transfers')}</h2>
 <p>${c.t('We do not sell personal data. Our service provider (Cloudflare) may process data outside the UK and the European Economic Area with appropriate safeguards.')}</p>
 <h2>${c.t('Your rights')}</h2>
@@ -2376,7 +2490,7 @@ export function createGuidesWorker(site, deps = {}) {
     direct.forEach((s, i) => { out[s.slug] = d[i].status === 'fulfilled' ? [...d[i].value] : []; });
     return out;
   }
-  return {
+  const worker = {
     async fetch(request, env, ctx) {
       const url = new URL(request.url);
       if (url.hostname === `www.${site.domain}`) {
@@ -2430,6 +2544,21 @@ export function createGuidesWorker(site, deps = {}) {
         const urls = [...pagePaths(site, baseMode, lw), ...cats].map(p => `<url><loc>https://${site.domain}${p}</loc></url>`).join('\n');
         return textResponse(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`, { type: 'application/xml', method: request.method });
       }
+      // A store or guide address typed with capitals (/stores/eBay/, /guides/Big-Christmas-Gifts, /GR/stores/Parex-GR/):
+      // 301 to the same address in lowercase, with the final slash and the query string, when that store or guide exists
+      // (the addresses of the site are all lowercase). Anything else answers as before.
+      const capPath = /[A-Z]/.test(url.pathname) && url.pathname.match(/^(\/[a-z]{2})?\/(stores|guides)\/([^/]+)(\/.*)?$/i);
+      if (capPath) {
+        const pre = (capPath[1] || '').toLowerCase();
+        const kind = capPath[2].toLowerCase();
+        const slug = capPath[3].toLowerCase();
+        const known = kind === 'stores' ? stores.has(slug) && (!pre || EDITIONS.some(e => e.prefix === pre))
+          : !pre && (guides.has(slug) || slug === site.checks.slug);
+        if (known) {
+          url.pathname = url.pathname.toLowerCase().replace(/\/?$/, '/');
+          return redirect(url.toString(), 301);
+        }
+      }
       if (lw && env && env.CATALOG) catState = await catalogState(env.CATALOG, nowMs());
       const catStores = catState.stores;
       // A country edition (L214): /gr/ and /gr/stores/<store>/, in the edition's language for everyone (Google too) unless
@@ -2462,7 +2591,7 @@ export function createGuidesWorker(site, deps = {}) {
         if (rest === '/' || rest === '/index.html') {
           // The app row (L218) as on the home page: this visitor's own country and browser.
           const edHome = edCtx('/');
-          edHome.app = appBarWanted(country, request.headers.get('user-agent'));
+          edHome.app = appWanted(country, request.headers.get('user-agent'));
           return page(homePage(edHome, new Date(nowMs()), await allStoreData(ctx, ed.country, lw)), 200, edCL);
         }
         // A category of the catalogue of a direct store (L228): /gr/stores/<store>/c/<id>-<name>/.
@@ -2533,7 +2662,7 @@ export function createGuidesWorker(site, deps = {}) {
       if (url.pathname === '/' || url.pathname === '/index.html') {
         // The app row (L218): this visitor's country and browser; the page is private already.
         const home = ctxFor('/');
-        home.app = appBarWanted(country, request.headers.get('user-agent'));
+        home.app = appWanted(country, request.headers.get('user-agent'));
         return page(homePage(home, new Date(nowMs()), await allStoreData(ctx, country, lw)));
       }
       if (url.pathname === '/guides' || url.pathname === '/guides/') return redirect(`https://${site.domain}${keepLang('/#guides')}`, 302);
@@ -2633,4 +2762,94 @@ export function createGuidesWorker(site, deps = {}) {
       return page(notFoundPage(ctxFor(url.pathname), url.pathname), 404);
     }
   };
+  // L375: the clicks to a store (hub_clicks) and the ping of every store link (see megaClick and withStorePings below).
+  return {
+    async fetch(request, env, ctx) {
+      const url = new URL(request.url);
+      if (url.pathname === MEGA_CLICK_PATH) return megaClick(request, env, ctx, site);
+      const res = await worker.fetch(request, env, ctx);
+      return request.method === 'GET' ? withStorePings(res, url.pathname) : res;
+    }
+  };
+}
+
+// ---------------- Clicks to a store (owner, 25 Dec 2026, block of chat 1 «κλικ Hub, Group και Mega Stores σε D1», L375) ----------------
+// Every link of ours to a store (Amazon, eBay, Awin, Linkwise: rel="sponsored") gets ping="/api/click?p=<page>". The
+// link itself still goes straight to the store (owner's decision of 17 Nov 2026: never through a redirect of ours, and no
+// script on this site); the browser then tells us, by itself, which store was opened (the header Ping-To of a
+// hyperlink-auditing request; an https page linking to another site sends no Ping-From and no Referer, HTML standard,
+// so the page travels in the ping address). Firefox and some privacy tools do not send pings, so a few clicks are missing. One row per
+// click in hub_clicks of the D1 gear-world-awin (sites/awin/migrations/0002_hub_clicks.sql): the time, source "mega",
+// the store, the visitor's country (from Cloudflare) and the click reference; no IP address, no name, no email, no
+// cookie. Without the database (binding CLICKS) nothing is written and the answer is the same: 204.
+export const MEGA_CLICK_PATH = '/api/click';
+const CLICK_HOSTS = /^(www\.)?(amazon\.(co\.uk|com|nl|de|fr|it|es|ie|com\.be|pl)|ebay\.(co\.uk|com|de|ie|nl|fr|it|es)|awin1\.com|go\.linkwi\.se)$/i;
+const AMAZON_NAMES = { 'amazon.co.uk': 'Amazon UK', 'amazon.com': 'Amazon US', 'amazon.nl': 'Amazon NL', 'amazon.de': 'Amazon DE', 'amazon.fr': 'Amazon FR',
+  'amazon.it': 'Amazon IT', 'amazon.es': 'Amazon ES', 'amazon.ie': 'Amazon IE', 'amazon.com.be': 'Amazon BE', 'amazon.pl': 'Amazon PL' };
+const EBAY_NAMES = { 'ebay.co.uk': 'eBay UK', 'ebay.com': 'eBay US', 'ebay.de': 'eBay DE', 'ebay.ie': 'eBay IE', 'ebay.nl': 'eBay NL', 'ebay.fr': 'eBay FR', 'ebay.it': 'eBay IT', 'ebay.es': 'eBay ES' };
+const cleanRef = v => String(v || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64);
+// The store and the click reference of a link of ours, or null when it is not a store link.
+export function storeOfLink(site, link, fromPath = '/') {
+  let u;
+  try { u = new URL(String(link || '')); } catch { return null; }
+  if (u.protocol !== 'https:' || !CLICK_HOSTS.test(u.hostname)) return null;
+  const host = u.hostname.toLowerCase().replace(/^www\./, '');
+  const pageRef = ebayCustomId(fromPath);
+  if (AMAZON_NAMES[host]) return { retailer: AMAZON_NAMES[host], click_ref: pageRef };
+  if (EBAY_NAMES[host]) return { retailer: EBAY_NAMES[host], click_ref: cleanRef(u.searchParams.get('customid')) || pageRef };
+  if (host === 'awin1.com') {
+    const mid = Number(u.searchParams.get('awinmid'));
+    if (!(Number.isInteger(mid) && mid > 0)) return null;
+    const key = Object.keys((site && site.awinSearch) || {}).find(k => Number(site.awinSearch[k].awinmid) === mid);
+    const label = key && AWIN_SEARCHES[key] ? String(AWIN_SEARCHES[key].label).replace(/^See (prices )?on /i, '') : '';
+    const slug = key ? site.awinSearch[key].store : '';
+    const store = slug ? (site.stores || []).find(st => st.slug === slug) : null;
+    return { retailer: (store && store.name) || label || `Awin ${mid}`, click_ref: cleanRef(u.searchParams.get('clickref')) || pageRef };
+  }
+  const m = /^\/z\/(\d+)-/.exec(u.pathname);
+  if (host === 'go.linkwi.se' && m) {
+    const store = (site.stores || []).find(st => st.direct && String(st.direct.program) === m[1]);
+    return { retailer: store ? store.name : `Linkwise ${m[1]}`, click_ref: pageRef };
+  }
+  return null;
+}
+// The ping address of a page: /api/click?p=<the page's path>.
+export function clickPing(pagePath = '/') {
+  const path = String(pagePath || '/').split('?')[0].slice(0, 300) || '/';
+  return `${MEGA_CLICK_PATH}?p=${encodeURIComponent(path)}`;
+}
+// ping on every link to a store of an HTML page, at the end of its tag, so the href, rel and target stay as they are
+// (after the page cache: the cached copy is the same).
+export async function withStorePings(res, pagePath = '/') {
+  if (!res || res.status !== 200 || !/^text\/html/i.test(String(res.headers.get('Content-Type') || ''))) return res;
+  const text = await res.text();
+  const ping = clickPing(pagePath);
+  const out = text.replace(/<a ([^>]*\srel="sponsored nofollow noopener"[^>]*)>/g, (m, attrs) => (/\sping=/.test(` ${attrs}`) ? m : `<a ${attrs} ping="${ping}">`));
+  const h = new Headers(res.headers);
+  h.delete('Content-Length');
+  h.delete('ETag');
+  return new Response(out, { status: res.status, headers: h });
+}
+export async function megaClick(request, env, ctx, site) {
+  const done = new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
+  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { 'Cache-Control': 'no-store' } });
+  // A ping from a browser (Content-Type text/ping: another site's page cannot send it without asking us first), from a
+  // page of ours (Origin and Ping-From, when the browser sends them, are this site), to a store link (Ping-To).
+  if (!/^text\/ping/i.test(String(request.headers.get('Content-Type') || ''))) return done;
+  if (/bot|crawl|spider|headless|curl|wget|python/i.test(String(request.headers.get('User-Agent') || ''))) return done;
+  const ours = v => { try { return new URL(v).hostname.replace(/^www\./, '') === site.domain; } catch { return false; } };
+  const origin = request.headers.get('Origin');
+  const pingFrom = request.headers.get('Ping-From');
+  if ((origin && origin !== 'null' && !ours(origin)) || (pingFrom && !ours(pingFrom))) return done;
+  let pagePath = new URL(request.url).searchParams.get('p') || (pingFrom ? new URL(pingFrom).pathname : '/');
+  if (!pagePath.startsWith('/') || pagePath.startsWith('//')) pagePath = '/';
+  const from = { pathname: pagePath.slice(0, 300) };
+  const store = storeOfLink(site, request.headers.get('Ping-To'), from.pathname);
+  const db = env && env.CLICKS;
+  if (!store || !db) return done;
+  const row = [new Date().toISOString(), 'mega', store.retailer.slice(0, 120), String((request.cf && request.cf.country) || '').slice(0, 2).toUpperCase(), store.click_ref, from.pathname.slice(0, 300)];
+  const write = db.prepare('INSERT INTO hub_clicks (clicked_at, source, retailer, country_code, click_ref, page_path) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(...row).run().catch(err => console.error('click log failed', err));
+  if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(write); else await write;
+  return done;
 }
