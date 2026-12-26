@@ -9683,7 +9683,7 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
-# 63. ogw-daily.ps1 (owner, 26 Dec 2026, L382): the daily renewal of the Mega Stores prices as a Windows task, with fake tools
+# 64. ogw-daily.ps1 (owner, 26 Dec 2026, L382): the daily renewal of the Mega Stores prices as a Windows task, with fake tools
 # (Windows only: Task Scheduler). The test task has its own name and is always deleted.
 if ($isWin) {
     Write-Host 'ogw-daily.ps1'
