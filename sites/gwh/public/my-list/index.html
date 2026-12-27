@@ -10,7 +10,7 @@
   <title>My list – Gear World Hub</title>
   <link rel="canonical" href="https://gearworldhub.com/my-list/">
   <link rel="stylesheet" href="/hub-v2.css?v=20261207-look1">
-  <link rel="stylesheet" href="/hub-look.css?v=20261206-light1">
+  <link rel="stylesheet" href="/hub-look.css?v=20261228-push1">
 </head>
 
 <!-- GWH-LOOK-1207 "My list" (owner, 4-5 Dec 2026, proposal 4, lessons L282): the products the visitor saved with "+ Save",
@@ -45,6 +45,12 @@
               <button type="button" role="radio" aria-checked="false" data-gwh3-theme="light"><span class="gwh3-swatch gwh3-swatch-light" aria-hidden="true"></span><span data-gwh3="light">Light</span></button>
             </div>
             <p class="gwh3-settings-note" data-gwh3="deviceOnly">Saved in this browser only, never in a cookie.</p>
+            <div class="gwh3-notify" data-gw-push-settings hidden>
+              <p class="gwh3-settings-title" data-gwh3="notifications">Notifications</p>
+              <button type="button" class="gwh3-notify-stop" data-gw-push-stop data-gwh3="stopNotify">Stop notifications</button>
+              <p class="gwh3-settings-note" data-gw-push-done data-gwh3="notifyStopped" hidden>Stopped. No more notifications.</p>
+              <p class="gwh3-settings-note" data-gw-push-error data-gwh3="notifyError" hidden>That did not work. Please try again later.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -70,6 +76,7 @@
     </div>
   </footer>
 
-<script src="/hub-look.js?v=20261218-sites1" defer></script>
+<script src="/hub-look.js?v=20261228-push1" defer></script>
+<script src="/gw-push.js?v=20261228-l384" defer></script>
 </body>
 </html>

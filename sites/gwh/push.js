@@ -27,7 +27,7 @@ export const PUSH_SUBJECT = "https://gearworldgroup.com/";
 export const PUSH_CSS = "/push.css";
 export const PUSH_JS = "/gw-push.js";
 export const PUSH_SW = "/sw.js";
-export const PUSH_CACHE_VERSION = "20261226-l373";
+export const PUSH_CACHE_VERSION = "20261228-l384";
 const EXPO_SEND = "https://exp.host/--/api/v2/push/send";
 const OUR_HOSTS = new Set(["gearworldhub.com", "www.gearworldhub.com", "gearworld.gr", "www.gearworld.gr"]);
 // The push services of the browsers (Chrome/Edge/Opera/Samsung: FCM; Firefox: Mozilla; Safari: Apple; old Edge: WNS).
@@ -221,9 +221,22 @@ export async function handlePush(request, env, ctx) {
     const lang = validLang(body.lang) ? String(body.lang) : gr ? "el-GR" : "en-GB";
     const country = gr ? (String((request.cf && request.cf.country) || "").toUpperCase() === "CY" ? "CY" : "GR")
       : String((request.cf && request.cf.country) || "").toUpperCase().slice(0, 2);
+    // L384: «replaces» = the old address of this browser (the service worker's pushsubscriptionchange, or a page that
+    // found its address unknown here): the new one keeps the old one's language, country and topics, and the old goes.
+    const replaces = validEndpoint(body.replaces) && String(body.replaces) !== endpoint ? String(body.replaces) : "";
+    const prev = replaces ? await db.prepare("SELECT lang, country, topics FROM push_subscriptions WHERE endpoint = ? AND kind = 'web'").bind(replaces).first() : null;
+    // «known»: was this address already here? A page that sends an old address learns that we lost it (the push service
+    // said 404/410) and makes a new one by itself, with no box and no question (L384).
+    // A daily check of a known address sends no language: the row keeps its own language, country and topics.
+    const row = await db.prepare("SELECT lang, country, topics FROM push_subscriptions WHERE endpoint = ? AND kind = 'web'").bind(endpoint).first();
+    const known = !!row;
+    const from = !validLang(body.lang) ? (row || prev) : null;
     const topics = cleanTopics(body.topics);
-    await upsert(db, { kind: "web", endpoint, p256dh: b64u(p256dh), auth: b64u(auth), lang, country, topics: (topics.length ? topics : PUSH_TOPICS).join(","), site: host });
-    return json({ ok: true });
+    await upsert(db, { kind: "web", endpoint, p256dh: b64u(p256dh), auth: b64u(auth),
+      lang: from && validLang(from.lang) ? String(from.lang) : lang, country: from && from.country ? String(from.country) : country,
+      topics: topics.length ? topics.join(",") : (from && from.topics ? String(from.topics) : PUSH_TOPICS.join(",")), site: host });
+    if (replaces) await db.prepare("DELETE FROM push_subscriptions WHERE endpoint = ? AND kind = 'web'").bind(replaces).run();
+    return json({ ok: true, known });
   }
 
   // The app (chat 5's contract): X-GW-Client gear-world-app/<version>, an Expo token, the whole list of topics.
@@ -321,18 +334,20 @@ async function handleSend(request, env, ctx, db) {
 
 // --- the card on the home pages of gearworldhub.com and gearworld.gr ---------------------------------------------------
 // Hidden until push.js has checked that the browser can do it and the Hub has its key; nothing is asked before a press.
+// L384 (owner, 27 Dec 2026): no «Stop» or «Done» on the card. After a yes the whole card goes, and «Stop notifications»
+// is in the Hub's Settings (public/index.html, public/my-list/index.html, texts in public/hub-look.js).
 const TEXT = {
-  en: { h: "Get our weekly pick", p: "Up to 2 notifications a week: the pick of the week and the big days. Stop any time.", yes: "Yes, notify me",
-    done: "Done: up to 2 a week.", stop: "Stop", stopped: "Stopped. No more notifications.", blocked: "Notifications are blocked in this browser's settings.", error: "That did not work. Please try again later." },
-  el: { h: "Ειδοποιήσεις Gear World", p: "Έως 2 την εβδομάδα: η επιλογή της εβδομάδας και οι μεγάλες μέρες. Τις σταματάς όποτε θέλεις.", yes: "Θέλω ειδοποιήσεις",
-    done: "Έγινε: έως 2 την εβδομάδα.", stop: "Σταμάτησέ τες", stopped: "Σταμάτησαν. Δεν θα έρθει άλλη ειδοποίηση.", blocked: "Οι ειδοποιήσεις είναι κλειστές στις ρυθμίσεις του browser.", error: "Δεν έγινε. Δοκίμασε ξανά αργότερα." }
+  en: { h: "Get our weekly pick", p: "Up to 2 notifications a week: the pick of the week and the big days. Stop any time in Settings.", yes: "Yes, notify me",
+    error: "That did not work. Please try again later." },
+  el: { h: "Ειδοποιήσεις Gear World", p: "Έως 2 την εβδομάδα: η επιλογή της εβδομάδας και οι μεγάλες μέρες. Τις σταματάς όποτε θέλεις από τις Ρυθμίσεις.", yes: "Θέλω ειδοποιήσεις",
+    error: "Δεν έγινε. Δοκίμασε ξανά αργότερα." }
 };
 const MARK = "<!--GWH-BLOG-->";
 const MARK_END = "<!--/GWH-BLOG-->";
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export function pushCardHtml(lang) {
   const t = TEXT[lang === "el" ? "el" : "en"];
-  const data = Object.entries({ done: t.done, stop: t.stop, stopped: t.stopped, blocked: t.blocked, error: t.error, lang: lang === "el" ? "el-GR" : "" })
+  const data = Object.entries({ error: t.error, lang: lang === "el" ? "el-GR" : "" })
     .map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
   return `<section class="gwp-card" data-gw-push hidden${data} aria-labelledby="gwp-h"><h2 id="gwp-h">${esc(t.h)}</h2><p class="gwp-text">${esc(t.p)}</p>` +
     `<p class="gwp-actions"><button type="button" class="gwp-yes">${esc(t.yes)}</button></p><p class="gwp-state" aria-live="polite"></p></section>`;
@@ -358,19 +373,26 @@ export function pushHomeHtml(html, lang, insertAt) {
 export const PUSH_STYLE = `.gwp-card{max-width:760px;margin:14px auto;padding:14px 16px;border:1px solid #c9d6e6;border-radius:12px;background:#f5f9ff;color:#14213d}
 .gwp-card[hidden]{display:none}.gwp-card h2{margin:0 0 4px;font-size:1.05rem}.gwp-text{margin:0 0 10px;font-size:.95rem;line-height:1.4}
 .gwp-actions{margin:0}.gwp-card button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:#1d4ed8;color:#fff;font-weight:600;font-size:1rem;cursor:pointer}
-.gwp-card button.gwp-stop{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8;margin-left:8px}.gwp-state{margin:8px 0 0;font-size:.9rem}
+.gwp-state{margin:8px 0 0;font-size:.9rem}
 @media (prefers-color-scheme:dark){.gwp-card{background:#0f1b2d;border-color:#2c4363;color:#e8eef7}}
 @media print{.gwp-card{display:none}}`;
 
 // The page script (served at /gw-push.js) and the service worker (at /sw.js, so its scope is the whole site). Both come
 // from this file, not from public/, so a release carries them with the server code.
+// L384 (owner, 27 Dec 2026): the card shows only to a browser that has not said yes and has not blocked; it never shows for
+// a moment first (it stays hidden until these checks are done). After a yes the whole card goes. Who said yes once is
+// never asked again in this browser: with the permission there the address is kept alive quietly (a new one when the
+// browser has none or we lost it), with no card and no question. «Stop notifications» is in Settings; after it nothing
+// comes back by itself. «Block» in the browser's own window: no card, no message. All in this browser only
+// (localStorage "gwh-push": "yes" or "stopped", "gwh-push-day": the day of the last quiet check), never a cookie.
 export const PUSH_CLIENT_JS = `(function () {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
   var box = document.querySelector("[data-gw-push]");
-  if (!box || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
-  var state = box.querySelector(".gwp-state");
-  var actions = box.querySelector(".gwp-actions");
-  var yes = box.querySelector(".gwp-yes");
-  function say(text) { state.textContent = text || ""; }
+  var set = document.querySelector("[data-gw-push-settings]");
+  function get(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function put(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function lang() { return (box && box.getAttribute("data-lang")) || navigator.language || ""; }
   function key(b64) {
     var s = (b64 + "===".slice((b64.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/");
     var raw = atob(s), out = new Uint8Array(raw.length);
@@ -381,44 +403,73 @@ export const PUSH_CLIENT_JS = `(function () {
     return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "omit" })
       .then(function (r) { return r.ok ? r.json() : { ok: false }; });
   }
-  function showStop(sub) {
-    yes.hidden = true;
-    var stop = actions.querySelector(".gwp-stop");
-    if (!stop) {
-      stop = document.createElement("button");
-      stop.type = "button";
-      stop.className = "gwp-stop";
-      stop.textContent = box.getAttribute("data-stop");
-      actions.appendChild(stop);
-      stop.addEventListener("click", function () {
-        stop.disabled = true;
-        var endpoint = sub.endpoint;
-        sub.unsubscribe().catch(function () {}).then(function () { return post("/api/push/unsubscribe", { endpoint: endpoint }); })
-          .then(function () { stop.remove(); yes.hidden = false; say(box.getAttribute("data-stopped")); })
-          .catch(function () { stop.disabled = false; say(box.getAttribute("data-error")); });
-      });
-    }
-    say(box.getAttribute("data-done"));
+  function save(sub, replaces, quiet) {
+    var j = sub.toJSON(), body = { endpoint: j.endpoint, keys: j.keys };
+    if (!quiet) body.lang = lang();
+    if (replaces) body.replaces = replaces;
+    return post("/api/push/subscribe", body);
   }
+  function registration() {
+    return navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(function () { return navigator.serviceWorker.ready; });
+  }
+  function fresh(reg, k, old) {
+    var gone = old ? old.endpoint : "";
+    return (old ? old.unsubscribe().catch(function () {}) : Promise.resolve())
+      .then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(k) }); })
+      .then(function (sub) { return save(sub, gone, !!gone).then(function (a) { if (!a || !a.ok) throw new Error("save"); put("gwh-push-day", today()); return sub; }); });
+  }
+  // With the permission there: keep this browser's address alive, quietly, at most once a day.
+  function keep(k) {
+    return registration().then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (!sub || (sub.expirationTime && sub.expirationTime < Date.now())) return fresh(reg, k, sub);
+        if (get("gwh-push-day") === today()) return sub;
+        return save(sub, "", true).then(function (a) {
+          if (a && a.ok && a.known === false) return fresh(reg, k, sub);
+          if (a && a.ok) put("gwh-push-day", today());
+          return sub;
+        });
+      });
+    });
+  }
+  function settings(sub) {
+    if (!set) return;
+    var stop = set.querySelector("[data-gw-push-stop]"), done = set.querySelector("[data-gw-push-done]"), error = set.querySelector("[data-gw-push-error]");
+    set.hidden = false; stop.hidden = false; done.hidden = true; error.hidden = true;
+    stop.onclick = function () {
+      stop.disabled = true;
+      var endpoint = sub.endpoint;
+      sub.unsubscribe().catch(function () {}).then(function () { return post("/api/push/unsubscribe", { endpoint: endpoint }); })
+        .then(function (a) {
+          if (!a || !a.ok) throw new Error("stop");
+          put("gwh-push", "stopped"); stop.hidden = true; error.hidden = true; done.hidden = false;
+        })
+        .catch(function () { error.hidden = false; })
+        .then(function () { stop.disabled = false; });
+    };
+  }
+  if (Notification.permission === "denied") return;
+  var said = get("gwh-push");
+  if (said === "stopped") return;
   fetch("/api/push/key", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (k) {
     if (!k || !k.key) return;
+    if (Notification.permission === "granted") {
+      keep(k.key).then(function (sub) { put("gwh-push", "yes"); settings(sub); }).catch(function () {});
+      return;
+    }
+    if (said === "yes" || !box) return;
+    var state = box.querySelector(".gwp-state"), yes = box.querySelector(".gwp-yes");
     box.hidden = false;
-    if (Notification.permission === "denied") { yes.hidden = true; say(box.getAttribute("data-blocked")); return; }
-    navigator.serviceWorker.getRegistration("/").then(function (reg) {
-      return reg ? reg.pushManager.getSubscription() : null;
-    }).then(function (sub) { if (sub) showStop(sub); }).catch(function () {});
     yes.addEventListener("click", function () {
       yes.disabled = true;
+      state.textContent = "";
       Notification.requestPermission().then(function (p) {
-        if (p !== "granted") { say(box.getAttribute("data-blocked")); return null; }
-        return navigator.serviceWorker.register("/sw.js", { scope: "/" }).then(function () { return navigator.serviceWorker.ready; })
-          .then(function (reg) { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key(k.key) }); })
-          .then(function (sub) {
-            var j = sub.toJSON();
-            return post("/api/push/subscribe", { endpoint: j.endpoint, keys: j.keys, lang: box.getAttribute("data-lang") || navigator.language || "" })
-              .then(function (a) { if (a && a.ok) showStop(sub); else { say(box.getAttribute("data-error")); return sub.unsubscribe(); } });
-          });
-      }).catch(function () { say(box.getAttribute("data-error")); }).then(function () { yes.disabled = false; });
+        if (p === "denied") { box.remove(); return null; }
+        if (p !== "granted") return null;
+        return registration().then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (old) { return fresh(reg, k.key, old); });
+        }).then(function (sub) { put("gwh-push", "yes"); box.remove(); settings(sub); });
+      }).catch(function () { state.textContent = box.getAttribute("data-error"); }).then(function () { yes.disabled = false; });
     });
   }).catch(function () {});
 })();
@@ -445,6 +496,28 @@ self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   var url = safe(event.notification.data && event.notification.data.url);
   event.waitUntil(self.clients.openWindow(url));
+});
+// L384: when the browser changes or loses the address, a new one is written by itself (no card, no question); it keeps
+// the old one's language, country and topics on the Hub («replaces»), and the old one is deleted there.
+function b64key(b64) {
+  var s = (b64 + "===".slice((b64.length + 3) % 4)).replace(/-/g, "+").replace(/_/g, "/");
+  var raw = atob(s), out = new Uint8Array(raw.length);
+  for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+self.addEventListener("pushsubscriptionchange", function (event) {
+  var old = event.oldSubscription;
+  var gone = old && old.endpoint ? old.endpoint : "";
+  var next = event.newSubscription ? Promise.resolve(event.newSubscription)
+    : fetch("/api/push/key", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (k) {
+        if (!k || !k.key) throw new Error("key");
+        return self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64key(k.key) });
+      });
+  event.waitUntil(next.then(function (sub) {
+    var j = sub.toJSON(), body = { endpoint: j.endpoint, keys: j.keys };
+    if (gone) body.replaces = gone;
+    return fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), credentials: "omit" });
+  }).catch(function () {}));
 });
 `;
 

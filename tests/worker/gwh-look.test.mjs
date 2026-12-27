@@ -114,9 +114,9 @@ test('L282: theme.js in <head> before the styles, light for everyone (owner 6/12
   const head = HOME.slice(0, HOME.indexOf('</head>'));
   assert.ok(head.indexOf('<script src="/theme.js?v=20261206-light1"></script>') > 0);
   // L293 (10/12/2026): hub-look.js changed again (the title of My list on gearworld.gr).
-  assert.ok(HOME.includes('/hub-look.js?v=20261218-sites1') && LIST.includes('/hub-look.js?v=20261218-sites1'), 'new ?v= for the changed hub-look.js (L31)');
+  assert.ok(HOME.includes('/hub-look.js?v=20261228-push1') && LIST.includes('/hub-look.js?v=20261228-push1'), 'new ?v= for the changed hub-look.js (L31)');
   assert.ok(head.indexOf('/theme.js?v=') < head.indexOf('/hub-v2.css?v='), 'before the styles: a light page never flashes dark');
-  assert.ok(head.indexOf('/hub-v2.css?v=20261217-app2') < head.indexOf('/hub-look.css?v=20261209-pc1'), 'hub-look.css after hub-v2.css');
+  assert.ok(head.indexOf('/hub-v2.css?v=20261217-app2') < head.indexOf('/hub-look.css?v=20261228-push1'), 'hub-look.css after hub-v2.css');
   const run = (stored) => {
     const attrs = {};
     const meta = { content: '#08111f', setAttribute(k, v) { this[k] = v; } };
@@ -158,7 +158,7 @@ test('L282, L107: the title and the deals section say what is there; «Picked fr
   const lookJs = read('hub-look.js');
   assert.match(lookJs, /const PICKS_PER_PAGE = 4;/);
   assert.ok(!/setInterval|setTimeout\([^)]*picks\.page/.test(lookJs), 'the products turn only with the arrows (L35)');
-  assert.ok(HOME.indexOf('/hub-look.js?v=20261218-sites1') < HOME.indexOf('/hub-v2.js?v=20261218-sites1'), 'the card is ready before the gift finder and ?q= run');
+  assert.ok(HOME.indexOf('/hub-look.js?v=20261228-push1') < HOME.indexOf('/hub-v2.js?v=20261218-sites1'), 'the card is ready before the gift finder and ?q= run');
   assert.ok(!/href="[^"]*\/(go|out)\//.test(HOME), 'no /go/ or /out/ link');
   const js = read('hub-v2.js');
   const nav = JSON.parse(js.match(/\n\s+navDeals: (\[[^\n]+\]),/)[1]);
@@ -179,7 +179,7 @@ test('L282: /my-list/ is not for Google, opens in the chosen colours and languag
   assert.match(LIST, /<link rel="canonical" href="https:\/\/gearworldhub\.com\/my-list\/">/);
   assert.ok(LIST.indexOf('/theme.js?v=20261206-light1') < LIST.indexOf('/hub-v2.css?v=20261207-look1'));
   assert.match(LIST, /<body class="gwh2 gwh3-list-body">/);
-  assert.match(LIST, /<script src="\/hub-look\.js\?v=20261218-sites1" defer><\/script>/);
+  assert.match(LIST, /<script src="\/hub-look\.js\?v=20261228-push1" defer><\/script>/);
   assert.match(LIST, /We don't sell products: we link to retailers and may earn a commission\./, 'the footer line (L101)');
   assert.match(LIST, /<a href="\/affiliate-disclosure\/" data-gwh3="howItWorks">How this works<\/a>/);
   assert.ok(!/style=|\son[a-z]+="|\/(out|go)\//.test(LIST));
@@ -203,7 +203,7 @@ test('L282: the cookies page names gwh-theme and gwh-my-list (11 languages), wit
     assert.ok(d[list] && /Gear.World/.test(d[list]), `${f}: My list`);
     assert.ok(d['Last updated: 17 December 2026'] && d['Last updated: 17 December 2026'].includes('2026'), f);
   }
-  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3|20261218-sites1|20261226-push1)";/);
+  assert.match(read('legal/legal.js'), /var VERSION = "(20261207-look1|20261217-app2|20261217-app3|20261218-sites1|20261226-push1|20261228-push2)";/);
   assert.ok(read('theme.js').includes('localStorage.getItem("gwh-theme")'));
   assert.ok(read('hub-look.js').includes('const LIST_KEY = "gwh-my-list";'));
 });

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import {
   encryptWebPush, vapidHeader, b64u, unb64u, checkMessage, handlePush, pushAsset, pushHomeHtml, pushCardHtml,
-  PUSH_SW_JS, PUSH_CLIENT_JS, PUSH_TOPICS
+  PUSH_SW_JS, PUSH_CLIENT_JS, PUSH_TOPICS, PUSH_STYLE, PUSH_CACHE_VERSION
 } from '../../sites/gwh/push.js';
 import { withDayPick } from '../../sites/gwh/worker.js';
 import { dayInsertAt } from '../../sites/gwh/day-pick.js';
@@ -93,7 +93,7 @@ test('L373: a browser subscribes only from our pages, to a push service; again =
   Object.defineProperty(req, 'cf', { value: { country: 'CY' } });
   const ok = await handlePush(req, env, {});
   assert.equal(ok.status, 200);
-  assert.deepEqual(await ok.json(), { ok: true });
+  assert.deepEqual(await ok.json(), { ok: true, known: false }); // L384: whether the Hub already had this address
   await handlePush(post('https://gearworld.gr/api/push/subscribe', body, { Origin: 'https://gearworld.gr' }), env, {});
   const rows = sql.prepare('SELECT * FROM push_subscriptions').all();
   assert.equal(rows.length, 1);
@@ -257,4 +257,144 @@ test('L375: every Hub link to a site page carries via=hub, links elsewhere do no
   assert.equal(hubVia('https://gearworldhub.com/blog/'), 'https://gearworldhub.com/blog/');
   assert.equal(hubVia('https://www.amazon.co.uk/x'), 'https://www.amazon.co.uk/x');
   assert.equal(hubCardLinks('https://technologygearworld.com', { product_url: 'https://technologygearworld.com/product/y-2' }).page_url, 'https://technologygearworld.com/product/y-2?via=hub');
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// L384 (owner, 27 Dec 2026): the card only for a browser that has not said yes and has not blocked; after a yes the
+// whole card goes; «Stop notifications» in Settings; a lost address is written again quietly.
+function fakeBrowser({ permission = 'default', prompt = 'granted', sub = null, said = '', day = '', known = true, settings = true, card = true } = {}) {
+  const store = new Map();
+  if (said) store.set('gwh-push', said);
+  if (day) store.set('gwh-push-day', day);
+  const posts = [];
+  let current = sub;
+  let asked = 0;
+  const el = (attrs = {}) => ({ hidden: true, disabled: false, textContent: '', removed: false, onclick: null, listeners: {},
+    getAttribute(k) { return attrs[k] ?? null; }, addEventListener(t, f) { this.listeners[t] = f; }, remove() { this.removed = true; } });
+  const yes = el(); const state = el();
+  const box = card ? Object.assign(el({ 'data-error': 'ERR', 'data-lang': '' }), { querySelector: s => (s === '.gwp-yes' ? yes : s === '.gwp-state' ? state : null) }) : null;
+  const stop = el(); const done = el(); const error = el();
+  const set = settings ? Object.assign(el(), { querySelector: s => ({ '[data-gw-push-stop]': stop, '[data-gw-push-done]': done, '[data-gw-push-error]': error })[s] }) : null;
+  const newSub = endpoint => ({ endpoint, expirationTime: null, toJSON() { return { endpoint, keys: { p256dh: 'p', auth: 'a' } }; },
+    unsubscribe() { if (current && current.endpoint === endpoint) current = null; return Promise.resolve(true); } });
+  if (current) current = newSub(current.endpoint);
+  const reg = { pushManager: { getSubscription: async () => current, subscribe: async () => (current = newSub(`https://fcm.googleapis.com/fcm/send/new${posts.length}`)) } };
+  const Notification = { permission, requestPermission: async () => { asked++; Notification.permission = prompt; return prompt; } };
+  const win = {
+    navigator: { serviceWorker: { register: async () => reg, ready: Promise.resolve(reg) }, language: 'en-GB' },
+    Notification, PushManager: function () {},
+    localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) },
+    document: { querySelector: s => (s === '[data-gw-push]' ? box : s === '[data-gw-push-settings]' ? set : null) },
+    atob: s => Buffer.from(s, 'base64').toString('binary'),
+    fetch: async (url, init) => {
+      if (url === '/api/push/key') return { ok: true, json: async () => ({ ok: true, key: 'B' + 'A'.repeat(86) }) };
+      posts.push({ url, body: JSON.parse(init.body) });
+      return { ok: true, json: async () => ({ ok: true, known: url.endsWith('/subscribe') ? known : undefined }) };
+    }
+  };
+  const run = new Function('window', 'navigator', 'Notification', 'PushManager', 'localStorage', 'document', 'fetch', 'atob',
+    `with (window) { ${PUSH_CLIENT_JS} }`);
+  return { win, run: () => run(win, win.navigator, Notification, win.PushManager, win.localStorage, win.document, win.fetch, win.atob),
+    box, yes, state, set, stop, done, error, posts, store, asked: () => asked, current: () => current };
+}
+const settle = () => new Promise(r => setTimeout(r, 20));
+
+test('L384: a new visitor sees the card; after «Yes» and the browser\'s yes the whole card goes and Stop is in Settings', async () => {
+  const b = fakeBrowser();
+  b.run(); await settle();
+  assert.equal(b.box.hidden, false, 'the card shows');
+  assert.equal(b.set.hidden, true, 'nothing in Settings yet');
+  await b.yes.listeners.click(); await settle();
+  assert.equal(b.asked(), 1, 'the browser asked once');
+  assert.equal(b.box.removed, true, 'the whole card is gone: no Stop, no Done on the page');
+  assert.equal(b.store.get('gwh-push'), 'yes');
+  assert.equal(b.set.hidden, false); assert.equal(b.stop.hidden, false);
+  assert.equal(b.posts.filter(p => p.url === '/api/push/subscribe').length, 1);
+  assert.ok(!/gwp-stop|data-stop|data-done|data-blocked/.test(PUSH_CLIENT_JS + pushCardHtml('en') + pushCardHtml('el') + PUSH_STYLE));
+});
+
+test('L384: who said yes once never sees the card again; a lost address is written again with no card and no question', async () => {
+  // permission there, no address in the browser: a new one, quietly
+  let b = fakeBrowser({ permission: 'granted', said: 'yes' });
+  b.run(); await settle();
+  assert.equal(b.box.hidden, true, 'never shown, not even for a moment');
+  assert.equal(b.asked(), 0, 'no question');
+  assert.equal(b.posts.length, 1); assert.equal(b.posts[0].url, '/api/push/subscribe');
+  assert.equal(b.posts[0].body.lang, 'en-GB', 'a new address carries the page language');
+  assert.equal(b.set.hidden, false, 'Stop notifications in Settings');
+  // permission there, an address the Hub no longer knows (404/410 deleted it): a new one that replaces it
+  b = fakeBrowser({ permission: 'granted', sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/old' }, known: false });
+  b.run(); await settle();
+  assert.equal(b.box.hidden, true);
+  assert.equal(b.posts[0].body.endpoint, 'https://fcm.googleapis.com/fcm/send/old');
+  assert.equal(b.posts[0].body.lang, undefined, 'the daily check sends no language');
+  assert.equal(b.posts[1].body.replaces, 'https://fcm.googleapis.com/fcm/send/old', 'the new address replaces the lost one');
+  assert.notEqual(b.current().endpoint, 'https://fcm.googleapis.com/fcm/send/old');
+  // a known address, checked today already: nothing is sent
+  b = fakeBrowser({ permission: 'granted', sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/x' }, day: new Date().toISOString().slice(0, 10) });
+  b.run(); await settle();
+  assert.equal(b.posts.length, 0); assert.equal(b.box.hidden, true); assert.equal(b.set.hidden, false);
+  // said yes, then the browser forgot the permission: still no card
+  b = fakeBrowser({ permission: 'default', said: 'yes' });
+  b.run(); await settle();
+  assert.equal(b.box.hidden, true); assert.equal(b.posts.length, 0);
+});
+
+test('L384: «Block» in the browser\'s window: no card again and no message; Stop in Settings: nothing comes back', async () => {
+  let b = fakeBrowser({ prompt: 'denied' });
+  b.run(); await settle();
+  await b.yes.listeners.click(); await settle();
+  assert.equal(b.box.removed, true, 'the card goes at once');
+  assert.equal(b.state.textContent, '', 'no «blocked» message');
+  b = fakeBrowser({ permission: 'denied' });
+  b.run(); await settle();
+  assert.equal(b.box.hidden, true); assert.equal(b.set.hidden, true); assert.equal(b.posts.length, 0);
+  // Stop in Settings
+  b = fakeBrowser({ permission: 'granted', sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/s' }, said: 'yes' });
+  b.run(); await settle();
+  b.stop.onclick(); await settle();
+  assert.equal(b.store.get('gwh-push'), 'stopped');
+  assert.equal(b.stop.hidden, true); assert.equal(b.done.hidden, false);
+  assert.deepEqual(b.posts.at(-1), { url: '/api/push/unsubscribe', body: { endpoint: 'https://fcm.googleapis.com/fcm/send/s' } });
+  assert.equal(b.current(), null, 'the browser\'s own address is gone too');
+  b = fakeBrowser({ permission: 'granted', said: 'stopped' });
+  b.run(); await settle();
+  assert.equal(b.box.hidden, true); assert.equal(b.set.hidden, true); assert.equal(b.posts.length, 0, 'no quiet new address after a Stop');
+});
+
+test('L384: /api/push/subscribe says whether it knew the address; «replaces» keeps the old language and deletes it', async () => {
+  const { sql, db } = makeDb();
+  const env = { gear_world_registry: db };
+  const KEYS = await browserKeys();
+  const sub = (endpoint, extra = {}) => handlePush(post('https://gearworldhub.com/api/push/subscribe', { endpoint, keys: KEYS, ...extra }, { Origin: 'https://gearworldhub.com' }), env, {});
+  let a = await (await sub(ENDPOINT, { lang: 'de-DE' })).json();
+  assert.deepEqual(a, { ok: true, known: false });
+  a = await (await sub(ENDPOINT, { lang: 'de-DE' })).json();
+  assert.deepEqual(a, { ok: true, known: true });
+  const NEW = ENDPOINT.replace(/.$/, 'Z');
+  a = await (await sub(NEW, { replaces: ENDPOINT })).json();
+  assert.equal(a.ok, true);
+  const rows = sql.prepare('SELECT endpoint, lang FROM push_subscriptions ORDER BY id').all();
+  assert.deepEqual(rows.map(r => [r.endpoint, r.lang]), [[NEW, 'de-DE']], 'the new address has the old language; the old is gone');
+  // the daily quiet check sends no language: the row keeps its own (a page in another language changes nothing)
+  a = await (await sub(NEW)).json();
+  assert.deepEqual(a, { ok: true, known: true });
+  assert.equal(sql.prepare('SELECT lang FROM push_subscriptions').get().lang, 'de-DE');
+});
+
+test('L384: the service worker writes a changed address by itself; Settings carry «Stop notifications» in 12 languages', () => {
+  assert.match(PUSH_SW_JS, /addEventListener\("pushsubscriptionchange"/);
+  assert.match(PUSH_SW_JS, /body\.replaces = gone/);
+  assert.match(PUSH_SW_JS, /\/api\/push\/subscribe/);
+  for (const page of ['index.html', 'my-list/index.html']) {
+    const html = readFileSync(`sites/gwh/public/${page}`, 'utf8');
+    assert.match(html, /<div class="gwh3-notify" data-gw-push-settings hidden>/, page);
+    assert.match(html, /data-gw-push-stop data-gwh3="stopNotify">Stop notifications</, page);
+  }
+  assert.ok(readFileSync('sites/gwh/public/my-list/index.html', 'utf8').includes(`/gw-push.js?v=${PUSH_CACHE_VERSION}`));
+  const look = readFileSync('sites/gwh/public/hub-look.js', 'utf8');
+  assert.match(look, /stopNotify: \["Stop notifications", "Σταμάτησέ τες",/);
+  const privacy = readFileSync('sites/gwh/public/privacy/index.html', 'utf8');
+  assert.ok(privacy.includes('with "Stop notifications" in the Hub\'s Settings (the gear at the top of the page)'));
+  assert.ok(!privacy.includes('with "Stop" on the home page'));
 });

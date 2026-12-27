@@ -25,6 +25,11 @@
     dark: ["Dark", "Σκούρο", "Dunkel", "Sombre", "Scuro", "Oscuro", "Escuro", "Donker", "E errët", "Întunecat", "Тёмная", "Ciemny"],
     light: ["Light", "Λευκό", "Hell", "Clair", "Chiaro", "Claro", "Claro", "Licht", "E çelët", "Luminos", "Светлая", "Jasny"],
     deviceOnly: ["Saved in this browser only, never in a cookie.", "Αποθηκεύεται μόνο σε αυτό το πρόγραμμα περιήγησης, ποτέ σε cookie.", "Nur in diesem Browser gespeichert, nie in einem Cookie.", "Enregistré uniquement dans ce navigateur, jamais dans un cookie.", "Salvato solo in questo browser, mai in un cookie.", "Se guarda solo en este navegador, nunca en una cookie.", "Guardado apenas neste navegador, nunca num cookie.", "Alleen in deze browser bewaard, nooit in een cookie.", "Ruhet vetëm në këtë shfletues, kurrë në një cookie.", "Salvat doar în acest browser, niciodată într-un cookie.", "Сохраняется только в этом браузере, никогда в cookie.", "Zapisane tylko w tej przeglądarce, nigdy w pliku cookie."],
+    // L384 (owner, 27 Dec 2026): «Stop notifications» moved from the home card to Settings.
+    notifications: ["Notifications", "Ειδοποιήσεις", "Benachrichtigungen", "Notifications", "Notifiche", "Notificaciones", "Notificações", "Meldingen", "Njoftimet", "Notificări", "Уведомления", "Powiadomienia"],
+    stopNotify: ["Stop notifications", "Σταμάτησέ τες", "Benachrichtigungen beenden", "Arrêter les notifications", "Interrompi le notifiche", "Detener las notificaciones", "Parar as notificações", "Meldingen stoppen", "Ndalo njoftimet", "Oprește notificările", "Отключить уведомления", "Wyłącz powiadomienia"],
+    notifyStopped: ["Stopped. No more notifications.", "Σταμάτησαν. Δεν θα έρθει άλλη ειδοποίηση.", "Beendet. Sie bekommen keine Benachrichtigungen mehr.", "C'est arrêté. Plus aucune notification.", "Fatto. Nessun'altra notifica.", "Hecho. No recibirá más notificaciones.", "Feito. Não receberá mais notificações.", "Gestopt. Geen meldingen meer.", "U ndal. Nuk do të vijnë më njoftime.", "Gata. Nu mai primiți notificări.", "Готово. Уведомлений больше не будет.", "Gotowe. Nie będzie więcej powiadomień."],
+    notifyError: ["That did not work. Please try again later.", "Δεν έγινε. Δοκίμασε ξανά αργότερα.", "Das hat nicht geklappt. Bitte später erneut versuchen.", "Cela n'a pas fonctionné. Réessayez plus tard.", "Non ha funzionato. Riprova più tardi.", "No ha funcionado. Inténtelo más tarde.", "Não funcionou. Tente mais tarde.", "Dat lukte niet. Probeer het later opnieuw.", "Nuk funksionoi. Provoni përsëri më vonë.", "Nu a funcționat. Încercați mai târziu.", "Не получилось. Попробуйте позже.", "Nie udało się. Spróbuj ponownie później."],
     save: ["+ Save", "+ Αποθήκευση", "+ Merken", "+ Enregistrer", "+ Salva", "+ Guardar", "+ Guardar", "+ Bewaren", "+ Ruaj", "+ Salvează", "+ Сохранить", "+ Zapisz"],
     saved: ["✓ Saved", "✓ Αποθηκεύτηκε", "✓ Gemerkt", "✓ Enregistré", "✓ Salvato", "✓ Guardado", "✓ Guardado", "✓ Bewaard", "✓ U ruajt", "✓ Salvat", "✓ Сохранено", "✓ Zapisano"],
     remove: ["Remove", "Αφαίρεση", "Entfernen", "Retirer", "Rimuovi", "Quitar", "Remover", "Verwijderen", "Hiq", "Elimină", "Убрать", "Usuń"],
@@ -48,7 +53,7 @@
     noImage: ["No image", "Χωρίς εικόνα", "Kein Bild", "Pas d'image", "Nessuna immagine", "Sin imagen", "Sem imagem", "Geen afbeelding", "Pa imazh", "Fără imagine", "Нет изображения", "Brak zdjęcia"]
   };
   // Texts that are the same as in English on purpose (none yet; the tests read this list).
-  const SAME_AS_ENGLISH = [];
+  const SAME_AS_ENGLISH = ["notifications"]; // L384: French «Notifications» is the same word
 
   // The 13 Gear World sites: a card's link must be an https page of one of them (never a retailer, never /out/ or /go/).
   const SITES = {

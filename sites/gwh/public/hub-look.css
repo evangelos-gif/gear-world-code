@@ -25,6 +25,11 @@
 .gwh3-swatch-dark{background:#08111f;}
 .gwh3-swatch-light{background:#ffffff;}
 .gwh3-settings-note{margin:10px 0 0;color:var(--muted);font-size:12.5px;line-height:1.4;}
+/* L384: «Stop notifications» in Settings, only in a browser that gets our notifications (gw-push.js shows it). */
+.gwh3-notify{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-strong);}
+.gwh3-notify[hidden],.gwh3-notify-stop[hidden],.gwh3-notify .gwh3-settings-note[hidden]{display:none;}
+.gwh3-notify-stop{width:100%;min-height:48px;padding:0 10px;border:2px solid var(--line-strong);border-radius:12px;background:transparent;color:var(--text);font-size:15px;font-weight:800;cursor:pointer;}
+.gwh3-notify-stop:hover,.gwh3-notify-stop:focus-visible{border-color:var(--accent);}
 .gwh3-navrow{order:3;display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
 .gwh3-navrow .main-nav{order:0;flex:1 1 auto;width:auto;min-width:0;}
 .gwh3-navrow .gwh-language-select{flex:0 0 auto;max-width:120px;}
