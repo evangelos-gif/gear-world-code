@@ -61,6 +61,7 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     // 22 Dec 2026 (offer #167): the shop's home page (its email gave asviva.de/sale, a page of the L107 words).
     'AsVIVA DE': /^https:\/\/www\.asviva\.de\//,
     // 24 Dec 2026 (L372): the pages of the emails; AliExpress and Spartoo gave a link of their own or none: the front page.
+    'ARIEL Bath US': /^https:\/\/www\.arielbath\.com\/$/,
     'Kaiia the Label': /^https:\/\/www\.kaiiathelabel\.com\//, 'AliExpress UK': /^https:\/\/www\.aliexpress\.com\/$/,
     'Spartoo GR': /^https:\/\/www\.spartoo\.gr\/$/, '365Rider DE': /^https:\/\/www\.365rider\.com\// };
   for (const p of PROMOS) {
@@ -69,7 +70,8 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     // An Awin advertiser id, a Linkwise programme (L290) or an Adtraction tracking host (L335) with no Awin id at all.
     const network = p.network === 'linkwise' ? p.linkwiseProgramme > 0 && p.awinMid === undefined
       : p.network === 'adtraction' ? /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(p.adtractionHost || '') && p.awinMid === undefined
-        : p.network === undefined && p.awinMid > 0;
+        : p.network === 'rakuten' ? p.rakutenMid > 0 && p.awinMid === undefined // L383
+          : p.network === undefined && p.awinMid > 0;
     assert.ok(network && HOMES[p.retailer].test(p.url), p.id);
     assert.ok(p.source, `${p.id}: source of the offer`);
   }

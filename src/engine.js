@@ -16,7 +16,7 @@ import { translationsFor } from './lib/hub.js';
 import { offersIndexPage, retailerOffersPage, OFFERS_PATH } from './pages/offers.js';
 import { findPromo, promoViewSite } from './lib/promos.js';
 import { campaignRefs } from './lib/ads.js';
-import { withNetworkSubId, linkwiseDeepLink, adtractionDeepLink, networkOfLink } from './lib/network-subids.js';
+import { withNetworkSubId, linkwiseDeepLink, adtractionDeepLink, rakutenDeepLink, networkOfLink } from './lib/network-subids.js';
 import { fromOurPages, fromOurApp } from './lib/click-gate.js';
 import { continuePage, continueHref, offerGonePage } from './pages/continue.js';
 import { infoPage, infoPaths, notFoundPage, errorPage, dealUpdatesPage } from './pages/info.js';
@@ -731,6 +731,12 @@ export function createWorker(site) {
       // An Adtraction programme (lessons L335): the retailer's own tracking address made from the tracking link of its own
       // products, with our epi; never an Awin link. No such product: its codes page, never the retailer without our channel.
       const deep = adtractionDeepLink(await db.adtractionProductLink(env.DB, promo.retailer, promo.adtractionHost), promo.adtractionHost, promo.url);
+      target = deep ? affiliateTarget(deep.toString(), promo.retailer, null, clickRef) : null;
+      if (!target) return redirect(new URL(`${OFFERS_PATH}${promo.slug}/`, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
+    } else if (promo.network === 'rakuten') {
+      // A Rakuten programme (lessons L383): Rakuten's deep link with our id from the link of its own products, and our u1;
+      // never an Awin link. No such product: its codes page, never the retailer without our id.
+      const deep = rakutenDeepLink(await db.rakutenProductLink(env.DB, promo.retailer), promo.rakutenMid, promo.url);
       target = deep ? affiliateTarget(deep.toString(), promo.retailer, null, clickRef) : null;
       if (!target) return redirect(new URL(`${OFFERS_PATH}${promo.slug}/`, url.origin).toString(), 302, { 'X-Robots-Tag': 'noindex, nofollow' });
     } else {

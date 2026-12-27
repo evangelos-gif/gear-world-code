@@ -58,11 +58,11 @@ const but = c => OWN.filter(x => x !== c);
 // and KGW in the US (Bonne et Filou XMAS26, Dream Pairs BLC008).
 // 22 Dec 2026 (offer #167, «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 22/12: 167»): SGW in Germany (AsVIVA DE NEUSTART, from 28 Dec 2026).
 const ESR = ['DE', 'AT', 'BE', 'ES', 'NL'];
-const SHOWN = { CGW: seeing(OWN), AGW: seeing(but('US')), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(but('DE')),
+const SHOWN = { CGW: seeing(OWN), AGW: seeing(but('US')), BGW: seeing(OWN), GGW: seeing(but('ES')), HGW: seeing(OWN.filter(c => !['US', 'DE'].includes(c))),
   KGW: seeing(OWN.filter(c => !['ES', 'US', 'GR'].includes(c))), WGW: seeing(['US', 'PL', 'CY', ...NEW_OPEN]), TGW: seeing(OWN.filter(c => !ESR.includes(c))),
   PGW: seeing(OWN), MGW: seeing(OWN.filter(c => !['ES', 'GR'].includes(c))), SGW: seeing(OWN.filter(c => !['IE', 'DE'].includes(c))), ZGW: seeing(['PL', 'GR', ...NEW_OPEN]) };
 // The views of their own with codes of their own (L324, L330): [site, country].
-const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['MGW', 'GR'], ['WGW', 'GR'], ...ESR.map(c => ['TGW', c]), ['ZGW', 'US'], ['KGW', 'US'], ['SGW', 'DE'], ['KGW', 'GR']];
+const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['HGW', 'US'], ['MGW', 'GR'], ['WGW', 'GR'], ...ESR.map(c => ['TGW', c]), ['ZGW', 'US'], ['KGW', 'US'], ['SGW', 'DE'], ['KGW', 'GR']];
 // MGW since 1 Dec 2026: Weird Fish UK's XMAS20 (a UK retailer, so the UK view and the all view, not Poland or the US).
 // How many view groups each site has: gb, all, pl, and us where a retailer ships to the US; and one for the countries
 // that speak the language of a feed (L165: CGW Reidl in German for DE and AT, AGW VEVOR in Dutch for NL and BE).
@@ -127,7 +127,8 @@ const ONE = ['1 active code', ''];
 const WORDS_IN = {
   CGW: UK_ONLY(CODES(12)), GGW: UK_ONLY(CODES(11)), BGW: UK_ONLY(CODES(12)),
   WGW: { GR: CODES(5), ...UK_ONLY(BOTH(12)) }, MGW: { GR: CODES(3), ...UK_ONLY(CODES(12)) },
-  HGW: { DE: CODES(3), ...UK_ONLY(BOTH(16)) }, AGW: { US: ONE, ...UK_ONLY(CODES(9)) },
+  // L383 (27 Dec 2026): ARIEL Bath US NEWYEAR5, the first code of HGW's US view.
+  HGW: { DE: CODES(3), US: ONE, ...UK_ONLY(BOTH(16)) }, AGW: { US: ONE, ...UK_ONLY(CODES(9)) },
   TGW: { ...Object.fromEntries(ESR.map(c => [c, ONE])), ...UK_ONLY(BOTH(9)) }, PGW: UK_ONLY(BOTH(8)),
   ZGW: { US: ONE, ...UK_ONLY(CODES(9)) }, KGW: { US: ONE, GR: ONE, ...UK_ONLY(BOTH(11)) },
   SGW: { DE: CODES(2), ...UK_ONLY(CODES(7)) }

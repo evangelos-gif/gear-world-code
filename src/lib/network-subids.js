@@ -97,6 +97,25 @@ export function adtractionDeepLink(productLink, host, landing) {
   return out;
 }
 
+// A Rakuten promo's tracking link (lessons L383: ARIEL Bath US on HGW): Rakuten's own deep link
+// (https://click.linksynergy.com/deeplink?id=<our id>&mid=<retailer>&murl=<landing>; id, mid and murl are required) made
+// from one tracking link of the retailer's own products. Our id is taken from that link only, never written in the code
+// (like Linkwise and Adtraction); its offer id, which belongs to one product, is left out. null unless it is a Rakuten link
+// whose own landing page (murl) and the promo's landing page are https addresses of the same host.
+export function rakutenDeepLink(productLink, mid, landing) {
+  let u;
+  let land;
+  let own;
+  try { u = new URL(String(productLink || '')); land = new URL(String(landing || '')); own = new URL(u.searchParams.get('murl') || ''); } catch { return null; }
+  if (networkOfLink(u) !== 'rakuten' || u.protocol !== 'https:' || !/^\d{3,8}$/.test(String(mid || ''))) return null;
+  if (land.protocol !== 'https:' || own.hostname.toLowerCase() !== land.hostname.toLowerCase()) return null;
+  const out = new URL('https://click.linksynergy.com/deeplink');
+  out.searchParams.set('id', u.searchParams.get('id'));
+  out.searchParams.set('mid', String(mid));
+  out.searchParams.set('murl', land.toString());
+  return out;
+}
+
 // The link with our reference added (a new URL), the same link when it already has one or has no place for it, or null
 // when it is not a CJ, bol.com, Linkwise, Rakuten, Adtraction or Daisycon tracking link.
 export function withNetworkSubId(target, clickRef) {

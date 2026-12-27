@@ -14,6 +14,8 @@
 //             'adtraction' for an Adtraction programme (lessons L335): no awinMid; adtractionHost is the retailer's own
 //             tracking host (e.g. ion.bensonsforbeds.co.uk), and /go/ takes the tracking link of the retailer's own products
 //             on that host with url as the landing page (our Adtraction channel lives only in those links, never here)
+//             'rakuten' for a Rakuten Advertising programme (lessons L383): no awinMid; rakutenMid is the retailer's Rakuten
+//             id (MID), and /go/ makes Rakuten's deep link with our id from the retailer's own products' links (never here)
 //   sites     site codes that show it (only sites where the retailer fits)
 //   kind      'code' (code, off or pct, minSpend: money off, or pct = the retailer's own percentage, e.g. 10 for 10%,
 //             lessons L186; minSpend 0 = no minimum; on: the one product line a code is for, e.g. 'iK1S', lessons L196), 'coupon' (off, minSpend: money off with no code to type, the retailer's
@@ -304,6 +306,14 @@ const RIDER365_DE = { retailer: '365Rider DE', slug: '365rider', awinMid: 30677,
   url: 'https://www.365rider.com/content/136-regalos-de-navidad',
   source: `Awin email "365Rider DE (30677): Ein letzter Verkaufsboost vor 2027: 7 % EXTRA", received 24 Dec 2026 (offers #201; ${OFFERS_2412})` };
 
+// ARIEL Bath US (Home Gear World: 418 products, delivers in the US only, Rakuten MID 54126), Rakuten email of 25 Dec 2026:
+// "Fresh Start Savings (12/28 - 01/10) ... extra 5% off eligible items with code NEWYEAR5", select items only. US view only
+// (`countries`), from 28 Dec to 10 Jan. The email's "up to 30%" is never written (L107); no campaign line, no bar. The first
+// Rakuten code: /go/ makes the deep link from its products' own links (L383). Landing page: the retailer's front page.
+const ARIEL_US = { retailer: 'ARIEL Bath US', slug: 'ariel-bath', network: 'rakuten', rakutenMid: 54126, currency: 'USD', sites: ['HGW'],
+  countries: ['US'], url: 'https://www.arielbath.com/',
+  source: 'Rakuten email "ARIEL Bath | New Year Sale - Up to 30% Off + Extra 5% From 12/28", received 25 Dec 2026 (offers #214; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 27/12: 214», 27 Dec 2026)' };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -439,7 +449,10 @@ export const PROMOS = [
     on: 'alles außer Laufrädern, Reifen und Komponenten', start: '2026-12-24', end: '2026-12-31', until: '2026-12-31T22:59:00Z' },
   { ...JOWISSA, id: 'jowissa-winter', kind: 'code', campaign: '', code: 'WINTER', pct: 25, minSpend: 0, countries: ['GB'],
     start: '2027-01-01', end: '2027-01-31',
-    source: `Awin email "Jowissa (59933): Plan ahead: Jowissa Winter Sale, code inside", received 24 Dec 2026 (offers #202; ${OFFERS_2412})` }
+    source: `Awin email "Jowissa (59933): Plan ahead: Jowissa Winter Sale, code inside", received 24 Dec 2026 (offers #202; ${OFFERS_2412})` },
+  // The code of 27 Dec 2026 (offers #214, lessons L383): US view of HGW only, no bar.
+  { ...ARIEL_US, id: 'ariel-newyear5', kind: 'code', campaign: '', code: 'NEWYEAR5', pct: 5, minSpend: 0, on: 'selected products',
+    start: '2026-12-28', end: '2027-01-10' }
 ];
 
 export function promosFor(siteCode) {

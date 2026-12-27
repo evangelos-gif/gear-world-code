@@ -1536,6 +1536,11 @@ export async function adtractionProductLink(db, retailer, host) {
   return productLinkLike(db, retailer, `https://${h}/t/t?%`);
 }
 
+// One Rakuten tracking link of a retailer's own products (lessons L383), for the deep link of its code.
+export async function rakutenProductLink(db, retailer) {
+  return retailer ? productLinkLike(db, retailer, 'https://click.linksynergy.com/%') : '';
+}
+
 // One active product link of a retailer that starts as `pattern` says, read through the retailer index (lessons L335).
 // The older sites' table has is_active and retailer in two separate indexes, and SQLite took the is_active one: every
 // /go/ of a Linkwise code read all the active rows (MGW, Notino GR: 158,924 rows, 1.7 s, 18 Dec 2026). There `+is_active`
