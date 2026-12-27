@@ -338,8 +338,10 @@ async function handleSend(request, env, ctx, db) {
 // is in the Hub's Settings (public/index.html, public/my-list/index.html, texts in public/hub-look.js).
 const TEXT = {
   en: { h: "Get our weekly pick", p: "Up to 2 notifications a week: the pick of the week and the big days. Stop any time in Settings.", yes: "Yes, notify me",
+    blocked: "Notifications are off for this site in your browser. To allow them, tap the icon to the left of the address, then Notifications.",
     error: "That did not work. Please try again later." },
   el: { h: "Ειδοποιήσεις Gear World", p: "Έως 2 την εβδομάδα: η επιλογή της εβδομάδας και οι μεγάλες μέρες. Τις σταματάς όποτε θέλεις από τις Ρυθμίσεις.", yes: "Θέλω ειδοποιήσεις",
+    blocked: "Οι ειδοποιήσεις είναι κλειστές για αυτή τη σελίδα στον browser. Για να τις ανοίξεις, πάτα το εικονίδιο αριστερά από τη διεύθυνση και μετά «Ειδοποιήσεις».",
     error: "Δεν έγινε. Δοκίμασε ξανά αργότερα." }
 };
 const MARK = "<!--GWH-BLOG-->";
@@ -347,7 +349,7 @@ const MARK_END = "<!--/GWH-BLOG-->";
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 export function pushCardHtml(lang) {
   const t = TEXT[lang === "el" ? "el" : "en"];
-  const data = Object.entries({ error: t.error, lang: lang === "el" ? "el-GR" : "" })
+  const data = Object.entries({ blocked: t.blocked, error: t.error, lang: lang === "el" ? "el-GR" : "" })
     .map(([k, v]) => ` data-${k}="${esc(v)}"`).join("");
   return `<section class="gwp-card" data-gw-push hidden${data} aria-labelledby="gwp-h"><h2 id="gwp-h">${esc(t.h)}</h2><p class="gwp-text">${esc(t.p)}</p>` +
     `<p class="gwp-actions"><button type="button" class="gwp-yes">${esc(t.yes)}</button></p><p class="gwp-state" aria-live="polite"></p></section>`;
@@ -379,12 +381,13 @@ export const PUSH_STYLE = `.gwp-card{max-width:760px;margin:14px auto;padding:14
 
 // The page script (served at /gw-push.js) and the service worker (at /sw.js, so its scope is the whole site). Both come
 // from this file, not from public/, so a release carries them with the server code.
-// L384 (owner, 27 Dec 2026): the card shows only to a browser that has not said yes and has not blocked; it never shows for
-// a moment first (it stays hidden until these checks are done). After a yes the whole card goes. Who said yes once is
-// never asked again in this browser: with the permission there the address is kept alive quietly (a new one when the
-// browser has none or we lost it), with no card and no question. «Stop notifications» is in Settings; after it nothing
-// comes back by itself. «Block» in the browser's own window: no card, no message. All in this browser only
-// (localStorage "gwh-push": "yes" or "stopped", "gwh-push-day": the day of the last quiet check), never a cookie.
+// L384 (owner, 27 Dec 2026): only a yes makes the card go: after the yes the whole card goes, and it never shows again in
+// this browser, not even for a moment (it stays hidden until these checks are done); with the permission there the
+// address is kept alive quietly (a new one when the browser has none or we lost it), with no card and no question.
+// Everyone else keeps the card, «in case they want to press it again» (owner): a closed question, «Block» (no message;
+// a press after it says where to allow it, as the browser cannot ask again) and «Stop notifications» in Settings (the
+// card comes back; a new yes needs no question). All in this browser only (localStorage "gwh-push": "yes" or
+// "stopped", "gwh-push-day": the day of the last quiet check), never a cookie.
 export const PUSH_CLIENT_JS = `(function () {
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return;
   var box = document.querySelector("[data-gw-push]");
@@ -432,7 +435,30 @@ export const PUSH_CLIENT_JS = `(function () {
       });
     });
   }
-  function settings(sub) {
+  function card(k) {
+    // The box, for everyone who does not have a yes in this browser now: a first visit, a closed or refused
+    // question, «Block», or «Stop notifications» (owner, 27 Dec 2026: «it stays there in case they want it again»).
+    if (!box) return;
+    var state = box.querySelector(".gwp-state"), yes = box.querySelector(".gwp-yes");
+    state.textContent = "";
+    box.hidden = false;
+    if (yes.getAttribute("data-on")) return;
+    yes.setAttribute("data-on", "1");
+    yes.addEventListener("click", function () {
+      yes.disabled = true;
+      state.textContent = "";
+      var before = Notification.permission;
+      (before === "granted" ? Promise.resolve("granted") : Notification.requestPermission()).then(function (p) {
+        // «Block» earlier: the browser cannot ask again, so the box says where to allow it (only after a press).
+        if (p === "denied") { if (before === "denied") state.textContent = box.getAttribute("data-blocked"); return null; }
+        if (p !== "granted") return null;
+        return registration().then(function (reg) {
+          return reg.pushManager.getSubscription().then(function (old) { return fresh(reg, k, old); });
+        }).then(function (sub) { put("gwh-push", "yes"); box.hidden = true; settings(sub, k); });
+      }).catch(function () { state.textContent = box.getAttribute("data-error"); }).then(function () { yes.disabled = false; });
+    });
+  }
+  function settings(sub, k) {
     if (!set) return;
     var stop = set.querySelector("[data-gw-push-stop]"), done = set.querySelector("[data-gw-push-done]"), error = set.querySelector("[data-gw-push-error]");
     set.hidden = false; stop.hidden = false; done.hidden = true; error.hidden = true;
@@ -442,35 +468,22 @@ export const PUSH_CLIENT_JS = `(function () {
       sub.unsubscribe().catch(function () {}).then(function () { return post("/api/push/unsubscribe", { endpoint: endpoint }); })
         .then(function (a) {
           if (!a || !a.ok) throw new Error("stop");
+          // «stopped»: no quiet new address any more, and the box is back for a new yes.
           put("gwh-push", "stopped"); stop.hidden = true; error.hidden = true; done.hidden = false;
+          card(k);
         })
         .catch(function () { error.hidden = false; })
         .then(function () { stop.disabled = false; });
     };
   }
-  if (Notification.permission === "denied") return;
-  var said = get("gwh-push");
-  if (said === "stopped") return;
   fetch("/api/push/key", { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (k) {
     if (!k || !k.key) return;
-    if (Notification.permission === "granted") {
-      keep(k.key).then(function (sub) { put("gwh-push", "yes"); settings(sub); }).catch(function () {});
+    // Only a yes hides the box: the permission is there and «Stop notifications» was not pressed.
+    if (Notification.permission === "granted" && get("gwh-push") !== "stopped") {
+      keep(k.key).then(function (sub) { put("gwh-push", "yes"); settings(sub, k.key); }).catch(function () { card(k.key); });
       return;
     }
-    if (said === "yes" || !box) return;
-    var state = box.querySelector(".gwp-state"), yes = box.querySelector(".gwp-yes");
-    box.hidden = false;
-    yes.addEventListener("click", function () {
-      yes.disabled = true;
-      state.textContent = "";
-      Notification.requestPermission().then(function (p) {
-        if (p === "denied") { box.remove(); return null; }
-        if (p !== "granted") return null;
-        return registration().then(function (reg) {
-          return reg.pushManager.getSubscription().then(function (old) { return fresh(reg, k.key, old); });
-        }).then(function (sub) { put("gwh-push", "yes"); box.remove(); settings(sub); });
-      }).catch(function () { state.textContent = box.getAttribute("data-error"); }).then(function () { yes.disabled = false; });
-    });
+    card(k.key);
   }).catch(function () {});
 })();
 `;

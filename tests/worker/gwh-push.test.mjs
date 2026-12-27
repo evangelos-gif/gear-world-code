@@ -270,9 +270,11 @@ function fakeBrowser({ permission = 'default', prompt = 'granted', sub = null, s
   let current = sub;
   let asked = 0;
   const el = (attrs = {}) => ({ hidden: true, disabled: false, textContent: '', removed: false, onclick: null, listeners: {},
-    getAttribute(k) { return attrs[k] ?? null; }, addEventListener(t, f) { this.listeners[t] = f; }, remove() { this.removed = true; } });
+    getAttribute(k) { return attrs[k] ?? null; }, setAttribute(k, v) { attrs[k] = String(v); },
+    addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }, remove() { this.removed = true; },
+    async press() { for (const f of this.listeners.click || []) await f(); } });
   const yes = el(); const state = el();
-  const box = card ? Object.assign(el({ 'data-error': 'ERR', 'data-lang': '' }), { querySelector: s => (s === '.gwp-yes' ? yes : s === '.gwp-state' ? state : null) }) : null;
+  const box = card ? Object.assign(el({ 'data-error': 'ERR', 'data-blocked': 'BLOCKED', 'data-lang': '' }), { querySelector: s => (s === '.gwp-yes' ? yes : s === '.gwp-state' ? state : null) }) : null;
   const stop = el(); const done = el(); const error = el();
   const set = settings ? Object.assign(el(), { querySelector: s => ({ '[data-gw-push-stop]': stop, '[data-gw-push-done]': done, '[data-gw-push-error]': error })[s] }) : null;
   const newSub = endpoint => ({ endpoint, expirationTime: null, toJSON() { return { endpoint, keys: { p256dh: 'p', auth: 'a' } }; },
@@ -304,13 +306,14 @@ test('L384: a new visitor sees the card; after «Yes» and the browser\'s yes th
   b.run(); await settle();
   assert.equal(b.box.hidden, false, 'the card shows');
   assert.equal(b.set.hidden, true, 'nothing in Settings yet');
-  await b.yes.listeners.click(); await settle();
+  await b.yes.press(); await settle();
   assert.equal(b.asked(), 1, 'the browser asked once');
-  assert.equal(b.box.removed, true, 'the whole card is gone: no Stop, no Done on the page');
+  assert.equal(b.box.hidden, true, 'the whole card is gone: no Stop, no Done on the page');
+  assert.equal(b.state.textContent, '');
   assert.equal(b.store.get('gwh-push'), 'yes');
   assert.equal(b.set.hidden, false); assert.equal(b.stop.hidden, false);
   assert.equal(b.posts.filter(p => p.url === '/api/push/subscribe').length, 1);
-  assert.ok(!/gwp-stop|data-stop|data-done|data-blocked/.test(PUSH_CLIENT_JS + pushCardHtml('en') + pushCardHtml('el') + PUSH_STYLE));
+  assert.ok(!/gwp-stop|data-stop|data-done/.test(PUSH_CLIENT_JS + pushCardHtml('en') + pushCardHtml('el') + PUSH_STYLE));
 });
 
 test('L384: who said yes once never sees the card again; a lost address is written again with no card and no question', async () => {
@@ -334,32 +337,51 @@ test('L384: who said yes once never sees the card again; a lost address is writt
   b = fakeBrowser({ permission: 'granted', sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/x' }, day: new Date().toISOString().slice(0, 10) });
   b.run(); await settle();
   assert.equal(b.posts.length, 0); assert.equal(b.box.hidden, true); assert.equal(b.set.hidden, false);
-  // said yes, then the browser forgot the permission: still no card
+  // said yes, then the browser took the permission back: nothing comes any more, so the card is there again
   b = fakeBrowser({ permission: 'default', said: 'yes' });
   b.run(); await settle();
-  assert.equal(b.box.hidden, true); assert.equal(b.posts.length, 0);
+  assert.equal(b.box.hidden, false); assert.equal(b.posts.length, 0);
 });
 
-test('L384: «Block» in the browser\'s window: no card again and no message; Stop in Settings: nothing comes back', async () => {
+test('L384: «Block», a closed question and «Stop notifications» keep the card, in case they want it again', async () => {
+  // «Block» in the browser's window: the card stays, with no message
   let b = fakeBrowser({ prompt: 'denied' });
   b.run(); await settle();
-  await b.yes.listeners.click(); await settle();
-  assert.equal(b.box.removed, true, 'the card goes at once');
-  assert.equal(b.state.textContent, '', 'no «blocked» message');
+  await b.yes.press(); await settle();
+  assert.equal(b.box.hidden, false, 'the card stays'); assert.equal(b.box.removed, false);
+  assert.equal(b.state.textContent, '', 'no «blocked» message after the Block itself');
+  // pressed again after «Block»: the browser cannot ask again, so the card says where to allow it
+  await b.yes.press(); await settle();
+  assert.equal(b.state.textContent, 'BLOCKED');
+  assert.equal(b.box.hidden, false);
+  // blocked from before: the card is there, nothing is sent, nothing in Settings
   b = fakeBrowser({ permission: 'denied' });
   b.run(); await settle();
-  assert.equal(b.box.hidden, true); assert.equal(b.set.hidden, true); assert.equal(b.posts.length, 0);
-  // Stop in Settings
+  assert.equal(b.box.hidden, false); assert.equal(b.set.hidden, true); assert.equal(b.posts.length, 0);
+  assert.equal(b.state.textContent, '', 'no message until a press');
+  // the question closed without an answer: the card stays and can be pressed again
+  b = fakeBrowser({ prompt: 'default' });
+  b.run(); await settle();
+  await b.yes.press(); await settle();
+  assert.equal(b.box.hidden, false); assert.equal(b.yes.disabled, false); assert.equal(b.state.textContent, '');
+  // Stop in Settings: the address goes, and the card is back on the page
   b = fakeBrowser({ permission: 'granted', sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/s' }, said: 'yes' });
   b.run(); await settle();
+  assert.equal(b.box.hidden, true);
   b.stop.onclick(); await settle();
   assert.equal(b.store.get('gwh-push'), 'stopped');
   assert.equal(b.stop.hidden, true); assert.equal(b.done.hidden, false);
   assert.deepEqual(b.posts.at(-1), { url: '/api/push/unsubscribe', body: { endpoint: 'https://fcm.googleapis.com/fcm/send/s' } });
   assert.equal(b.current(), null, 'the browser\'s own address is gone too');
+  assert.equal(b.box.hidden, false, 'the card is back for a new yes');
+  // the next visit after Stop: the card, no quiet new address; a new yes needs no question from the browser
   b = fakeBrowser({ permission: 'granted', said: 'stopped' });
   b.run(); await settle();
-  assert.equal(b.box.hidden, true); assert.equal(b.set.hidden, true); assert.equal(b.posts.length, 0, 'no quiet new address after a Stop');
+  assert.equal(b.box.hidden, false); assert.equal(b.set.hidden, true); assert.equal(b.posts.length, 0, 'no quiet new address after a Stop');
+  await b.yes.press(); await settle();
+  assert.equal(b.asked(), 0, 'the permission is still there, nothing is asked');
+  assert.equal(b.box.hidden, true); assert.equal(b.store.get('gwh-push'), 'yes'); assert.equal(b.set.hidden, false);
+  assert.equal(b.posts.filter(p => p.url === '/api/push/subscribe').length, 1);
 });
 
 test('L384: /api/push/subscribe says whether it knew the address; «replaces» keeps the old language and deletes it', async () => {
