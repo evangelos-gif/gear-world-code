@@ -9814,6 +9814,109 @@ if ($gwFns.Count -eq 2) {
     Check ($gwRes.status -eq 0 -and $gwSw.Elapsed.TotalSeconds -ge 2.5) ('gwh-hub-v2.ps1 Get-Web: a status 0 is asked once more after 3 seconds (L385) ' + [math]::Round($gwSw.Elapsed.TotalSeconds, 1))
 }
 
+# §66 (L387): the push send tool against a fake Hub on this computer. The plan sends nothing, the send needs its window
+# and its phrase, every page names its languages (never an empty list, which the Hub would send to everyone) and the key
+# never reaches the report.
+Write-Host 'gwh-push-send.ps1 (L387)'
+$psTool = Join-Path (Join-Path $repo 'tools') 'gwh-push-send.ps1'
+$psCamp = [System.IO.File]::ReadAllText((Join-Path (Join-Path $repo 'tools') 'gwh-push-campaigns.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+$psNy = $psCamp.campaigns.'newyear-2027'
+Check ($psNy -and [string]$psNy.phrase -eq ('ΕΓΚΡΙΝΩ PUSH 01/01/2027')) 'gwh-push-campaigns.json: newyear-2027 with its phrase (L387)'
+$psProbe = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+$psProbe.Start()
+$psPort = ([System.Net.IPEndPoint]$psProbe.LocalEndpoint).Port
+$psProbe.Stop()
+$psLog = Join-Path $work 'push-hub-log.txt'
+[System.IO.File]::WriteAllText($psLog, '')
+$psJob = Start-Job -ArgumentList $psPort, $psLog -ScriptBlock {
+    param($port, $log)
+    $l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+    $l.Start()
+    $until = (Get-Date).AddSeconds(150)
+    $enc = New-Object System.Text.UTF8Encoding($false)
+    while ((Get-Date) -lt $until) {
+        if (-not $l.Pending()) { Start-Sleep -Milliseconds 50; continue }
+        $c = $l.AcceptTcpClient()
+        try {
+            $s = $c.GetStream()
+            $s.ReadTimeout = 10000
+            $ms = New-Object System.IO.MemoryStream
+            $buf = New-Object byte[] 8192
+            $head = ''
+            while ($true) {
+                $k = $s.Read($buf, 0, $buf.Length)
+                if ($k -le 0) { break }
+                $ms.Write($buf, 0, $k)
+                $all = $enc.GetString($ms.ToArray())
+                $hi = $all.IndexOf("`r`n`r`n")
+                if ($hi -ge 0) { $head = $all.Substring(0, $hi); break }
+            }
+            if ($head -match '(?im)^Expect:\s*100-continue') { $b = $enc.GetBytes("HTTP/1.1 100 Continue`r`n`r`n"); $s.Write($b, 0, $b.Length) }
+            $len = 0
+            if ($head -match '(?im)^Content-Length:\s*(\d+)') { $len = [int]$Matches[1] }
+            $hb = $enc.GetBytes($head + "`r`n`r`n").Length
+            while ($ms.Length - $hb -lt $len) { $k = $s.Read($buf, 0, $buf.Length); if ($k -le 0) { break }; $ms.Write($buf, 0, $k) }
+            $raw = $ms.ToArray()
+            $body = $enc.GetString($raw, $hb, $raw.Length - $hb)
+            $auth = ($head -match '(?im)^Authorization:\s*Bearer test-key-L387\s*$')
+            $m = $body | ConvertFrom-Json
+            if ($m.dry_run -and [string]$m.title -eq 'Gear World') {
+                $out = '{"ok":true,"dry_run":true,"groups":[{"kind":"web","lang":"el","country":"GR","n":2},{"kind":"expo","lang":"el","country":"GR","n":1},{"kind":"web","lang":"en-GB","country":"GB","n":3},{"kind":"web","lang":"de","country":"DE","n":4}]}'
+            } elseif ($m.dry_run) {
+                $out = '{"ok":true,"dry_run":true,"groups":[]}'
+            } else {
+                $next = 'null'
+                if (@($m.kinds) -contains 'web' -and [int]$m.after_id -eq 0) { $next = '7' }
+                $out = '{"ok":true,"sent":1,"removed":0,"failed":0,"next_after_id":' + $next + '}'
+            }
+            [System.IO.File]::AppendAllText($log, ('{0}|{1}' -f $auth, $body) + "`n", $enc)
+            $ob = $enc.GetBytes($out)
+            $hd = $enc.GetBytes(('HTTP/1.1 {0} OK' -f $(if ($auth) { 200 } else { 403 })) + "`r`nContent-Type: application/json`r`nContent-Length: " + $ob.Length + "`r`nConnection: close`r`n`r`n")
+            $s.Write($hd, 0, $hd.Length)
+            $s.Write($ob, 0, $ob.Length)
+            $s.Flush()
+        } catch { } finally { $c.Close() }
+    }
+    $l.Stop()
+}
+Start-Sleep -Seconds 3
+$psKey = Join-Path $work 'push-key.dat'
+[System.IO.File]::WriteAllText($psKey, (ConvertTo-SecureString 'test-key-L387' -AsPlainText -Force | ConvertFrom-SecureString), [System.Text.Encoding]::ASCII)
+$psExe = (Get-Process -Id $PID).Path
+function Run-PushTool([string]$name, [string[]]$more) {
+    $out = Join-Path $work ('push-out-' + $name)
+    $before = @([System.IO.File]::ReadAllLines($psLog)).Count
+    $args1 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $psTool, '-Base', ('http://127.0.0.1:{0}' -f $psPort), '-TokenFile', $psKey, '-OutDir', $out, '-NoClipboard') + $more
+    & $psExe @args1 *> $null
+    $code = $LASTEXITCODE
+    $rep = ''
+    $f = @(Get-ChildItem -LiteralPath $out -Filter 'GWH_PUSH_SEND_*.txt' -ErrorAction SilentlyContinue)
+    if ($f.Count -gt 0) { $rep = [System.IO.File]::ReadAllText($f[0].FullName, [System.Text.Encoding]::UTF8) }
+    $reqs = @([System.IO.File]::ReadAllLines($psLog) | Select-Object -Skip $before)
+    return @{ code = $code; rep = $rep; reqs = $reqs; sends = @($reqs | Where-Object { $_ -notmatch '"dry_run":true' }) }
+}
+$r1 = Run-PushTool 'plan' @('-Step', 'plan')
+Check ($r1.code -eq 0 -and $r1.rep.Contains('ΣΧΕΔΙΟ ΕΤΟΙΜΟ') -and $r1.sends.Count -eq 0 -and $r1.reqs.Count -ge 4) ('gwh-push-send.ps1 plan: nothing is sent, only the Hub''s dry_run (L387) code ' + $r1.code + ', sends ' + $r1.sends.Count)
+Check (-not $r1.rep.Contains('test-key-L387') -and @($r1.reqs | Where-Object { $_ -notlike 'True|*' }).Count -eq 0) 'gwh-push-send.ps1: the key only in the header, never in the report (L387)'
+Check ($r1.rep.Contains('Happy New Year from Gear World') -and $r1.rep.Contains('Καλή Χρονιά από το Gear World!') -and -not $r1.rep.Contains(' de ')) 'gwh-push-send.ps1 plan: the UK and the Greek text, nothing for other languages (L387)'
+$r2 = Run-PushTool 'early' @('-Step', 'send', '-Apply', '-Approve', 'EGKRINO PUSH 01/01/2027', '-NowUtc', '2026-12-31T12:00:00Z')
+Check ($r2.code -eq 7 -and $r2.sends.Count -eq 0) ('gwh-push-send.ps1 send before 01/01 10:00 UTC without -Wait: nothing sent (L387) code ' + $r2.code)
+$r3 = Run-PushTool 'late' @('-Step', 'send', '-Apply', '-Approve', 'EGKRINO PUSH 01/01/2027', '-NowUtc', '2027-01-01T21:00:00Z')
+Check ($r3.code -eq 8 -and $r3.sends.Count -eq 0) ('gwh-push-send.ps1 send after the window: nothing sent (L387) code ' + $r3.code)
+$r4 = Run-PushTool 'nophrase' @('-Step', 'send', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ HUB ALL', '-NowUtc', '2027-01-01T10:05:00Z')
+Check ($r4.code -eq 1 -and $r4.sends.Count -eq 0) ('gwh-push-send.ps1 send with another phrase: nothing sent (L387) code ' + $r4.code)
+$r5 = Run-PushTool 'send' @('-Step', 'send', '-Apply', '-Approve', 'EGKRINO PUSH 01/01/2027', '-NowUtc', '2027-01-01T10:05:00Z')
+$psSent = @($r5.sends | ForEach-Object { ($_ -replace '^[^|]*\|', '') | ConvertFrom-Json })
+$psGr = @($psSent | Where-Object { [string]$_.title -eq 'Καλή Χρονιά από το Gear World!' })
+$psUk = @($psSent | Where-Object { [string]$_.title -eq 'Happy New Year from Gear World 🎉' })
+$psLangOk = (@($psSent | Where-Object { @($_.langs).Count -eq 0 }).Count -eq 0)
+Check ($r5.code -eq 0 -and $psGr.Count -eq 3 -and $psUk.Count -eq 2 -and $psLangOk) ('gwh-push-send.ps1 send: GR browsers 2 pages and app 1, UK browsers 2 pages, every page with its languages (L387) code ' + $r5.code + ', GR ' + $psGr.Count + ', UK ' + $psUk.Count)
+Check (@($r5.sends | Where-Object { $_ -notmatch '"langs":\["(el|en-GB)"\]' -or $_ -notmatch '"kinds":\["(web|expo)"\]' }).Count -eq 0) 'gwh-push-send.ps1 send: languages and kind always go as lists, also in Windows PowerShell 5.1 (L387)'
+Check ((@($psGr | Where-Object { (@($_.langs) -join ',') -ne 'el' }).Count -eq 0) -and (@($psUk | Where-Object { (@($_.langs) -join ',') -ne 'en-GB' }).Count -eq 0) -and (@($psSent | Where-Object { [string]$_.id -ne 'newyear-2027' }).Count -eq 0)) 'gwh-push-send.ps1 send: Greek only to el, English only to en-GB, never de (L387)'
+Check ((@($psGr | Where-Object { @($_.kinds) -contains 'expo' -and [string]$_.url -like '*utm_medium=app*' }).Count -eq 1) -and (@($psSent | Where-Object { @($_.kinds) -contains 'web' -and [int]$_.after_id -eq 7 }).Count -eq 2)) 'gwh-push-send.ps1 send: the app gets url_app, the next page starts after the last id (L387)'
+Stop-Job -Job $psJob -ErrorAction SilentlyContinue
+Remove-Job -Job $psJob -Force -ErrorAction SilentlyContinue
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''

@@ -150,6 +150,14 @@ test('L373: sending: only with the owner\'s token; the plan (dry_run); web and a
   assert.equal(plan.total, 4);
   const bad = await handlePush(post('https://gearworldhub.com/api/push/send', { ...msg, body: 'Sale now' }, auth), env, {});
   assert.equal(bad.status, 400);
+  // L387: a filter that is sent must be a list of valid values, or nothing goes (never "everyone" by mistake).
+  for (const f of [{ langs: 'el' }, { langs: [] }, { langs: ['el', 'xx-yy'] }, { kinds: 'web' }, { kinds: ['sms'] }, { countries: ['gr'] }]) {
+    const r = await handlePush(post('https://gearworldhub.com/api/push/send', { ...msg, dry_run: true, ...f }, auth), env, {});
+    assert.equal(r.status, 400, JSON.stringify(f));
+    assert.equal((await r.json()).error, 'filter');
+  }
+  const onlyEl = await (await handlePush(post('https://gearworldhub.com/api/push/send', { ...msg, dry_run: true, langs: ['el-GR'], kinds: ['web'] }, auth), env, {})).json();
+  assert.equal(onlyEl.total, 1);
   const saved = globalThis.fetch;
   const calls = [];
   globalThis.fetch = async (url, init) => {
@@ -430,4 +438,21 @@ test('L386: the real Hub home page gets the card and its script once, though Set
     assert.equal((out.match(/\/gw-push\.js\?v=/g) || []).length, 1, lang + ': the script');
     assert.equal(pushHomeHtml(out, lang, dayInsertAt), out, lang + ': not twice');
   }
+});
+
+test('L387: the New Year campaign: every audience that is ready passes the Hub\'s own check, with its phrase and window', () => {
+  const all = JSON.parse(readFileSync(new URL('../../tools/gwh-push-campaigns.json', import.meta.url), 'utf8'));
+  const c = all.campaigns['newyear-2027'];
+  assert.equal(c.phrase, 'ΕΓΚΡΙΝΩ PUSH 01/01/2027');
+  assert.equal(c.from_utc, '2027-01-01T10:00:00Z');
+  assert.ok(Date.parse(c.until_utc) > Date.parse(c.from_utc));
+  const prefixes = new Set();
+  for (const a of c.audiences) {
+    assert.ok(/^[a-z]{2}$/.test(a.prefix), a.name);
+    assert.ok(!prefixes.has(a.prefix), a.name); prefixes.add(a.prefix);
+    if (!a.ready) continue;
+    for (const url of [a.url_web, a.url_app]) assert.deepEqual(checkMessage({ title: a.title, body: a.body, url, topic: a.topic }), [], `${a.name} ${url}`);
+    assert.ok(!/#ad\b|#διαφήμιση/i.test(`${a.title} ${a.body}`), a.name);
+  }
+  assert.deepEqual(c.audiences.filter(a => a.ready).map(a => a.name).sort(), ['GR', 'UK']);
 });

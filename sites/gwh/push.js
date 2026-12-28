@@ -274,6 +274,12 @@ async function handleSend(request, env, ctx, db) {
   const langs = Array.isArray(m.langs) ? m.langs.filter(validLang) : [];
   const countries = Array.isArray(m.countries) ? m.countries.filter(c => /^[A-Z]{2}$/.test(String(c))) : [];
   const kinds = Array.isArray(m.kinds) ? m.kinds.filter(k => k === "web" || k === "expo") : [];
+  // A filter that is sent must hold only valid values (L387): an empty, broken or wrongly typed list would otherwise
+  // mean "everyone", and a notification that has gone out cannot be called back.
+  for (const [name, list] of [["langs", langs], ["countries", countries], ["kinds", kinds]]) {
+    if (m[name] === undefined) continue;
+    if (!Array.isArray(m[name]) || !list.length || list.length !== m[name].length) return json({ ok: false, error: "filter", problems: [`${name}: a list of valid values`] }, 400);
+  }
   if (langs.length) { where.push(`lang IN (${langs.map(() => "?").join(",")})`); binds.push(...langs); }
   if (countries.length) { where.push(`country IN (${countries.map(() => "?").join(",")})`); binds.push(...countries); }
   if (kinds.length) { where.push(`kind IN (${kinds.map(() => "?").join(",")})`); binds.push(...kinds); }

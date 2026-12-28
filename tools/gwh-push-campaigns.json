@@ -1,0 +1,35 @@
+{
+ "note": "Notifications the owner sends with tools/gwh-push-send.ps1 (lessons L373, L387). Each audience is the subscribers whose language starts with its prefix (en: the UK text, el: the Greek text; others get nothing). url_web goes to browsers, url_app to the app (utm_medium=app). An audience with ready=false is shown in the plan and never sent. Limits of the owner's rule: title up to 40, text up to 100, a page of ours, never /out/ or /go/, no #διαφήμιση (owner, 27 Dec 2026).",
+ "campaigns": {
+  "newyear-2027": {
+   "phrase": "ΕΓΚΡΙΝΩ PUSH 01/01/2027",
+   "from_utc": "2027-01-01T10:00:00Z",
+   "until_utc": "2027-01-01T20:00:00Z",
+   "when": "Παρ 01/01/2027 12:00 Αθήνα (10:00 London)",
+   "audiences": [
+    {
+     "name": "GR",
+     "prefix": "el",
+     "topic": "gifts",
+     "ready": true,
+     "source": "block «Κυρ 27/12 08:32 UTC · GR · Social», final (owner 27/12)",
+     "title": "Καλή Χρονιά από το Gear World!",
+     "body": "Με υγεία και χαρά! Την Πέμπτη 7/1 γιορτάζουν Γιάννης και Ιωάννα. Δες ιδέες δώρων.",
+     "url_web": "https://gearworld.gr/dora/giannis/?utm_source=push&utm_medium=web&utm_campaign=gr",
+     "url_app": "https://gearworld.gr/dora/giannis/?utm_source=push&utm_medium=app&utm_campaign=gr"
+    },
+    {
+     "name": "UK",
+     "prefix": "en",
+     "topic": "news",
+     "ready": true,
+     "source": "block «Δευ 28/12 (βράδυ) · 2 → 4, 5, 1»: title 32/40, text 93/100, the same link (200, en-GB), no #ad, no words of L107",
+     "title": "Happy New Year from Gear World 🎉",
+     "body": "Thank you for being with us in 2026. Find what you need for 2027 in one search on Gear World.",
+     "url_web": "https://gearworldhub.com/?utm_source=push&utm_medium=push&utm_campaign=newyear-2027",
+     "url_app": "https://gearworldhub.com/?utm_source=push&utm_medium=app&utm_campaign=newyear-2027"
+    }
+   ]
+  }
+ }
+}

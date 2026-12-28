@@ -1158,9 +1158,22 @@ function Test-Site([string]$base, [bool]$isLive) {
     else { Say ('  Blog στην αρχική (L361): ΠΡΟΒΛΗΜΑ - gearworldhub.com σωστό: {0}, gearworld.gr σωστό: {1} (απάντηση {2}), άρθρα {3}/{4}' -f $bhEnOk, $bhGrOk, $bhGr.status, $blogNHub, $blogNGr) $Bad }
     # L386 (28 Dec 2026): the notifications card (L373, L384) on both home pages, with its script, and the «Stop
     # notifications» part of Settings. On 28/12 the live home page had the Settings part but no card and no script.
+    # On the live right after the deploy an edge may still answer from the version before (L360; on 28/12 the one without
+    # the card): the home pages are asked again, up to 6 times 10 seconds apart, before it is a problem.
     $pcCard = '<section class="gwp-card" data-gw-push hidden'
-    $pcEn = ($bhEnHtml.Contains($pcCard) -and $bhEnHtml.Contains('/gw-push.js?v=') -and $bhEnHtml.Contains('data-gw-push-settings hidden'))
-    $pcGr = ($bhGrHtml.Contains($pcCard) -and $bhGrHtml.Contains('/gw-push.js?v=') -and $bhGrHtml.Contains('data-gw-push-settings hidden'))
+    $pcEnHtml = $bhEnHtml
+    $pcGrHtml = $bhGrHtml
+    for ($pt = 0; $pt -le 6; $pt++) {
+        if ($pt -gt 0) {
+            Start-Sleep -Seconds 10
+            $pcEnHtml = $enc8.GetString((Get-Web ($base + '/?gwcheck=' + $stamp + '-pce' + $pt) 'GB').bytes)
+            if ($isLive) { $pcGrHtml = $enc8.GetString((Get-Web ($GrUrl + '/?gwcheck=' + $stamp + '-pcg' + $pt) 'GR').bytes) }
+            else { $pcGrHtml = $enc8.GetString((Get-Web ($base + '/?gwcheck=' + $stamp + '-pcg' + $pt) 'GR' 'gr').bytes) }
+        }
+        $pcEn = ($pcEnHtml.Contains($pcCard) -and $pcEnHtml.Contains('/gw-push.js?v=') -and $pcEnHtml.Contains('data-gw-push-settings hidden'))
+        $pcGr = ($pcGrHtml.Contains($pcCard) -and $pcGrHtml.Contains('/gw-push.js?v=') -and $pcGrHtml.Contains('data-gw-push-settings hidden'))
+        if ($pcEn -and $pcGr) { break }
+    }
     if ($pcEn -and $pcGr) { Say '  Κουτί ειδοποιήσεων (L373, L384, L386): ΕΝΤΑΞΕΙ - η κάρτα και το gw-push.js στην αρχική του gearworldhub.com και του gearworld.gr, το «Stop notifications» στις Ρυθμίσεις' $Ok }
     else { Say ('  Κουτί ειδοποιήσεων (L373, L384, L386): ΠΡΟΒΛΗΜΑ - gearworldhub.com: {0}, gearworld.gr: {1}' -f $pcEn, $pcGr) $Bad }
     # L361 (Blog · Άρθρα, 23/12): the pictures of the articles (public/blog-*.jpg) open as jpg on both addresses.
