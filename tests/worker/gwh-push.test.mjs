@@ -420,3 +420,14 @@ test('L384: the service worker writes a changed address by itself; Settings carr
   assert.ok(privacy.includes('with "Stop notifications" in the Hub\'s Settings (the gear at the top of the page)'));
   assert.ok(!privacy.includes('with "Stop" on the home page'));
 });
+
+test('L386: the real Hub home page gets the card and its script once, though Settings has data-gw-push-settings', () => {
+  const home = readFileSync('sites/gwh/public/index.html', 'utf8');
+  assert.ok(home.includes('data-gw-push-settings'), 'the Settings part is in the page (L384)');
+  for (const lang of ['en', 'el']) {
+    const out = pushHomeHtml(home, lang, dayInsertAt);
+    assert.equal((out.match(/<section class="gwp-card" data-gw-push hidden/g) || []).length, 1, lang + ': the card');
+    assert.equal((out.match(/\/gw-push\.js\?v=/g) || []).length, 1, lang + ': the script');
+    assert.equal(pushHomeHtml(out, lang, dayInsertAt), out, lang + ': not twice');
+  }
+});

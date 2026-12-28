@@ -357,7 +357,10 @@ export function pushCardHtml(lang) {
 // After the day card (L367) when there is one, else where the day card would go (the line under the search).
 export function pushHomeHtml(html, lang, insertAt) {
   const text = String(html ?? "");
-  if (text.includes("data-gw-push")) return text;
+  // L386 (28 Dec 2026): only the card itself counts as «already there». The «Stop notifications» part of Settings
+  // (data-gw-push-settings, L384) is in public/index.html, and the old test «data-gw-push» took it for the card, so
+  // the live home page had no card and no script from 18:26 to the next release.
+  if (/data-gw-push[\s>]/.test(text)) return text;
   const day = text.indexOf("gwd-card");
   let at = -1;
   if (day >= 0) {

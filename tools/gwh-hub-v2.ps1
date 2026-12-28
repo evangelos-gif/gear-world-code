@@ -1156,6 +1156,13 @@ function Test-Site([string]$base, [bool]$isLive) {
     }
     if ($bhEnOk -and $bhGrOk) { Say ('  Blog στην αρχική (L361): ΕΝΤΑΞΕΙ - χωρίς την κάρτα «What are you looking for?»· link και κάρτα άρθρων: gearworldhub.com {0}, gearworld.gr {1}' -f $(if ($blogNHub -gt 0) { 'ναι' } else { 'όχι ακόμα (0 άρθρα)' }), $(if ($blogNGr -gt 0) { 'ναι' } else { 'όχι ακόμα (0 άρθρα)' })) $Ok }
     else { Say ('  Blog στην αρχική (L361): ΠΡΟΒΛΗΜΑ - gearworldhub.com σωστό: {0}, gearworld.gr σωστό: {1} (απάντηση {2}), άρθρα {3}/{4}' -f $bhEnOk, $bhGrOk, $bhGr.status, $blogNHub, $blogNGr) $Bad }
+    # L386 (28 Dec 2026): the notifications card (L373, L384) on both home pages, with its script, and the «Stop
+    # notifications» part of Settings. On 28/12 the live home page had the Settings part but no card and no script.
+    $pcCard = '<section class="gwp-card" data-gw-push hidden'
+    $pcEn = ($bhEnHtml.Contains($pcCard) -and $bhEnHtml.Contains('/gw-push.js?v=') -and $bhEnHtml.Contains('data-gw-push-settings hidden'))
+    $pcGr = ($bhGrHtml.Contains($pcCard) -and $bhGrHtml.Contains('/gw-push.js?v=') -and $bhGrHtml.Contains('data-gw-push-settings hidden'))
+    if ($pcEn -and $pcGr) { Say '  Κουτί ειδοποιήσεων (L373, L384, L386): ΕΝΤΑΞΕΙ - η κάρτα και το gw-push.js στην αρχική του gearworldhub.com και του gearworld.gr, το «Stop notifications» στις Ρυθμίσεις' $Ok }
+    else { Say ('  Κουτί ειδοποιήσεων (L373, L384, L386): ΠΡΟΒΛΗΜΑ - gearworldhub.com: {0}, gearworld.gr: {1}' -f $pcEn, $pcGr) $Bad }
     # L361 (Blog · Άρθρα, 23/12): the pictures of the articles (public/blog-*.jpg) open as jpg on both addresses.
     $bImgs = @($newFiles | Where-Object { $_ -like 'public/blog-*.jpg' } | ForEach-Object { $_.Substring(6) })
     $bImgBad = @()
