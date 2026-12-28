@@ -9803,9 +9803,15 @@ if ($gwFns.Count -eq 2) {
     $gwThrew = ''
     $gwRes = $null
     try { $gwRes = Get-Web ('http://127.0.0.1:{0}/broken' -f $gwPort) } catch { $gwThrew = $_.Exception.Message }
-    $gwServed = @(Receive-Job -Job $gwJob -Wait -AutoRemoveJob)
-    Check ($gwThrew -eq '' -and $null -ne $gwRes -and $gwRes.status -eq 0) ('gwh-hub-v2.ps1 Get-Web: an answer cut while it is read is status 0, not an error that ends the preview (L385) ' + $gwThrew)
-    Check ($gwServed.Count -gt 0 -and [int]$gwServed[-1] -eq 2) 'gwh-hub-v2.ps1 Get-Web: a status 0 is asked once more (L385)'
+    $null = @(Receive-Job -Job $gwJob -Wait -AutoRemoveJob)
+    # .NET Framework may hand back the 10 bytes it got; newer .NET throws inside CopyTo. Either way: no error out of Get-Web.
+    Check ($gwThrew -eq '' -and $null -ne $gwRes) ('gwh-hub-v2.ps1 Get-Web: an answer cut while it is read ends no tool (L385) ' + $gwThrew)
+    Check ([regex]::IsMatch($gwFns[0].Extent.Text + $gwFns[1].Extent.Text, '(?s)try \{\s+\$ms = New-Object System\.IO\.MemoryStream\s+\$resp\.GetResponseStream\(\)\.CopyTo\(\$ms\).*?\} catch \{\s+return \$none')) 'gwh-hub-v2.ps1 Get-WebOnce: the read of the answer has its own catch (L385)'
+    # Nobody answers on a closed port: status 0, asked once more after 3 seconds.
+    $gwSw = [System.Diagnostics.Stopwatch]::StartNew()
+    $gwRes = Get-Web ('http://127.0.0.1:{0}/closed' -f $gwPort)
+    $gwSw.Stop()
+    Check ($gwRes.status -eq 0 -and $gwSw.Elapsed.TotalSeconds -ge 2.5) ('gwh-hub-v2.ps1 Get-Web: a status 0 is asked once more after 3 seconds (L385) ' + [math]::Round($gwSw.Elapsed.TotalSeconds, 1))
 }
 
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
