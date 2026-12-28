@@ -452,7 +452,12 @@ export const PROMOS = [
     source: `Awin email "Jowissa (59933): Plan ahead: Jowissa Winter Sale, code inside", received 24 Dec 2026 (offers #202; ${OFFERS_2412})` },
   // The code of 27 Dec 2026 (offers #214, lessons L383): US view of HGW only, no bar.
   { ...ARIEL_US, id: 'ariel-newyear5', kind: 'code', campaign: '', code: 'NEWYEAR5', pct: 5, minSpend: 0, on: 'selected products',
-    start: '2026-12-28', end: '2027-01-10' }
+    start: '2026-12-28', end: '2027-01-10' },
+  // The code of 28 Dec 2026 (offers #215): US view of AGW only, no bar. Awin email: "Coupon Code: NEWYEAR5 · Starts: 12/30/26
+  // 12:13 AM. Ends: 1/31/27 12:13 AM (Eastern Time Zone)" = 05:13 UTC of both days. The same word as ARIEL's, another shop.
+  { ...AUTOPARTSTOYS, id: 'autopartstoys-newyear5', kind: 'code', campaign: '', code: 'NEWYEAR5', pct: 5, minSpend: 0, countries: ['US'],
+    start: '2026-12-30', end: '2027-01-31', from: '2026-12-30T05:13:00Z', until: '2027-01-31T05:13:00Z',
+    source: 'Awin email "AutoPartsToys (90763): New Year Special – 5% Off", received 28 Dec 2026 (offers #215; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 28/12: 215», 28 Dec 2026)' }
 ];
 
 export function promosFor(siteCode) {
