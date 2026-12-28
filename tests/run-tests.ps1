@@ -9761,6 +9761,53 @@ exit 0
     }
 }
 
+# 65. gwh-hub-v2.ps1 Get-Web (L385, 28 Dec 2026): on the laptop a connection broke while an answer was being read and
+# the preview ended with exit code 1 and no report. A page that cannot be read in full must be status 0, never an error.
+Write-Host 'gwh-hub-v2.ps1 Get-Web (L385)'
+$gwAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path (Join-Path $repo 'tools') 'gwh-hub-v2.ps1'), [ref]$null, [ref]$null)
+$gwFns = @($gwAst.FindAll({ param($n) ($n -is [System.Management.Automation.Language.FunctionDefinitionAst]) -and ($n.Name -eq 'Get-WebOnce' -or $n.Name -eq 'Get-Web') }, $true))
+Check ($gwFns.Count -eq 2) 'gwh-hub-v2.ps1: Get-WebOnce and Get-Web (L385)'
+if ($gwFns.Count -eq 2) {
+    foreach ($fn in $gwFns) { . ([scriptblock]::Create($fn.Extent.Text)) }
+    $gwProbe = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $gwProbe.Start()
+    $gwPort = ([System.Net.IPEndPoint]$gwProbe.LocalEndpoint).Port
+    $gwProbe.Stop()
+    # A server that promises 5000 bytes, sends 10 and cuts the connection, twice (the first ask and the one more).
+    $gwJob = Start-Job -ArgumentList $gwPort -ScriptBlock {
+        param($port)
+        $l = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $port)
+        $l.Start()
+        $n = 0
+        $until = (Get-Date).AddSeconds(60)
+        while ($n -lt 2 -and (Get-Date) -lt $until) {
+            if ($l.Pending()) {
+                $c = $l.AcceptTcpClient()
+                $s = $c.GetStream()
+                $buf = New-Object byte[] 8192
+                Start-Sleep -Milliseconds 200
+                [void]$s.Read($buf, 0, $buf.Length)
+                $h = [System.Text.Encoding]::ASCII.GetBytes("HTTP/1.1 200 OK`r`nContent-Type: text/plain`r`nContent-Length: 5000`r`nConnection: close`r`n`r`nonly ten..")
+                $s.Write($h, 0, $h.Length)
+                $s.Flush()
+                Start-Sleep -Milliseconds 300
+                $c.Client.LingerState = New-Object System.Net.Sockets.LingerOption($true, 0)
+                $c.Close()
+                $n++
+            } else { Start-Sleep -Milliseconds 100 }
+        }
+        $l.Stop()
+        $n
+    }
+    Start-Sleep -Seconds 3
+    $gwThrew = ''
+    $gwRes = $null
+    try { $gwRes = Get-Web ('http://127.0.0.1:{0}/broken' -f $gwPort) } catch { $gwThrew = $_.Exception.Message }
+    $gwServed = @(Receive-Job -Job $gwJob -Wait -AutoRemoveJob)
+    Check ($gwThrew -eq '' -and $null -ne $gwRes -and $gwRes.status -eq 0) ('gwh-hub-v2.ps1 Get-Web: an answer cut while it is read is status 0, not an error that ends the preview (L385) ' + $gwThrew)
+    Check ($gwServed.Count -gt 0 -and [int]$gwServed[-1] -eq 2) 'gwh-hub-v2.ps1 Get-Web: a status 0 is asked once more (L385)'
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''

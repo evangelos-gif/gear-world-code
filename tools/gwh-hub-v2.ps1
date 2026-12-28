@@ -688,7 +688,11 @@ function Prepare-Deploy {
 # L211: -country names the visitor's country for the Hub's own check (header X-GW-QA-Country, GearWorldQA-bot only).
 # L293: -edition 'gr' asks the test address for the Greek page (header X-GW-Edition, ignored by the live Hub);
 # -noRedirect reads a 301 itself (its Location in the headers) instead of following it.
-function Get-Web([string]$url, [string]$country = '', [string]$edition = '', [bool]$noRedirect = $false) {
+# L385 (28 Dec 2026, laptop «angelo»): a connection that broke WHILE the answer was being read threw out of this function
+# and ended the whole preview with exit code 1 and no report. Now a page that cannot be read in full is status 0 (never
+# an error that stops the tool), reading has its own 30 s limit, and a status 0 is asked once more after 3 seconds.
+function Get-WebOnce([string]$url, [string]$country, [string]$edition, [bool]$noRedirect) {
+    $none = @{ status = 0; bytes = (New-Object byte[] 0); headers = $null }
     try {
         $req = [System.Net.HttpWebRequest]::Create($url)
         $req.UserAgent = 'GearWorldQA-bot/1.0 (+read-only check)'
@@ -697,18 +701,31 @@ function Get-Web([string]$url, [string]$country = '', [string]$edition = '', [bo
         if ($noRedirect) { $req.AllowAutoRedirect = $false }
         $req.Accept = '*/*'
         $req.Timeout = 30000
+        $req.ReadWriteTimeout = 30000
         $resp = $req.GetResponse()
     } catch [System.Net.WebException] {
         $resp = $_.Exception.Response
-        if (-not $resp) { return @{ status = 0; bytes = (New-Object byte[] 0); headers = $null } }
+        if (-not $resp) { return $none }
     } catch {
-        return @{ status = 0; bytes = (New-Object byte[] 0); headers = $null }
+        return $none
     }
     try {
         $ms = New-Object System.IO.MemoryStream
         $resp.GetResponseStream().CopyTo($ms)
         return @{ status = [int]$resp.StatusCode; bytes = $ms.ToArray(); headers = $resp.Headers }
-    } finally { $resp.Close() }
+    } catch {
+        return $none
+    } finally {
+        try { $resp.Close() } catch { }
+    }
+}
+function Get-Web([string]$url, [string]$country = '', [string]$edition = '', [bool]$noRedirect = $false) {
+    $w = Get-WebOnce $url $country $edition $noRedirect
+    if ($w.status -eq 0) {
+        Start-Sleep -Seconds 3
+        $w = Get-WebOnce $url $country $edition $noRedirect
+    }
+    return $w
 }
 
 # L360 (23 Dec 2026): right after a live deploy an edge can answer a few seconds longer from the old version, which does
