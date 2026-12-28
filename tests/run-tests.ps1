@@ -9814,6 +9814,80 @@ if ($gwFns.Count -eq 2) {
     Check ($gwRes.status -eq 0 -and $gwSw.Elapsed.TotalSeconds -ge 2.5) ('gwh-hub-v2.ps1 Get-Web: a status 0 is asked once more after 3 seconds (L385) ' + [math]::Round($gwSw.Elapsed.TotalSeconds, 1))
 }
 
+# 66. adtraction-key.ps1 (L387, 28 Dec 2026): one Adtraction key for the computer and the sales sync Worker, with a fake
+# Adtraction and a fake wrangler (Windows only: DPAPI, .cmd files)
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'adtraction-key.ps1 (checks first, key tested, DPAPI and Worker secret, L387)'
+    $akDir = Join-Path $work 'ak'
+    $akBin = Join-Path $akDir 'bin'
+    $akOut = Join-Path $akDir 'out'
+    New-Item -ItemType Directory -Path $akBin, $akOut -Force | Out-Null
+    $akKey = 'NEWKEY' + 'abcdef0123456789XYZ'
+    $akKeyFile = Join-Path $akDir 'typed.txt'
+    $akSecret = Join-Path $akDir 'adtraction-token.dat'
+    $akChannel = Join-Path $akDir 'channel.txt'
+    $akPut = Join-Path $akDir 'put.txt'
+    [System.IO.File]::WriteAllText((Join-Path $akBin 'npx.cmd'), (@('@echo off',
+        'if "%3"=="whoami" echo You are logged in with an OAuth Token, associated with the email x',
+        'if "%3 %4"=="secret list" if exist "%GW_FAKE_AK%\nosecret.flag" (echo []) else (echo [{ "name": "ADTRACTION_TOKEN", "type": "secret_text" }])',
+        'if "%3 %4"=="secret put" goto put', 'exit /b 0', ':put',
+        'if exist "%GW_FAKE_AK%\putfail.flag" exit /b 1',
+        'findstr "^" > "%GW_FAKE_AK%\put.txt"', 'echo %* > "%GW_FAKE_AK%\put-args.txt"', 'exit /b 0') -join "`r`n") + "`r`n", [System.Text.Encoding]::ASCII)
+    $akSrv = Join-Path $akDir 'server.js'
+    Write-Utf8 $akSrv @'
+const http = require('http');
+http.createServer((q, s) => {
+  q.resume();
+  q.on('end', () => {
+    if (q.headers['x-token'] !== process.argv[2]) { s.writeHead(401); return s.end('{}'); }
+    s.writeHead(200, { 'Content-Type': 'application/json' });
+    s.end(JSON.stringify([{ programId: 1500, programName: 'Living Chic', market: 'GB', currency: 'GBP', approvalStatus: 1, feeds: [] }]));
+  });
+}).listen(8797, '127.0.0.1');
+'@
+    $akProc = Start-Process -FilePath (Get-Command node).Source -ArgumentList @($akSrv, $akKey) -PassThru -WindowStyle Hidden
+    Start-Sleep -Seconds 2
+    $akOldPath = $env:Path
+    $env:Path = $akBin + ';' + $env:Path
+    $env:GW_FAKE_AK = $akDir
+    try {
+        $akTool = Join-Path (Join-Path $repo 'tools') 'adtraction-key.ps1'
+        $akArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $akTool, '-Channel', '12345', '-Base', 'http://127.0.0.1:8797', '-SecretFile', $akSecret, '-ChannelFile', $akChannel,
+            '-KeyFromFile', $akKeyFile, '-OutDir', $akOut, '-NoClipboard')
+        $akYes = @('-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΚΛΕΙΔΙ ADTRACTION')
+        Write-Utf8 $akKeyFile $akKey
+        & $exe @akArgs | Out-Null
+        Check ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $akSecret) -and -not (Test-Path -LiteralPath $akPut)) 'adtraction-key: without -Apply nothing changes'
+        & $exe @($akArgs + @('-Apply', '-Approve', 'wrong')) | Out-Null
+        Check ($LASTEXITCODE -eq 1 -and -not (Test-Path -LiteralPath $akSecret) -and -not (Test-Path -LiteralPath $akPut)) 'adtraction-key: a wrong phrase changes nothing'
+        Write-Utf8 (Join-Path $akDir 'nosecret.flag') 'x'
+        & $exe @($akArgs + $akYes) | Out-Null
+        Check ($LASTEXITCODE -eq 5 -and -not (Test-Path -LiteralPath $akSecret)) 'adtraction-key: without the Worker secret it stops before the key is asked'
+        Remove-Item -LiteralPath (Join-Path $akDir 'nosecret.flag')
+        Write-Utf8 $akKeyFile ('WRONG' + 'KEY0123456789abcdef')
+        & $exe @($akArgs + $akYes) | Out-Null
+        Check ($LASTEXITCODE -eq 1 -and -not (Test-Path -LiteralPath $akSecret) -and -not (Test-Path -LiteralPath $akPut)) 'adtraction-key: a key that Adtraction refuses is kept nowhere'
+        Write-Utf8 $akKeyFile $akKey
+        Write-Utf8 (Join-Path $akDir 'putfail.flag') 'x'
+        & $exe @($akArgs + $akYes) | Out-Null
+        Check ($LASTEXITCODE -eq 12 -and (Test-Path -LiteralPath $akSecret) -and -not (Test-Path -LiteralPath $akPut)) 'adtraction-key: a Worker that did not take the key is a clear problem (12)'
+        Remove-Item -LiteralPath (Join-Path $akDir 'putfail.flag')
+        & $exe @($akArgs + $akYes + @('-UseSaved')) | Out-Null
+        Check ($LASTEXITCODE -eq 0 -and ([System.IO.File]::ReadAllText($akPut)).Trim() -ceq $akKey) 'adtraction-key -UseSaved: the kept key goes to the Worker'
+        Remove-Item -LiteralPath $akPut, $akSecret, $akChannel
+        & $exe @($akArgs + $akYes) | Out-Null
+        Check ($LASTEXITCODE -eq 0 -and ([System.IO.File]::ReadAllText($akPut)).Trim() -ceq $akKey -and ([System.IO.File]::ReadAllText($akChannel)) -eq '12345') 'adtraction-key: the new key is on the computer and in the Worker'
+        Check (([System.IO.File]::ReadAllText((Join-Path $akDir 'put-args.txt'))).Contains('secret put ADTRACTION_TOKEN --name gear-world-network-sync')) 'adtraction-key: only that secret of that Worker'
+        Check (-not ([System.IO.File]::ReadAllText($akSecret)).Contains($akKey)) 'adtraction-key: the key on the computer is encrypted'
+        $akAll = (@(Get-ChildItem -LiteralPath $akOut -Filter 'ADTRACTION_KEY_*.txt') | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join "`n"
+        Check ($akAll.Contains('ΕΤΟΙΜΟ') -and -not $akAll.Contains($akKey) -and -not ([System.IO.File]::ReadAllText((Join-Path $akDir 'put-args.txt'))).Contains($akKey)) 'adtraction-key: the key is in no report and in no command line'
+    } finally {
+        $env:Path = $akOldPath
+        $env:GW_FAKE_AK = $null
+        if ($akProc -and -not $akProc.HasExited) { Stop-Process -Id $akProc.Id -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
