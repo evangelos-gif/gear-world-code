@@ -132,6 +132,18 @@
 }
 /* Phone and tablet, Option B (owner, 7 Dec 2026): «Picked from» right under the search buttons, so the first screen
    shows products with a price; «Popular» and the app line follow. The PC (two columns) does not change. */
+/* L388 (GR · Έλεγχος σαν πελάτης, 29 Dec 2026): on a phone the menu scrolled sideways under the language box, so
+   «Άρθρα» was cut and «Σχετικά» could not be seen. Below 980 px the menu wraps onto as many lines as it needs and the
+   language box goes to the right under it: every link is always on screen. */
+@media (max-width:979px){
+  .gwh3-navrow{flex-wrap:wrap;row-gap:6px;}
+  .gwh3-navrow .main-nav{flex:1 1 auto;flex-wrap:wrap;overflow-x:visible;row-gap:6px;}
+  .gwh3-navrow .gwh-language-select{margin-left:auto;}
+}
+@media (max-width:620px){
+  .gwh3-navrow .main-nav{gap:6px;}
+  .gwh3-navrow .main-nav a{min-height:38px;padding:0 10px;font-size:13px;}
+}
 @media (max-width:979px){
   .gwh2-top-grid .hero-copy{display:contents;}
   .gwh2-top-grid{gap:12px;}

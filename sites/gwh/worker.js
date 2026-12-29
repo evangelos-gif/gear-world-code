@@ -1,6 +1,7 @@
 // GWH-PHOTO-SEARCH: the photo search and the test address (preview) are in photo-search.js.
 import { handlePhotoSearch, previewResponse, addPreviewHeaders, TEXT_MODEL, translationInput, answerText } from "./photo-search.js";
-import { grPageResponse, grPagePaths, grNameDayBox } from "./gr-pages.js";
+import { grPageResponse, grPagePaths, grNameDayBox, giftPages, listedProducts } from "./gr-pages.js";
+import { GR_GIFT_PAGES_LIST } from "./gr-lists.js";
 import { blogResponse, blogSitemapPaths, blogHomeArticles, blogHomeHtml } from "./blog.js";
 import { dayPickFor, dayHomeHtml, dayInsertAt, dayPickRedirect } from "./day-pick.js";
 import { handlePush, pushAsset, pushHomeHtml } from "./push.js";
@@ -471,6 +472,41 @@ const hubCore = {
             });
           }
         }
+        // GWH-GR-GIFT-SEARCH (L388): a present for a name of a gift page (or for New Year): that page's products first,
+        // each with its own site, read live as the page reads them. Not with exact=1, and never more than 8.
+        if (intent && intent.gift) {
+          let picked = [];
+          try { picked = await listedProducts(intent.items, fetch, 8); } catch (_) { picked = []; }
+          for (const { site: key, product } of picked) {
+            const siteRow = sites.find(site => site.key === key);
+            if (!siteRow || intentRows.length >= 8) continue;
+            const link = new URL("/", siteRow.base);
+            link.searchParams.set("highlight", String(product.id));
+            intentRows.push({
+              id: product.id,
+              product_id: product.id,
+              site: siteRow.key,
+              site_name: siteRow.name,
+              site_url: siteRow.base,
+              product_name: product.product_name || "",
+              brand: product.brand || "",
+              retailer: product.retailer || "",
+              category: product.site_category || "",
+              subcategory: product.subcategory || "",
+              merchant_category: product.merchant_category || "",
+              price: product.price,
+              currency: product.currency || null,
+              stock_status: product.stock_status || "",
+              image_url: product.image_url || "",
+              delivers_to: deliveryCodes(product.delivers_to),
+              country_code: country,
+              delivery_status: "UNKNOWN",
+              product_url: hubVia(link.toString()),
+              ...hubCardLinks(siteRow.base, product),
+              intent: intent.id
+            });
+          }
+        }
         // GW_MULTILINGUAL_ASCII_FALLBACK_V2: Retry zero-result ASCII query once.
         // Only retry after ALL specialist requests have succeeded with zero products.
         // Never silently replace a matching brand, model or existing English result.
@@ -570,7 +606,9 @@ const hubCore = {
         if (intentRows.length) {
           const first = new Set(intentRows.map(row => `${row.site}:${String(row.id)}`));
           const rest = results.filter(row => !first.has(`${row.site}:${String(row.id)}`));
-          siteCounts[intentSite.key] = rest.filter(row => row.site === intentSite.key).length + intentRows.length;
+          for (const key of new Set(intentRows.map(row => row.site))) {
+            siteCounts[key] = rest.filter(row => row.site === key).length + intentRows.filter(row => row.site === key).length;
+          }
           results.splice(0, results.length, ...intentRows, ...rest);
         }
         // L325: a site that one pass (or the category ask) did not reach and that has fewer than its 8 is a failure too:
@@ -653,7 +691,7 @@ const hubCore = {
           // "search exactly for ..." (exact=1). search: the words sent to the sites (in English when translated).
           ...(understood ? { understood: { ...understood, search: searchQuery } } : {}),
           // L317: the category of the site that was asked first (only when it gave products).
-          ...(intentRows.length ? { category_intent: { id: intent.id, site: intent.site, count: intentRows.length } } : {})
+          ...(intentRows.length ? { category_intent: { id: intent.id, site: intent.site || null, ...(intent.gift ? { gift: intent.gift } : {}), count: intentRows.length } } : {})
         // private (lessons L107): the results depend on the visitor's country, so no shared cache may keep them.
         }, { headers: { "Cache-Control": "private, max-age=60" } });
       } catch (error) {
@@ -1611,7 +1649,18 @@ export const HUB_CATEGORY_INTENTS = Object.freeze([
   { id: "car-wipers", site: "agw", phrases: ["υαλοκαθαριστηρ*", "μπρατσ* υαλοκαθαριστηρ*", "λαστιχακι* υαλοκαθαριστηρ*"],
     asks: [{ search: "υαλοκαθαριστήρες" }, { search: "υαλοκαθαριστήρας" }] },
   { id: "car-accessories", site: "agw", phrases: ["αξεσουαρ αυτοκινητ*", "αξεσουαρ για αυτοκινητ*", "αξεσουαρ αμαξι*", "αξεσουαρ για αμαξι*", "αξεσουαρ οχηματ*"],
-    asks: [{ category: "interior-comfort" }, { category: "car-electronics" }, { category: "car-care-detailing" }] }
+    asks: [{ category: "interior-comfort" }, { category: "car-electronics" }, { category: "car-care-detailing" }] },
+  // L388 (GR · Έλεγχος σαν πελάτης, 29 Dec 2026 07:12 UTC): «βασιλόπιτα», «ρεβεγιόν» and «φόρεμα Πρωτοχρονιάς» gave
+  // «Δεν βρέθηκαν προϊόντα» on gearworld.gr, while the pin of 29 Dec and the video of 30 Dec speak of the vasilopita and
+  // the products exist (Home Gear World: «στρογγυλό ταψί» 9, «σερβίτσιο» 11; Women's Gear World: «φόρεμα» 8).
+  { id: "gr-vasilopita", site: "hgw", phrases: ["βασιλοπιτ*", "βασιλοπητ*"],
+    asks: [{ search: "στρογγυλό ταψί" }, { search: "ταψί" }] },
+  { id: "gr-newyear-dress", site: "wgw", phrases: ["φορεμ* πρωτοχρονι*", "φορεμ* για πρωτοχρονι*", "φορεμ* για την πρωτοχρονι*",
+      "φορεμ* ρεβεγιον*", "φορεμ* για ρεβεγιον*", "φορεμ* για το ρεβεγιον*", "πρωτοχρονιατικ* φορεμ*", "ρουχ* πρωτοχρονι*",
+      "ρουχ* για πρωτοχρονι*", "ρουχ* ρεβεγιον*", "ρουχ* για ρεβεγιον*", "ρουχ* για το ρεβεγιον*"],
+    asks: [{ search: "φόρεμα" }] },
+  { id: "gr-reveillon", site: "hgw", phrases: ["ρεβεγιον*", "ρεβειγιον*", "πρωτοχρονιατικ* τραπεζ*", "τραπεζ* πρωτοχρονι*", "τραπεζ* της πρωτοχρονι*"],
+    asks: [{ search: "σερβίτσιο" }, { search: "ποτήρια κρασιού" }, { search: "τραπεζομάντηλο" }] }
 ]);
 export function foldGreekQuery(text) {
   return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ")
@@ -1643,12 +1692,35 @@ export function orderGreekFirst(typed, translated, country) {
   return [...typed.filter(here), ...translated.filter(here), ...typed.filter(r => !here(r)), ...translated.filter(r => !here(r))];
 }
 
-// The category a Greek search names, or null (English, or no phrase of the list).
+// GWH-GR-GIFT-SEARCH (L388): «δώρο για Βασίλη» and «δώρο Πρωτοχρονιάς» gave 0 on gearworld.gr. A Greek search that
+// asks for a present for a name of a gift page of gearworld.gr (/dora/<slug>/), or for New Year (the page of Vasilis,
+// who has his name day on 1 January), gets the products of that page first, read live from the sites as the page does
+// (the same replacements, L302). Built when first needed, from gr-lists.js (no import cycle with gr-pages.js).
+let giftIntentPatterns = null;
+export function giftSearchIntents(pages = GR_GIFT_PAGES_LIST) {
+  const out = [];
+  for (const page of giftPages(pages)) {
+    const n = foldGreekQuery(page.name).split(" ")[0];
+    if (!n || n.length < 3) continue;
+    // The name as people write it: «Βασίλη» or «Βασίλης»; «Χρήστου» also «Χρήστο» and «Χρήστος». Whole words only, so
+    // «δώρο χρηστικό» (a useful present) is never Christos.
+    const forms = n.endsWith("ου") ? [n.slice(0, -2) + "ο", n, n.slice(0, -2) + "οσ"] : n.endsWith("η") ? [n, n + "σ"] : [n];
+    const phrases = [];
+    for (const f of forms) phrases.push(`δωρ* για ${f}`, `δωρ* για τον ${f}`, `δωρ* για την ${f}`, `δωρ* στον ${f}`, `δωρ* στην ${f}`,
+      `δωρ* ${f}`, `δωρ* του ${f}`, `δωρ* της ${f}`, `${f} δωρ*`, `γιορτ* ${f}`, `γιορτ* του ${f}`, `γιορτ* της ${f}`);
+    if (page.slug === "vasilis") phrases.push("δωρ* πρωτοχρονι*", "δωρ* για πρωτοχρονι*", "δωρ* για την πρωτοχρονι*", "πρωτοχρονιατικ* δωρ*");
+    out.push({ id: `gr-gift-${page.slug}`, gift: page.slug, phrases, items: page.items });
+  }
+  return out;
+}
+// The category a Greek search names, or null (English, or no phrase of the list). A gift page only after the categories.
 export function matchCategoryIntent(query) {
   const raw = String(query || "");
   if (!/[\u0370-\u03ff\u1f00-\u1fff]/.test(raw)) return null;
   const folded = foldGreekQuery(raw);
   for (const { intent, patterns } of INTENT_PATTERNS) if (patterns.some(re => re.test(folded))) return intent;
+  if (!giftIntentPatterns) giftIntentPatterns = giftSearchIntents().map(intent => ({ intent, patterns: intent.phrases.map(intentPhrase) }));
+  for (const { intent, patterns } of giftIntentPatterns) if (patterns.some(re => re.test(folded))) return intent;
   return null;
 }
 // The fallback link of a card (the cards open page_url, the product's own page, L282): the category page of the site,

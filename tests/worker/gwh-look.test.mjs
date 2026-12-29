@@ -116,7 +116,7 @@ test('L282: theme.js in <head> before the styles, light for everyone (owner 6/12
   // L293 (10/12/2026): hub-look.js changed again (the title of My list on gearworld.gr).
   assert.ok(HOME.includes('/hub-look.js?v=20261228-push1') && LIST.includes('/hub-look.js?v=20261228-push1'), 'new ?v= for the changed hub-look.js (L31)');
   assert.ok(head.indexOf('/theme.js?v=') < head.indexOf('/hub-v2.css?v='), 'before the styles: a light page never flashes dark');
-  assert.ok(head.indexOf('/hub-v2.css?v=20261217-app2') < head.indexOf('/hub-look.css?v=20261228-push1'), 'hub-look.css after hub-v2.css');
+  assert.ok(head.indexOf('/hub-v2.css?v=20261217-app2') < head.indexOf('/hub-look.css?v=20261229-menu1'), 'hub-look.css after hub-v2.css');
   const run = (stored) => {
     const attrs = {};
     const meta = { content: '#08111f', setAttribute(k, v) { this[k] = v; } };
