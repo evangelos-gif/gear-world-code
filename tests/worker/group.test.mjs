@@ -289,15 +289,16 @@ test('L152: the world map and the close-up of Europe: shapes from the repo, blue
   for (const cc of COUNTRY_CODES) assert.ok(map.includes(`<a href="/countries/${cc.toLowerCase()}/" tabindex="-1"><title>${countryName(cc)}: `), `${cc}: a link with its words`);
   // Words for each colour, and the colour from the numbers: the UK 858 (m1), Belgium 1,078 (m2), and every other country
   // the worldwide retailer (48 products, m1); orange around the coming countries.
-  for (const words of ['30,000 products or more', '10,000 to 29,999 products', '1,000 to 9,999 products', 'Fewer than 1,000 products', 'No products yet',
+  for (const words of ['80,000 products or more', '30,000 to 79,999 products', '10,000 to 29,999 products', '1,000 to 9,999 products', 'Fewer than 1,000 products', 'No products yet',
     'Coming: retailers approved, products being added']) assert.ok(map.includes(`</span>${words}</li>`), words);
   assert.match(map, /<a href="\/countries\/be\/" tabindex="-1"><title>Belgium: 1,078 products from 3 retailers\. More retailers coming: approved, products being added\.<\/title><path class="m2 mp mc" d="/);
   assert.match(map, /<a href="\/countries\/gb\/" tabindex="-1"><title>United Kingdom: 858 products from 6 retailers\.<\/title><path class="m1 mp" d="/);
   assert.ok(!/Open:|To open|Shows all/.test(map), 'L155: the map titles do not say open or closed');
   assert.match(map, /<path class="m1" d="[^"]+"><title>Brazil: every other country, 48 products from a retailer that delivers worldwide\.<\/title><\/path>/);
-  const big = { ...stats, countries: { ...stats.countries, GB: { ...stats.countries.GB, products: 30000 }, DE: { ...stats.countries.DE, products: 12000 }, FR: { ...stats.countries.FR, products: 0, retailers: 0 } }, worldwide: { products: 0, retailers: 0 } };
+  const big = { ...stats, countries: { ...stats.countries, GB: { ...stats.countries.GB, products: 80000 }, IE: { ...stats.countries.IE, products: 79999 }, DE: { ...stats.countries.DE, products: 12000 }, FR: { ...stats.countries.FR, products: 0, retailers: 0 } }, worldwide: { products: 0, retailers: 0 } };
   const bigMap = groupPage(site, big, 'GB');
-  assert.match(bigMap, /<title>United Kingdom: 30,000 products[^<]*<\/title><path class="m4 mp"/);
+  assert.match(bigMap, /<title>United Kingdom: 80,000 products[^<]*<\/title><path class="m5 mp"/);
+  assert.match(bigMap, /<title>Ireland: 79,999 products[^<]*<\/title><path class="m4 mp/);
   assert.match(bigMap, /<title>Germany: 12,000 products[^<]*<\/title><path class="m3 mp mc"/);
   assert.match(bigMap, /<title>France: no products yet\.[^<]*<\/title><path class="m0 mp mc"/);
   assert.match(bigMap, /<path class="m0" d="[^"]+"><title>Brazil: no products yet\.<\/title>/);
@@ -316,7 +317,7 @@ test('L152: the world map and the close-up of Europe: shapes from the repo, blue
     const h = hue(hex);
     assert.ok(h === 'grey' || (h >= 195 && h <= 225) || (h >= 20 && h <= 40), `${hex}: blue, orange or grey (${h})`);
   }
-  for (const c of ['m0', 'm1', 'm2', 'm3', 'm4']) {
+  for (const c of ['m0', 'm1', 'm2', 'm3', 'm4', 'm5']) {
     const fill = (block.match(new RegExp(`\\.gmap-svg \\.${c} \\{ fill: (#[0-9a-f]{6}); \\}`)) || [])[1];
     assert.ok(fill && block.includes(`.sw.${c} { background: ${fill};`), `${c}: the same colour on the map and in the legend`);
   }
@@ -328,7 +329,7 @@ test('L152: the world map and the close-up of Europe: shapes from the repo, blue
     const [r, g, b] = [1, 3, 5].map(i => f(parseInt(hex.slice(i, i + 2), 16) / 255));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  const fills = ['m0', 'm1', 'm2', 'm3', 'm4'].map(c => block.match(new RegExp(`\\.gmap-svg \\.${c} \\{ fill: (#[0-9a-f]{6}); \\}`))[1]);
+  const fills = ['m0', 'm1', 'm2', 'm3', 'm4', 'm5'].map(c => block.match(new RegExp(`\\.gmap-svg \\.${c} \\{ fill: (#[0-9a-f]{6}); \\}`))[1]);
   for (let i = 1; i < fills.length; i++) assert.ok((lum(fills[i]) + 0.05) / (lum(fills[i - 1]) + 0.05) >= 1.5, `${fills[i - 1]} -> ${fills[i]}: lighter by 1.5 or more`);
   // Orange wins over the grey outline of a coming country with no products yet.
   assert.ok(block.indexOf('.gmap-svg path.mc, .gmap-svg circle.mc {') > block.indexOf('.gmap-svg path.m0, .gmap-svg circle.m0 {'));

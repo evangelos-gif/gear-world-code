@@ -83,10 +83,11 @@ p { margin: 0 0 1em; }
 .gmap-svg path, .gmap-svg circle { stroke: var(--deep); stroke-width: .6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .gmap-svg .m0 { fill: #2a2e35; }
 .gmap-svg path.m0, .gmap-svg circle.m0 { stroke: #4a5160; }
-.gmap-svg .m1 { fill: #2a5a92; }
-.gmap-svg .m2 { fill: #3a86cc; }
-.gmap-svg .m3 { fill: #7cc0f4; }
-.gmap-svg .m4 { fill: #cfeaff; }
+.gmap-svg .m1 { fill: #265488; }
+.gmap-svg .m2 { fill: #3375b8; }
+.gmap-svg .m3 { fill: #4f9fe0; }
+.gmap-svg .m4 { fill: #88c7f5; }
+.gmap-svg .m5 { fill: #dbf0ff; }
 .gmap-svg path.mc, .gmap-svg circle.mc { stroke: #ff9a3c; stroke-width: 2px; }
 .gmap-svg .mp { cursor: pointer; }
 .gmap-h { margin: 14px 0 6px; color: var(--text-2); font-size: .9rem; font-weight: 600; }
@@ -96,10 +97,11 @@ p { margin: 0 0 1em; }
 .legend li { display: inline-flex; align-items: center; gap: 8px; }
 .sw { display: inline-block; width: 20px; height: 13px; border: 1px solid var(--line); border-radius: 3px; }
 .sw.m0 { background: #2a2e35; border-color: #4a5160; }
-.sw.m1 { background: #2a5a92; }
-.sw.m2 { background: #3a86cc; }
-.sw.m3 { background: #7cc0f4; }
-.sw.m4 { background: #cfeaff; }
+.sw.m1 { background: #265488; }
+.sw.m2 { background: #3375b8; }
+.sw.m3 { background: #4f9fe0; }
+.sw.m4 { background: #88c7f5; }
+.sw.m5 { background: #dbf0ff; }
 .sw.mc { background: transparent; border: 2px solid #ff9a3c; }
 .cstate { color: var(--text); font-size: .88rem; }
 .cstate.open { color: #cfeaff; font-weight: 700; }
