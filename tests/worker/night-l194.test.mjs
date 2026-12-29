@@ -47,7 +47,7 @@ test('L194: the new shops are set up and shown only where they deliver', () => {
   assert.equal(op.retailer, 'Oponytanio PL'); assert.equal(op.tyreBracket, true); assert.deepEqual(op.categoryMap, { tyres: 'tyres-wheels' });
   assert.deepEqual(agw.deliversTo.retailers['Oponytanio PL'], ['PL']);
   const rf = sources('tgw').find(s => s.advertiserId === 20160);
-  assert.equal(rf.retailer, 'refurbed NL'); assert.equal(rf.condition, 'refurbished'); assert.equal(rf.maxProducts, 20000);
+  assert.equal(rf.retailer, 'refurbed NL'); assert.equal(rf.condition, 'refurbished'); assert.equal(rf.maxProducts, 50000);
   assert.deepEqual(rf.denyPaths, ['desktopcomputers']);
   assert.deepEqual(tgw.deliversTo.retailers['refurbed NL'], ['NL', 'BE']);
   assert.equal(tgw.deliversTo.languages['refurbed NL'], 'nl');

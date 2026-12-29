@@ -1,0 +1,269 @@
+{
+ "_comment": "L394 (chat 3, 29 Dec 2026; the owner: «να μην αφήνουμε προϊόντα έξω και μισά feeds»): the fresh feeds of joined Awin shops that no rules file reads, and why. waiting: a wave L2 after Wed 30 Dec 2026. The shops with a reason in an earlier list (wave-*.json) are repeated here only when that reason no longer holds.",
+ "waiting": [
+  {
+   "retailer": "Kastner & Oehler DE/AT",
+   "network": "awin",
+   "id": 13643,
+   "site": "wgw,mgw,kgw",
+   "why": "114,668 rows, fashion; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "IT-Supplies (UK)",
+   "network": "awin",
+   "id": 132332,
+   "site": "tgw",
+   "why": "287,885 rows, at most 50,000; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "The Happy Puzzle Company",
+   "network": "awin",
+   "id": 72473,
+   "site": "kgw",
+   "why": "the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Kentfaith US",
+   "network": "awin",
+   "id": 90079,
+   "site": "tgw",
+   "why": "camera filters, tripods and bags; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Keycense UK",
+   "network": "awin",
+   "id": 114404,
+   "site": "to be decided",
+   "why": "the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Cosori UK",
+   "network": "awin",
+   "id": 119831,
+   "site": "hgw",
+   "why": "14 rows; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Sunsy DE/AT",
+   "network": "awin",
+   "id": 131739,
+   "site": "to be decided",
+   "why": "the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "sikaic US",
+   "network": "awin",
+   "id": 127601,
+   "site": "to be decided",
+   "why": "the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Stattics UK",
+   "network": "awin",
+   "id": 61197,
+   "site": "mgw",
+   "why": "men's jewellery; check first that it is not live already; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Leguano DE",
+   "network": "awin",
+   "id": 15155,
+   "site": "wgw,mgw",
+   "why": "barefoot shoes: refused for SGW, never tried on WGW and MGW; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Nadula US",
+   "network": "awin",
+   "id": 30009,
+   "site": "wgw",
+   "why": "wigs: Women's Gear World has a wigs section now; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Sunber Hair US",
+   "network": "awin",
+   "id": 30171,
+   "site": "wgw",
+   "why": "wigs; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Klaiyi Hair US",
+   "network": "awin",
+   "id": 30175,
+   "site": "wgw",
+   "why": "wigs; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Bazta NL",
+   "network": "awin",
+   "id": 38874,
+   "site": "hgw,kgw",
+   "why": "a variety store, needs its own filter; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Bazta BE",
+   "network": "awin",
+   "id": 38872,
+   "site": "hgw,kgw",
+   "why": "a variety store, needs its own filter; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  },
+  {
+   "retailer": "Horse Shop DE",
+   "network": "awin",
+   "id": 21169,
+   "site": "sgw",
+   "why": "no riding section; needs its own rules; the rules need its feed file, which is on the owner's laptop (GW_AWIN_BULK_ARCHIVE); the laptop was not connected on 29 Dec 2026"
+  }
+ ],
+ "out": [
+  {
+   "retailer": "Dream Pairs US",
+   "network": "awin",
+   "id": 76022,
+   "why": "already live from CJ 6258731 (WGW, MGW, KGW): the same shop and products"
+  },
+  {
+   "retailer": "Vistaexpert UK",
+   "network": "awin",
+   "id": 66632,
+   "why": "already live from Adtraction 1840836743"
+  },
+  {
+   "retailer": "OpticsPlanet US",
+   "network": "awin",
+   "id": 46059,
+   "why": "586,090 rows with weapon accessories"
+  },
+  {
+   "retailer": "AliExpress US",
+   "network": "awin",
+   "id": 6378,
+   "why": "marketplace"
+  },
+  {
+   "retailer": "The Twister Group US",
+   "network": "awin",
+   "id": 4009,
+   "why": "112,323 rows, not looked into yet: decide with the feed"
+  },
+  {
+   "retailer": "eManualOnline",
+   "network": "awin",
+   "id": 88607,
+   "why": "manuals to download (books)"
+  },
+  {
+   "retailer": "123pneus.fr",
+   "network": "awin",
+   "id": 7235,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "motopneucity PT",
+   "network": "awin",
+   "id": 10522,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "moto-pneumatici.it",
+   "network": "awin",
+   "id": 9821,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "mprengas-online FI",
+   "network": "awin",
+   "id": 9028,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "MotorradreifenDirekt.ch",
+   "network": "awin",
+   "id": 10670,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "Sedusia CH",
+   "network": "awin",
+   "id": 19024,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "Grandado DK",
+   "network": "awin",
+   "id": 20573,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "Spartoo SI",
+   "network": "awin",
+   "id": 27167,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "mcdaekonline DK",
+   "network": "awin",
+   "id": 8800,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "mcdackonline SE",
+   "network": "awin",
+   "id": 8894,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "8wines UK",
+   "network": "awin",
+   "id": 106707,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "CigBest",
+   "network": "awin",
+   "id": 97767,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "VapeSourcing",
+   "network": "awin",
+   "id": 97993,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "VapeNears",
+   "network": "awin",
+   "id": 68590,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "RELX",
+   "network": "awin",
+   "id": 82289,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "THC Natural Line DE",
+   "network": "awin",
+   "id": 129139,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "Simply Supplements FR",
+   "network": "awin",
+   "id": 7438,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "Taztycandy",
+   "network": "awin",
+   "id": 117075,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "Cadbury Gifts Direct",
+   "network": "awin",
+   "id": 736,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  }
+ ]
+}

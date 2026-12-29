@@ -77,7 +77,7 @@ test('L171: Home and Garden shops: the site\'s own subcategories, parts and samp
   assert.equal(gv('Rattan Nightstand, Side Table with Storage, Modern Boho End Table', 'Furniture'), 'hgw Furniture > Bedside Table');
   assert.match(gv('36" × 36" Forklift Safety Cage, 1800 lb Foldable Steel Man Basket', 'Furniture'), /^out:/);
   assert.match(gv('Two Piece Toilet Elongated ADA 17.5" Height, Side Press Flush', 'Bathrooms & Accessories'), /^out:/);
-  assert.match(gv('Garvee 12000 BTU Window Air Conditioner With Wi-fi', ''), /not one our sites show/, 'no group: left out');
+  assert.match(gv('Garvee 12000 BTU Window Air Conditioner With Wi-fi', ''), /^out: no home place/, 'no group: placed by the name alone, or left out (L394)');
   assert.equal(gv('Outdoor Light Blue & White 9x12 Rug – Reversible Medallion Pattern', 'Garden'), 'ggw Garden Furniture & Outdoor Living > Cushions & rugs', 'a rug, not a light');
   assert.equal(rules['garvee-us'].RULES.maxPerSubcategory, 60);
   const ao = (name, cat) => place('aosom-us', name, { feedCategory: cat });

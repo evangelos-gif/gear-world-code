@@ -10,6 +10,7 @@ import { basename, join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readCsvRecords, cleanText, parsePrice } from './tgw-import-plan.mjs';
 import { networkOf } from './network-links.mjs';
+import { groupLimit, shopLimit } from './import-rules/lib/limits.mjs';
 import { realImage, extraImages, encodeImages, EXTRA_IMAGE_COLUMNS } from '../src/lib/photos.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -474,7 +475,8 @@ export async function planLegacyImport({ archive, retailer, outDir, now = new Da
   // of the site ({ 'Home Decor': 60 }), so a big shop never takes a category of an older site over its 20,000 (Westwing on
   // HGW: its 5 countries would have taken "Home Decor" from 14,780 to ~29,400). The other categories keep maxPerSubcategory.
   const capIn = R.maxPerSubcategoryIn || {};
-  const capOf = cat => (Number(capIn[cat]) > 0 ? Number(capIn[cat]) : R.maxPerSubcategory);
+  // Since 29 Dec 2026 (lessons L394) lib/limits.mjs decides: only marketplaces and three very big shops keep their own limit.
+  const capOf = cat => groupLimit(R.key, Number(capIn[cat]) > 0 ? Number(capIn[cat]) : R.maxPerSubcategory);
   if (R.maxPerSubcategory > 0 || Object.keys(capIn).length) for (const s of R.sites) {
     const groups = new Map();
     for (const p of accepted[s]) { const k = `${p.site_category}|${p.subcategory}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); }
@@ -488,6 +490,15 @@ export async function planLegacyImport({ archive, retailer, outDir, now = new Da
       for (const p of list) capFor.set(p, cap);
     }
     for (const p of accepted[s]) if (!keep.has(p)) reject({ name: p.feed_product_name, feedCategory: p.merchant_category, price: p.price }, `over the ${capFor.get(p)} cards per subcategory kept from this shop`);
+    accepted[s] = accepted[s].filter(p => keep.has(p));
+  }
+  // One shop never brings more than SHOP_MAX cards to one site (the owner, 15 Dec 2026), the same ones at every refresh.
+  const shopMax = shopLimit(R.key);
+  if (shopMax > 0) for (const s of R.sites) {
+    if (accepted[s].length <= shopMax) continue;
+    const order = [...accepted[s]].sort((a, b) => stableRank(a.awin_product_id) - stableRank(b.awin_product_id) || String(a.awin_product_id).localeCompare(String(b.awin_product_id)));
+    const keep = new Set(order.slice(0, shopMax));
+    for (const p of accepted[s]) if (!keep.has(p)) reject({ name: p.feed_product_name, feedCategory: p.merchant_category, price: p.price }, `over the ${shopMax} cards kept from one shop`);
     accepted[s] = accepted[s].filter(p => keep.has(p));
   }
   mkdirSync(outDir, { recursive: true });

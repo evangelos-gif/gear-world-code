@@ -9,6 +9,8 @@ const SRC = 'chat 3, 29 Dec 2026 (wave L1: Awin downloads of 29 Dec 2026 14:25)'
 export const WAVE_L = Object.freeze([
   { site: 'agw', retailer: 'reifen DE', countries: ['DE'], source: SRC },
   { site: 'bgw', retailer: 'moto-tyres.ie IE', countries: ['IE'], source: SRC },
+  { site: 'bgw', retailer: 'MotorradreifenDirekt DE', countries: ['DE'], source: SRC },
+  { site: 'bgw', retailer: 'MotorradreifenDirekt AT', countries: ['AT'], source: SRC },
   { site: 'bgw', retailer: 'Finbike NL', countries: ['NL'], source: SRC },
   { site: 'bgw', retailer: 'BurchdaBikes US', countries: ['US'], source: SRC },
   { site: 'sgw', retailer: 'Finbike NL', countries: ['NL'], source: SRC },

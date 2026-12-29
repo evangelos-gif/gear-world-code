@@ -55,7 +55,8 @@ export function classify({ name, feedCategory = '' }) {
     const g = ggwSub(gardenPlace(head, cat), full);
     return g ? { site: 'ggw', ...g, name: n } : { reject: 'no garden place for this name' };
   }
-  if (!HOME_GROUPS.test(cat)) return { reject: `Garvee group "${cat || 'none'}" is not one our sites show` };
+  // A row without a group (8,523 of 36,277 on 29 Dec 2026, L394) is placed by its name alone, or stays out.
+  if (cat && !HOME_GROUPS.test(cat)) return { reject: `Garvee group "${cat || 'none'}" is not one our sites show` };
   if (/floor mat|garage mat|anti-?fatigue|door ?mat|carpet tiles?|flooring|vinyl plank/i.test(full)) return { reject: 'floor mat or flooring' };
   if (OUTDOOR.test(head)) { const g = ggwSub(gardenPlace(head, cat), full); return g ? { site: 'ggw', ...g, name: n } : { reject: 'outdoor product with no garden place' }; }
   if (notHome(head)) return { reject: 'not a home product' };
