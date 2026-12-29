@@ -108,7 +108,9 @@ test('L361 (Blog · Άρθρα 23/12): the pictures of the articles (9 of L361, 
     'blog-allagi-dorou.jpg', 'blog-unwanted-gift-return.jpg', 'blog-unwanted-gift-scene.jpg',
     'blog-argies-pasxa-2027.jpg', 'blog-electric-blanket-cost.jpg', 'blog-electric-blanket-scene.jpg', 'blog-ilektriki-kouverta-revma.jpg',
     'blog-isothermika.jpg', 'blog-kettlebell-posa-kila.jpg', 'blog-thermals-base-layer.jpg', 'blog-thermals-scene.jpg',
-    'blog-walking-pad-scene.jpg', 'blog-walking-pad.jpg', 'blog-window-condensation-scene.jpg', 'blog-window-condensation.jpg'];
+    'blog-walking-pad-scene.jpg', 'blog-walking-pad.jpg', 'blog-window-condensation-scene.jpg', 'blog-window-condensation.jpg',
+    'blog-afygrantiras-posa-litra.jpg', 'blog-air-fryer-sausages-scene.jpg', 'blog-air-fryer-sausages.jpg', 'blog-cabin-bag-scene.jpg', 'blog-cabin-bag-size-2027.jpg', 'blog-jump-start-car.jpg',
+    'blog-jump-start-scene.jpg', 'blog-mpataria-aytokinitou.jpg', 'blog-mpiftekia-air-fryer.jpg', 'blog-winter-duvet-scene.jpg', 'blog-winter-duvet-tog.jpg', 'blog-xeiraposkevi-2027.jpg'];
   for (const n of names) {
     const b = readFileSync(`${PUB}/${n}`);
     assert.ok(allow.includes(n), `${n}: allowed`);
