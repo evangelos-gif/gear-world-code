@@ -1,13 +1,13 @@
 // Stylevana (Awin advertiser 25546, «Stylevana DE», feed 62319, stylevana.com/de_DE, euros) on Women's Gear World
 // (wave L1, chat 3, 29 Dec 2026, lessons L393; the owner, 29 Dec 2026: «ετοίμασε ένα import για όλα, δεν θέλω να μείνει τίποτα»).
 // Waited since 1 Dec 2026 (wave E: «beauty: Women's Gear World waits»). Feed of 29 Dec 2026: 23,035 rows, all in stock: Korean and Japanese
-// beauty, German Google folders. The folder places each row in WGW's own beauty groups (as Salontopper NL); at most
-// 2,000 per group. Food supplements, medicine, mouth care, baby and pet care, and rows without a beauty folder stay out. The second
+// beauty, German Google folders. The folder places each row in WGW's own beauty groups (as Salontopper NL). No limit per
+// group (the owner, 29 Dec 2026: «βγάλε το όριο μόνο στο Stylevana»; 30,000 is above the whole feed). Food supplements, medicine, mouth care, baby and pet care, and rows without a beauty folder stay out. The second
 // feed (102800) has the same products. Germany only (sites/_shared/wave-l.js).
 import { rulesOf, shopOf, noSale, clean } from './lib/wave-a.mjs';
 
 export const RULES = rulesOf({ key: 'wl-stylevana-de', advertiserId: 25546, retailer: 'Stylevana DE', currency: 'EUR',
-  shop: shopOf('stylevana.com'), sites: ['wgw'], minPrice: 5, maxPrice: 400, maxPerSubcategory: 2000 });
+  shop: shopOf('stylevana.com'), sites: ['wgw'], minPrice: 5, maxPrice: 400, maxPerSubcategory: 30000 });
 export function feedFiles(archive) { return [`${archive}/AWIN_25546_62319.csv.gz`]; }
 export const displayName = name => noSale(clean(name)).trim();
 const P = [

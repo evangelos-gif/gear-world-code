@@ -75,3 +75,8 @@ test('L393: scheppach: machines by folder, no B-Ware, no accessories; Emma: no r
   assert.equal(o('Steel Polo Shirt', 'Belstaff', 'Polo Shirt').subcategory, 'Polo Shirts');
   assert.ok(o('Stripe Jersey Short', 'Kenzo Kids', 'Shorts').reject && o('Tweed Blazer', 'BCBG', 'Jackets - Casual').reject);
 });
+
+test('L393: Stylevana DE has no limit per group (the owner, 29 Dec 2026); reifen DE keeps the 50,000 of 15 Dec', () => {
+  assert.ok(rules['wl-stylevana-de'].RULES.maxPerSubcategory >= 30000);
+  assert.equal(sources('agw').find(s => s.retailer === 'reifen DE').maxProducts, 50000);
+});
