@@ -22,7 +22,7 @@ export const GR_PAGE_SITES = {
   zgw: "petsgearworld.com"
 };
 export const GR_GIFT_MIN = 8;
-export const GR_GIFT_MAX = 12;
+export const GR_GIFT_MAX = 14; // 14 (L390, 29 Dec 2026): GR added the 3 products of the posts to fotis and giannis
 // 48 (13 Dec 2026): GR's week of 14-20 Dec has 42 products (videos, Stories, the PlayStation of Wednesday).
 // 96 (L351, 21 Dec 2026): GR's week of 21-27 Dec has 91 (Reels, TikTok, Shorts, name-day cards, carousels).
 // 100 (L381, 26 Dec 2026): with GR's changes of 25 and 26 Dec the week of 21-27 Dec has 99.
@@ -36,7 +36,7 @@ export const GR_VIDEO_MAX = 100;
 export const GR_VIDEO_WEEKS = GR_VIDEO_WEEKS_LIST;
 // A name-day page: slug (Latin letters, the address), name (as in the title, genitive: «Βασίλη»), day (as said in Greek:
 // «1 Ιανουαρίου»), title, description (≤ 155 characters, for Google), intro (GR's own text, not a translation) and
-// 8-12 items as above; optional h1 (the heading, when the title says more, e.g. the date), choose (GR's tips, «Πώς να
+// 8-14 items as above; optional h1 (the heading, when the title says more, e.g. the date), choose (GR's tips, «Πώς να
 // διαλέξεις») and wishes (GR's wishes; «Για τη Βασιλική: «…»» keeps its label, the copy button copies the wish only).
 // A page with no intro or fewer than 8 items is not published (no address, not in the map).
 export const GR_GIFT_PAGES = GR_GIFT_PAGES_LIST;
@@ -252,7 +252,7 @@ const GR_STYLE = `<style>
 // The share picture of gearworld.gr (1200×630, L302 og): a page whose first product has no picture shows it.
 export const GR_OG_IMAGE = "/og-gr.jpg";
 // The cached copies of these pages (one an hour) are kept under this version: a new one with every change of the page.
-export const GR_PAGE_CACHE_VERSION = "20261227-l381";
+export const GR_PAGE_CACHE_VERSION = "20261229-l390";
 // «Για τη Βασιλική: «Χρόνια πολλά…»» -> label «Για τη Βασιλική», wish «Χρόνια πολλά…» (the copy button copies the wish).
 export function splitWish(text) {
   let t = String(text || "").normalize("NFC").trim().replace(/^«\s*/, "").replace(/\s*»$/, "");
