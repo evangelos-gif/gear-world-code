@@ -1,0 +1,195 @@
+{
+  "_comment": "Wave L1 (chat 3, 29 Dec 2026, lessons L393): the approved shops that stay out of the import of Wed 30 Dec 2026 and why, so nothing is silently left (L253). The shops that go in: tools/massive/wave-l1-1230.txt and sites/_shared/wave-l.js.",
+  "out": [
+    {
+      "retailer": "HOMEBODY",
+      "network": "awin",
+      "id": 124490,
+      "why": "approved 29 Dec 2026; Awin last refreshed its feed on 15 May 2026 (L238)"
+    },
+    {
+      "retailer": "Simpure",
+      "network": "awin",
+      "id": 78966,
+      "why": "approved 28 Dec 2026; feed refreshed 15 May 2026 (L238); mostly replacement water filters"
+    },
+    {
+      "retailer": "Irish Pure DE",
+      "network": "awin",
+      "id": 69568,
+      "why": "approved 28 Dec 2026; 31 rows, feed refreshed 15 May 2026 (L238)"
+    },
+    {
+      "retailer": "Majestic Pet Products",
+      "network": "awin",
+      "id": 84399,
+      "why": "feed refreshed 15 May 2026 (L238)"
+    },
+    {
+      "retailer": "Snowcityshop",
+      "network": "awin",
+      "id": 68118,
+      "why": "feed refreshed 26 Oct 2026 (L147)"
+    },
+    {
+      "retailer": "BurchdaBikes",
+      "network": "awin",
+      "id": 123118,
+      "why": "feeds refreshed 16 Nov and 15 May 2026 (L147); mostly e-bike spare parts"
+    },
+    {
+      "retailer": "Ulanzi",
+      "network": "awin",
+      "id": 79552,
+      "why": "feed refreshed 15 May 2026 (L238)"
+    },
+    {
+      "retailer": "Kuhn Rikon",
+      "network": "awin",
+      "id": 24368,
+      "why": "feed refreshed 17 Aug 2026 (L238)"
+    },
+    {
+      "retailer": "ChefsTemp",
+      "network": "awin",
+      "id": 82405,
+      "why": "feeds refreshed 17 Jul and 15 May 2026 (L238)"
+    },
+    {
+      "retailer": "9fuda.com",
+      "network": "awin",
+      "id": 101061,
+      "why": "feed refreshed 13 Dec 2026 (L147); almost half its rows are mugs with Disney and other characters (trademarks)"
+    },
+    {
+      "retailer": "H2O Athletics",
+      "network": "awin",
+      "id": 117961,
+      "why": "9 rows"
+    },
+    {
+      "retailer": "Kastner & Öhler CH",
+      "network": "awin",
+      "id": 22142,
+      "why": "prices in Swiss francs: no view in francs"
+    },
+    {
+      "retailer": "Gigasport CH",
+      "network": "awin",
+      "id": 22149,
+      "why": "prices in Swiss francs; Gigasport AT is live"
+    },
+    {
+      "retailer": "Horse Shop DE",
+      "network": "awin",
+      "id": 21169,
+      "why": "75,684 rows of riding gear: no riding section on Sporty Gear World (as in wave D)"
+    },
+    {
+      "retailer": "getdigital DE",
+      "network": "awin",
+      "id": 14854,
+      "why": "mostly T-shirts and gifts with film and game characters, English names cut in the feed: needs its own word list"
+    },
+    {
+      "retailer": "Misciano Paris",
+      "network": "awin",
+      "id": 117185,
+      "why": "folders are numbers and the shop is for France, which is not in the owner's list of 15 Dec 2026"
+    },
+    {
+      "retailer": "Finediam",
+      "network": "awin",
+      "id": 125248,
+      "why": "watches with broken names (\"Ceas Brbtesc\", \"at Nordstrom\"): the names must be checked first"
+    },
+    {
+      "retailer": "Manhattan Wardrobe Supply",
+      "network": "awin",
+      "id": 61485,
+      "why": "4,526 rows without folders (sewing, make-up, shoe laces): no clear site"
+    },
+    {
+      "retailer": "Engaged Media LLC",
+      "network": "awin",
+      "id": 90087,
+      "why": "magazine subscriptions: never on the sites"
+    },
+    {
+      "retailer": "Earkings NL",
+      "network": "awin",
+      "id": 114444,
+      "why": "mixed gadgets: no clear site (as in wave E)"
+    },
+    {
+      "retailer": "sportplus DE",
+      "network": "awin",
+      "id": 26121,
+      "why": "mostly spare parts of fitness machines (as in waves D and E)"
+    },
+    {
+      "retailer": "Wall Panels World",
+      "network": "rakuten",
+      "id": 54276,
+      "why": "wall panels and dado rails: no section on CGW or HGW"
+    },
+    {
+      "retailer": "Marshall Headphones",
+      "network": "cj",
+      "id": 4763187,
+      "why": "clothes, records and speakers in three currencies in one feed: needs its own filter"
+    },
+    {
+      "retailer": "Fabletics Europe",
+      "network": "cj",
+      "id": 6323253,
+      "why": "euros, Danish and Swedish crowns in one file, euro rows without their country: the delivery page first"
+    },
+    {
+      "retailer": "Stylevana (CJ)",
+      "network": "cj",
+      "id": 7819130,
+      "why": "Canadian dollars, Mexican and Peruvian money; Stylevana DE goes in from Awin"
+    },
+    {
+      "retailer": "Belle Fare",
+      "network": "cj",
+      "id": 7357345,
+      "why": "feed unchanged since January 2025 (L147)"
+    }
+  ],
+  "waiting": [
+    {
+      "retailer": "Glamup, EASYLONGER, LOVEVOOK, EROMMY (U-max)",
+      "network": "awin",
+      "waits": "approved 25-29 Dec 2026, no feed in the Awin list of 29 Dec 2026 14:25"
+    },
+    {
+      "retailer": "The Good Roll",
+      "network": "daisycon",
+      "id": 16425,
+      "waits": "its feed needs the Daisycon key of the GW-PC"
+    },
+    {
+      "retailer": "Ameco Home, Ameco Meble Biurowe",
+      "network": "webepartners",
+      "waits": "no webePartners feed downloaded yet"
+    },
+    {
+      "retailer": "BricoInn, Giglio, meubelo.nl, moebel24.at, Levi's EU, Workout Brands, Citadium FR and the other Daisycon shops of waves E and G",
+      "network": "daisycon",
+      "waits": "fresh downloads with the GW-PC's Daisycon key, then their rules"
+    },
+    {
+      "retailer": "Hygge Bikes, NinetyPercent",
+      "network": "rakuten",
+      "waits": "their catalogues come with the laptop's Rakuten download"
+    },
+    {
+      "retailer": "Cronjager",
+      "network": "awin",
+      "id": 98661,
+      "waits": "already on 4 sites: a refresh (tools/legacy-refresh.ps1), not an import"
+    }
+  ]
+}

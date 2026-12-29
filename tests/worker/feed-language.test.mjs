@@ -25,6 +25,7 @@ import { WAVE_G } from '../../sites/_shared/wave-g.js';
 import { WAVE_H } from '../../sites/_shared/wave-h.js';
 import { WAVE_J } from '../../sites/_shared/wave-j.js';
 import { WAVE_K } from '../../sites/_shared/wave-k.js';
+import { WAVE_L } from '../../sites/_shared/wave-l.js';
 
 const SITES = readdirSync('sites').filter(n => existsSync(`sites/${n}/site.config.js`) && existsSync(`sites/${n}/public/assets/site.js`));
 const config = {};
@@ -118,7 +119,9 @@ test('L165: the config check names a wrong feed language, one without its own co
     // + wave J (L288, sites/_shared/wave-j.js, tests/worker/wave-j-list.test.mjs): Gigasport, FitBalance, Trainershop, Padeldiscount on SGW.
     ...WAVE_J.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
     // + wave K1 (L288, sites/_shared/wave-k.js, tests/worker/wave-k-list.test.mjs): bruno banani DE on WGW and MGW.
-    ...WAVE_K.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
+    ...WAVE_K.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`),
+    // + wave L1 (L393, sites/_shared/wave-l.js, tests/worker/wave-l-list.test.mjs).
+    ...WAVE_L.filter(e => e.language).map(e => `${e.site} ${e.retailer} ${e.language}`)].sort());
 });
 
 test('L165: a feed in another language: only the countries that speak it, never the UK, the all view or Google', () => {

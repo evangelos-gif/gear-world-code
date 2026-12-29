@@ -90,7 +90,8 @@ const OWN_CODES = [['AGW', 'US'], ['HGW', 'DE'], ['HGW', 'US'], ['MGW', 'GR'], [
 // AGW 11 since wave J3 (L288, 11 Dec 2026): ATP Autoteile DE gives Germany a German view of its own.
 // CGW 10, HGW 11 and PGW 11 since 14 Dec 2026 (L320): Greece and Cyprus are open, each a view of its own where a
 // retailer delivers there (in one group where the same ones deliver to both: CGW, GGW, PGW).
-const GROUPS = { CGW: 9, AGW: 13, BGW: 11, GGW: 10, HGW: 14, KGW: 11, WGW: 13, TGW: 13, PGW: 13, MGW: 12, SGW: 12, ZGW: 10 };
+// BGW 12 since wave L1 (L393, 29 Dec 2026): moto-tyres.ie gives Ireland a view of its own.
+const GROUPS = { CGW: 9, AGW: 13, BGW: 12, GGW: 10, HGW: 14, KGW: 11, WGW: 13, TGW: 13, PGW: 13, MGW: 12, SGW: 12, ZGW: 10 };
 // L322 (15 Dec 2026): the six new open countries take the place of their language views and add their own.
 // WGW 13 with wave K1 (15 Dec 2026, L288): Ventis NL (the Netherlands only) and bruno banani DE (Germany only) split
 // NL from BE and DE from AT (limit 20, src/lib/visibility.js).

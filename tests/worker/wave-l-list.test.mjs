@@ -1,0 +1,77 @@
+// Wave L1 (chat 3, 29 Dec 2026, lessons L393): the delivery lines, the pairs file, the list of what stays out, and the rules.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { countryGroups, viewGroupLimit } from '../../src/lib/visibility.js';
+import { WAVE_L } from '../../sites/_shared/wave-l.js';
+import { LEGACY_NAME } from '../../sites/_shared/wave-a.js';
+
+const NEW_ENGINE = ['agw', 'bgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw'];
+const config = {};
+for (const s of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']) config[s] = (await import(`../../sites/${s}/site.config.js`)).default;
+const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
+const pairs = readFileSync('tools/massive/wave-l1-1230.txt', 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
+const rules = {};
+for (const k of new Set(pairs.map(p => p.split(':')[0]))) rules[k] = await import(`../../tools/import-rules/${k}.mjs`);
+
+test('L393: every pair has rules that list its site; a shop outside the UK has its delivery line there, a UK shop has none', () => {
+  for (const p of pairs) {
+    const [k, site] = p.split(':');
+    const R = rules[k].RULES;
+    assert.ok(R.sites.includes(site), p);
+    assert.match(R.retailer, LEGACY_NAME, p);
+    const line = WAVE_L.find(l => l.site === site && l.retailer === R.retailer);
+    if (R.currency === 'GBP') assert.ok(!line, `${p}: the default is GB`);
+    else {
+      assert.deepEqual(line && line.countries, R.currency === 'USD' ? ['US'] : ['DE'], p);
+      assert.equal(line.language, R.currency === 'USD' ? undefined : 'de', p);
+    }
+  }
+});
+
+test('L393: every line is live in deliversTo, a new-engine shop is approved in sources.json, no site passes its view groups', () => {
+  for (const l of WAVE_L) {
+    assert.deepEqual(config[l.site].deliversTo.retailers[l.retailer], [...l.countries], `${l.site} ${l.retailer}`);
+    if (NEW_ENGINE.includes(l.site)) assert.ok(sources(l.site).some(s => s.retailer === l.retailer && s.approved), `${l.site} ${l.retailer}`);
+    else assert.ok(pairs.some(p => p.endsWith(`:${l.site}`) && rules[p.split(':')[0]].RULES.retailer === l.retailer), `${l.site} ${l.retailer}`);
+  }
+  for (const s of Object.keys(config)) assert.ok(countryGroups(config[s]).list.length <= viewGroupLimit(s), `${s}: view groups`);
+  assert.ok(sources('tgw').some(s => s.retailer === 'EcoFlow UK' && s.approved && s.currency === 'GBP'));
+});
+
+test('L393: whatever stays out has its reason', () => {
+  assert.ok(existsSync('tools/massive/wave-l1-1230.json'));
+  const d = JSON.parse(readFileSync('tools/massive/wave-l1-1230.json', 'utf8'));
+  for (const x of d.out) assert.ok(x.retailer && x.id && x.why.length > 5, x.retailer);
+  for (const x of d.waiting) assert.ok(x.retailer && x.waits.length > 10, x.retailer);
+});
+
+test('L393: HANRO: the article number says men or women, stock_status decides, not in_stock', () => {
+  const c = (name, info) => rules['wl-hanro-de'].classify({ name, info });
+  assert.equal(c('Cotton Superior Briefs | white 073085-070101', { type: 'Slip', stock: 'in stock' }).site, 'mgw');
+  assert.equal(c('Moments Soft Cup Bra | summer sand 071465-072811', { type: 'Soft BH', stock: 'in stock' }).site, 'wgw');
+  assert.equal(c('Satin Deluxe Bodydress 85cm | golden cumin 073692-072803', { type: 'Unterkleid', stock: 'in stock' }).site, 'wgw', 'a dress with a men\'s number');
+  assert.equal(c('Moments Soft Cup Bra | summer sand 071465-072811', { stock: 'out of stock' }).reject, 'sold out (stock_status)');
+  const p = c('Cotton Silk S/SLV Nightdress 90cm | white 074814-070101', { stock: 'in stock' });
+  assert.deepEqual([p.site, p.subcategory, p.name], ['wgw', 'Nightwear', 'Cotton Silk Short-Sleeved Nightdress 90cm, white']);
+});
+
+test('L393: Easylife: one card per page (parent_product_id is a folder), never health or adult items', () => {
+  const R = rules['wl-easylife-uk'];
+  const row = { merchant_deep_link: 'https://www.easylife.co.uk/product/desk-lamp/1?channable=x', parent_product_id: '0' };
+  assert.equal(R.productKey(k => row[k]), 'https://www.easylife.co.uk/product/desk-lamp/1');
+  for (const [name, feedCategory] of [['CBD Gummies x5', ''], ['Rose Petal Clitoral Vibrator', '0'], ['Vital Leg', 'Health & Wellbeing > Mobility'], ['Everyday Prostate (60 Capsules)', 'Wellness'], ['Rollator - Standard', '']]) {
+    assert.ok(R.classify({ name, feedCategory }).reject, name);
+  }
+  assert.equal(R.classify({ name: 'Jacquard sofa covers Brown-2 Seater', feedCategory: 'Household & Home > Soft Furnishings' }).subcategory, 'Sofa Cover');
+});
+
+test('L393: scheppach: machines by folder, no B-Ware, no accessories; Emma: no refurbished; Oxygen: menswear brands only', () => {
+  const s = (name, feedCategory) => rules['wl-scheppach-de'].classify({ name, feedCategory: `Shopportal > Produkte > ${feedCategory}` });
+  assert.deepEqual([s('Bandsäge HBS261', 'Heimwerker > Sägen > Bandsägen').site, s('Benzin-Rasenmäher MP132', 'Garten & Hof > Rasenmäher > Benzin-Rasenmäher').site], ['cgw', 'ggw']);
+  assert.ok(s('Kompressor HC30', 'B-Ware').reject && s('Staubbeutel', 'Zubehörartikel > Reinigungstechnik').reject);
+  assert.ok(rules['wl-emma-uk'].classify({ name: 'Emma Refurbished Original Mattress Double 135x190' }).reject);
+  const o = (name, brand, feedCategory) => rules['wl-oxygen-uk'].classify({ name, feedCategory, info: { brand } });
+  assert.equal(o('Steel Polo Shirt', 'Belstaff', 'Polo Shirt').subcategory, 'Polo Shirts');
+  assert.ok(o('Stripe Jersey Short', 'Kenzo Kids', 'Shorts').reject && o('Tweed Blazer', 'BCBG', 'Jackets - Casual').reject);
+});
