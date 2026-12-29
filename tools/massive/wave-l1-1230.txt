@@ -1,7 +1,7 @@
 # Wave L1 (chat 3, 29 Dec 2026, lessons L393): the shops we had and had not listed (Awin list and downloads of 29 Dec 2026
-# 14:25; Rakuten 45460 and 45162). Import Wed 30 Dec 2026 20:00 on the GW-PC. The lines of sites/_shared/wave-l.js must be live
+# 14:25; Rakuten 45460, 45162, 45032 and 54132, 14:36). Import Wed 30 Dec 2026 20:00 on the GW-PC. The lines of sites/_shared/wave-l.js must be live
 # first (L165, L194): the command runs WITHOUT -NoUpdates. New-engine shops: -Sites agw:10719, bgw:10578, bgw:120301,
-# sgw:120301, sgw:25715, tgw:51797, tgw:97025, pgw:74296. Dry runs of 29 Dec 2026: about 84,000 cards in all.
+# sgw:120301, sgw:25715, sgw:54132, tgw:51797, tgw:97025, pgw:74296. Dry runs of 29 Dec 2026: about 84,000 cards in all.
 # Bern Helmets (Awin 111548, suspended 29 Dec 2026) is marked closed: the SGW import hides its 67 cards (L225).
 # What stays out and why: tools/massive/wave-l1-1230.json.
 wl-scheppach-de:cgw         # scheppach DE (Awin 18306): workshop and site machines (300; Germany only)
@@ -15,5 +15,6 @@ wl-easylife-uk:hgw          # Easylife (Awin 6396): sofa covers, rugs, small hom
 wl-ritconcept-uk:hgw        # Rit Concept (Awin 131305): sofas, tables, chairs, desks (702)
 wl-emma-uk:hgw              # Emma UK (Awin 19790): mattresses, beds, bed linen (176)
 wl-andkeep-uk:hgw           # And Keep (Awin 21291): plastic-free kitchen and home (81)
-wl-estella-uk:wgw           # Estella Bartlett (Rakuten 45162): jewellery, purses (782)
-wl-oxygen-uk:mgw            # Oxygen Clothing (Rakuten 45460): menswear brands (2,712)
+wl-estella-uk:wgw           # Estella Bartlett (Rakuten 45162): jewellery, purses (857)
+wl-oxygen-uk:mgw            # Oxygen Clothing (Rakuten 45460): menswear brands (2,553)
+wl-ninetypercent-uk:wgw     # Ninety Percent (Rakuten 45032): women's tops, dresses, trousers (175)

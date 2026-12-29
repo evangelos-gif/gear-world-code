@@ -197,7 +197,7 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Wave K4 (chat 3, 19 Dec 2026, L341): Addmotor US, electric bikes in US dollars (US only).
     'Addmotor US',
     // Wave L1 (chat 3, 29 Dec 2026, L393): Eskute DE, electric bikes; Finbike NL, electric bikes.
-    'Eskute DE', 'Finbike NL']);
+    'Eskute DE', 'Finbike NL', 'Hygge Bikes']);
   assert.equal(src.find(s => s.retailer === 'VEVOR').approved, false);
   for (const r of ['Coes', 'Joybuy']) assert.equal(src.find(s => s.retailer === r).sectionHints, false, r);
   // Sport-only shops (Beyond Shakers, Bern Helmets, Fitness Options: 8 Nov 2026) need no sport sections.
