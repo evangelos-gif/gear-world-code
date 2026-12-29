@@ -128,7 +128,8 @@ const WORDS_IN = {
   CGW: UK_ONLY(CODES(12)), GGW: UK_ONLY(CODES(11)), BGW: UK_ONLY(CODES(12)),
   WGW: { GR: CODES(5), ...UK_ONLY(BOTH(12)) }, MGW: { GR: CODES(3), ...UK_ONLY(CODES(12)) },
   // L383 (27 Dec 2026): ARIEL Bath US NEWYEAR5, the first code of HGW's US view.
-  HGW: { DE: CODES(3), US: ONE, ...UK_ONLY(BOTH(16)) }, AGW: { US: ONE, ...UK_ONLY(CODES(9)) },
+  // 28 Dec 2026 (offers #215): AutoPartsToys US NEWYEAR5, the second code of AGW's US view.
+  HGW: { DE: CODES(3), US: ONE, ...UK_ONLY(BOTH(16)) }, AGW: { US: CODES(2), ...UK_ONLY(CODES(9)) },
   TGW: { ...Object.fromEntries(ESR.map(c => [c, ONE])), ...UK_ONLY(BOTH(9)) }, PGW: UK_ONLY(BOTH(8)),
   ZGW: { US: ONE, ...UK_ONLY(CODES(9)) }, KGW: { US: ONE, GR: ONE, ...UK_ONLY(BOTH(11)) },
   SGW: { DE: CODES(2), ...UK_ONLY(CODES(7)) }
