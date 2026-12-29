@@ -142,7 +142,7 @@
 }
 @media (max-width:620px){
   .gwh3-navrow .main-nav{gap:6px;}
-  .gwh3-navrow .main-nav a{min-height:38px;padding:0 10px;font-size:13px;}
+  .gwh3-navrow .main-nav a{padding:0 10px;font-size:13px;}
 }
 @media (max-width:979px){
   .gwh2-top-grid .hero-copy{display:contents;}
