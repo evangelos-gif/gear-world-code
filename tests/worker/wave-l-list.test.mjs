@@ -10,7 +10,7 @@ const NEW_ENGINE = ['agw', 'bgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw'];
 const config = {};
 for (const s of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']) config[s] = (await import(`../../sites/${s}/site.config.js`)).default;
 const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
-const pairs = readFileSync('tools/massive/wave-l1-1230.txt', 'utf8').split(/\r?\n/).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
+const pairs = ['wave-l1-1230', 'wave-l2-1231'].flatMap(f => readFileSync(`tools/massive/${f}.txt`, 'utf8').split(/\r?\n/)).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
 const rules = {};
 for (const k of new Set(pairs.map(p => p.split(':')[0]))) rules[k] = await import(`../../tools/import-rules/${k}.mjs`);
 
@@ -23,7 +23,7 @@ test('L393: every pair has rules that list its site; a shop outside the UK has i
     const line = WAVE_L.find(l => l.site === site && l.retailer === R.retailer);
     if (R.currency === 'GBP') assert.ok(!line, `${p}: the default is GB`);
     else {
-      assert.deepEqual(line && line.countries, R.currency === 'USD' ? ['US'] : ['DE'], p);
+      assert.deepEqual(line && line.countries, R.currency === 'USD' ? ['US'] : [/ AT$/.test(R.retailer) ? 'AT' : 'DE'], p);
       assert.equal(line.language, R.currency === 'USD' ? undefined : 'de', p);
     }
   }
@@ -79,4 +79,34 @@ test('L393: scheppach: machines by folder, no B-Ware, no accessories; Emma: no r
 test('L393: Stylevana DE has no limit per group (the owner, 29 Dec 2026); reifen DE keeps the 50,000 of 15 Dec', () => {
   assert.ok(rules['wl-stylevana-de'].RULES.maxPerSubcategory >= 30000);
   assert.equal(sources('agw').find(s => s.retailer === 'reifen DE').maxProducts, 50000);
+});
+
+test('L395: Kastner Oehler: the deepest folder decides, the size leaves the name, no vouchers', () => {
+  const k = (name, feedCategory) => rules['wl-kastner-at'].classify({ name, feedCategory });
+  assert.deepEqual(k('BOSS Parka OSIASS1 schwarz | 48', 'Shop > Alle Artikel > Mode für Damen & Herren,Herren > Bekleidung > Jacken > Parkas'), { site: 'mgw', siteCategory: 'Clothing', subcategory: 'Jackets', name: 'BOSS Parka OSIASS1 schwarz' });
+  assert.equal(k('OPUS Shirt | 38', 'Shop > Alle Artikel > Mode für Damen & Herren > Damen,Damen > Bekleidung > Shirts & Tops > T Shirts').subcategory, 'T-Shirts');
+  assert.equal(k('ZWILLING Pfanne 28cm', 'Home > Küche > Kochgeschirr > Pfannen').site, 'hgw');
+  assert.ok(k('Geschenkgutschein', 'Damen > Accessoires > Schmuck').reject && k('Etwas', 'Shop > Fashiontrend').reject);
+});
+
+test('L395: Musinsa: only what says women or men; Sams Club: one card per product, no food, no teams; wigs without offers', () => {
+  const m = (name, feedCategory) => rules['wl-musinsa-us'].classify({ name, feedCategory });
+  const A = 'Apparel & Accessories > ';
+  assert.equal(m('ANALOG MOOD - Osolight Men\'s Strap Summer Sandals (Black)', A + 'Shoes').site, 'mgw');
+  assert.equal(m('PLAC WOMEN - Twin Clover Ring', A + 'Jewelry > Rings').subcategory, 'Rings');
+  assert.ok(m('STAFFONLY - PICK FLOWER T-SHIRT (WHITE)', A + 'Clothing > Shirts & Tops').reject);
+  const s = rules['wl-samsclub-us'];
+  const key = n => s.productKey(c => (c === 'product_name' ? n : ''));
+  assert.equal(key('SKECHERS MENS WATER SANDAL - NAVY 8:- Navy, 8'), key('SKECHERS MENS WATER SANDAL - NAVY 9:- Navy, 9'));
+  assert.ok(s.classify({ name: 'Cantina Zaccagnini 750 ml', feedCategory: 'Food, Beverages & Tobacco > Beverages > Alcoholic Beverages > Wine' }).reject);
+  assert.ok(s.classify({ name: 'NCAA Outdoor Blanket', feedCategory: 'Home > Bedding > Blankets' }).reject);
+  const w = rules['wl-nadula-us'];
+  assert.equal(w.classify({ name: '50% OFF | Nadula Flash Sale Yaki Straight Bob Wig 7x5' }).name, 'Nadula Yaki Straight Bob Wig 7x5');
+  assert.ok(w.classify({ name: 'Nadula Mystery Box Wig' }).reject);
+});
+
+test('L395: a tyre shop (onlySlug) puts every tyre in parts and maintenance', async () => {
+  const { classify } = await import('../../sites/bgw/category-rules.js');
+  const src = sources('bgw').find(x => x.retailer === 'MotorradreifenDirekt DE');
+  assert.deepEqual(classify('Pirelli Diablo Scooter ( 140/70-13 TL 61P Hinterrad, M/C )', 'Motorradreifen', '', src), { ok: true, slug: 'parts-maintenance' });
 });

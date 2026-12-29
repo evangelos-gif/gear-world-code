@@ -5,6 +5,7 @@
 // import (L165, L194). The UK shops of the wave (Easylife, Rit Concept, Emma UK, And Keep, EcoFlow UK, Estella Bartlett, Oxygen
 // Clothing) need no line: the sites' default is GB.
 const SRC = 'chat 3, 29 Dec 2026 (wave L1: Awin downloads of 29 Dec 2026 14:25)';
+const SRC2 = 'chat 3, 29 Dec 2026 (wave L2: the unused feeds on GW-PC)';
 
 export const WAVE_L = Object.freeze([
   { site: 'agw', retailer: 'reifen DE', countries: ['DE'], source: SRC },
@@ -24,5 +25,27 @@ export const WAVE_L = Object.freeze([
   { site: 'mgw', retailer: 'HANRO DE', countries: ['DE'], language: 'de', source: SRC },
   { site: 'wgw', retailer: 'BrillenPlatz DE', countries: ['DE'], language: 'de', source: SRC },
   { site: 'wgw', retailer: 'Stylevana DE', countries: ['DE'], language: 'de', source: SRC },
-  { site: 'wgw', retailer: 'Vooglam US', countries: ['US'], source: SRC }
+  { site: 'wgw', retailer: 'Vooglam US', countries: ['US'], source: SRC },
+  // Wave L2 (lessons L395): the shops of the unused feeds of GW-PC. The UK ones (Cosori UK, Skirting World, IT-Supplies UK) need no line.
+  { site: 'wgw', retailer: 'Kastner Oehler AT', countries: ['AT'], language: 'de', source: SRC2 },
+  { site: 'mgw', retailer: 'Kastner Oehler AT', countries: ['AT'], language: 'de', source: SRC2 },
+  { site: 'kgw', retailer: 'Kastner Oehler AT', countries: ['AT'], language: 'de', source: SRC2 },
+  { site: 'hgw', retailer: 'Kastner Oehler AT', countries: ['AT'], language: 'de', source: SRC2 },
+  { site: 'wgw', retailer: 'Kastner Oehler DE', countries: ['DE'], language: 'de', source: SRC2 },
+  { site: 'mgw', retailer: 'Kastner Oehler DE', countries: ['DE'], language: 'de', source: SRC2 },
+  { site: 'kgw', retailer: 'Kastner Oehler DE', countries: ['DE'], language: 'de', source: SRC2 },
+  { site: 'hgw', retailer: 'Kastner Oehler DE', countries: ['DE'], language: 'de', source: SRC2 },
+  { site: 'hgw', retailer: 'sikaic US', countries: ['US'], source: SRC2 },
+  { site: 'wgw', retailer: 'Nadula US', countries: ['US'], source: SRC2 },
+  { site: 'wgw', retailer: 'Sunber Hair US', countries: ['US'], source: SRC2 },
+  { site: 'wgw', retailer: 'Klaiyi Hair US', countries: ['US'], source: SRC2 },
+  { site: 'wgw', retailer: 'Anastasia Beverly Hills US', countries: ['US'], source: SRC2 },
+  { site: 'wgw', retailer: 'Verb Products US', countries: ['US'], source: SRC2 },
+  { site: 'wgw', retailer: 'Musinsa US', countries: ['US'], source: SRC2 },
+  { site: 'mgw', retailer: 'Musinsa US', countries: ['US'], source: SRC2 },
+  { site: 'hgw', retailer: 'Sams Club US', countries: ['US'], source: SRC2 },
+  { site: 'wgw', retailer: 'Sams Club US', countries: ['US'], source: SRC2 },
+  { site: 'mgw', retailer: 'Sams Club US', countries: ['US'], source: SRC2 },
+  { site: 'kgw', retailer: 'Sams Club US', countries: ['US'], source: SRC2 },
+  { site: 'tgw', retailer: 'Kentfaith US', countries: ['US'], source: SRC2 }
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));

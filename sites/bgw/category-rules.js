@@ -231,6 +231,9 @@ export function topCategory(feedCategory) {
 // paths: every merchant category column of the row (leaf and full path), from the import tool.
 export function classify(name, feedCategory = '', paths = '', source = null) {
   const n = String(name || '');
+  // A shop that sells one kind of product (sources.json "onlySlug", lessons L395: the Delticom motorbike tyre shops). The words of
+  // these rules left out «Pirelli Angel Scooter», «Michelin Tracker» and every German name.
+  if (source && source.onlySlug && CATEGORY_SLUGS.includes(source.onlySlug)) return { ok: true, slug: source.onlySlug };
   const cat = `${String(feedCategory || '')} | ${String(paths || '')}`.replace(BOTH_FEED, ' ');
   const moto = MOTO_STRICT.test(n);
   const scooterOnly = SCOOTER.test(n) && !RIDE_ON.test(n);
