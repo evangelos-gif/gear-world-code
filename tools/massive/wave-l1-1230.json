@@ -32,12 +32,6 @@
       "why": "feed refreshed 26 Oct 2026 (L147)"
     },
     {
-      "retailer": "BurchdaBikes",
-      "network": "awin",
-      "id": 123118,
-      "why": "feeds refreshed 16 Nov and 15 May 2026 (L147); mostly e-bike spare parts"
-    },
-    {
       "retailer": "Ulanzi",
       "network": "awin",
       "id": 79552,
@@ -191,6 +185,11 @@
       "network": "rakuten",
       "id": 37206,
       "waits": "downloaded again on 29 Dec 2026 14:36: Rakuten still gives the same catalogue, byte for byte, as on 6 Dec 2026"
+    },
+    {
+      "retailer": "InStock UK",
+      "network": "awin",
+      "waits": "the owner wants a fresh feed (plan, 29 Dec 2026); InStock is not in the Awin feed list of 29 Dec 2026 14:25 at all, so there is none to download. Only the slow check from the shop itself (legacy-refresh -FromShop -SlowShops) can refresh it"
     }
   ]
 }

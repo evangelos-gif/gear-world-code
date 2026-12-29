@@ -197,7 +197,7 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Wave H (L272): Ghost Bikes, its gear, luggage and maintenance only, one card per product page.
     'Ghost Bikes', 'iScooter UK',
     // Wave L1 (L393): motorbike tyres for Ireland, Finbike's electric scooters for the Netherlands.
-    'moto-tyres.ie IE', 'Finbike NL']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
+    'moto-tyres.ie IE', 'Finbike NL', 'BurchdaBikes US']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
   assert.equal(src.find(s => s.retailer === 'Webbs Motorcycles').motoShop, true);
   const vevor = src.find(s => s.retailer === 'VEVOR');
   assert.equal(vevor.approved, false);
