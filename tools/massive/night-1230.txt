@@ -1,0 +1,124 @@
+# The night of Wed 30 Dec 2026, 17:00 on GW-PC (the owner, 29 Dec 2026: «να βάλεις όσα μπορείς»): waves L1 and L2 and the shops of
+# limits-1231.txt in one import, one phrase. L1 first. What is gathered on 30 Dec until 16:00 is added at the end.
+# --- wave-l1-1230
+wl-scheppach-de:cgw         # scheppach DE (Awin 18306): workshop and site machines (300; Germany only)
+wl-scheppach-de:ggw         # scheppach DE: mowers, log splitters, pumps (185; Germany only)
+wl-hanro-de:wgw             # HANRO DE (Awin 21511): women's underwear and nightwear (498; Germany only)
+wl-hanro-de:mgw             # HANRO DE: men's underwear and nightwear (177; Germany only)
+wl-brillenplatz-de:wgw      # BrillenPlatz DE (Awin 13850): frames and sunglasses (4,411; Germany only)
+wl-stylevana-de:wgw         # Stylevana DE (Awin 25546): Korean and Japanese beauty (11,970; Germany only, no limit per group: the owner, 29 Dec 2026)
+wl-vooglam-us:wgw           # Vooglam US (Awin 90179): frames and sunglasses (850; US only)
+wl-easylife-uk:hgw          # Easylife (Awin 6396): sofa covers, rugs, small home goods (86)
+wl-ritconcept-uk:hgw        # Rit Concept (Awin 131305): sofas, tables, chairs, desks (702)
+wl-emma-uk:hgw              # Emma UK (Awin 19790): mattresses, beds, bed linen (176)
+wl-andkeep-uk:hgw           # And Keep (Awin 21291): plastic-free kitchen and home (81)
+wl-estella-uk:wgw           # Estella Bartlett (Rakuten 45162): jewellery, purses (857)
+wl-oxygen-uk:mgw            # Oxygen Clothing (Rakuten 45460): menswear brands (2,553)
+wl-ninetypercent-uk:wgw     # Ninety Percent (Rakuten 45032): women's tops, dresses, trousers (175)
+# --- wave-l2-1231
+wl-kastner-at:wgw                   # dry run of 29 Dec 2026: 22,273
+wl-kastner-at:mgw                   # dry run of 29 Dec 2026: 11,473
+wl-kastner-at:kgw                   # dry run of 29 Dec 2026: 2,122
+wl-kastner-at:hgw                   # dry run of 29 Dec 2026: 4,038
+wl-kastner-de:wgw                   # dry run of 29 Dec 2026: 19,974
+wl-kastner-de:mgw                   # dry run of 29 Dec 2026: 11,270
+wl-kastner-de:kgw                   # dry run of 29 Dec 2026: 1,240
+wl-kastner-de:hgw                   # dry run of 29 Dec 2026: 2,725
+wl-musinsa-us:wgw                   # dry run of 29 Dec 2026: 50,000
+wl-musinsa-us:mgw                   # dry run of 29 Dec 2026: 5,462
+wl-samsclub-us:hgw                  # dry run of 29 Dec 2026: 3,092
+wl-samsclub-us:wgw                  # dry run of 29 Dec 2026: 1,127
+wl-samsclub-us:mgw                  # dry run of 29 Dec 2026: 155
+wl-samsclub-us:kgw                  # dry run of 29 Dec 2026: 283
+wl-sikaic-us:hgw                    # dry run of 29 Dec 2026: 473
+wl-cosori-uk:hgw                    # dry run of 29 Dec 2026: 9
+wl-nadula-us:wgw                    # dry run of 29 Dec 2026: 402
+wl-sunber-us:wgw                    # dry run of 29 Dec 2026: 180
+wl-klaiyi-us:wgw                    # dry run of 29 Dec 2026: 174
+wl-anastasia-us:wgw                 # dry run of 29 Dec 2026: 186
+wl-verb-us:wgw                      # dry run of 29 Dec 2026: 80
+wl-skirtingworld-uk:cgw             # dry run of 29 Dec 2026: 700
+# --- limits-1231
+ca-bradfords-uk:cgw                 # adtraction 2040572774: live 4697, groups cut 1
+ca-mgmtimber-uk:cgw                 # adtraction 2039701509: live 3886, groups cut 1
+we-otticanet-uk:mgw                 # adtraction 2085248127: live 1500, groups cut 1
+we-vistaexpert-uk:mgw               # adtraction 1840836743: live 1500, groups cut 1
+buycoolshirts-us:mgw                # awin 77304: live 480, groups cut 4
+chessstore-us:kgw                   # awin 88289: live 150, groups cut 1
+garvee-us:ggw                       # awin 52725: live 600, groups cut 10
+garvee-us:hgw                       # awin 52725: live 1738, groups cut 29
+incerunmen-us:mgw                   # awin 70534: live 831, groups cut 4
+lensmart-us:wgw                     # awin 93517: live 600, groups cut 2
+pandahall-us:wgw                    # awin 88751: live 300, groups cut 1
+wa-bakerross-ie:kgw                 # awin 6154: live 1177, groups cut 3
+wa-iedm-us:wgw                      # awin 71579: live 1025, groups cut 2
+wa-mattenwelt-de:hgw                # awin 22158: live 300, groups cut 1
+wa-norma24-de:hgw                   # awin 30917: live 2442, groups cut 2
+wa-sheepworld-de:hgw                # awin 130165: live 300, groups cut 1
+wb-modellbau-de:kgw                 # awin 17471: live 800, groups cut 2
+wc-chiko-us:wgw                     # awin 82497: live 1271, groups cut 2
+wd-4kidsonly-nl:kgw                 # awin 83599: live 1327, groups cut 2
+we-avocadostore-de:hgw              # awin 19075: live 1376, groups cut 1
+we-avocadostore-de:kgw              # awin 19075: live 4145, groups cut 1
+we-avocadostore-de:mgw              # awin 19075: live 5527, groups cut 1
+we-customsplashbacks-uk:hgw         # awin 50893: live 395, groups cut 1
+we-machinemart-uk:cgw               # awin 3131: live 10665, groups cut 2
+we-spartoo-be:kgw                   # awin 8299: live 5937, groups cut 4
+we-spartoo-be:mgw                   # awin 8299: live 29327, groups cut 18
+we-spartoo-nl:kgw                   # awin 8412: live 4287, groups cut 4
+we-spartoo-nl:mgw                   # awin 8412: live 21650, groups cut 20
+wh-emp-uk:mgw                       # awin 11298: live 4895, groups cut 1
+wh-goddiva-uk:wgw                   # awin 2894: live 1704, groups cut 1
+wh-lights-co-uk:hgw                 # awin 7574: live 20104, groups cut 4
+wj-homearthaven-uk:hgw              # awin 74626: live 2935, groups cut 3
+wj-suitableshop-uk:mgw              # awin 22961: live 3047, groups cut 2
+wk-brunobanani-de:wgw               # awin 23321: live 3052, groups cut 1
+wk-ventis-nl:wgw                    # awin 80046: live 2013, groups cut 1
+aosom-us:ggw                        # cj 5360120: live 720, groups cut 6
+aosom-us:hgw                        # cj 5360120: live 685, groups cut 2
+wa-amiclubwear-us:wgw               # cj 3011689: live 642, groups cut 1
+we-vevor-fr:cgw                     # cj 6050938: live 2203, groups cut 6
+we-vevor-fr:hgw                     # cj 6050938: live 1614, groups cut 2
+dillekamille-nl:hgw                 # daisycon 7059: live 1218, groups cut 1
+kidinn:kgw                          # daisycon 20605: live 5016, groups cut 12
+laredoute-de:hgw                    # daisycon 22318: live 5173, groups cut 1
+laredoute-nl:hgw                    # daisycon 16029: live 9775, groups cut 8
+tuinmeubelwereld-nl:ggw             # daisycon 19167: live 628, groups cut 1
+wa-janine-de:hgw                    # daisycon 21986: live 517, groups cut 1
+wa-lampenconcurrent-nl:hgw          # daisycon 17145: live 1815, groups cut 3
+wa-leuchtmittel-de:hgw              # daisycon 21938: live 1200, groups cut 4
+wa-sanifun-nl:hgw                   # daisycon 7400: live 1422, groups cut 3
+wb-aznar-es:hgw                     # daisycon 21353: live 1515, groups cut 2
+wb-decoprof-nl:hgw                  # daisycon 21797: live 684, groups cut 1
+wb-gabiona-de:ggw                   # daisycon 19568: live 632, groups cut 1
+wb-gereedschapspecialist-nl:cgw     # daisycon 13231: live 1200, groups cut 3
+wb-lttversand-eu:hgw                # daisycon 21936: live 2300, groups cut 5
+wb-meinkleinesbaby-de:kgw           # daisycon 16824: live 1514, groups cut 3
+wb-mijnhummeltje-nl:kgw             # daisycon 16616: live 1491, groups cut 3
+wb-mojmalyslodziak-pl:kgw           # daisycon 19184: live 1506, groups cut 2
+wb-petitbateau-fr:kgw               # daisycon 23319: live 962, groups cut 1
+wb-prydligt-eu:mgw                  # daisycon 18476: live 659, groups cut 1
+wb-puzzle-be:kgw                    # daisycon 21043: live 800, groups cut 2
+wb-puzzle-de:kgw                    # daisycon 21636: live 800, groups cut 2
+wb-puzzle-fr:kgw                    # daisycon 21638: live 800, groups cut 2
+wb-spelhuis-be:kgw                  # daisycon 15618: live 1407, groups cut 3
+wb-vanarendonk-nl:mgw               # daisycon 11852: live 974, groups cut 2
+wd-dsbo24-de:kgw                    # daisycon 20858: live 956, groups cut 1
+wd-madeindesign-de:hgw              # daisycon 19885: live 5173, groups cut 1
+wd-madeindesign-uk:hgw              # daisycon 19887: live 4677, groups cut 1
+wd-planetpuzzles-de:kgw             # daisycon 20850: live 2000, groups cut 1
+wd-sanifun-fr:hgw                   # daisycon 14263: live 2893, groups cut 1
+wd-verlichting-nl:hgw               # daisycon 17528: live 14900, groups cut 4
+westwing-de:hgw                     # daisycon 20705: live 10153, groups cut 13
+westwing-es:hgw                     # daisycon 20708: live 6035, groups cut 7
+westwing-fr:hgw                     # daisycon 20706: live 6028, groups cut 7
+westwing-it:hgw                     # daisycon 20707: live 6113, groups cut 7
+westwing-nl:hgw                     # daisycon 17294: live 10383, groups cut 14
+wk-salontopper-nl:wgw               # daisycon 12554: live 10513, groups cut 1
+wa-1800lighting-us:hgw              # rakuten 47259: live 6400, groups cut 22
+wa-arielbath-us:hgw                 # rakuten 54126: live 400, groups cut 1
+wa-fragrancenet-us:wgw              # rakuten 216: live 1700, groups cut 4
+wa-princesspolly-us:wgw             # rakuten 44648: live 2288, groups cut 2
+wa-zulily-us:kgw                    # rakuten 54167: live 1473, groups cut 2
+# The newer sites' shops of the same night, for -Sites (L1, L2, and the shops whose maxProducts was reached):
+# agw:10719+8700+10726+90763+10582,bgw:10578+120301+123118+10445+10422+20164+20100,sgw:120301+25715+54132+123118+43953+114822,tgw:51797+97025+132332+90079+94471+20160+127701+127705+127703+19662+851,pgw:74296+132332
