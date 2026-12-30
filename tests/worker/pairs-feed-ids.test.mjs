@@ -31,7 +31,7 @@ test('L353: each network from the files the rule reads; files no downloader writ
   try {
     const ids = await feedIdsForPairs(['bazta-ie:wgw', 'bazta-ie:mgw', 'westwing-de:hgw', 'wb-drmartens-de:mgw', 'fila:wgw', 'karcher:hgw', 'natkina:wgw', 'no-such-rule-xyz:wgw'], { archive: dir });
     assert.deepEqual(ids.awin, ['81625', '116033'], 'Bazta IE from its files (once), Natkina from its rule (no file yet)');
-    assert.deepEqual(ids.daisycon, ['20705']);
+    assert.deepEqual([ids.daisycon, ids.daisyconGroups], [[], [{ country: '', currency: 'EUR', ids: ['20705'] }]], 'Westwing DE sells in euros (L401)');
     assert.deepEqual(ids.cj, ['5030015']);
     assert.deepEqual(ids.other.map(o => o.key).sort(), ['fila', 'no-such-rule-xyz', 'wb-drmartens-de']);
     assert.match(ids.other.find(o => o.key === 'wb-drmartens-de').why, /DAISYCON_15138_DE/);
@@ -74,4 +74,17 @@ test('L369: the lists of 24 Dec 2026: every shop has a download', async () => {
   const p = await feedIdsForPairs(pairs);
   assert.deepEqual(p.other, []);
   assert.ok(p.linkwise.length >= 30);
+});
+
+// L401 (30 Dec 2026): each Daisycon programme of the pairs is asked in its rule's currency, never all of them in pounds.
+test('L401: the Daisycon programmes of the night of 30 Dec 2026, per currency', async () => {
+  const pairs = readPairs('file:tools/massive/night-1230.txt');
+  const p = await feedIdsForPairs(pairs);
+  assert.deepEqual(p.daisycon, ['19887', '20604', '20605'], 'Made in Design UK, BricoInn and KidInn in pounds');
+  assert.deepEqual(p.daisyconGroups.map(g => [g.currency, g.ids.length]).sort(), [['EUR', 42], ['PLN', 1]]);
+  const j = JSON.parse(execFileSync(process.execPath, ['tools/pairs-feed-ids.mjs', '--pairs', 'file:tools/massive/night-1230.txt', '--sites', 'zgw:20604,sgw:17002,pgw:12604'], { encoding: 'utf8' }));
+  const all = [...j.daisycon, ...j.daisyconGroups.flatMap(g => g.ids)];
+  assert.equal(new Set(all).size, all.length, 'each programme once, also BricoInn that is on an older and a newer site');
+  assert.ok(j.daisyconGroups.find(g => g.currency === 'EUR').ids.includes('17002'));
+  assert.deepEqual(j.daisyconGroups.find(g => g.currency === 'GBP').ids, ['12604']);
 });

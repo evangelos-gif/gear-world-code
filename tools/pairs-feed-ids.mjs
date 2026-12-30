@@ -31,8 +31,18 @@ export function readPairs(spec, root = process.cwd()) {
 }
 
 export async function feedIdsForPairs(pairs, { archive = '' } = {}) {
-  const out = { awin: [], daisycon: [], cj: [], rakuten: [], adtraction: [], linkwise: [], other: [] };
-  const add = (net, id) => { if (/^\d{2,10}$/.test(id) && !out[net].includes(id)) out[net].push(id); };
+  const out = { awin: [], daisycon: [], cj: [], rakuten: [], adtraction: [], linkwise: [], daisyconGroups: [], other: [] };
+  // A Daisycon programme is asked in its rule's own currency (L401, 30 Dec 2026: 42 of the 46 programmes of that night sell
+  // in euros, one in zloty; asked in pounds, one with feeds in several currencies gives the pounds one and stays out).
+  // Pounds, or a rule without a currency, stay in the plain list.
+  const add = (net, id, currency = '') => {
+    if (!/^\d{2,10}$/.test(id)) return;
+    const cur = net === 'daisycon' ? String(currency || 'GBP').toUpperCase() : 'GBP';
+    if (cur === 'GBP' || !/^[A-Z]{3}$/.test(cur)) { if (!out[net].includes(id)) out[net].push(id); return; }
+    let g = out.daisyconGroups.find(x => x.currency === cur);
+    if (!g) out.daisyconGroups.push(g = { country: '', currency: cur, ids: [] });
+    if (!g.ids.includes(id)) g.ids.push(id);
+  };
   const seen = new Set();
   for (const pair of pairs) {
     const key = pair.split(':')[0];
@@ -49,13 +59,14 @@ export async function feedIdsForPairs(pairs, { archive = '' } = {}) {
     if (names.length) {
       const own = names.filter(n => !FILE_OF[net].test(n));
       if (own.length) { out.other.push({ key, why: `διαβάζει αρχείο που δεν γράφει η λήψη ${net}: ${own[0]}` }); continue; }
-      for (const n of names) add(net, n.match(FILE_OF[net])[1]);
+      for (const n of names) add(net, n.match(FILE_OF[net])[1], R.currency);
       continue;
     }
     // No file yet: the rule's own network and id (a rule with its own file names then shows in the dry run, L352).
-    add(net, id);
+    add(net, id, R.currency);
   }
   for (const n of NETWORKS) out[n].sort((a, b) => Number(a) - Number(b));
+  for (const g of out.daisyconGroups) g.ids.sort((a, b) => Number(a) - Number(b));
   return out;
 }
 
@@ -119,7 +130,13 @@ async function main() {
   const bySite = feedIdsForSites(sites, { root });
   for (const n of ['awin', 'cj', 'rakuten', 'adtraction', 'linkwise']) for (const id of bySite[n]) if (!ids[n].includes(id)) ids[n].push(id);
   ids.other.push(...bySite.other);
-  ids.daisyconGroups = bySite.daisyconGroups;
+  // The programmes of the pairs and of the sites together, each once per currency or country.
+  for (const g of bySite.daisyconGroups) {
+    let own = ids.daisyconGroups.find(x => x.country === g.country && x.currency === g.currency);
+    if (!own) ids.daisyconGroups.push(own = { ...g, ids: [] });
+    for (const id of g.ids) if (!own.ids.includes(id) && !(g.currency === 'GBP' && !g.country && ids.daisycon.includes(id))) own.ids.push(id);
+  }
+  ids.daisyconGroups = ids.daisyconGroups.filter(g => g.ids.length);
   ids.sites = sites;
   // ASCII only (\uXXXX for Greek): Windows PowerShell 5.1 reads a program's output in the console's code page.
   process.stdout.write(JSON.stringify({ pairs: pairs.length, ...ids }).replace(/[\u007f-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
