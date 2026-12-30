@@ -948,6 +948,7 @@ test('updates and notifications: remote updates per version, push only after the
   const notif = app.plugins.find((p: unknown) => Array.isArray(p) && p[0] === 'expo-notifications');
   assert.ok(notif, 'expo-notifications plugin');
   assert.equal(notif[1].enableRemoteNotifications, true, 'push (1.0.9): the iPhone gets aps-environment');
+  assert.equal(notif[1].mode, 'production', 'iPhone 1.0.9 (30/12/2026): App Store builds get aps-environment production (APNs)');
   assert.equal(notif[1].icon, './assets/brand/adaptive-monochrome.png');
   assert.equal(notif[1].color, '#FFC23D');
   assert.ok(app.android.blockedPermissions.includes('com.google.android.gms.permission.AD_ID'), 'AD_ID stays blocked with Firebase');
@@ -977,7 +978,7 @@ test('1.0.4 iPhone: no remote updates, no file from our server that changes what
     const ios = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown>; version: string };
     assert.equal(ios.updates.enabled, false, 'the iPhone build: EXUpdatesEnabled = false');
     assert.equal(ios.updates.checkAutomatically, 'NEVER');
-    assert.equal(ios.version, '1.0.8', 'the version in app.json');
+    assert.equal(ios.version, '1.0.9', 'the version in app.json');
     process.env.EAS_BUILD_PLATFORM = 'android';
     const android = appConfig({ config: structuredClone(base) }) as { updates: Record<string, unknown> };
     assert.equal(android.updates.enabled, undefined, 'Android keeps its remote updates for fixes');

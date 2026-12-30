@@ -333,7 +333,7 @@ test('Search for me: local only, one background task, asked on the first save, J
   assert.match(src('app/_layout.tsx'), /data\?\.kind === 'search-alert'[\s\S]*?isAlertQuery\(data\.q\)[\s\S]*?router\.push\(\{ pathname: '\/search', params: \{ q: data\.q \} \}\)/);
   // Where it is: the search results (typed searches), Home next to «Θύμισέ μου», Settings next to «Θύμισέ μου».
   assert.match(src('app/search.tsx'), /\{!photo && used === q && q\.length >= 2 \? <SearchAlertSave query=\{used\} result=\{result\} \/> : null\}/);
-  assert.match(src('app/(tabs)/index.tsx'), /<RemindBar \/>\s*<BlogBar \/>[\s\S]*?<SearchAlertBar \/>/);
+  assert.match(src('app/(tabs)/index.tsx'), /<RemindBar \/>[\s\S]*?<SearchAlertBar \/>/);
   assert.match(src('app/(tabs)/settings.tsx'), /router\.push\('\/remind'\)[\s\S]*?router\.push\('\/search-alerts'\)/);
   assert.match(src('components/search-alert-bar.tsx'), /router\.push\('\/search-alerts'\)/);
   // Colours from the theme only (the owner is colour-blind): no fixed colours, no red or green.

@@ -61,7 +61,7 @@ test('push: what is sent to the Hub, exactly, with the country chosen in the app
   assert.equal(registerBody(T1, { ...CTX, appVersion: 'bad version' }, []).appVersion, '');
   assert.equal(registerBody(T1, { ...CTX, country: 'gr' }, []).country, '', 'already a country code from pushCountry');
   // The chosen delivery country wins; on "Automatic" the phone's region; else nothing.
-  assert.equal(pushCountry('NL', 'GB'), 'NL');
+  assert.equal(pushCountry('DE', 'GB'), 'DE', 'a country of the iPhone list (1.0.7)');
   assert.equal(pushCountry('', 'gb'), 'GB');
   assert.equal(pushCountry('', 'FR'), 'FR');
   assert.equal(pushCountry('XX', 'de'), 'DE', 'not a country of the app: the phone region');
@@ -473,7 +473,12 @@ test('app.config.js: never throws on a PC, needs the Firebase file only for Andr
     assert.deepEqual(pc, base, 'on a PC (expo start, export, eas update) app.json comes through unchanged');
     assert.equal((pc.android as Record<string, unknown>).googleServicesFile, undefined);
     assert.throws(() => run({ EAS_BUILD: 'true', EAS_BUILD_PLATFORM: 'android' }), /GOOGLE_SERVICES_JSON missing/);
-    assert.deepEqual(run({ EAS_BUILD: 'true', EAS_BUILD_PLATFORM: 'ios' }), base, 'the iPhone build needs no Firebase file');
+    // The iPhone build (iOS 1.0.9, 30/12/2026): no Firebase file (push goes through Apple), and still no remote updates
+    // (Apple 5.6, 1.0.4): only `updates` differs from app.json.
+    const ios = run({ EAS_BUILD: 'true', EAS_BUILD_PLATFORM: 'ios' });
+    assert.equal((ios.android as Record<string, unknown>).googleServicesFile, undefined, 'the iPhone build needs no Firebase file');
+    assert.deepEqual(ios.updates, { ...(base.updates as Record<string, unknown>), enabled: false, checkAutomatically: 'NEVER' });
+    assert.deepEqual({ ...ios, updates: base.updates }, base, 'nothing else changes on the iPhone');
     assert.deepEqual(run({ EAS_BUILD_PLATFORM: 'android' }), base, 'not on EAS: no throw');
     const eas = run({ EAS_BUILD: 'true', EAS_BUILD_PLATFORM: 'android', GOOGLE_SERVICES_JSON: '/home/expo/workingdir/gs.json' });
     assert.equal((eas.android as Record<string, unknown>).googleServicesFile, '/home/expo/workingdir/gs.json');
@@ -488,7 +493,10 @@ test('app.config.js: never throws on a PC, needs the Firebase file only for Andr
   }
   const code = read('../app.config.js').replace(/\/\/.*$/gm, '');
   assert.doesNotMatch(code, /version/i, 'the code never sets a version or runtimeVersion');
-  assert.doesNotMatch(code, /projectId|updates|owner|slug/, 'everything else comes from app.json as it is');
+  assert.doesNotMatch(code, /projectId|owner|slug/, 'everything else comes from app.json as it is');
+  // `updates` only to switch them off on the iPhone build (Apple 5.6, 1.0.4), never for Android or a PC.
+  assert.match(code, /platform === 'ios'\) \{\s*return \{ \.\.\.config, updates: \{ \.\.\.\(config\.updates \|\| \{\}\), enabled: false, checkAutomatically: 'NEVER' \} \};/);
+  assert.equal((code.match(/updates/g) || []).length, 2, 'updates appears only in the iPhone line');
 });
 
 test('eas.json and the repo: each build profile has its EAS environment; Firebase files are never committed', () => {

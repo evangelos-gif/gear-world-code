@@ -38,6 +38,12 @@ Tap "+ Save" on any product to keep it in the My list tab, with its photo and pr
 A LOWER PRICE ON A SAVED PRODUCT
 On a saved product, tap "Tell me about a lower price". Your phone checks that product and lets you know when the retailer's price is lower. No account: your list stays on your phone.
 
+SEARCH FOR ME
+Save up to 5 searches, with a price limit if you like. Your phone checks them now and then and tells you when new products appear. Your searches stay on your iPhone.
+
+GEAR WORLD NOTIFICATIONS
+Only if you say yes: new articles and guides, gift ideas before holidays, news and greetings, and this week's campaigns for your country. Choose the topics you want and turn them off at any time in Settings.
+
 REMIND ME
 Add up to 5 name days, birthdays or anniversaries. Your iPhone reminds you 7 days before and on the day, in the morning, with gift ideas from our sites. What you write stays on your iPhone.
 
@@ -67,40 +73,36 @@ Website: https://gearworldhub.com
 ## Copyright
 2026 Evangelos Kalogerakis
 
-## What's New in This Version (1.0.8)
-Remind me: add up to 5 name days, birthdays or anniversaries, and your iPhone reminds you 7 days before and on the day, with gift ideas from our sites. What you write stays on your iPhone.
-
-(1.0.7: more delivery countries.)
+## What's New in This Version (1.0.9)
+Gear World notifications: new articles and guides, gift ideas before holidays, news and greetings, and this week's campaigns. They come only if you say yes, and you can turn them off at any time in Settings.
+Search for me: save a search and your iPhone tells you when new products appear.
 
 ## App Review notes
-Gear World 1.0.8: notes for App Review
+Gear World 1.0.9: notes for App Review
 
-Gear World is a free price-comparison app run by Evangelos Kalogerakis, United Kingdom (contact@gearworldhub.com). It shows products from the retailers on our 13 Gear World websites and sells nothing: "View at <retailer>" opens the retailer's page in Safari through an affiliate link (Awin or CJ), and the purchase happens there. "Visit <website>" on a Gear World page opens that Gear World website in Safari. No account, sign-in, payments, in-app purchases, ads or tracking.
+Gear World is a free price-comparison app run by Evangelos Kalogerakis, United Kingdom (contact@gearworldhub.com). It shows products from the retailers on our 13 Gear World websites and sells nothing: "View at <retailer>" opens the retailer's page in Safari through an affiliate link (Awin or CJ), where the purchase happens. No account, sign-in, payments, in-app purchases, ads or tracking.
 
-Availability and delivery country
-Products depend only on the delivery country, never on location or IP address: United Kingdom, Greece, Cyprus, Poland, United States or Germany (the countries of our Android app). The first default is the iPhone's region setting when it is one of these, else the United Kingdom. Home shows it under the search field; tap it, or open Settings, to change it. With United States you see retailers that deliver there. The app is offered in these six countries.
+Delivery country
+Products depend only on the delivery country, never on location or IP address: United Kingdom, Greece, Cyprus, Poland, United States or Germany. The default is the iPhone's region when it is one of these, else the United Kingdom. Change it on Home under the search field or in Settings.
 
-Changes since 1.0.7 (one change): "Remind me"
-Up to 5 name days (a Greek calendar in the app), birthdays, anniversaries or other days. The iPhone itself shows a local notification 7 days before and on the day at 9:00. No push, no server, no push token; what is written stays on the iPhone. Notifications are asked for only when "Remind me" is tapped. A tap opens gift ideas on our own website in Safari.
+Changes since 1.0.8
+1. Gear World notifications (push, Guideline 4.5.4). On the first opening a card on Home explains, before anything is asked, that Gear World can send ideas, new articles and guides, campaigns, news and greetings, only if the user says yes, and that they can be turned off at any time in Settings. Only "Yes, I want notifications" turns them on and then shows the iOS request; "Not now" keeps them off and the card does not return. Settings, "Gear World notifications": one switch for all and one per topic. Our server gets only the Expo push token, language, chosen delivery country, time zone, topics and app version; switching off removes the token. Messages are few, written by us, and not needed for any feature. A tap opens a page of our own websites in Safari or a screen of the app.
+2. Search for me. Under search results, save the search (up to 5), with an optional price limit. The iPhone runs it now and then in the background and shows a local notification only when new products appear. Searches stay on the iPhone.
 
-Guideline 5.6 (as in 1.0.4 to 1.0.7)
-Nothing in Gear World is hidden, and no feature can be switched on or off from our server. The iPhone app has no over-the-air updates (Expo Updates is off in this iOS build), reads no settings file from our server, has no "Automatic" (location-based) delivery country, and has no seasonal pictures (a fixed "Many retailers, one search" panel stays), no Mega Stores card with retailer names and no retailer codes section. From our websites come only content: the list of our sites, products, prices, stock and the picks on Home. A product shows only if its retailer delivers to the delivery country.
+Guideline 5.6 (as in 1.0.4 to 1.0.8)
+Nothing is hidden and no feature can be switched on or off from our server. No over-the-air updates (Expo Updates is off in the iOS build), no settings file from our server, no location-based country, no seasonal pictures, no Mega Stores card with retailer names, no retailer codes section. From our websites come only content: our sites, products, prices, stock and the picks on Home.
 
 How to review (no sign-in)
-1. Home: type or say "backpack" and tap Search. Results come from several of our sites, with a Site filter.
-2. Under the search, "Picked from N of our sites": 4 products at a time; the arrows show the next 4. Further down, the "Mega Stores" bar opens megastoresgearworld.com in Safari.
-3. Further down, our 13 sites. Open one (for example Technology): its products, with Category and Sort.
-4. Open a product: price, who sells it ("not by Gear World"), stock at that retailer, Share, "View at <retailer>" and "+ Save".
-5. Turn on Airplane Mode and open the My list tab: the saved product opens with its photo and price. Turn Airplane Mode off.
-6. On a saved product, tap "Tell me about a lower price" and allow notifications. The iPhone checks that price when the app opens and in the background, and notifies only if the retailer's price is lower.
-7. "Search by photo": the app first says that the photo is made smaller and sent once to our server, where Cloudflare Workers AI recognises the product; it is not stored.
-8. "Search by voice" uses Apple speech recognition while you speak.
-9. Home, "Remind me": Add a reminder, Birthday, For whom "Test", a month and a day, then "Remind me" and allow notifications. Edit and Delete are on each reminder.
-10. Settings: 12 languages, Appearance (Light, Dark, Same as the phone), Delivery country (six countries), privacy policy, terms, affiliate disclosure, contact.
+1. Home: the "Gear World notifications" card. Tap "Yes, I want notifications" and allow, or "Not now".
+2. Type or say "backpack" and tap Search. Results come from several of our sites, with a Site filter. Under the results, "Search for me": save it; Home then shows it.
+3. "Picked from N of our sites" on Home; further down the "Mega Stores" bar opens megastoresgearworld.com in Safari, then our 13 sites.
+4. Open a product: price, seller ("not by Gear World"), stock, Share, "View at <retailer>" and "+ Save".
+5. In Airplane Mode the My list tab still opens saved products. On a saved product, "Tell me about a lower price" notifies only if the price is lower.
+6. Search by photo (sent once to our server, where Cloudflare Workers AI recognises the product; not stored) and by voice (Apple speech recognition).
+7. Home, "Remind me": local reminders for name days, birthdays and anniversaries.
+8. Settings: Gear World notifications, 12 languages, Appearance, Delivery country, privacy policy, terms, affiliate disclosure, contact.
 
-Permissions are asked only when a feature is used: camera or photos, microphone and speech recognition, notifications (price alert or "Remind me"). No location.
-
-If one of our websites is briefly busy, the app says so and tries it again later; its results may be missing meanwhile.
+Permissions are asked only when a feature is used: camera or photos, microphone and speech recognition, notifications (after "Yes", or for a price alert, "Search for me" or "Remind me"). No location.
 
 Prices and stock come from retailers and can change.
 Privacy policy: https://gearworldhub.com/privacy/

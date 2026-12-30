@@ -402,6 +402,8 @@ function Build-Ios([string]$dir) {
     Say '    "Password"  ->  ο κωδικός του (δεν φαίνεται όσο γράφεις, είναι κανονικό)'
     Say '    κωδικός 6 ψηφίων  ->  αυτός που εμφανίζεται στη συσκευή ή στο SMS σου'
     Say '    "Generate a new Apple Distribution Certificate / Provisioning Profile / App Store Connect API Key?"  ->  Y'
+    Say '    "Would you like to set up Push Notifications for your project?"  ->  Y   (από την 1.0.9: ειδοποιήσεις Gear World)'
+    Say '    "Generate a new Apple Push Notifications service key?"  ->  Y   (το κλειδί το κρατά το Expo, όχι ο υπολογιστής)'
     Say '    σε ό,τι άλλο ρωτήσει  ->  Enter (η προτεινόμενη απάντηση)'
     Say '  Ο κωδικός πηγαίνει μόνο στην Apple: δεν γράφεται στην αναφορά και δεν τον βλέπει το Claude.'
     Push-Location -LiteralPath $dir
