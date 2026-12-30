@@ -433,6 +433,7 @@
  "{0} retailers": "{0} marchands",
  "{0} sets advertising cookies only if you select \"Allow\" in the cookie banner.": "{0} ne dépose des cookies publicitaires que si vous choisissez « Accepter » dans le bandeau cookies.",
  "{0} shows product information and prices supplied by retailers.": "{0} affiche des informations et des prix de produits fournis par les marchands.",
+ "{0}: see the price and the retailer for delivery there": "{0} : voir le prix et le marchand pour une livraison là-bas",
  "✓ In compare": "✓ Comparé",
  "✓ Saved": "✓ Enregistré"
 }

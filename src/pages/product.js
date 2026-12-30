@@ -2,8 +2,9 @@
 import { html, raw } from '../lib/html.js';
 import { categoryPath, productPath, formatPrice, truncate, formatDate } from '../lib/text.js';
 import { normalizeGtin, gtinSchemaKey } from '../lib/gtin.js';
-import { page, productGrid, breadcrumbs, breadcrumbSchema, absolute, tr, keepName, viewAt, priceTag, retailerFlag, deliveryText, deliveryLine, shownLine, deliversLabel, rrpTag, stockText, icon } from './layout.js';
+import { page, productGrid, breadcrumbs, breadcrumbSchema, absolute, tr, keepName, viewAt, priceTag, retailerFlag, deliveryText, deliveryLine, shownLine, browseForLinks, deliversLabel, rrpTag, stockText, icon } from './layout.js';
 import { REMIND_UNTIL_ISO, REMIND_PATH } from '../lib/remind.js';
+import { deliveryCountries, shownCountries } from '../lib/delivery.js';
 import { titleName } from '../lib/title.js';
 import { noAlerts } from '../lib/retailer-terms.js';
 import { parseImages } from '../lib/photos.js';
@@ -61,6 +62,7 @@ export function hiddenProductPage(site, product, category, notice, yd = null) {
       <div class="notice-box" role="status">
         <p class="notice-text">${message}</p>
         ${notice === 'country' ? deliveryLine(site, product.retailer, { cls: 'notice-ship', max: 0 }) : notice === 'language' ? shownLine(site, product.retailer) : ''}
+        ${notice === 'country' ? browseForLinks(path, deliveryCountries(site, product.retailer)) : notice === 'language' ? browseForLinks(path, shownCountries(site, product.retailer)) : ''}
       </div>
       <ul class="chip-list">
         ${category ? html`<li><a href="${categoryPath(category.slug)}">${category.name}</a></li>` : ''}

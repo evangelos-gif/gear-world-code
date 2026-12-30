@@ -4,6 +4,7 @@ import { productPath, categoryPath, formatPrice } from '../lib/text.js';
 import { promoBarHtml } from './offers.js';
 import { activePromos } from '../lib/promos.js';
 import { deliveryCountries, shownCountries, COUNTRY_NAMES, FLAGS, WORLDWIDE } from '../lib/delivery.js';
+import { OPEN_COUNTRIES } from '../lib/open-countries.js';
 import { GOOGLE_ADS_ID, OUTBOUND_LABEL, GEAR_WORLD_DOMAINS } from '../lib/ads.js';
 import { APP_BAR_TEXT, APP_BADGE_LABEL, APP_BADGE_LANGS, APP_STORE_LABEL, appPlayUrl, appStoreUrl } from '../lib/app.js';
 
@@ -295,6 +296,19 @@ export function ukBarHtml() {
 // delivery lines. Never part of a cached page (src/engine.js puts it on each answer).
 export const BROWSE_BAR_TEXT = 'You are seeing only the products that deliver to {0}.';
 export const BROWSE_BAR_LINK = 'Show what delivers to my country';
+// L400 (owner, 30 Dec 2026, «na ginei na min ehoume provlima apo pouthena»): the notice of a product this visitor may
+// not see (src/pages/product.js hiddenProductPage) ends in a link for each open country where it is shown (a feed in
+// Greek: Greece and Cyprus) or where its retailer delivers: the same page with ?for=<cc> (L160), with the price and the
+// retailer's button. So a Greek in England who opens it from a post, a group, Google or the app can still send it as a
+// gift. Up to 3 countries, open ones only (src/lib/open-countries.js). The list depends only on the retailer, never on
+// the visitor, so the page cache (one copy per view group) stays right. rel="nofollow": Search keeps the UK view (L160).
+export const BROWSE_FOR_TEXT = '{0}: see the price and the retailer for delivery there';
+export function browseForLinks(path, countries) {
+  const list = [...new Set((countries || []).map(c => String(c || '').toUpperCase()))]
+    .filter(c => OPEN_COUNTRIES.includes(c) && Object.prototype.hasOwnProperty.call(COUNTRY_NAMES, c)).slice(0, 3);
+  if (!list.length || !/^\/[^?#]*$/.test(String(path || ''))) return '';
+  return html`<ul class="notice-for">${list.map(c => html`<li><a href="${path}?for=${c.toLowerCase()}" rel="nofollow">${tr(BROWSE_FOR_TEXT, { text: COUNTRY_NAMES[c], country: c })}</a></li>`)}</ul>`;
+}
 export function browseBarHtml(country, path = '/') {
   const cc = String(country || '').toUpperCase();
   const name = COUNTRY_NAMES[cc] || cc;
