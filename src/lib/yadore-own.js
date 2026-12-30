@@ -18,16 +18,17 @@ export const YADORE_OWN = Object.freeze({
     hgw: Object.freeze(['backtotheoffice', 'bazta', 'beyondshakers', 'cronjager', 'gardenista', 'joybuy', 'plusshop', 'tado']),
     kgw: Object.freeze(['backtotheoffice', 'bazta', 'coes', 'joybuy', 'plusshop', 'viaductclothing']),
     mgw: Object.freeze(['backtotheoffice', 'bazta', 'coes', 'cronjager', 'cufflinksgifthub', 'joybuy', 'opulensiperfumeslattafasapilanfar', 'plusshop', 'stanray', 'viaductclothing', 'watchenclave', 'watchwatch']),
-    pgw: Object.freeze(['akko', 'aliexpress', 'backtotheoffice', 'bazta', 'eksa', 'gamingkit', 'gogamegeek', 'joybuy', 'monsgeek', 'pchub', 'pcnovaitsupplies', 'plusshop', 'steelseries', 'vevor', 'yuplay']),
-    sgw: Object.freeze(['aliexpress', 'azengear', 'bazta', 'bernhelmets', 'beyondshakers', 'bikeinn', 'bol', 'boogiebounce', 'bornactive', 'childrensfootballcom', 'coes', 'diveinn', 'fitbalancefi', 'fitnessoptions', 'fytique', 'gaelforcemarine', 'gilbertrugby', 'goalinn', 'graynicolls', 'joybuy', 'liforme', 'ligo', 'olight', 'padeldogs', 'plusshop', 'runnerinn', 'salomon', 'smashinn', 'snowinn', 'sportandleisure', 'swiminn', 'tenways', 'trainershopfi', 'traininn', 'trekexpert', 'trekkinn', 'vevor', 'waveinn', 'wilson', 'workoutforless', 'xtremeinn']),
-    tgw: Object.freeze(['3dmakerpro', 'akko', 'aliexpress', 'backtotheoffice', 'bondtouch', 'gamingkit', 'gshopper', 'joybuy', 'ligo', 'mintion', 'monsgeek', 'mosnovo', 'nothingprojector', 'oukitel', 'pchub', 'pcnovaitsupplies', 'procolored', 'quzo', 'techinn', 'techtrade', 'tecknet', 'tinylux', 'tvcables', 'ugreen', 'xiaomi', 'zosi']),
+    pgw: Object.freeze(['akko', 'aliexpress', 'backtotheoffice', 'bazta', 'eksa', 'gamingkit', 'gogamegeek', 'itsupplies', 'joybuy', 'monsgeek', 'pchub', 'pcnovaitsupplies', 'plusshop', 'startselect', 'steelseries', 'vevor', 'yuplay']),
+    sgw: Object.freeze(['aliexpress', 'azengear', 'bazta', 'bernhelmets', 'beyondshakers', 'bikeinn', 'bol', 'boogiebounce', 'bornactive', 'childrensfootballcom', 'coes', 'diveinn', 'fitbalancefi', 'fitnessoptions', 'fytique', 'gaelforcemarine', 'gilbertrugby', 'goalinn', 'graynicolls', 'hyggebikes', 'joybuy', 'liforme', 'ligo', 'olight', 'padeldogs', 'plusshop', 'runnerinn', 'salomon', 'smashinn', 'snowinn', 'sportandleisure', 'swiminn', 'tenways', 'trainershopfi', 'traininn', 'trekexpert', 'trekkinn', 'vevor', 'waveinn', 'wilson', 'workoutforless', 'xtremeinn']),
+    tgw: Object.freeze(['3dmakerpro', 'akko', 'aliexpress', 'backtotheoffice', 'bondtouch', 'ecoflow', 'gamingkit', 'gshopper', 'itsupplies', 'joybuy', 'ligo', 'mintion', 'monsgeek', 'mosnovo', 'nothingprojector', 'oukitel', 'pchub', 'pcnovaitsupplies', 'procolored', 'quzo', 'techinn', 'techtrade', 'tecknet', 'tinylux', 'tvcables', 'ugreen', 'xiaomi', 'zosi']),
     vgw: Object.freeze(['aliexpress', 'bol', 'campingworld', 'carlfriedrik', 'caseluggage', 'joybuy', 'ligo', 'vevor']),
     wgw: Object.freeze(['100percentpure', 'angelbarocco', 'backtotheoffice', 'bazta', 'coes', 'cronjager', 'joybuy', 'opulensiperfumeslattafasapilanfar', 'philipjonesjewellery', 'plusshop', 'stanray', 'viaductclothing', 'watchenclave', 'watchwatch']),
-    zgw: Object.freeze(['aliexpress', 'alzoo', 'aquaticsshop', 'bazta', 'bol', 'bonneetfilou', 'coes', 'crownandpaw', 'ecokind', 'joybuy', 'meowant', 'miscota', 'omlet', 'petlibro', 'petscalmdown', 'plusshop', 'radiofence', 'redgorilla', 'vevor'])
+    zgw: Object.freeze(['aliexpress', 'alzoo', 'aquaticsshop', 'bazta', 'bol', 'bonneetfilou', 'bricoinn', 'coes', 'crownandpaw', 'ecokind', 'joybuy', 'meowant', 'miscota', 'omlet', 'petlibro', 'petscalmdown', 'plusshop', 'radiofence', 'redgorilla', 'vevor'])
   }),
   cy: Object.freeze({}),
   ie: Object.freeze({
     agw: Object.freeze(['eiretyres']),
+    bgw: Object.freeze(['mototyres']),
     pgw: Object.freeze(['backtotheoffice']),
     tgw: Object.freeze(['backtotheoffice', 'paradigit']),
     zgw: Object.freeze(['miscota'])

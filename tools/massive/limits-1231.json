@@ -1,0 +1,371 @@
+{
+ "_comment": "L394 (chat 3, 29 Dec 2026; the owner: «να μην αφήνουμε προϊόντα έξω και μισά feeds»): the fresh feeds of joined Awin shops that no rules file reads, and why. waiting: a wave L2 after Wed 30 Dec 2026. The shops with a reason in an earlier list (wave-*.json) are repeated here only when that reason no longer holds.",
+ "waiting": [
+  {
+   "retailer": "Leguano DE",
+   "network": "awin",
+   "id": 15155,
+   "site": "wgw,mgw",
+   "why": "barefoot shoes whose names are only a model and a colour («aktiv sonnengelb»), without men's, women's or the kind: needs its own names"
+  },
+  {
+   "retailer": "Bazta NL",
+   "network": "awin",
+   "id": 38874,
+   "site": "hgw,kgw",
+   "why": "half cleaning, perfume and medicine-cabinet goods in Dutch: needs its own filter (toys and watches could go in)"
+  },
+  {
+   "retailer": "Bazta BE",
+   "network": "awin",
+   "id": 38872,
+   "site": "hgw,kgw",
+   "why": "as Bazta NL"
+  },
+  {
+   "retailer": "Horse Shop DE",
+   "network": "awin",
+   "id": 21169,
+   "site": "sgw",
+   "why": "74,749 rows of riding gear: no riding section on any site; a new section is the owner's decision"
+  },
+  {
+   "retailer": "The Twister Group US",
+   "network": "awin",
+   "id": 4009,
+   "why": "112,112 rows of car, boat and caravan parts under «NEW ARRIVALS»: needs its own rules for Car Gear World"
+  },
+  {
+   "retailer": "Nicchia Luxury",
+   "network": "rakuten",
+   "id": 54306,
+   "why": "6,862 rows, perfumes in euros: its delivery countries are not known"
+  },
+  {
+   "retailer": "Sharper Image US",
+   "network": "rakuten",
+   "id": 815,
+   "why": "a mixed US gift store: needs its own filter"
+  }
+ ],
+ "out": [
+  {
+   "retailer": "Dream Pairs US",
+   "network": "awin",
+   "id": 76022,
+   "why": "already live from CJ 6258731 (WGW, MGW, KGW): the same shop and products"
+  },
+  {
+   "retailer": "Vistaexpert UK",
+   "network": "awin",
+   "id": 66632,
+   "why": "already live from Adtraction 1840836743"
+  },
+  {
+   "retailer": "OpticsPlanet US",
+   "network": "awin",
+   "id": 46059,
+   "why": "586,090 rows with weapon accessories"
+  },
+  {
+   "retailer": "AliExpress US",
+   "network": "awin",
+   "id": 6378,
+   "why": "marketplace"
+  },
+  {
+   "retailer": "eManualOnline",
+   "network": "awin",
+   "id": 88607,
+   "why": "manuals to download (books)"
+  },
+  {
+   "retailer": "123pneus.fr",
+   "network": "awin",
+   "id": 7235,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "motopneucity PT",
+   "network": "awin",
+   "id": 10522,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "moto-pneumatici.it",
+   "network": "awin",
+   "id": 9821,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "mprengas-online FI",
+   "network": "awin",
+   "id": 9028,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "MotorradreifenDirekt.ch",
+   "network": "awin",
+   "id": 10670,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "Sedusia CH",
+   "network": "awin",
+   "id": 19024,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "Grandado DK",
+   "network": "awin",
+   "id": 20573,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "Spartoo SI",
+   "network": "awin",
+   "id": 27167,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "mcdaekonline DK",
+   "network": "awin",
+   "id": 8800,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "mcdackonline SE",
+   "network": "awin",
+   "id": 8894,
+   "why": "its country is not one of the owner's list of 15 Dec 2026 (UK, IE, BE, NL, DE, AT, US)"
+  },
+  {
+   "retailer": "8wines UK",
+   "network": "awin",
+   "id": 106707,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "CigBest",
+   "network": "awin",
+   "id": 97767,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "VapeSourcing",
+   "network": "awin",
+   "id": 97993,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "VapeNears",
+   "network": "awin",
+   "id": 68590,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "RELX",
+   "network": "awin",
+   "id": 82289,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "THC Natural Line DE",
+   "network": "awin",
+   "id": 129139,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "Simply Supplements FR",
+   "network": "awin",
+   "id": 7438,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "Taztycandy",
+   "network": "awin",
+   "id": 117075,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "Cadbury Gifts Direct",
+   "network": "awin",
+   "id": 736,
+   "why": "never on the sites (alcohol, vapes, hemp, supplements, food)"
+  },
+  {
+   "retailer": "The Happy Puzzle Company",
+   "network": "awin",
+   "id": 72473,
+   "why": "its feed links to a test copy of the shop (happypuzzle2020.qa.webnetism.com), not to the shop"
+  },
+  {
+   "retailer": "Stattics UK",
+   "network": "awin",
+   "id": 61197,
+   "why": "already live on MGW (279)"
+  },
+  {
+   "retailer": "Sunsy",
+   "network": "awin",
+   "id": 131739,
+   "why": "eSIM data packages, not products the sites compare"
+  },
+  {
+   "retailer": "Keycense UK",
+   "network": "awin",
+   "id": 114404,
+   "why": "game keys sold beside ready game accounts: not sure it is an authorised seller"
+  },
+  {
+   "retailer": "Vevor US",
+   "network": "rakuten",
+   "id": 53191,
+   "why": "VEVOR is already on the sites from another programme"
+  },
+  {
+   "retailer": "Ekster US",
+   "network": "rakuten",
+   "id": 45176,
+   "why": "the same items as Ekster UK (live)"
+  },
+  {
+   "retailer": "MicroPerfumes.com",
+   "network": "rakuten",
+   "id": 47418,
+   "why": "perfume samples"
+  },
+  {
+   "retailer": "PowerStep",
+   "network": "rakuten",
+   "id": 49170,
+   "why": "orthotic insoles (health)"
+  },
+  {
+   "retailer": "Premium Bandai US",
+   "network": "rakuten",
+   "id": 45848,
+   "why": "model kits: no section"
+  },
+  {
+   "retailer": "JanSport US",
+   "network": "rakuten",
+   "id": 42224,
+   "why": "school backpacks: refused by Travel Gear World"
+  },
+  {
+   "retailer": "Isabel Marant",
+   "network": "rakuten",
+   "id": 49987,
+   "why": "French shop and names"
+  },
+  {
+   "retailer": "Wall Panels World",
+   "network": "rakuten",
+   "id": 54276,
+   "why": "wall panels: no section"
+  },
+  {
+   "retailer": "Dyson Canada",
+   "network": "rakuten",
+   "id": 36311,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Ever New CA",
+   "network": "rakuten",
+   "id": 43595,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Caudalie CA",
+   "network": "rakuten",
+   "id": 44624,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Tienda Fensa CL",
+   "network": "rakuten",
+   "id": 45407,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Nuuvem BR",
+   "network": "rakuten",
+   "id": 46796,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Loja Madesa BR",
+   "network": "rakuten",
+   "id": 46824,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Midea BR",
+   "network": "rakuten",
+   "id": 47733,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "The WOD Life AU",
+   "network": "rakuten",
+   "id": 48000,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "LEGO MX",
+   "network": "rakuten",
+   "id": 49989,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Clube da Borracha BR",
+   "network": "rakuten",
+   "id": 52669,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "LG Thailand",
+   "network": "rakuten",
+   "id": 52884,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Segway AU",
+   "network": "rakuten",
+   "id": 53127,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Modibodi AU",
+   "network": "rakuten",
+   "id": 53337,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Sin Eyewear AU",
+   "network": "rakuten",
+   "id": 53382,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Positivo BR",
+   "network": "rakuten",
+   "id": 53459,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Infinix BR",
+   "network": "rakuten",
+   "id": 53463,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  },
+  {
+   "retailer": "Chicco BR",
+   "network": "rakuten",
+   "id": 54087,
+   "why": "its country and currency are not on the owner's list of 15 Dec 2026"
+  }
+ ]
+}

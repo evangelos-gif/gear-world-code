@@ -1,0 +1,20 @@
+# Wave L3 (chat 3, 30 Dec 2026, lessons L396): Daisycon shops whose feeds lay unused on GW-PC; the night's own download reads them fresh.
+# Their lines (sites/_shared/wave-l.js) go live with ALL UPDATES first. The newer sites' shops, for -Sites: zgw:20604,pgw:12604.
+wl-levis-nl:wgw                     # dry run of 30 Dec 2026: 1,035
+wl-levis-nl:mgw                     # dry run of 30 Dec 2026: 1,158
+wl-levis-nl:kgw                     # dry run of 30 Dec 2026: 89
+wl-mexx-de:wgw                      # dry run of 30 Dec 2026: 577
+wl-mexx-de:mgw                      # dry run of 30 Dec 2026: 233
+wl-robell-de:wgw                    # dry run of 30 Dec 2026: 707
+wl-fredbretoniere-nl:wgw            # dry run of 30 Dec 2026: 476
+wl-stilettoschuhe-de:wgw            # dry run of 30 Dec 2026: 6,096
+wl-stilettoschuhe-de:mgw            # dry run of 30 Dec 2026: 867
+wl-cowboystiefel-de:wgw             # dry run of 30 Dec 2026: 95
+wl-cowboystiefel-de:mgw             # dry run of 30 Dec 2026: 137
+wl-wunderwerk-de:wgw                # dry run of 30 Dec 2026: 653
+wl-wunderwerk-de:mgw                # dry run of 30 Dec 2026: 199
+wl-dillekamille-be:hgw              # dry run of 30 Dec 2026: 1,656
+wl-puzzle-at:kgw                    # dry run of 30 Dec 2026: 4,646
+wl-bricoinn:cgw                     # dry run of 30 Dec 2026: 30,072
+wl-bricoinn:ggw                     # dry run of 30 Dec 2026: 3,693
+wl-bricoinn:hgw                     # dry run of 30 Dec 2026: 19,117

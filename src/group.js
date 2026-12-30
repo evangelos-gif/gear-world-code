@@ -333,15 +333,16 @@ export function countryState(site, stats, cc) {
   return { kind: us ? 'us' : 'all', check, status, short, missing: `To open: ${parts.join(', ')}` };
 }
 
-// Blue shades by the number of products (the last one is the rule's 30,000), grey for none, orange around a country
-// where retailers are coming. Every colour is also said in words (the legend, each country's title and the list below).
-// The map's top shade stays at 30,000 (the rule of L151): the open-country rule of L322 (80,000) is the Manager's check,
-// never a public colour (L155).
-const MAP_TOP = 30000;
-const SHADES = [[MAP_TOP, 'm4'], [10000, 'm3'], [1000, 'm2'], [1, 'm1']];
+// Blue shades by the number of products, grey for none, orange around a country where retailers are coming. Every colour
+// is also said in words (the legend, each country's title and the list below). The top shade starts at 80,000 (the owner,
+// 29 Dec 2026, L392; before: 30,000, L151), and 30,000 to 79,999 has its own shade. The legend says only how many products
+// deliver there, never "open" or "closed" (L155).
+const MAP_TOP = 80000;
+const SHADES = [[MAP_TOP, 'm5'], [30000, 'm4'], [10000, 'm3'], [1000, 'm2'], [1, 'm1']];
 const shade = n => (SHADES.find(([min]) => n >= min) || [0, 'm0'])[1];
 const LEGEND = [
-  ['m4', `${fmt(MAP_TOP)} products or more`], ['m3', `${fmt(10000)} to ${fmt(MAP_TOP - 1)} products`],
+  ['m5', `${fmt(MAP_TOP)} products or more`], ['m4', `${fmt(30000)} to ${fmt(MAP_TOP - 1)} products`],
+  ['m3', `${fmt(10000)} to ${fmt(29999)} products`],
   ['m2', `${fmt(1000)} to ${fmt(9999)} products`], ['m1', 'Fewer than 1,000 products'], ['m0', 'No products yet'],
   ['mc', 'Coming: retailers approved, products being added']
 ];

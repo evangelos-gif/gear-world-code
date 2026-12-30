@@ -370,7 +370,7 @@ test('L218 Group Worker: the row from the visitor\'s country and browser, the ho
   assert.ok(read('sites/group/public-allowlist.txt').split('\n').includes('assets/app/google-play-en.png'));
   assert.equal(sha('sites/group/public/assets/app/app-store-en.svg'), sha('sites/tgw/public/assets/app/app-store-en.svg'), 'the same Apple file as the sites');
   assert.ok(read('sites/group/public-allowlist.txt').split('\n').includes('assets/app/app-store-en.svg'));
-  assert.equal(groupSite.assetVersion, '2026-12-17-group-13', 'a new asset version for the new CSS (L31, L332)');
+  assert.equal(groupSite.assetVersion, '2026-12-29-group-14', 'a new asset version for the new CSS (L31, L332, L392)');
   const css = read('sites/group/public/assets/group.css');
   assert.match(css, /\.app-bar \{ display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 22px 0 0; \}/, 'clear space of a quarter of the badge height (60px / 4 = 15px)');
   assert.match(css, /\.app-badge img \{ display: block; height: 60px; width: auto; \}/);

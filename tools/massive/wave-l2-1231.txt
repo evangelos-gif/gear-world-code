@@ -1,0 +1,24 @@
+# Wave L2 (chat 3, lessons L395): the shops of the feeds that lay unused on GW-PC. Their lines go live with ALL UPDATES first.
+# The newer sites' shops, for -Sites: tgw:132332+90079,pgw:132332 (and the tyre shops of limits-1231.txt: bgw:10445+10422).
+wl-kastner-at:wgw                   # dry run of 29 Dec 2026: 22,273
+wl-kastner-at:mgw                   # dry run of 29 Dec 2026: 11,473
+wl-kastner-at:kgw                   # dry run of 29 Dec 2026: 2,122
+wl-kastner-at:hgw                   # dry run of 29 Dec 2026: 4,038
+wl-kastner-de:wgw                   # dry run of 29 Dec 2026: 19,974
+wl-kastner-de:mgw                   # dry run of 29 Dec 2026: 11,270
+wl-kastner-de:kgw                   # dry run of 29 Dec 2026: 1,240
+wl-kastner-de:hgw                   # dry run of 29 Dec 2026: 2,725
+wl-musinsa-us:wgw                   # dry run of 29 Dec 2026: 50,000
+wl-musinsa-us:mgw                   # dry run of 29 Dec 2026: 5,462
+wl-samsclub-us:hgw                  # dry run of 29 Dec 2026: 3,092
+wl-samsclub-us:wgw                  # dry run of 29 Dec 2026: 1,127
+wl-samsclub-us:mgw                  # dry run of 29 Dec 2026: 155
+wl-samsclub-us:kgw                  # dry run of 29 Dec 2026: 283
+wl-sikaic-us:hgw                    # dry run of 29 Dec 2026: 473
+wl-cosori-uk:hgw                    # dry run of 29 Dec 2026: 9
+wl-nadula-us:wgw                    # dry run of 29 Dec 2026: 402
+wl-sunber-us:wgw                    # dry run of 29 Dec 2026: 180
+wl-klaiyi-us:wgw                    # dry run of 29 Dec 2026: 174
+wl-anastasia-us:wgw                 # dry run of 29 Dec 2026: 186
+wl-verb-us:wgw                      # dry run of 29 Dec 2026: 80
+wl-skirtingworld-uk:cgw             # dry run of 29 Dec 2026: 700
