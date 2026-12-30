@@ -193,7 +193,7 @@ test('L367: withDayPick changes only the home page: other addresses and a page w
   await withDayPick(req('/', 'gearworld.gr'), {}, null, html(GR_PAGE), { cache: null, fetcher: s2.fetcher });
   assert.ok(s2.asked.length && s2.asked.every(a => a.includes('deliver_to=GR')));
   const worker = readFileSync('sites/gwh/worker.js', 'utf8');
-  assert.ok(worker.includes('const dayAnswer = dayPickRedirect(request, isGrEdition(request));'));
+  assert.ok(worker.includes('const dayAnswer = dayPickRedirect(request, isGrEdition(request), isGrEdition(request) ? browseForCountry(request, "GR") : "");'));
 });
 
 test('L367: the tools carry the new file, and the lessons say it', () => {

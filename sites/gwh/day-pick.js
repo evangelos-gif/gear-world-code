@@ -188,7 +188,7 @@ export function dayHomeHtml(html, lang, pick) {
 
 // /pick/<site>-<id>/: to the site's product page through its ?highlight= (L22), with the language of gearworld.gr. Any
 // other site code or id: the home page. Never kept by a cache, never indexed.
-export function dayPickRedirect(request, isGr) {
+export function dayPickRedirect(request, isGr, browseFor = "") {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const url = new URL(request.url);
   if (url.pathname === DAY_CSS) {
@@ -205,5 +205,7 @@ export function dayPickRedirect(request, isGr) {
   // L375: the site records the buttons of this page as clicks from the Hub ("(hub)").
   to.searchParams.set("via", "hub");
   if (isGr) to.searchParams.set("lang", "el-GR");
+  // L399: a visitor of gearworld.gr from abroad opens the page in the Greek view (?for=gr), with price and shop button.
+  if (/^[a-z]{2}$/.test(String(browseFor || ""))) to.searchParams.set("for", String(browseFor));
   return new Response(null, { status: 302, headers: { ...headers, Location: to.toString() } });
 }
