@@ -24,7 +24,7 @@ test('L393: every pair has rules that list its site; a shop outside the UK has i
     if (R.currency === 'GBP') assert.ok(!line, `${p}: the default is GB`);
     else {
       assert.deepEqual(line && line.countries, R.currency === 'USD' ? ['US'] : R.retailer === 'Levis NL' ? ['NL', 'BE'] : [(/ (AT|NL|BE)$/.exec(R.retailer) || [0, 'DE'])[1]], p);
-      assert.equal(line.language, R.currency === 'USD' ? undefined : 'de', p);
+      assert.equal(line.language, R.currency === 'USD' ? undefined : / (NL|BE)$/.test(R.retailer) ? 'nl' : 'de', p);
     }
   }
 });

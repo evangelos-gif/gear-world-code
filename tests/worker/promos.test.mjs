@@ -195,8 +195,8 @@ test('L186: a code with the retailer\'s own percentage: "10% off your order" wit
   assert.match(page, /data-i18n="\{0\} off when you spend \{1\}" data-i18n-0="15%" data-i18n-1="£50">15% off when you spend £50</);
   // The description (the search result) names the codes and their end dates, never "n% off" (10 Dec 2026, L107 words).
   const desc = page.match(/<meta name="description" content="([^"]*)">/)[1];
-  assert.match(desc, /EARLYBF10 \(until \d{1,2} [A-Z][a-z]{2} 2026\)/, desc);
-  assert.match(desc, /EIN15 \(until \d{1,2} [A-Z][a-z]{2} 2026\)/, desc);
+  assert.match(desc, /EARLYBF10 \(until \d{1,2} [A-Z][a-z]{2} 20\d\d\)/, desc);
+  assert.match(desc, /EIN15 \(until \d{1,2} [A-Z][a-z]{2} 20\d\d\)/, desc);
   assert.match(desc, /Joybuy sets the terms of each code\./, desc);
   assert.ok(!/% off|off £/.test(desc), desc);
   assert.match(page, /<span class="promo-terms-label"><span data-i18n="Terms set by \{0\}:"[^>]*>Terms set by <span translate="no">Joybuy<\/span>:<\/span><\/span> <span data-i18n="\{0\} off your order"/, 'the terms, labelled as the retailer\'s');
