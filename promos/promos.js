@@ -27,6 +27,8 @@
 //             (lessons L290: iQueens GR ends 16 Dec 2026 22:00 Greek time = 20:00 UK)
 //   from      optional start moment on the first day (ISO time in UTC), when the retailer's code starts after midnight UK time
 //             (lessons L335: Bensons for Beds MATTS10 from Sunday 20 Dec 2026 17:00 UK)
+//   noEnd     true when the retailer says the code has no end ("Ongoing", offers #218): the pages then show no end date, and `end` is
+//             only the day by which we check it again
 //   source    where it came from, for checking later
 //   freeDelivery optional (a code only): the retailer's delivery charge waived from minSpend, no amount (lessons L330)
 //   countries optional: the visitor countries (2-letter codes) whose view shows the code, when its retailer delivers to
@@ -314,6 +316,17 @@ const ARIEL_US = { retailer: 'ARIEL Bath US', slug: 'ariel-bath', network: 'raku
   countries: ['US'], url: 'https://www.arielbath.com/',
   source: 'Rakuten email "ARIEL Bath | New Year Sale - Up to 30% Off + Extra 5% From 12/28", received 25 Dec 2026 (offers #214; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 27/12: 214», 27 Dec 2026)' };
 
+const OFFERS_3012 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 30/12: 135, 216, 218», 30 Dec 2026';
+// Easylife (Home Gear World, UK), Awin email of 28 Dec 2026: "Offer: 5% Off All Orders · End Date: Ongoing · Code: AAWG49W". UK view only.
+const EASYLIFE = { retailer: 'Easylife', slug: 'easylife', awinMid: 6396, currency: 'GBP', sites: ['HGW'], countries: ['GB'], url: 'https://www.easylife.co.uk/',
+  source: `Awin email "Welcome to the Easylife Affiliate Programme", received 28 Dec 2026 (offers #218; ${OFFERS_3012})` };
+// Sunber Hair and Klaiyi Hair (Women's Gear World, wigs, US dollars, US view only), Awin emails of 27 and 28 Dec 2026: "HAPPY: $20 OFF
+// orders over $99, $35 over $169, $50 over $239, $90 over $399", 29 Dec to 5 Jan; "22% OFF sitewide with code SAVE22", 11 Dec to 7 Jan.
+const SUNBER_US = { retailer: 'Sunber Hair US', slug: 'sunber-hair', awinMid: 30171, currency: 'USD', sites: ['WGW'], countries: ['US'], url: 'https://www.sunberhair.com/',
+  source: `Awin email "Sunber Hair (US) (30171): Sunber New Year | Up To $90 OFF With Code: HAPPY", received 27 Dec 2026 (offers #216; ${OFFERS_3012})` };
+const KLAIYI_US = { retailer: 'Klaiyi Hair US', slug: 'klaiyi-hair', awinMid: 30175, currency: 'USD', sites: ['WGW'], countries: ['US'], url: 'https://www.klaiyihair.com/',
+  source: `Awin email "Klaiyi Hair (US) (30175): Klaiyi New Year | Up To $60 OFF + 22% OFF", received 28 Dec 2026 (offers #135; ${OFFERS_3012})` };
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -457,7 +470,13 @@ export const PROMOS = [
   // 12:13 AM. Ends: 1/31/27 12:13 AM (Eastern Time Zone)" = 05:13 UTC of both days. The same word as ARIEL's, another shop.
   { ...AUTOPARTSTOYS, id: 'autopartstoys-newyear5', kind: 'code', campaign: '', code: 'NEWYEAR5', pct: 5, minSpend: 0, countries: ['US'],
     start: '2026-12-30', end: '2027-01-31', from: '2026-12-30T05:13:00Z', until: '2027-01-31T05:13:00Z',
-    source: 'Awin email "AutoPartsToys (90763): New Year Special – 5% Off", received 28 Dec 2026 (offers #215; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 28/12: 215», 28 Dec 2026)' }
+    source: 'Awin email "AutoPartsToys (90763): New Year Special – 5% Off", received 28 Dec 2026 (offers #215; owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 28/12: 215», 28 Dec 2026)' },
+  // The codes of 30 Dec 2026 (offers #135, #216, #218), of three shops that come in with the import of the same evening (lessons
+  // L393, L395). No bar. Klaiyi: only SAVE22 of its email (NY18 gives less). Sunber: one code with four levels, one card.
+  { ...EASYLIFE, id: 'easylife-aawg49w', kind: 'code', campaign: '', code: 'AAWG49W', pct: 5, minSpend: 0, start: '2026-12-30', end: '2027-12-31', noEnd: true },
+  { ...SUNBER_US, id: 'sunber-happy', kind: 'code', campaign: '', code: 'HAPPY', off: 20, minSpend: 99,
+    on: 'orders over $99, $35 off orders over $169, $50 off orders over $239, $90 off orders over $399', start: '2026-12-29', end: '2027-01-05' },
+  { ...KLAIYI_US, id: 'klaiyi-save22', kind: 'code', campaign: '', code: 'SAVE22', pct: 22, minSpend: 0, start: '2026-12-11', end: '2027-01-07' }
 ];
 
 export function promosFor(siteCode) {

@@ -61,6 +61,8 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
     // 22 Dec 2026 (offer #167): the shop's home page (its email gave asviva.de/sale, a page of the L107 words).
     'AsVIVA DE': /^https:\/\/www\.asviva\.de\//,
     // 24 Dec 2026 (L372): the pages of the emails; AliExpress and Spartoo gave a link of their own or none: the front page.
+    // 30 Dec 2026 (offers #135, #216, #218): the pages of their emails.
+    Easylife: /^https:\/\/www\.easylife\.co\.uk\/$/, 'Sunber Hair US': /^https:\/\/www\.sunberhair\.com\/$/, 'Klaiyi Hair US': /^https:\/\/www\.klaiyihair\.com\/$/,
     'ARIEL Bath US': /^https:\/\/www\.arielbath\.com\/$/,
     'Kaiia the Label': /^https:\/\/www\.kaiiathelabel\.com\//, 'AliExpress UK': /^https:\/\/www\.aliexpress\.com\/$/,
     'Spartoo GR': /^https:\/\/www\.spartoo\.gr\/$/, '365Rider DE': /^https:\/\/www\.365rider\.com\// };

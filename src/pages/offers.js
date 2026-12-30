@@ -67,7 +67,7 @@ function promoCard(p, site) {
   ${p.kind === 'code' ? html`<p class="promo-code"><span class="promo-code-label">${tr('Code')}</span> <strong translate="no">${p.code}</strong></p>` : ''}
   ${offerLine(p)}
   ${view && view.everyRetailer ? deliveryLine(site, p.retailer, { cls: 'notice-ship', max: 0 }) : ''}
-  <p class="promo-valid">${tr('Valid until {0}', ukDate(p.end))}</p>
+  ${p.noEnd ? '' : html`<p class="promo-valid">${tr('Valid until {0}', ukDate(p.end))}</p>`}
   <p class="promo-actions">
     ${p.kind === 'code' ? html`<button type="button" class="btn btn-outline btn-copy" data-copy="${p.code}" hidden>${tr('Copy code')}</button>` : ''}
     <a class="btn btn-deal" href="/go/${p.id}" rel="sponsored nofollow noopener" target="_blank">${tr('View at {0}', keepName(p.retailer))}</a>
@@ -142,7 +142,7 @@ export function retailerOffersPage(site, slug, now = Date.now()) {
     title: `${retailer} discount codes${codes.length ? ` (${codes.length} active)` : ''} | ${site.name}`,
     description: codes.length
       // The codes and their end dates; their terms are on the page, never "n% off" in the search result (L107 list, chat 2).
-      ? `${codes.length} ${retailer} discount codes from ${retailer}'s affiliate programme, with end dates: ${codes.slice(0, 3).map(c => `${c.code} (until ${ukDate(c.end).text})`).join(', ')}. ${retailer} sets the terms of each code.`
+      ? `${codes.length} ${retailer} discount codes from ${retailer}'s affiliate programme${codes.slice(0, 3).some(c => !c.noEnd) ? ', with end dates' : ''}: ${codes.slice(0, 3).map(c => (c.noEnd ? c.code : `${c.code} (until ${ukDate(c.end).text})`)).join(', ')}. ${retailer} sets the terms of each code.`
       : `${retailer} discount codes and campaigns, when ${retailer} has them.`,
     path,
     robots: promos.length ? 'index,follow' : 'noindex,follow',

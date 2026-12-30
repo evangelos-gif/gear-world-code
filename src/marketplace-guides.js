@@ -722,7 +722,7 @@ function codeCard(c, item, withStore = true) {
   <p class="promo-campaign">${t(p.campaign)}</p>
   ${p.kind === 'code' ? html`<p class="promo-code"><span class="promo-code-label">${t('Code')}</span> <strong translate="no">${p.code}</strong></p>` : ''}
   <p class="promo-offer">${offerText(c, p)}</p>
-  <p class="promo-valid">${t('Valid until {0}', c.validDate(p.end))}</p>
+  ${p.noEnd ? '' : html`<p class="promo-valid">${t('Valid until {0}', c.validDate(p.end))}</p>`}
   <a class="promo-link" href="${c.gw(item.url)}" rel="noopener" target="_blank"><span>${t('See the details on {0}', keep(item.world.name))}</span></a>
 </li>`;
 }
