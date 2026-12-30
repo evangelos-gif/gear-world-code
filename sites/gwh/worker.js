@@ -476,7 +476,10 @@ const hubCore = {
         // each with its own site, read live as the page reads them. Not with exact=1, and never more than 8.
         if (intent && intent.gift) {
           let picked = [];
-          try { picked = await listedProducts(intent.items, fetch, 8); } catch (_) { picked = []; }
+          try { picked = await listedProducts(intent.items, fetch, 24); } catch (_) { picked = []; }
+          // Only what the retailer delivers to the visitor's country (L397: in Cyprus 17 of 32 were for Greece only); what is left is
+          // filled by the search itself.
+          if (deliverTo) picked = picked.filter(({ product }) => deliversTo(deliveryCodes(product.delivers_to), deliverTo));
           for (const { site: key, product } of picked) {
             const siteRow = sites.find(site => site.key === key);
             if (!siteRow || intentRows.length >= 8) continue;
@@ -677,7 +680,9 @@ const hubCore = {
         } catch (error) { console.error("Gear World Hub ranking failed:", error); }
         // GWH-PHOTOS-BLOCKED (L303): the products of shops whose photos never load go after the others; the gift finder
         // (photos=1) leaves them out.
-        const shown = url.searchParams.get("photos") === "1" ? results.filter(r => !photosBlocked(r.retailer)) : photosLast(results);
+        const listed = url.searchParams.get("photos") === "1" ? results.filter(r => !photosBlocked(r.retailer)) : photosLast(results);
+        // L399: from abroad (or with ?country=), the product pages open in the delivery country's view.
+        const shown = browseForResults(listed, browseForCountry(request, deliverTo));
         return Response.json({
           ok: true, query: safeQuery, count: shown.length,
           sites: siteCounts, results: shown,
@@ -1921,6 +1926,41 @@ export function hubCardLinks(siteBase, product) {
   return { page_url: pageUrl, checked_at: /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(day) ? day : "" };
 }
 
+// L399 (owner, 30 Dec 2026, «nai alla amesa», «o kosmos agorazei aftin tin epohi min to hasoume»; chat 1 checked it from
+// the UK): a Greek living in England found a gift on gearworld.gr, but its product page on the site said only "we show it
+// only to visitors from these countries: Greece", with no price and no button to the shop. The search asks the sites for
+// the delivery country (deliver_to), the page opened for the visitor's own country. Now, when the delivery country of the
+// search differs from the visitor's own country (gearworld.gr from abroad; the Hub or the app with ?country=), every link
+// to a product page of a Gear World site gets ?for=<country>: the site's "browse as one country" (L160) shows that
+// country's view, with its bar «You are seeing only the products that deliver to …» and a link back to the visitor's own.
+// A visitor in that country, an unknown country and every crawler: no change.
+export function browseForCountry(request, deliverTo) {
+  const to = String(deliverTo || "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(to)) return "";
+  if (GOOGLE_CRAWLER.test(String((request && request.headers && request.headers.get("User-Agent")) || ""))) return "";
+  if (isBotRequest(request)) return "";
+  const own = String((request && request.cf && request.cf.country) || "").trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(own) || own === "XX" || own === "T1") return "";
+  return own === to ? "" : to.toLowerCase();
+}
+export function withBrowseFor(link, cc) {
+  const code = String(cc || "").trim().toLowerCase();
+  if (!/^[a-z]{2}$/.test(code) || !link) return String(link || "");
+  try {
+    const u = new URL(String(link));
+    if (u.protocol !== "https:" || !HUB_SITE_HOSTS.has(u.hostname.replace(/^www\./, ""))) return String(link);
+    if (u.searchParams.has("for") || /^\/(out|go)\//i.test(u.pathname)) return String(link);
+    const [base, hash] = String(link).split("#");
+    return `${base}${base.includes("?") ? "&" : "?"}for=${code}${hash !== undefined ? `#${hash}` : ""}`;
+  } catch (_) { return String(link); }
+}
+export function browseForResults(results, cc) {
+  if (!cc || !Array.isArray(results)) return results;
+  return results.map(row => row && typeof row === "object"
+    ? { ...row, product_url: withBrowseFor(row.product_url, cc), ...(row.page_url ? { page_url: withBrowseFor(row.page_url, cc) } : {}) }
+    : row);
+}
+
 // GWH-PICKS (L282): «Picked from 8 Gear Worlds» on the home page. One search per Gear World, chosen here by us (words and
 // a price range), answered live by the site for the visitor's country (deliver_to, as /api/search). The first 2 products
 // with a picture, a price and "in stock" are shown; nothing is invented, and a site that does not answer is left out.
@@ -1992,9 +2032,11 @@ export async function hubPicks(request, ctx, fetcher = fetch) {
   const deliverTo = countryRaw || visitorCountry(request);
   const cache = defaultCache();
   const key = new Request(`https://gearworldhub.com/__picks-${PICKS_VERSION}/${deliverTo}`);
+  // L399: the kept copy is one per delivery country; the ?for= of a visitor from abroad is added on the way out.
+  const browseFor = browseForCountry(request, deliverTo);
   try {
     const hit = cache ? await cache.match(key) : null;
-    if (hit) return answer(await hit.json(), 200, "private, max-age=600");
+    if (hit) { const kept = await hit.json(); return answer({ ...kept, results: browseForResults(kept && kept.results, browseFor) }, 200, "private, max-age=600"); }
   } catch (_) { /* ask the sites below */ }
   const ask = async (pick) => {
     const endpoint = new URL("/api/products", `https://${pick.domain}`);
@@ -2034,7 +2076,7 @@ export async function hubPicks(request, ctx, fetcher = fetch) {
     const put = cache.put(key, new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${missing ? 900 : 10800}` } })).catch(() => {});
     if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(put); else await put;
   }
-  return answer(body, 200, "private, max-age=600");
+  return answer({ ...body, results: browseForResults(results, browseFor) }, 200, "private, max-age=600");
 }
 
 export function visitorCountry(request) {
@@ -2965,7 +3007,7 @@ async function hubFetch(request, env, ctx) {
   const grMove = grRedirect(request);
   if (grMove) return grMove;
   // GWH-DAY (L367): /pick/<site>-<id>/ of the card of the day, and its style.
-  const dayAnswer = dayPickRedirect(request, isGrEdition(request));
+  const dayAnswer = dayPickRedirect(request, isGrEdition(request), isGrEdition(request) ? browseForCountry(request, "GR") : "");
   if (dayAnswer) return dayAnswer;
   // GWH-PUSH (L373): /push.css, /gw-push.js, /sw.js and /api/push/* (web push of the home pages, the app's Expo tokens).
   const pushFile = pushAsset(request);

@@ -285,7 +285,7 @@ export const GR_TEXTS = {
 // Texts with a number or a name in them: {count} and the like stand for any text.
 export const GR_TEXT_TEMPLATES = [
   ["{count} ideas · {idea} · {budget}", "{count} ιδέες · {idea} · {budget}"],
-  ["{count} products found across {worlds} active Gear World sites.", "Βρέθηκαν {count} προϊόντα σε {worlds} ενεργές ιστοσελίδες του Gear World."],
+  ["{count} products found across {worlds} active Gear World sites.", "Προϊόντα: {count} · Ιστοσελίδες του Gear World: {worlds}"],
   ["{d} d {h} h {m} min to go", "Απομένουν {d} ημ. {h} ώρ. {m} λεπ."],
   ["{h} h {m} min to go", "Απομένουν {h} ώρ. {m} λεπ."],
   ["{off} off when you spend {min} or more", "{off} έκπτωση σε αγορές από {min}"],
