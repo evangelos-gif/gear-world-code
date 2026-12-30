@@ -476,7 +476,10 @@ const hubCore = {
         // each with its own site, read live as the page reads them. Not with exact=1, and never more than 8.
         if (intent && intent.gift) {
           let picked = [];
-          try { picked = await listedProducts(intent.items, fetch, 8); } catch (_) { picked = []; }
+          try { picked = await listedProducts(intent.items, fetch, 24); } catch (_) { picked = []; }
+          // Only what the retailer delivers to the visitor's country (L397: in Cyprus 17 of 32 were for Greece only); what is left is
+          // filled by the search itself.
+          if (deliverTo) picked = picked.filter(({ product }) => deliversTo(deliveryCodes(product.delivers_to), deliverTo));
           for (const { site: key, product } of picked) {
             const siteRow = sites.find(site => site.key === key);
             if (!siteRow || intentRows.length >= 8) continue;

@@ -120,6 +120,30 @@ test('L388 (acceptance): «δώρο για Βασίλη» and «δώρο Πρω�
   }
 });
 
+test('L397: in Cyprus a gift search shows only the products that are delivered there, in the order of the page', async () => {
+  const page = GR_GIFT_PAGES_LIST.find(p => p.slug === 'vasilis');
+  const onlyGreece = new Set(page.items.slice(0, 3).map(it => it.id));
+  const saved = globalThis.fetch;
+  const sites = fakeSites();
+  globalThis.fetch = async url => {
+    const data = await (await sites.fetch(url)).json();
+    for (const p of data.products) if (onlyGreece.has(p.id)) p.delivers_to = ['GR'];
+    return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
+  };
+  try {
+    const ask = async cc => {
+      const req = new Request('https://gearworld.gr/api/search?q=' + encodeURIComponent('δώρο για Βασίλη') + '&country=' + cc, { headers: { 'User-Agent': 'Mozilla/5.0 Chrome/131.0' } });
+      return (await (await hub.fetch(req, makeEnv(), { waitUntil: () => {} })).json()).results.filter(r => r.intent);
+    };
+    const cy = await ask('CY'), gr = await ask('GR');
+    assert.ok(cy.length > 0 && cy.every(r => r.delivers_to.includes('CY') && !onlyGreece.has(r.id)));
+    assert.deepEqual(cy.map(r => r.id), page.items.map(it => it.id).filter(id => !onlyGreece.has(id)).slice(0, 8));
+    assert.equal(gr.length, 8);
+  } finally {
+    globalThis.fetch = saved;
+  }
+});
+
 test('L388: English on gearworldhub.com and exact=1 do not change', async () => {
   const en = await search('new year dress', 'GB', 'gearworldhub.com');
   assert.equal(en.data.category_intent, undefined);
