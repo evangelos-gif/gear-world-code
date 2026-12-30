@@ -120,5 +120,24 @@ wa-arielbath-us:hgw                 # rakuten 54126: live 400, groups cut 1
 wa-fragrancenet-us:wgw              # rakuten 216: live 1700, groups cut 4
 wa-princesspolly-us:wgw             # rakuten 44648: live 2288, groups cut 2
 wa-zulily-us:kgw                    # rakuten 54167: live 1473, groups cut 2
-# The newer sites' shops of the same night, for -Sites (L1, L2, and the shops whose maxProducts was reached):
-# agw:10719+8700+10726+90763+10582,bgw:10578+120301+123118+10445+10422+20164+20100,sgw:120301+25715+54132+123118+43953+114822,tgw:51797+97025+132332+90079+94471+20160+127701+127705+127703+19662+851,pgw:74296+132332
+# --- wave-l3-1231
+wl-levis-nl:wgw                     # dry run of 30 Dec 2026: 1,035
+wl-levis-nl:mgw                     # dry run of 30 Dec 2026: 1,158
+wl-levis-nl:kgw                     # dry run of 30 Dec 2026: 89
+wl-mexx-de:wgw                      # dry run of 30 Dec 2026: 577
+wl-mexx-de:mgw                      # dry run of 30 Dec 2026: 233
+wl-robell-de:wgw                    # dry run of 30 Dec 2026: 707
+wl-fredbretoniere-nl:wgw            # dry run of 30 Dec 2026: 476
+wl-stilettoschuhe-de:wgw            # dry run of 30 Dec 2026: 6,096
+wl-stilettoschuhe-de:mgw            # dry run of 30 Dec 2026: 867
+wl-cowboystiefel-de:wgw             # dry run of 30 Dec 2026: 95
+wl-cowboystiefel-de:mgw             # dry run of 30 Dec 2026: 137
+wl-wunderwerk-de:wgw                # dry run of 30 Dec 2026: 653
+wl-wunderwerk-de:mgw                # dry run of 30 Dec 2026: 199
+wl-dillekamille-be:hgw              # dry run of 30 Dec 2026: 1,656
+wl-puzzle-at:kgw                    # dry run of 30 Dec 2026: 4,646
+wl-bricoinn:cgw                     # dry run of 30 Dec 2026: 30,072
+wl-bricoinn:ggw                     # dry run of 30 Dec 2026: 3,693
+wl-bricoinn:hgw                     # dry run of 30 Dec 2026: 19,117
+# The newer sites' shops of the same night, for -Sites (L1, L2, L3 and the shops whose maxProducts was reached):
+# agw:10719+8700+10726+90763+10582,bgw:10578+120301+123118+10445+10422+20164+20100,sgw:120301+25715+54132+123118+43953+114822,tgw:51797+97025+132332+90079+94471+20160+127701+127705+127703+19662+851,pgw:74296+132332+12604,zgw:20604

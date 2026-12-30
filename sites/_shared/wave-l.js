@@ -5,6 +5,7 @@
 // import (L165, L194). The UK shops of the wave (Easylife, Rit Concept, Emma UK, And Keep, EcoFlow UK, Estella Bartlett, Oxygen
 // Clothing) need no line: the sites' default is GB.
 const SRC = 'chat 3, 29 Dec 2026 (wave L1: Awin downloads of 29 Dec 2026 14:25)';
+const SRC3 = 'chat 3, 30 Dec 2026, wave L3 (the owner, 29 Dec 2026: «να βάλεις όσα μπορείς»): the programme\'s own country and language in its Daisycon name and links; Levi\'s by levi.com/info/shipping';
 const SRC2 = 'chat 3, 29 Dec 2026 (wave L2: the unused feeds on GW-PC)';
 
 export const WAVE_L = Object.freeze([
@@ -47,5 +48,21 @@ export const WAVE_L = Object.freeze([
   { site: 'wgw', retailer: 'Sams Club US', countries: ['US'], source: SRC2 },
   { site: 'mgw', retailer: 'Sams Club US', countries: ['US'], source: SRC2 },
   { site: 'kgw', retailer: 'Sams Club US', countries: ['US'], source: SRC2 },
-  { site: 'tgw', retailer: 'Kentfaith US', countries: ['US'], source: SRC2 }
+  { site: 'tgw', retailer: 'Kentfaith US', countries: ['US'], source: SRC2 },
+  // Wave L3 (lessons L396): Daisycon shops. BricoInn and Startselect UK (pounds, delivered in the UK) need no line.
+  { site: 'wgw', retailer: 'Levis NL', countries: ['NL', 'BE'], language: 'nl', source: SRC3 },
+  { site: 'mgw', retailer: 'Levis NL', countries: ['NL', 'BE'], language: 'nl', source: SRC3 },
+  { site: 'kgw', retailer: 'Levis NL', countries: ['NL', 'BE'], language: 'nl', source: SRC3 },
+  { site: 'wgw', retailer: 'Mexx DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'mgw', retailer: 'Mexx DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'wgw', retailer: 'Robell DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'wgw', retailer: 'Fred de la Bretoniere NL', countries: ['NL'], language: 'nl', source: SRC3 },
+  { site: 'wgw', retailer: 'Stilettoschuhe DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'mgw', retailer: 'Stilettoschuhe DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'wgw', retailer: 'Cowboystiefel Shop DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'mgw', retailer: 'Cowboystiefel Shop DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'wgw', retailer: 'wunderwerk DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'mgw', retailer: 'wunderwerk DE', countries: ['DE'], language: 'de', source: SRC3 },
+  { site: 'hgw', retailer: 'Dille Kamille BE', countries: ['BE'], language: 'nl', source: SRC3 },
+  { site: 'kgw', retailer: 'Puzzle AT', countries: ['AT'], language: 'de', source: SRC3 }
 ].map(e => Object.freeze({ ...e, countries: Object.freeze([...e.countries]) })));

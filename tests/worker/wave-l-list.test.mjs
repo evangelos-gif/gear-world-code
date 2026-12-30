@@ -10,7 +10,7 @@ const NEW_ENGINE = ['agw', 'bgw', 'pgw', 'sgw', 'tgw', 'vgw', 'zgw'];
 const config = {};
 for (const s of ['agw', 'bgw', 'cgw', 'ggw', 'hgw', 'kgw', 'mgw', 'pgw', 'sgw', 'tgw', 'vgw', 'wgw', 'zgw']) config[s] = (await import(`../../sites/${s}/site.config.js`)).default;
 const sources = s => JSON.parse(readFileSync(`sites/${s}/sources.json`, 'utf8')).sources;
-const pairs = ['wave-l1-1230', 'wave-l2-1231'].flatMap(f => readFileSync(`tools/massive/${f}.txt`, 'utf8').split(/\r?\n/)).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
+const pairs = ['wave-l1-1230', 'wave-l2-1231', 'wave-l3-1231'].flatMap(f => readFileSync(`tools/massive/${f}.txt`, 'utf8').split(/\r?\n/)).map(l => l.replace(/#.*/, '').trim()).filter(Boolean);
 const rules = {};
 for (const k of new Set(pairs.map(p => p.split(':')[0]))) rules[k] = await import(`../../tools/import-rules/${k}.mjs`);
 
@@ -23,7 +23,7 @@ test('L393: every pair has rules that list its site; a shop outside the UK has i
     const line = WAVE_L.find(l => l.site === site && l.retailer === R.retailer);
     if (R.currency === 'GBP') assert.ok(!line, `${p}: the default is GB`);
     else {
-      assert.deepEqual(line && line.countries, R.currency === 'USD' ? ['US'] : [/ AT$/.test(R.retailer) ? 'AT' : 'DE'], p);
+      assert.deepEqual(line && line.countries, R.currency === 'USD' ? ['US'] : R.retailer === 'Levis NL' ? ['NL', 'BE'] : [(/ (AT|NL|BE)$/.exec(R.retailer) || [0, 'DE'])[1]], p);
       assert.equal(line.language, R.currency === 'USD' ? undefined : 'de', p);
     }
   }
@@ -109,4 +109,36 @@ test('L395: a tyre shop (onlySlug) puts every tyre in parts and maintenance', as
   const { classify } = await import('../../sites/bgw/category-rules.js');
   const src = sources('bgw').find(x => x.retailer === 'MotorradreifenDirekt DE');
   assert.deepEqual(classify('Pirelli Diablo Scooter ( 140/70-13 TL 61P Hinterrad, M/C )', 'Motorradreifen', '', src), { ok: true, slug: 'parts-maintenance' });
+});
+
+test('L396: fashion by the last word that says what it is; the folder only when the name says nothing; colours are not words', async () => {
+  const { fashionPlace } = await import('../../tools/import-rules/lib/eu-fashion.mjs');
+  const at = (name, folder = '', gender = 'female') => { const p = fashionPlace({ name, folder, gender }); return p.reject || `${p.site} ${p.siteCategory} ${p.subcategory}`; };
+  assert.equal(at("Superlow Loose jeans met riem"), 'wgw Clothing Jeans');
+  assert.equal(at('Jack&Jones Herren Mütze Casper', 'Bekleidung & Accessoires|Bekleidungsaccessoires|Handschuhe & Fausthandschuhe', 'male'), 'mgw Bags & Accessories Hats');
+  assert.equal(at('Tamaris Pumps 22441', 'Bekleidung & Accessoires|Schuhe > Schuhe'), 'wgw Shoes Heels');
+  assert.equal(at('Harley Small Barrel Bag', 'Clothing Accessories|Handbags, Wallets & Cases > Clothing & Accessories'), 'wgw Bags & Accessories Bags');
+  assert.equal(at('Collonil Schuhspanner', 'Accessoires|Zubehör', 'unisex'), 'gift card, insole, shoe care or perfume');
+});
+
+test('L396: Levis: a row without a name stays out, one card per style and colour, sizes leave the name', async () => {
+  const S = await import('../../tools/import-rules/wl-levis-nl.mjs');
+  const c = n => S.classify({ name: n, feedCategory: 'Clothing|Trousers & Jeans > Clothing & Accessories', info: { gender: 'male', folder: '' } });
+  assert.equal(c("Levi's - unisex - M").reject, 'no product name in the feed');
+  assert.equal(c("Levi's Boxerslip - Set van 2 - Men's - XL - Kaki / Khaki").name, "Levi's Boxerslip - Set van 2 - Kaki");
+  assert.equal(S.productKey(() => '008DN000002832'), '008DN0000');
+  assert.match(S.field('merchant_deep_link', k => ({ aw_deep_link: 'https://glp8.net/c/?si=19949&li=1&wi=2&pid=x&dl=link%3Fid%3D1', merchant_product_id: '008DN000002832' })[k] || ''), /^https:\/\/www\.levi\.com\/NL\/nl_NL\/#product-008DN0000$/);
+});
+
+test('L396: BricoInn: a European plug stays out, one card per model, lamp cables are never tools, screws are never storage', async () => {
+  const S = await import('../../tools/import-rules/wl-bricoinn.mjs');
+  assert.equal(S.displayName('Mascot Crossover 00782 Short Sleeve T-shirt Grey XL Men'), 'Mascot Crossover 00782 Short Sleeve T-shirt');
+  assert.equal(S.displayName('Cofra Electric Safety Shoes Black EU 43'), 'Cofra Electric Safety Shoes');
+  assert.equal(S.productKey(() => 'https://www.tradeinn.com/bricoinn/en/cofra-electric-safety-shoes/138319765/p?id=1'), 'cofra-electric-safety-shoes');
+  const c = (name, feedCategory) => { const p = S.classify({ name, feedCategory }); return p.reject ? 'out' : `${p.site} ${p.siteCategory}`; };
+  assert.equal(c('Dewalt Dcd805nt Hammer Drill Yellow One Size / EU Plug 220V', 'Hardware|Tools|Drills > Drills'), 'out');
+  assert.equal(c('Cofra Electric Safety Shoes Black EU 43', 'Apparel & Accessories|Shoes > Shoes'), 'cgw Safety Boots');
+  assert.equal(c('Cofan M6 Split Ring Hanger 63 Mm 25 Units Silver', 'Hardware|Hardware Accessories|Hardware Fasteners > Hardware Fasteners'), 'cgw Hand Tools');
+  assert.notEqual(c('Creative Cables Snake Twisted 5m Lamp Cable Black', 'Hardware|Tools|Flashlights & Headlamps > Flashlights & Headlamps').slice(0, 3), 'cgw');
+  assert.equal(c('Orijen Regional Red Adult Dog Food 11.4kg', 'Animals & Pet Supplies|Pet Supplies > Pet Supplies'), 'out');
 });
