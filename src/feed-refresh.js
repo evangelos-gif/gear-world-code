@@ -400,12 +400,33 @@ export function isDrift(change, row, now = new Date()) {
   return dateMs(row.site_date) >= now.getTime() - SITE_DATE_DAYS * DAY;
 }
 
+// L405 (31 Dec 2026, PCHUB.UK): when most price changes of a shop are the old price divided by exactly 1.20, the feed left the
+// 20% VAT out; it is no reduction. 11,124 of 12,235 price changes of one night were so. Returns how many (0: no such feed).
+export const VAT_MIN = 100;
+export function vatDrop(changes) {
+  let moved = 0, same = 0;
+  for (const c of changes || []) {
+    const before = Number(c.old && c.old.price), after = Number(c.set && c.set.price);
+    if (!(before > 0) || !(after > 0) || before === after) continue;
+    moved++;
+    if (Math.abs(before - after * 1.2) <= 0.0061 + after * 0.0005) same++;
+  }
+  return same >= VAT_MIN && same >= moved / 2 ? same : 0;
+}
+
 export function planWrite({ rows, feed, indexRows, layout, now = new Date(), maxWrites, hides = true, maxHides = Infinity, keep = null }) {
   const costs = siteCosts(indexRows, layout);
   const budget = Math.max(0, Number(maxWrites) || 0);
   // The planner's decisions without a budget; the budget is spent here, after the drift (L308) is set aside: changes
   // first (cheap, and they fix prices), then hides, in the planner's order, as planRefresh does.
   const p = planRefresh({ rows, feed, costs, maxWrites: Number.MAX_SAFE_INTEGER, now });
+  const vat = vatDrop(p.changes);
+  // L405: nothing of such a feed is written, not even the date: its prices are not what the visitor pays.
+  if (vat) {
+    return { active: p.active, matched: p.matched, stale: p.stale, safe: p.safe, gone: p.gone, bigPrice: p.bigPrice.length, currencySkip: p.currencySkip.length,
+      changes: [], hideIds: [], dateIds: [], noDate: new Set(), costs, writes: 0, budgetOut: false, drift: 0,
+      left: { changes: 0, hides: 0, dates: 0 }, hidesHeld: 0, hidesWaiting: 0, kept: 0, vat };
+  }
   const byId = new Map((rows || []).map(r => [Number(r.id), r]));
   // Never a picture (owner 7 Dec 2026): the feed's pictures are emptied before planning; this is the second lock.
   const wanted = [];
@@ -458,7 +479,7 @@ export function planWrite({ rows, feed, indexRows, layout, now = new Date(), max
     active: p.active, matched: p.matched, stale: p.stale, safe: p.safe, gone: p.gone, bigPrice: p.bigPrice.length, currencySkip: p.currencySkip.length,
     changes, hideIds, dateIds, noDate, costs, writes, budgetOut: cut || dateCut > 0, drift,
     left: { changes: left.changes, hides: hides && hidesWaiting === 0 ? left.hides : 0, dates: dateCut }, hidesHeld: hides ? 0 : p.hides.length,
-    hidesWaiting, kept
+    hidesWaiting, kept, vat: 0
   };
 }
 
@@ -861,7 +882,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
         } else {
           // WRITE (L283): price, stock and the "price checked" date; NEVER a picture: the feed keeps none (readFeedFor,
           // FeedStore, L292), and planWrite drops image_url again.
-          let stale = false, budgetOut = false, timeUp = false, failed = siteErrors.length > 0;
+          let stale = false, budgetOut = false, timeUp = false, vatHeld = false, failed = siteErrors.length > 0;
           for (const s of read.sites) {
             // L292: one site's rows at a time; the site before lets go of its rows here.
             for (const o of read.sites) if (o !== s) { o.rows = null; o.ids = null; }
@@ -887,6 +908,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
               continue;
             }
             if (plan.stale) stale = true;
+            if (plan.vat) { vatHeld = true; msgs.push(`${s.code}: ${plan.vat} prices are the old ones divided by 1.20 (no VAT in the feed?): nothing written (L405)`); }
             if (plan.hidesHeld) msgs.push(`${s.code}: ${plan.hidesHeld} not hidden (the shop has several feeds)`);
             if (plan.kept) msgs.push(`${s.code}: ${plan.kept} not hidden again (shown again by the owner)`);
             // L308: small price moves wait for the date (at most 1% for at most SITE_DATE_DAYS), so the budget goes further.
@@ -933,7 +955,7 @@ export async function refreshRun(env, { fetchFn = fetch, now = () => new Date(),
             if (budgetOut || timeUp) break;
           }
           for (const o of read.sites) { o.rows = null; o.ids = null; }
-          if (failed) state = 'error'; else if (budgetOut) state = 'budget'; else if (stale) state = 'stale';
+          if (failed) state = 'error'; else if (budgetOut) state = 'budget'; else if (vatHeld) state = 'held'; else if (stale) state = 'stale';
           if (dupNote) msgs.push(dupNote);
           // The budget used up: the night stops, and this feed goes first next night (only its differences are left).
           // The time limit: the next run goes on with this same feed.

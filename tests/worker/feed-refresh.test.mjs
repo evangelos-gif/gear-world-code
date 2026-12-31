@@ -14,8 +14,7 @@ import {
   refreshRun, feedWanted, createFeedRefresh, PAGE_ROWS, loadRows,
   FEED_SITES, AWIN_COLUMNS, awinListUrl, awinFeedUrl, maskKey, parseAwinFeedList, rowsSql, namesFor, readFeedFor, planSite,
   feedHeld, SITE_DATE_DAYS, inNightWindow, nightStart, settingsOf, stamp, addWanted, idsSql, loadIds, MAX_SITE_ROWS, RUNNING_NOTE, bestFirst, bestFeeds, FeedStore, FeedIndex,
-  siteAdvertisers, feedNames, claimKey, shopBinds
-} from '../../src/feed-refresh.js';
+  siteAdvertisers, feedNames, claimKey, shopBinds, vatDrop } from '../../src/feed-refresh.js';
 
 const NOW = new Date('2026-12-02T02:00:00Z');
 const enc = new TextEncoder();
@@ -1118,6 +1117,31 @@ test('L404: the date and hide statements find their rows by id alone, never thro
       assert.doesNotMatch(planOf(s), /USING INDEX|SCAN/, `${layout} ${kind}`);
     }
   }
+});
+
+test('L405: a feed whose prices are the old ones divided by 1.20 (no VAT) writes nothing and is held; a real reduction is written', async () => {
+  const run = async price => {
+    const env = writeWorld();
+    const ins = env.DB_CGW.sql.prepare(`INSERT INTO products (awin_product_id, retailer, site_category, product_name, price, currency, stock_status, image_url, affiliate_url, is_active, created_at, updated_at)
+      VALUES (?, 'Coes', 'Tools', 'P', ?, 'GBP', 'in stock', 'https://img.example/x.jpg', 'https://www.awin1.com/cread.php?x', 1, '2026-10-01 00:00:00', '2026-11-20 00:00:00')`);
+    const old = i => Math.round((20 + i * 1.37) * 100) / 100;
+    for (let i = 1; i <= 300; i++) ins.run(String(i), old(i));
+    const A = awinWith([{ fid: 114093, adv: 30645, name: 'Coes', rows: Array.from({ length: 290 }, (_, i) => ({ aw: i + 1, price: price(old(i + 1), i + 1) })) }]);
+    await refreshRun(env, { fetchFn: A.fetch, now: clock('2026-12-02T01:37:00Z').now, sleepFn: noSleep() });
+    return { q: x => env.DB_CGW.sql.prepare(x).get().n, feed: env.SALES_DB.sql.prepare('SELECT * FROM feed_refresh_feeds WHERE feed_id = 114093').get(), old };
+  };
+  const vat = await run((p, i) => (i % 10 ? Math.round(p / 1.2 * 100) / 100 : p - 1));
+  assert.equal(vat.feed.state, 'held');
+  assert.match(vat.feed.message, /cgw: 261 prices are the old ones divided by 1\.20/);
+  assert.equal(vat.q("SELECT COUNT(*) AS n FROM products WHERE updated_at > '2026-11-20 00:00:00'"), 0, 'no price, no date');
+  assert.equal(vat.q('SELECT COUNT(*) AS n FROM products WHERE is_active = 1'), 300, 'no hide');
+  const sale = await run(p => Math.round(p * 0.85 * 100) / 100);
+  assert.equal(sale.feed.state, 'ok');
+  assert.equal(sale.q("SELECT COUNT(*) AS n FROM products WHERE updated_at > '2026-11-20 00:00:00' AND is_active = 1"), 290);
+  const c = (a, b) => ({ old: { price: a }, set: { price: b } });
+  assert.equal(vatDrop(Array.from({ length: 99 }, () => c(74.3, 61.92))), 0, 'too few to be sure');
+  assert.equal(vatDrop(Array.from({ length: 200 }, () => c(61.92, 74.3))), 0, 'the VAT coming back is written');
+  assert.equal(vatDrop([...Array.from({ length: 150 }, () => c(74.3, 61.92)), ...Array.from({ length: 200 }, () => c(50, 45))]), 0, 'not most of them');
 });
 
 // ================================================================ L308: price drift waits (chat 4, 13 Dec 2026) =========
