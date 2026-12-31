@@ -8472,6 +8472,62 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 21c3. shop-hold.ps1 (one shop with wrong prices off the sites, lessons L405) with a fake wrangler (Windows only).
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'shop-hold.ps1 (fake wrangler)'
+    $shTool = Join-Path (Join-Path $repo 'tools') 'shop-hold.ps1'
+    $shState = Join-Path $work 'sh-state'
+    $shBin = Join-Path $work 'sh-bin'
+    $shWork = Join-Path $work 'sh-work'
+    $shOut = Join-Path $work 'sh-reports'
+    New-Item -ItemType Directory -Path $shState, $shBin -Force | Out-Null
+    $shBookmark = '00000085-0000024c-00004c6d-' + [guid]::NewGuid().ToString('N')
+    # A small stand-in: <db>.shown and <db>.hidden hold the number of cards; an UPDATE moves at most 3,000.
+    Write-Utf8 (Join-Path $shBin 'fake.js') ("const fs=require('fs'),p=require('path'),d=process.env.GW_FAKE_STATE,a=process.argv.slice(2).join(' ');" +
+        "fs.appendFileSync(p.join(d,'calls.log'),a+'\n');const flag=n=>fs.existsSync(p.join(d,n+'.flag'));" +
+        "if(a.includes('time-travel info')){if(flag('ttfail'))process.exit(1);console.log('The current bookmark is " + $shBookmark + "');process.exit(0)}" +
+        "const db=(/execute ([a-z-]+)/.exec(a)||[])[1];const f=k=>p.join(d,db+'.'+k);const get=k=>fs.existsSync(f(k))?+fs.readFileSync(f(k),'utf8'):0;const set=(k,n)=>fs.writeFileSync(f(k),String(n));" +
+        "if(/UPDATE products/.test(a)){if(flag('fail')){console.log('X [ERROR] something');process.exit(1)}const from=/SET is_active = 0/.test(a)?'shown':'hidden',to=from==='shown'?'hidden':'shown',n=Math.min(3000,get(from));set(from,get(from)-n);set(to,get(to)+n);console.log(JSON.stringify([{results:[],success:true}]));process.exit(0)}" +
+        "const k=/is_active = 0/.test(a)?'hidden':'shown';console.log(JSON.stringify([{results:[{n:get(k),a:'2026-12-30 01:42:49',b:'2026-12-30 01:42:49'}],success:true}]));")
+    [System.IO.File]::WriteAllText((Join-Path $shBin 'npx.cmd'), ("@echo off`r`nnode `"" + (Join-Path $shBin 'fake.js') + "`" %*`r`nexit /b %ERRORLEVEL%`r`n"), [System.Text.Encoding]::ASCII)
+    $oldPath = $env:PATH
+    $env:PATH = $shBin + ';' + $oldPath
+    $env:GW_FAKE_STATE = $shState
+    function Run-SH([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $shTool, '-Retailer', 'PCHUB.UK', '-WorkDir', $shWork, '-OutDir', $shOut, '-SkipInstall', '-NoClipboard') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function SHNum([string]$n) { $f = Join-Path $shState $n; if (Test-Path -LiteralPath $f) { return [int]([System.IO.File]::ReadAllText($f)) } else { return 0 } }
+    function SHCalls { return [System.IO.File]::ReadAllText((Join-Path $shState 'calls.log')) }
+    function SHFlag([string]$n, [bool]$on) { $f = Join-Path $shState ($n + '.flag'); if ($on) { Write-Utf8 $f 'x' } else { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } }
+    $shP = 'ΕΓΚΡΙΝΩ ΑΠΟΚΡΥΨΗ PCHUB.UK'
+    try {
+        [System.IO.File]::WriteAllText((Join-Path $shState 'technology-gear-world.shown'), '7100')
+        [System.IO.File]::WriteAllText((Join-Path $shState 'gaming-gear-world.shown'), '1655')
+        Check ((Run-SH @('-Step', 'check')) -eq 0 -and -not ((SHCalls) -match 'UPDATE|time-travel')) 'shop-hold check (L405): only reads'
+        Check ((Run-SH @('-Step', 'hide')) -eq 0 -and -not ((SHCalls) -match 'UPDATE')) 'shop-hold hide without -Apply (L405): nothing changes'
+        Check ((Run-SH @('-Step', 'hide', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΑΠΟΚΡΥΨΗ')) -eq 1 -and -not ((SHCalls) -match 'UPDATE')) 'shop-hold hide with another phrase (L405): nothing changes'
+        Check ((Run-SH @('-Step', 'hide', '-Sites', 'tgw,xxx', '-Apply', '-Approve', $shP)) -eq 2) 'shop-hold (L405): an unknown site stops, exit 2'
+        SHFlag 'ttfail' $true
+        Check ((Run-SH @('-Step', 'hide', '-Apply', '-Approve', $shP)) -eq 11 -and -not ((SHCalls) -match 'UPDATE')) 'shop-hold hide (L405): without a restore point nothing changes, exit 11'
+        SHFlag 'ttfail' $false
+        SHFlag 'fail' $true
+        Check ((Run-SH @('-Step', 'hide', '-Apply', '-Approve', $shP)) -eq 12 -and (SHNum 'technology-gear-world.shown') -eq 7100) 'shop-hold hide (L405): a failed change stops at once, exit 12'
+        SHFlag 'fail' $false
+        Check ((Run-SH @('-Step', 'hide', '-Apply', '-Approve', $shP)) -eq 0 -and (SHNum 'technology-gear-world.shown') -eq 0 -and (SHNum 'gaming-gear-world.shown') -eq 0 -and (SHNum 'technology-gear-world.hidden') -eq 7100) 'shop-hold hide with the phrase (L405): every card of the shop on both sites, 3,000 at a time'
+        Check ((SHCalls) -match "UPDATE products SET is_active = 0, updated_at = '\d{4}-\d\d-\d\d \d\d:\d\d:\d\d' WHERE id IN \(SELECT id FROM products WHERE retailer = 'PCHUB\.UK' AND is_active = 1 LIMIT 3000\)") 'shop-hold hide (L405): only this shop, nothing deleted'
+        $shNote = @(Get-ChildItem -LiteralPath (Join-Path $shWork 'backups') -Recurse -Filter 'rollback.txt' | Sort-Object LastWriteTime | Select-Object -Last 1 | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join ''
+        $shAt = [regex]::Match($shNote, "-HiddenAt '([^']+)'").Groups[1].Value
+        Check (([regex]::Matches($shNote, 'd1 time-travel restore [a-z\-]+ --bookmark=')).Count -eq 2 -and $shAt -match '^\d{4}-') 'shop-hold (L405): the way back is written before the change'
+        Check ((Run-SH @('-Step', 'undo', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΕΠΑΝΑΦΟΡΑ PCHUB.UK')) -eq 2) 'shop-hold undo without the time (L405): wrong use, exit 2'
+        Check ((Run-SH @('-Step', 'undo', '-HiddenAt', $shAt, '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ ΕΠΑΝΑΦΟΡΑ PCHUB.UK')) -eq 0 -and (SHNum 'technology-gear-world.shown') -eq 7100 -and (SHCalls) -match "is_active = 0 AND updated_at = '\d{4}") 'shop-hold undo with the time and its phrase (L405): the same cards are shown again'
+    } finally {
+        $env:PATH = $oldPath
+        Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+    }
+}
+
 # 21c. memo-table.ps1 (P1 of the D1 reads, lessons L315: the table gw_memo on the 13 sites) with a fake wrangler (Windows only).
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'memo-table.ps1 (fake wrangler)'
