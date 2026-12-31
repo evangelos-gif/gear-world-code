@@ -489,14 +489,17 @@ export function writeStatements({ layout, names, plan, at }) {
     out.push({ kind: 'change', sql: `UPDATE products SET ${sets.join(', ')} WHERE id = ? AND ${inNames} AND is_active = 1`,
       binds: [...binds, Number(c.id), ...list], rows: 1, cost: c.writes, price, toOut, toIn });
   }
+  // L404 (31 Dec 2026, D1 query insights): with "id IN (...) AND retailer IN (...) AND is_active = 1" SQLite took the index on
+  // is_active and read the whole catalogue (HGW: 1,090,174 rows for 50 ids). The "+" keeps both guards but not their indexes:
+  // the rows are found by id alone (100 rows).
   const per = MAX_BINDS - 1 - list.length;
   const marks = n => Array.from({ length: n }, () => '?').join(', ');
   for (const part of chunks(plan.dateIds, per)) {
-    out.push({ kind: 'date', sql: `UPDATE products SET ${L.date} = ? WHERE id IN (${marks(part.length)}) AND ${inNames} AND is_active = 1`,
+    out.push({ kind: 'date', sql: `UPDATE products SET ${L.date} = ? WHERE id IN (${marks(part.length)}) AND +${inNames} AND +is_active = 1`,
       binds: [at, ...part, ...list], rows: part.length, cost: part.length * plan.costs.date });
   }
   for (const part of chunks(plan.hideIds, per)) {
-    out.push({ kind: 'hide', sql: `UPDATE products SET is_active = 0, ${L.date} = ? WHERE id IN (${marks(part.length)}) AND ${inNames} AND is_active = 1`,
+    out.push({ kind: 'hide', sql: `UPDATE products SET is_active = 0, ${L.date} = ? WHERE id IN (${marks(part.length)}) AND +${inNames} AND +is_active = 1`,
       binds: [at, ...part, ...list], rows: part.length, cost: part.length * plan.costs.is_active, ids: part });
   }
   return out;

@@ -467,7 +467,7 @@ test('L283 write: price, stock and the "price checked" date only, never a pictur
   for (const s of FEED_SITES) {
     for (const w of siteWrites(env[s.binding])) {
       assert.match(w.text, /^UPDATE products SET /, s.code + ': only UPDATE');
-      assert.match(w.text, /WHERE id (=|IN) [^]*AND retailer IN \(\?(, \?)*\) AND is_active = 1$/, s.code + ': retailer guard');
+      assert.match(w.text, /WHERE id (=|IN) [^]*AND \+?retailer IN \(\?(, \?)*\) AND \+?is_active = 1$/, s.code + ': retailer guard');
       assert.doesNotMatch(w.text, /image_url|currency|images/, s.code + ': never a picture or a currency');
       assert.ok(w.args.length <= MAX_BINDS, s.code + ': at most 92 values');
     }
@@ -723,7 +723,7 @@ test('L283: the statements of a plan: only changed columns, the retailer guard, 
     for (const s of st) {
       assert.ok(s.binds.length <= MAX_BINDS, `${layout} ${s.kind}: ${s.binds.length} values`);
       assert.doesNotMatch(s.sql, /image_url|currency|INSERT|DELETE/);
-      assert.match(s.sql, /AND retailer IN \(\?, \?\) AND is_active = 1$/);
+      assert.match(s.sql, s.kind === 'change' ? /AND retailer IN \(\?, \?\) AND is_active = 1$/ : /AND \+retailer IN \(\?, \?\) AND \+is_active = 1$/);
       assert.equal((s.sql.match(/\?/g) || []).length, s.binds.length);
     }
     const ch = st.find(s => s.kind === 'change');
@@ -1101,6 +1101,23 @@ test('L292: on the older layout the shop is read through the retailer index, nev
   const native = fakeD1(NATIVE, 'tgw').sql;
   const plan = native.prepare('EXPLAIN QUERY PLAN ' + idsSql('native')).all('Coes', 0).map(r => r.detail).join(' | ');
   assert.match(plan, /idx_products_retailer|PRIMARY KEY|rowid/, plan);
+});
+
+test('L404: the date and hide statements find their rows by id alone, never through an index on is_active (D1 insights of 31 Dec 2026)', () => {
+  const rows = Array.from({ length: 300 }, (_, i) => row(i + 1, { site_date: '2026-11-01 00:00:00', retailer: 'Coes' }));
+  const feed = feedOf(Array.from({ length: 200 }, (_, i) => fp(i + 1, {})));
+  for (const [layout, schema, code] of [['legacy', LEGACY, 'hgw'], ['native', NATIVE, 'tgw']]) {
+    const db = fakeD1(schema, code).sql;
+    db.exec('CREATE INDEX IF NOT EXISTS idx_products_old_cover ON products(is_active, id)');
+    const planOf = st => db.prepare('EXPLAIN QUERY PLAN ' + st.sql).all(...st.binds).map(r => r.detail).join(' | ');
+    const st = writeStatements({ layout, names: ['Coes'], plan: planWrite({ rows, feed, indexRows: [], layout, now: NOW, maxWrites: 1e9 }), at: AT });
+    for (const kind of ['date', 'hide']) {
+      const s = st.find(x => x.kind === kind);
+      assert.ok(s, `${layout}: a ${kind} statement`);
+      assert.match(planOf(s), /USING INTEGER PRIMARY KEY \(rowid=\?\)/, `${layout} ${kind}: ${planOf(s)}`);
+      assert.doesNotMatch(planOf(s), /USING INDEX|SCAN/, `${layout} ${kind}`);
+    }
+  }
 });
 
 // ================================================================ L308: price drift waits (chat 4, 13 Dec 2026) =========
