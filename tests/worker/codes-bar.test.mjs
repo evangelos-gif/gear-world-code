@@ -102,7 +102,7 @@ const WORDS = {
   CGW: ['{0} active codes', '6'], GGW: ['{0} active codes', '5'], AGW: ['{0} active codes', '3'], BGW: ['{0} active codes', '6'],
   HGW: ['{0} active codes and offers', '6'], KGW: ['{0} active codes and offers', '5'], WGW: ['{0} active codes and offers', '4'],
   TGW: ['{0} active offers', '3'], PGW: ['{0} active offers', '2'], MGW: ['{0} active codes', '2'], SGW: ['1 active code', ''],
-  ZGW: ['{0} active codes', '3']
+  ZGW: ['{0} active codes', '5']
 };
 // 16 Dec 2026 (L324): KGW 5 with MojoFun MOJO15, WGW 4 with VO SALE15 (from Boxing Day; the copies here run today).
 // 11 Dec 2026 (owner's «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 11/12: 63,64»): ZGW 3 with Petlibro UK PLAFF18 and PLAFF20 (until 25 Dec).
@@ -132,8 +132,9 @@ const WORDS_IN = {
   // 28 Dec 2026 (offers #215): AutoPartsToys US NEWYEAR5, the second code of AGW's US view.
   // 30 Dec 2026 (offers #135, #216, #218): Easylife in HGW's UK view, Sunber and Klaiyi in WGW's US view.
   HGW: { DE: CODES(3), US: ONE, ...UK_ONLY(BOTH(17)) }, AGW: { US: CODES(2), ...UK_ONLY(CODES(9)) },
-  TGW: { ...Object.fromEntries(ESR.map(c => [c, ONE])), ...UK_ONLY(BOTH(9)) }, PGW: UK_ONLY(BOTH(8)),
-  ZGW: { US: ONE, ...UK_ONLY(CODES(9)) }, KGW: { US: ONE, GR: ONE, ...UK_ONLY(BOTH(11)) },
+  // 31 Dec 2026 (L406, offers #231, #232, #241, #242): ESR DE's two in its 5 countries, Petlibro UK's two in ZGW's UK view.
+  TGW: { ...Object.fromEntries(ESR.map(c => [c, CODES(3)])), ...UK_ONLY(BOTH(9)) }, PGW: UK_ONLY(BOTH(8)),
+  ZGW: { US: ONE, ...UK_ONLY(CODES(11)) }, KGW: { US: ONE, GR: ONE, ...UK_ONLY(BOTH(11)) },
   SGW: { DE: CODES(2), ...UK_ONLY(CODES(7)) }
 };
 

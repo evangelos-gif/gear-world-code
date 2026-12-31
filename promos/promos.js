@@ -327,6 +327,11 @@ const SUNBER_US = { retailer: 'Sunber Hair US', slug: 'sunber-hair', awinMid: 30
 const KLAIYI_US = { retailer: 'Klaiyi Hair US', slug: 'klaiyi-hair', awinMid: 30175, currency: 'USD', sites: ['WGW'], countries: ['US'], url: 'https://www.klaiyihair.com/',
   source: `Awin email "Klaiyi Hair (US) (30175): Klaiyi New Year | Up To $60 OFF + 22% OFF", received 28 Dec 2026 (offers #135; ${OFFERS_3012})` };
 
+// The offers the owner approved on 31 Dec 2026 (offers #231, #232, #241, #242; lessons L406).
+const OFFERS_3112 = 'owner\'s approval «ΕΓΚΡΙΝΩ ΠΡΟΣΦΟΡΕΣ 31/12: 231, 232, 241, 242», 31 Dec 2026';
+const ESR_3112 = `Awin email "ESR (EU) (128639): Celebrate the New Year with ESR", received 31 Dec 2026 (${OFFERS_3112})`;
+const PETLIBRO_3112 = `Awin email "Petlibro UK Affiliate Program (77952): PETLIBRO New Year Sale", received 31 Dec 2026 (${OFFERS_3112})`;
+
 export const PROMOS = [
   // The four Joybuy Halloween codes (halloween, beauty, sports, tools; email of 20 Oct 2026) were removed on 9 Nov 2026:
   // a Halloween code and its top bar in November look like a stale offer (Google Ads compliance, lessons L107).
@@ -476,7 +481,17 @@ export const PROMOS = [
   { ...EASYLIFE, id: 'easylife-aawg49w', kind: 'code', campaign: '', code: 'AAWG49W', pct: 5, minSpend: 0, start: '2026-12-30', end: '2027-12-31', noEnd: true },
   { ...SUNBER_US, id: 'sunber-happy', kind: 'code', campaign: '', code: 'HAPPY', off: 20, minSpend: 99,
     on: 'orders over $99, $35 off orders over $169, $50 off orders over $239, $90 off orders over $399', start: '2026-12-29', end: '2027-01-05' },
-  { ...KLAIYI_US, id: 'klaiyi-save22', kind: 'code', campaign: '', code: 'SAVE22', pct: 22, minSpend: 0, start: '2026-12-11', end: '2027-01-07' }
+  { ...KLAIYI_US, id: 'klaiyi-save22', kind: 'code', campaign: '', code: 'SAVE22', pct: 22, minSpend: 0, start: '2026-12-11', end: '2027-01-07' },
+  // The codes of 31 Dec 2026 (offers #231, #232, #241, #242, lessons L406). No bar. ESR DE only where it delivers (5 EU
+  // countries, TGW); not HPNY25 (members of ESR only). Petlibro UK: PLAFF15 took the place of PLAFF18; the email gives its
+  // codes no end date, so they end with its New Year campaign on 7 Jan.
+  { ...ESR_DE, id: 'esr-hpny15', kind: 'code', campaign: '', code: 'HPNY15', pct: 15, minSpend: 0, start: '2026-12-30', end: '2027-02-01', source: ESR_3112 },
+  { ...ESR_DE, id: 'esr-hpny20', kind: 'code', campaign: '', code: 'HPNY20', pct: 20, minSpend: 0, on: 'when you buy 2 items',
+    start: '2026-12-30', end: '2027-02-01', source: ESR_3112 },
+  { ...PETLIBRO, url: 'https://uk.petlibro.com/', id: 'petlibro-plaff15', kind: 'code', campaign: '', code: 'PLAFF15', pct: 15, minSpend: 0,
+    on: 'eligible products, not accessories or refurbished products, and not with other discounts', start: '2026-12-31', end: '2027-01-07', source: PETLIBRO_3112 },
+  { ...PETLIBRO, url: 'https://uk.petlibro.com/', id: 'petlibro-plaff20-ny', kind: 'code', campaign: '', code: 'PLAFF20', pct: 20, minSpend: 0, on: 'bundles',
+    start: '2026-12-31', end: '2027-01-07', source: PETLIBRO_3112 }
 ];
 
 export function promosFor(siteCode) {

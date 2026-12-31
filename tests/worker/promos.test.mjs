@@ -80,7 +80,7 @@ test('the promos data: every entry has an end date, an Awin advertiser id and a 
   assert.equal(new Set(PROMOS.map(p => p.id)).size, PROMOS.length, 'ids are unique');
   // The four Joybuy Halloween codes were removed on 9/11/2026 (lessons L107): no Halloween code in November.
   // The only TGW code since then: ESR DE's MRCH20 of 17 Dec 2026 (L330, Christmas, approved), and AliExpress UK's six of 25-28 Dec (L372).
-  assert.deepEqual(promosFor('TGW').filter(p => p.kind === 'code' && p.retailer !== 'AliExpress UK').map(p => p.code), ['MRCH20']);
+  assert.deepEqual(promosFor('TGW').filter(p => p.kind === 'code' && p.retailer !== 'AliExpress UK').map(p => p.code), ['MRCH20', 'HPNY15', 'HPNY20']);
   assert.ok(!PROMOS.some(p => /halloween/i.test(`${p.id} ${p.code || ''} ${p.campaign}`) || p.bar === '🎃'));
   const joy = PROMOS.find(p => p.id === 'joybuy-joy-day');
   assert.deepEqual([joy.kind, joy.off, joy.minSpend, joy.start, joy.end, joy.sites.join(), joy.code, joy.bar], ['coupon', 15, 99, '2026-10-26', '2026-10-31', 'TGW', undefined, undefined],

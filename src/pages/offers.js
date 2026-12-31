@@ -26,7 +26,8 @@ const hasMinimum = p => Number(p.minSpend) > 0;
 
 // Product lines that are words, not a retailer's names, have their own text in the dictionaries (lessons L290: iQueens GR
 // "10% off selected products" reads "10% έκπτωση σε επιλεγμένα προϊόντα" in the Greek view). Other lines stay as written.
-const ON_WORDS = new Set(['selected products']);
+// L406 (31 Dec 2026): "when you buy 2 items" (ESR DE HPNY20, read in German, Dutch and Spanish) has its own text too.
+const ON_WORDS = new Set(['selected products', 'when you buy 2 items']);
 
 function offerText(p) {
   if (p.kind === 'code' || p.kind === 'coupon') {
