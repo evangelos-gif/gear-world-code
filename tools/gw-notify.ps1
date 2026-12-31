@@ -5,7 +5,7 @@
 .DESCRIPTION
   Runs at the very end of every PowerShell command, after «Αντιγράφηκε στο πρόχειρο...»:
     - 3 beeps,
-    - a voice says "Gear World. Command finished.",
+    - a voice says "Done",
     - a Windows notification «Gear World – <name>: ΕΤΟΙΜΟ», or «Gear World – <name>: ΣΦΑΛΜΑ» when -Code is not 0
       (or with -Failed).
   -Phone (only for the long «ΜΟΝΗ ΤΗΣ» commands: imports, price refreshes, backups): also a notification on the phone
@@ -89,7 +89,7 @@ if (-not $Quiet) {
         Add-Type -AssemblyName System.Speech
         $voice = New-Object System.Speech.Synthesis.SpeechSynthesizer
         $voice.Volume = 100
-        $voice.Speak('Gear World. Command finished.')
+        $voice.Speak('Done')
         $voice.Dispose()
     } catch { }
 }

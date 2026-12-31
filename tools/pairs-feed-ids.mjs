@@ -3,14 +3,15 @@
 // Awin numbers and 7 of the 68 Daisycon numbers were wrong, so 84 shops kept feed files of 7 Dec and stayed out (L236).
 // From now on the lists come from the rules of the pairs themselves: for each pair the rule's network and id, and the
 // names of the files it reads in the archive (a rule that reads files no downloader of the night writes, such as a
-// Google-style "<id>-retail-en_GB" file or a Daisycon file per country, is listed apart, with the reason).
+// Daisycon file per country, is listed apart, with the reason).
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { feedPaths, loadRules } from './legacy-import-plan.mjs';
 
 const NETWORKS = ['awin', 'daisycon', 'cj', 'rakuten', 'adtraction', 'linkwise'];
-const FILE_OF = { awin: /^AWIN_(\d+)_\d+\.csv(\.gz)?$/i, daisycon: /^DAISYCON_(\d+)\.csv(\.gz)?$/i, cj: /^CJ_(\d+)\.csv(\.gz)?$/i,
+// Awin's Google format (L402): <advertiser>-retail-<language>_<country>.csv.gz, saved by the same downloader.
+const FILE_OF = { awin: /^(?:AWIN_(?=\d+_\d+\.)|(?=\d+-retail-[a-z0-9_-]+\.))(\d+)[a-z0-9_-]*\.csv(\.gz)?$/i, daisycon: /^DAISYCON_(\d+)\.csv(\.gz)?$/i, cj: /^CJ_(\d+)\.csv(\.gz)?$/i,
   rakuten: /^RAKUTEN_(\d+)\.csv(\.gz)?$/i, adtraction: /^ADTRACTION_(\d+)\.csv(\.gz)?$/i, linkwise: /^LINKWISE_(\d+)\.csv(\.gz)?$/i };
 
 // Pairs from 'file:<path>' (one per line or comma separated, '#' starts a comment; a relative path is inside root) or a list.

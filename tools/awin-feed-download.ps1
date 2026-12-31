@@ -16,6 +16,13 @@
   -Refresh '<ids>': these advertisers are downloaded again even with -OnlyMissing (owner, 8 Nov 2026: the missing feeds
   and a fresh Joybuy feed in one paste, one phrase).
 
+  GOOGLE FORMAT (lessons L402): a shop that is not in the usual feed list is looked for in Awin's second list, the feeds in
+  the Google format (InStock UK, GS Workwear, Fila and about 190 joined shops have only that one). Its feed is saved as
+  <advertiser>-retail-<language>_<country>.csv.gz, the name both import engines read, with the same checks and _old copy.
+  -ListGoogle: READ-ONLY, prints every joined shop that has a feed ONLY in the Google format (country, language, products,
+  Awin's last refresh, the copy here). The same key opens it; if Awin wants another one, it is asked once with
+  -AskGoogleKey and kept encrypted in <home>\gear-world-secrets\awin-google-key.dat.
+
   The Awin feed key is asked once and kept encrypted for your Windows user (DPAPI) in
   <home>\gear-world-secrets\awin-feed-key.dat. It is never written to a report, the clipboard or the repo.
   Report: <home>\gear-world-reports\AWIN_FEED_DOWNLOAD_<time>.txt (copied to the clipboard)
@@ -31,6 +38,10 @@ param(
     [string]$KeyFile = '',
     [string]$BaseUrl = 'https://productdata.awin.com',
     [string]$AcceptSmaller = '',
+    [switch]$ListGoogle,
+    [switch]$AskGoogleKey,
+    [string]$GoogleKeyFile = '',
+    [string]$GoogleBaseUrl = '',
     [string]$OutDir = '',
     [switch]$NoClipboard
 )
@@ -43,6 +54,11 @@ $repo = Split-Path -Parent $PSScriptRoot
 if (-not $OutDir) { $OutDir = Join-Path $HOME 'gear-world-reports' }
 if (-not $Archive) { $Archive = Join-Path (Join-Path $HOME 'Downloads') 'GW_AWIN_BULK_ARCHIVE' }
 if (-not $KeyFile) { $KeyFile = Join-Path (Join-Path $HOME 'gear-world-secrets') 'awin-feed-key.dat' }
+if (-not $GoogleKeyFile) { $GoogleKeyFile = Join-Path (Split-Path -Parent $KeyFile) 'awin-google-key.dat' }
+if (-not $GoogleBaseUrl) {
+    $GoogleBaseUrl = 'https://ui.awin.com'
+    if (([uri]$BaseUrl).Host -eq '127.0.0.1') { $GoogleBaseUrl = $BaseUrl }
+}
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
 $Phrase = 'ΕΓΚΡΙΝΩ FEED DOWNLOAD'
 # The columns the import tools read. A column a retailer does not fill simply comes back empty.
@@ -54,8 +70,11 @@ $Columns = 'data_feed_id,merchant_id,merchant_name,aw_product_id,aw_deep_link,aw
 
 $L = New-Object System.Collections.Generic.List[string]
 $script:secret = ''
+$script:googleSecret = ''
 function Mask([string]$s) {
     if ($script:secret) { $s = $s.Replace($script:secret, '***') }
+    if ($script:googleSecret) { $s = $s.Replace($script:googleSecret, '***') }
+    $s = [regex]::Replace($s, '(?i)(productdata-darwin-download/publisher/\d+/)[^/\s]+', '$1***')
     return [regex]::Replace($s, '(?i)(apikey/)[^/\s]+', '$1***')
 }
 function Say([string]$t, [string]$c = '') { $t = Mask $t; $L.Add($t); if ($c) { Write-Host $t -ForegroundColor $c } else { Write-Host $t } }
@@ -168,11 +187,133 @@ function Local-Rows([string]$path) {
 }
 $missingList = New-Object System.Collections.Generic.List[string]
 
+# The list of the feeds in the Google format (lessons L402). Rows: advertiser, name, country, membership, format, ..., the
+# last refresh and the number of products (columns 10 and 12), and the address of the file (.../feed/F4930.csv.gz).
+$GooglePublisher = '3057233'
+$GoogleLang = @{ english = 'en'; german = 'de'; dutch = 'nl'; french = 'fr'; italian = 'it'; spanish = 'es'; polish = 'pl'; greek = 'el'; portuguese = 'pt'; swedish = 'sv'; danish = 'da'; norwegian = 'no'; finnish = 'fi' }
+$script:googleRows = $null
+function Read-GoogleList {
+    if ($null -ne $script:googleRows) { return }
+    $script:googleRows = @()
+    $gHost = ([uri]$GoogleBaseUrl).Host
+    if ($gHost -ne 'ui.awin.com' -and $gHost -ne '127.0.0.1') { Say 'Μη αναμενόμενη διεύθυνση για τα feeds μορφής Google.' 'Red'; return }
+    $gKey = $script:secret
+    if (Test-Path -LiteralPath $GoogleKeyFile) {
+        try {
+            $gs = ConvertTo-SecureString ([System.IO.File]::ReadAllText($GoogleKeyFile).Trim())
+            $script:googleSecret = [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR([System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($gs))
+            if ($script:googleSecret -match '^[A-Za-z0-9]{8,64}$') { $gKey = $script:googleSecret }
+        } catch { Say 'Δεν μπόρεσα να διαβάσω το δεύτερο κλειδί (μορφή Google). Δοκιμάζω με το πρώτο.' 'Yellow' }
+    }
+    $gUrl = '{0}/productdata-darwin-download/publisher/{1}/{2}/1/feedList' -f $GoogleBaseUrl.TrimEnd('/'), $GooglePublisher, $gKey
+    $gResp = $null
+    $gErr = ''
+    for ($try = 1; $try -le 3 -and -not $gResp; $try++) {
+        try { $gResp = Invoke-WebRequest -UseBasicParsing -Uri $gUrl -TimeoutSec 240 }
+        catch {
+            $gErr = $_.Exception.Message
+            if ($gErr -match '\b(401|403|404)\b') { break }
+            if ($try -lt 3) { Start-Sleep -Seconds 20 }
+        }
+    }
+    if (-not $gResp) {
+        Say ('Η λίστα των feeds μορφής Google δεν άνοιξε: {0}' -f $gErr) 'Yellow'
+        if ($gErr -match '\b(401|403|404)\b') { Say 'Το Awin θέλει άλλο κλειδί για αυτή τη λίστα: τρέξε μία φορά με -ListGoogle -AskGoogleKey.' 'Yellow' }
+        return
+    }
+    $gText = $gResp.Content
+    if ($gText -is [byte[]]) { $gText = [System.Text.Encoding]::UTF8.GetString($gText) }
+    $gText = ([string]$gText).TrimStart([char]0xFEFF)
+    $gAll = @()
+    try { $gAll = @($gText | ConvertFrom-Csv) } catch { Say ('Η λίστα των feeds μορφής Google δεν διαβάζεται: {0}' -f $_.Exception.Message) 'Yellow'; return }
+    $found = New-Object System.Collections.Generic.List[object]
+    foreach ($r in $gAll) {
+        $v = @($r.PSObject.Properties | ForEach-Object { [string]$_.Value })
+        if ($v.Count -lt 5 -or $v[0] -notmatch '^\d{2,9}$') { continue }
+        $link = [string](@($v | Where-Object { $_ -match '/productdata-darwin-download/.+/feed/F\d+\.csv\.gz$' }) | Select-Object -First 1)
+        if (-not $link -or -not $link.StartsWith($GoogleBaseUrl.TrimEnd('/') + '/')) { continue }
+        $lang = (Col $r '(?i)^(feed.?)?language$').Trim().ToLowerInvariant()
+        if ($GoogleLang.ContainsKey($lang)) { $lang = $GoogleLang[$lang] } elseif ($lang -match '^([a-z]{2})([_-].*)?$') { $lang = $matches[1] } else { $lang = 'xx' }
+        $region = $v[2].Trim().ToUpperInvariant()
+        if ($region -notmatch '^[A-Z]{2}$') { $region = 'XX' }
+        $cnt = ''
+        $upd = ''
+        if ($v.Count -ge 12) { $cnt = $v[11]; $upd = $v[9] }
+        $found.Add(@{ id = $v[0]; name = $v[1]; region = $region; member = ($v[3] -match '(?i)^\s*(active|joined)\s*$'); google = ($v[4] -match '(?i)google'); lang = $lang
+            count = $cnt; updated = $upd; url = $link; fid = [regex]::Match($link, 'F\d+(?=\.csv\.gz$)').Value })
+    }
+    $script:googleRows = @($found.ToArray())
+    if ($gAll.Count -gt 0 -and $script:googleRows.Count -eq 0) {
+        Say ('Η λίστα των feeds μορφής Google έχει άλλες στήλες από όσες ξέρω: {0}' -f (@($gAll[0].PSObject.Properties | ForEach-Object { $_.Name }) -join ', ')) 'Yellow'
+    }
+}
+function Google-Copies([string]$id) {
+    return @(Get-ChildItem -LiteralPath $Archive -File | Where-Object { $_.Name -match ('^' + $id + '-retail-[A-Za-z0-9_-]+\.csv\.gz$') } | ForEach-Object { $_.Name })
+}
+# The name each feed is saved under. A shop with a copy here keeps its name (its rules read every "<id>-retail-*" file, so a
+# feed of another country must not appear beside it by itself).
+function Google-Plan([string]$id) {
+    $rows = @($script:googleRows | Where-Object { $_.id -eq $id -and $_.member -and $_.google })
+    $have = @(Google-Copies $id)
+    $plan = New-Object System.Collections.Generic.List[object]
+    $names = @{}
+    foreach ($g in $rows) {
+        $n = '{0}-retail-{1}_{2}.csv.gz' -f $id, $g.lang, $g.region
+        if ($rows.Count -eq 1 -and $have.Count -eq 1) { $n = $have[0] }
+        elseif ($have.Count -gt 0 -and $have -notcontains $n) { $plan.Add(@{ g = $g; name = $n; skip = $true }); continue }
+        if ($names.ContainsKey($n)) { $n = $n -replace '\.csv\.gz$', ('-' + $g.fid + '.csv.gz') }
+        $names[$n] = $true
+        $plan.Add(@{ g = $g; name = $n; skip = $false })
+    }
+    return $plan.ToArray()
+}
+
+if ($AskGoogleKey) {
+    Write-Host ''
+    Write-Host 'Χρειάζομαι μία φορά το κλειδί της λίστας μορφής Google (Awin, Toolbox > Create-a-Feed: το μεγάλο κομμάτι ανάμεσα στο /publisher/3057233/ και στο /1/feedList).' -ForegroundColor Yellow
+    Write-Host 'Θα φυλαχτεί κρυπτογραφημένο μόνο για τον χρήστη σου στα Windows. Δεν θα φαίνεται πουθενά.'
+    $gsec = Read-Host 'Κλειδί Awin (μορφή Google)' -AsSecureString
+    if ($gsec.Length -lt 8) { Say 'Δεν δόθηκε κλειδί. Σταμάτησα.' 'Yellow'; Finish 1 }
+    [System.IO.File]::WriteAllText($GoogleKeyFile, (ConvertFrom-SecureString $gsec), [System.Text.Encoding]::ASCII)
+    Say ('Το κλειδί φυλάχτηκε κρυπτογραφημένο: {0}' -f $GoogleKeyFile) 'Green'
+}
+if ($ListGoogle) {
+    if ($Apply) { Say 'Το -ListGoogle μόνο διαβάζει: χωρίς -Apply.' 'Red'; Finish 2 }
+    Read-GoogleList
+    $awinIds = @{}
+    foreach ($j in $joined) { $awinIds[(Col $j '(?i)^advertiser.?id$')] = $true }
+    $gMine = @($script:googleRows | Where-Object { $_.member -and $_.google })
+    $gOnly = @($gMine | Where-Object { -not $awinIds.ContainsKey($_.id) })
+    Say ('Feeds μορφής Google: {0} στη λίστα, {1} από προγράμματα όπου είσαι μέλος. Καταστήματα που έχουν ΜΟΝΟ αυτή τη μορφή: {2}.' -f @($script:googleRows).Count, $gMine.Count, @($gOnly | ForEach-Object { $_.id } | Sort-Object -Unique).Count)
+    Say 'αριθμός | κατάστημα | χώρα | γλώσσα | προϊόντα | ανανέωση Awin | αντίγραφο εδώ'
+    foreach ($g in @($gOnly | Sort-Object { $n = 0; [void][int]::TryParse(($_.count -replace '\D', ''), [ref]$n); -$n })) {
+        $c = @(Google-Copies $g.id)
+        Say ('{0} | {1} | {2} | {3} | {4} | {5} | {6}' -f $g.id, $g.name, $g.region, $g.lang, $g.count, $g.updated, $(if ($c.Count -gt 0) { $c -join ', ' } else { 'όχι' }))
+    }
+    if (@($script:googleRows).Count -eq 0) { Finish 4 }
+    Finish 0
+}
+
 $todo = New-Object System.Collections.Generic.List[object]
 foreach ($id in $ids) {
     $rows = @($list | Where-Object { (Col $_ '(?i)^advertiser.?id$') -eq $id })
     Say ''
-    if ($rows.Count -eq 0) { Say ('{0}: δεν υπάρχει στη λίστα σου (δεν είσαι μέλος ή δεν έχει feed).' -f $id) 'Yellow'; continue }
+    if ($rows.Count -eq 0) {
+        # Not in the usual list: the list of the Google format (lessons L402).
+        Read-GoogleList
+        $gp = @(Google-Plan $id)
+        if ($gp.Count -eq 0) { Say ('{0}: δεν υπάρχει στη λίστα σου (δεν είσαι μέλος ή δεν έχει feed), ούτε στα feeds μορφής Google.' -f $id) 'Yellow'; continue }
+        foreach ($x in $gp) {
+            $gl = Join-Path $Archive $x.name
+            $gt = 'δεν υπάρχει'
+            if (Test-Path -LiteralPath $gl) { $gt = (Get-Item -LiteralPath $gl).LastWriteTime.ToString('yyyy-MM-dd HH:mm') }
+            Say ('{0} {1}, feed {2} (μορφή Google): μέλος: active | προϊόντα στο Awin: {3} | ανανέωση Awin: {4} | περιοχή: {5} | γλώσσα: {6} | αντίγραφο εδώ: {7}' -f $id, $x.g.name, $x.g.fid, $x.g.count, $x.g.updated, $x.g.region, $x.g.lang, $gt)
+            if ($x.skip) { Say '  δεν κατεβαίνει: το κατάστημα έχει ήδη εδώ το feed άλλης χώρας, και αυτό διαβάζουν οι κανόνες του.' 'Yellow'; continue }
+            if ($OnlyMissing -and $gt -ne 'δεν υπάρχει' -and ($refreshIds -notcontains $id)) { Say '  υπάρχει εδώ: δεν ξανακατεβαίνει (-OnlyMissing).'; continue }
+            $todo.Add(@{ id = $id; fid = $x.g.fid; name = $x.g.name; local = $gl; count = $x.g.count; url = $x.g.url; column = 'title' })
+        }
+        continue
+    }
     foreach ($r in $rows) {
         $fid = Col $r '(?i)^feed.?id$'
         $name = Col $r '(?i)^advertiser.?name$'
@@ -221,15 +362,17 @@ $oldDir = Join-Path (Join-Path $Archive '_old') $stamp
 $ok = 0
 foreach ($t in $todo) {
     $url = '{0}/datafeed/download/apikey/{1}/fid/{2}/format/csv/language/any/delimiter/%2C/compression/gzip/adultcontent/1/columns/{3}/' -f $BaseUrl.TrimEnd('/'), $script:secret, $t.fid, $Columns
+    $needCol = 'product_name'
+    if ($t.url) { $url = $t.url; $needCol = $t.column }
     $part = $t.local + '.part'
     Write-Host ('Κατεβάζω {0} (feed {1})...' -f $t.name, $t.fid)
     try { Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $part -TimeoutSec 1800 } catch { Say ('{0}: η λήψη απέτυχε: {1}' -f $t.name, $_.Exception.Message) 'Red'; Remove-Item -LiteralPath $part -ErrorAction SilentlyContinue; continue }
     $bytes = New-Object byte[] 2
     $fs = [System.IO.File]::OpenRead($part); [void]$fs.Read($bytes, 0, 2); $fs.Close()
     if ($bytes[0] -ne 0x1f -or $bytes[1] -ne 0x8b) { Say ('{0}: δεν ήρθε συμπιεσμένο feed (ίσως μήνυμα λάθους από το Awin). Κράτησα το παλιό.' -f $t.name) 'Red'; Remove-Item -LiteralPath $part; continue }
-    $chk = @(& node (Join-Path $PSScriptRoot 'feed-rows.mjs') $part)
+    $chk = @(& node (Join-Path $PSScriptRoot 'feed-rows.mjs') $part $needCol)
     $cp = ([string]($chk -join ' ')).Trim() -split '\s+'
-    if ($cp[0] -ne 'ok') { Say ('{0}: το αρχείο δεν έχει στήλη product_name. Κράτησα το παλιό.' -f $t.name) 'Red'; Remove-Item -LiteralPath $part; continue }
+    if ($cp[0] -ne 'ok') { Say ('{0}: το αρχείο δεν έχει στήλη {1}. Κράτησα το παλιό.' -f $t.name, $needCol) 'Red'; Remove-Item -LiteralPath $part; continue }
     $newRows = [int]$cp[1]
     $oldRows = -1
     if (Test-Path -LiteralPath $t.local) {

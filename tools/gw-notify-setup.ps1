@@ -3,7 +3,7 @@
   Gear World: sets up the end-of-command notifications (owner, 27 Nov 2026, for all chats; lessons L240).
 
 .DESCRIPTION
-  Every command then ends with 3 beeps, the voice "Gear World. Command finished." and a Windows notification
+  Every command then ends with 3 beeps, the voice "Done" and a Windows notification
   «Gear World – <name>: ΕΤΟΙΜΟ / ΣΦΑΛΜΑ» (tools/gw-notify.ps1). The long «ΜΟΝΗ ΤΗΣ» commands (imports, price refreshes,
   backups) also send «Τελείωσε HH:mm» or «Σφάλμα HH:mm» to the phone through the free ntfy app (https://ntfy.sh).
 
@@ -141,7 +141,7 @@ function Show-PhoneSteps([string]$topic) {
 }
 
 Say ('GEAR WORLD - ΕΙΔΟΠΟΙΗΣΕΙΣ ΣΤΟ ΤΕΛΟΣ ΚΑΘΕ ΕΝΤΟΛΗΣ ({0})' -f (Get-Date -Format 'dd/MM/yyyy HH:mm')) 'Cyan'
-Say 'Κάθε εντολή: 3 ήχοι, η φωνή "Gear World. Command finished." και ειδοποίηση των Windows «ΕΤΟΙΜΟ» ή «ΣΦΑΛΜΑ».'
+Say 'Κάθε εντολή: 3 ήχοι, η φωνή "Done" και ειδοποίηση των Windows «ΕΤΟΙΜΟ» ή «ΣΦΑΛΜΑ».'
 Say 'Οι μεγάλες εντολές (εισαγωγές, ανανεώσεις τιμών, backups): και στο κινητό, μόνο «Τελείωσε / Σφάλμα» και ώρα.'
 Say ''
 if (-not (Test-Path -LiteralPath $src)) { Say ('Λείπει το {0}. Στείλε στο Claude αυτό το μήνυμα.' -f $src) 'Red'; Finish 2 }

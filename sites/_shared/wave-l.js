@@ -6,6 +6,7 @@
 // Clothing) need no line: the sites' default is GB.
 const SRC = 'chat 3, 29 Dec 2026 (wave L1: Awin downloads of 29 Dec 2026 14:25)';
 const SRC3 = 'chat 3, 30 Dec 2026, wave L3 (the owner, 29 Dec 2026: «να βάλεις όσα μπορείς»): the programme\'s own country and language in its Daisycon name and links; Levi\'s by levi.com/info/shipping';
+const SRC4 = 'chat 3, 31 Dec 2026, wave L4 (Awin approval of 30 Dec 2026): dollars and country=US in the feed links';
 const SRC2 = 'chat 3, 29 Dec 2026 (wave L2: the unused feeds on GW-PC)';
 
 export const WAVE_L = Object.freeze([
@@ -18,6 +19,7 @@ export const WAVE_L = Object.freeze([
   { site: 'sgw', retailer: 'Finbike NL', countries: ['NL'], source: SRC },
   { site: 'sgw', retailer: 'Eskute DE', countries: ['DE'], source: SRC },
   { site: 'sgw', retailer: 'BurchdaBikes US', countries: ['US'], source: SRC },
+  { site: 'sgw', retailer: 'H2O Athletics US', countries: ['US'], source: SRC4 },
   { site: 'tgw', retailer: 'Power Queen US', countries: ['US'], source: SRC },
   { site: 'pgw', retailer: 'Yuplay US', countries: ['US'], source: SRC },
   { site: 'cgw', retailer: 'scheppach DE', countries: ['DE'], language: 'de', source: SRC },

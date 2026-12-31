@@ -321,13 +321,13 @@ if (Get-Command node -ErrorAction SilentlyContinue) {
     $env:GW_NOTIFY_TEST_FILE = $noticeFile
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisycon -OutDir (Join-Path $work 'fp-notice-1') -NoClipboard -Chat '1 · Gear World Manager' | Out-Null
     $n1 = ''; if (Test-Path -LiteralPath $noticeFile) { $n1 = [System.IO.File]::ReadAllText($noticeFile, [System.Text.Encoding]::UTF8) }
-    Check ($n1.Contains('Gear World – feed-profile: ΕΤΟΙΜΟ') -and $n1.Contains('Command finished') -and $n1.Contains('1 · Gear World Manager')) 'gw-run (L250): notice «Gear World – <tool>: ΕΤΟΙΜΟ», the voice line and the chat at the end (rule of 27 Nov 2026)'
+    Check ($n1.Contains('Gear World – feed-profile: ΕΤΟΙΜΟ') -and $n1.Contains('Done') -and $n1.Contains('1 · Gear World Manager')) 'gw-run (L250): notice «Gear World – <tool>: ΕΤΟΙΜΟ», the voice line and the chat at the end (rule of 27 Nov 2026)'
     Remove-Item -LiteralPath $noticeFile -Force -ErrorAction SilentlyContinue
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisycon -OutDir (Join-Path $work 'fp-notice-2') -NoClipboard -NoNotify -Chat '1 · Gear World Manager' | Out-Null
     Check ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $noticeFile)) 'gw-run (L250): -NoNotify (not the last step) gives no notice when it went well, and is not passed to the tool'
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool feed-profile -Archive $dcArch -Days 3650 -Network Daisy -OutDir (Join-Path $work 'fp-notice-3') -NoClipboard -NoNotify -Chat '1 · Gear World Manager' | Out-Null
     $n3 = ''; if (Test-Path -LiteralPath $noticeFile) { $n3 = [System.IO.File]::ReadAllText($noticeFile, [System.Text.Encoding]::UTF8) }
-    Check ($n3.Contains(': ΣΦΑΛΜΑ') -and $n3.Contains('κωδικός 2') -and $n3.Contains('Command stopped')) 'gw-run (L250): a stopped step always gives the ΣΦΑΛΜΑ notice, even with -NoNotify'
+    Check ($n3.Contains(': ΣΦΑΛΜΑ') -and $n3.Contains('κωδικός 2') -and $n3.Contains('Stopped')) 'gw-run (L250): a stopped step always gives the ΣΦΑΛΜΑ notice, even with -NoNotify'
     Remove-Item Env:\GW_NOTIFY_TEST_FILE -ErrorAction SilentlyContinue
     $travelOut = Join-Path $work 'travel-scan-run'
     & $exe -NoProfile -ExecutionPolicy Bypass -File $runTool -LocalRepo $repo -Tool travel-feed-scan -Archive $arch -OutDir $travelOut -KeyFile (Join-Path $work 'no-key.dat') -NoClipboard | Out-Null
@@ -2526,7 +2526,13 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Utf8 $srv ("const http=require('http'),zlib=require('zlib');const key=process.argv[2];" +
       "const list='Advertiser ID,Advertiser Name,Membership Status,Feed ID,No of products,Last Imported\n30645,Coes,active,116078,2,2026-10-20\n55555,Other,not joined,1,9,2026-10-20\n';" +
       "const feed=zlib.gzipSync('aw_product_id,product_name,merchant_deep_link,search_price\n1,A Jacket,https://www.coes.co.uk/products/a,10\n2,B Shirt,https://www.coes.co.uk/products/b,20\n');" +
-      "http.createServer((q,s)=>{if(!q.url.includes('/apikey/'+key+'/')&&!q.url.endsWith('/apikey/'+key)){s.writeHead(403);return s.end('bad key')}" +
+      # The list of the Google format (L402): 77001 joined, 77002 not joined, 77003 two countries, 30645 also in the usual list.
+      "const gu=n=>'http://127.0.0.1:8799/productdata-darwin-download/publisher/3057233/'+key+'/1/feed/'+n+'.csv.gz';" +
+      "const glist='Advertiser ID,Advertiser Name,Primary Region,Membership Status,Feed Type,Feed ID,Feed Name,Language,Vertical,Last Imported,Last Checked,No of products,URL\n'+[['77001','Fila Test','GB','active','F4930','English','2'],['77002','Not Mine','GB','not joined','F4931','English','5'],['77003','Two Lands','DE','active','F4932','German','7'],['77003','Two Lands','AT','active','F4933','German','6'],['30645','Coes','GB','active','F4934','English','2']].map(r=>[r[0],r[1],r[2],r[3],'Google',r[4],'feed',r[5],'Retail','2026-12-30 01:00:00','2026-12-30',r[6],gu(r[4])].join(',')).join('\n')+'\n';" +
+      "const gfeed=zlib.gzipSync('advertiser_id,id,title,link,price\n77001,1,Cap,https://example.com/a,10.00 GBP\n77001,2,Shoe,https://example.com/b,20.00 GBP\n');" +
+      "http.createServer((q,s)=>{if(q.url==='/productdata-darwin-download/publisher/3057233/'+key+'/1/feedList'){s.writeHead(200,{'Content-Type':'text/csv'});return s.end(glist)}" +
+      "if(q.url.startsWith('/productdata-darwin-download/publisher/3057233/'+key+'/1/feed/F')){s.writeHead(200,{'Content-Type':'application/x-gzip'});return s.end(gfeed)}" +
+      "if(!q.url.includes('/apikey/'+key+'/')&&!q.url.endsWith('/apikey/'+key)){s.writeHead(403);return s.end('bad key')}" +
       "if(q.url.startsWith('/datafeed/list/')){s.writeHead(200,{'Content-Type':'text/csv'});return s.end(list)}" +
       "if(q.url.includes('/fid/116078/')&&q.url.includes('columns/')&&q.url.includes('merchant_product_category_path')&&q.url.includes('large_image,alternate_image,alternate_image_two,alternate_image_three,alternate_image_four,')){s.writeHead(200,{'Content-Type':'application/x-gzip'});return s.end(feed)}" +
       "s.writeHead(404);s.end('no')}).listen(8799,'127.0.0.1');")
@@ -2592,6 +2598,29 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
         $fdRe = [System.IO.File]::ReadAllText((@(Get-ChildItem -LiteralPath $fdOut -Filter '*.txt' | Sort-Object LastWriteTime) | Select-Object -Last 1).FullName)
         Check ($fdRe.Contains('κατεβαίνει ξανά (-Refresh)')) 'feed download -Refresh: the copy here is downloaded again'
         Remove-Item -LiteralPath $bigCopy -Force
+        # 31 Dec 2026 (L402): the shops that have a feed only in Awin's Google format.
+        function Fd-Last { return [System.IO.File]::ReadAllText((@(Get-ChildItem -LiteralPath $fdOut -Filter '*.txt' | Sort-Object LastWriteTime, Name) | Select-Object -Last 1).FullName) }
+        Check ((Run-Fd @('-ListGoogle')) -eq 0) 'feed download -ListGoogle (L402): exit 0'
+        $gl = Fd-Last
+        Check ($gl.Contains('ΜΟΝΟ αυτή τη μορφή: 2.') -and $gl.Contains('77001 | Fila Test | GB | en | 2 |') -and $gl.Contains('77003 | Two Lands | AT | de') -and -not $gl.Contains('Not Mine') -and -not $gl.Contains('30645 | Coes')) 'feed download -ListGoogle (L402): only joined shops without a usual feed'
+        Check ((Run-Fd @('-ListGoogle', '-Apply')) -eq 2) 'feed download -ListGoogle (L402): never with -Apply'
+        Check ((Run-Fd @('-Advertiser', '77001,77002')) -eq 0 -and @(Get-ChildItem -LiteralPath $fdArch -File -Filter '7700*').Count -eq 0) 'feed download of a Google feed without -Apply (L402): downloads nothing'
+        $gd = Fd-Last
+        Check ($gd.Contains('77001 Fila Test, feed F4930 (μορφή Google)') -and $gd.Contains('77002: δεν υπάρχει στη λίστα σου')) 'feed download of a Google feed (L402): the joined shop is found, the other is not'
+        Check ((Run-Fd @('-Advertiser', '77001,77003', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ FEED DOWNLOAD')) -eq 0) 'feed download of Google feeds with approval (L402): exit 0'
+        $gn = (@(Get-ChildItem -LiteralPath $fdArch -File -Filter '7700*') | ForEach-Object { $_.Name } | Sort-Object) -join ','
+        Check ($gn -eq '77001-retail-en_GB.csv.gz,77003-retail-de_AT.csv.gz,77003-retail-de_DE.csv.gz') ('feed download of Google feeds (L402): one file per country, named as the rules read them (' + $gn + ')')
+        # The copy the shop already has keeps its name; another country's feed does not appear beside it by itself.
+        Rename-Item -LiteralPath (Join-Path $fdArch '77001-retail-en_GB.csv.gz') -NewName '77001-retail-gb-old_GB.csv.gz'
+        Remove-Item -LiteralPath (Join-Path $fdArch '77003-retail-de_AT.csv.gz') -Force
+        Check ((Run-Fd @('-Advertiser', '77001,77003', '-Apply', '-Approve', 'ΕΓΚΡΙΝΩ FEED DOWNLOAD')) -eq 0) 'feed download of Google feeds again (L402): exit 0'
+        $gn = (@(Get-ChildItem -LiteralPath $fdArch -File -Filter '7700*') | ForEach-Object { $_.Name } | Sort-Object) -join ','
+        Check ($gn -eq '77001-retail-gb-old_GB.csv.gz,77003-retail-de_DE.csv.gz') ('feed download of Google feeds (L402): the names here stay (' + $gn + ')')
+        $gb = Join-Path $fdDir 'google-bad.dat'
+        [System.IO.File]::WriteAllText($gb, (ConvertFrom-SecureString (ConvertTo-SecureString 'WrongKey12345' -AsPlainText -Force)), [System.Text.Encoding]::ASCII)
+        Check ((Run-Fd @('-ListGoogle', '-GoogleKeyFile', $gb)) -eq 4 -and (Fd-Last).Contains('-AskGoogleKey')) 'feed download -ListGoogle with a refused key (L402): says what to do'
+        $all = (@(Get-ChildItem -LiteralPath $fdOut -Filter '*.txt') | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join ' '
+        Check (-not $all.Contains($fdKey) -and -not $all.Contains('WrongKey12345')) 'feed download of Google feeds (L402): no key in any report'
     } finally {
         if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
     }

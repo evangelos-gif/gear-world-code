@@ -11,7 +11,7 @@
   (owner, 11 Nov 2026: every command ends with that line; chat 9 on 16 Nov 2026). Without -Chat nothing changes.
   Lessons L250 (owner, 29 Nov 2026, for all chats: "why does it not tell me when PowerShell finishes?"): after the tool,
   the owner's rule of 27 Nov 2026 is built in: 3 beeps (high when it finished, low when it stopped), a voice «Gear World.
-  Command finished.» (or «… stopped.») and a Windows notification «Gear World – <tool>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ», with the chat. -NoNotify (not passed to the tool) is for every gw-run of a paste except the
+  Command finished.» (or «Stopped») and a Windows notification «Gear World – <tool>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ», with the chat. -NoNotify (not passed to the tool) is for every gw-run of a paste except the
   LAST one, so the owner is told once, when everything is done; a step that STOPS always tells, even with -NoNotify.
   Tests only: GW_NO_NOTIFY (no sound, no notification), GW_NOTIFY_TEST_FILE (the notice is written to that file).
   When codeload.github.com cannot be reached (the owner's PC, 21 Nov 2026: its IPv4-only address does not answer there,
@@ -198,17 +198,17 @@ for ($i = 0; $i -lt $all.Count; $i++) {
 # so the two outcomes differ by WORDS, voice and the beeps' pitch, never by colour). Never stops the command if Windows refuses.
 # The Windows types are named as strings ([type]'...'), so a PowerShell without them (tests on Linux) never fails here.
 function Show-GwNotice([bool]$Ok, [string]$ToolName, [int]$Code, [string]$ChatName) {
-    # The owner's rule of 27 Nov 2026 (all chats): 3 beeps, a voice «Gear World. Command finished.» and a notification
+    # The owner's rule of 27 Nov 2026 (all chats), the voice changed on 31 Dec 2026 to one word (L403): 3 beeps, a voice «Done» and a notification
     # «Gear World – <command>: ΕΤΟΙΜΟ» or «… ΣΦΑΛΜΑ».
     if ($Ok) {
         $title = ('Gear World – {0}: ΕΤΟΙΜΟ' -f $ToolName)
         $text = 'Τελείωσε.'
-        $say = 'Gear World. Command finished.'
+        $say = 'Done'
         $hz = 988
     } else {
         $title = ('Gear World – {0}: ΣΦΑΛΜΑ' -f $ToolName)
         $text = ('Σταμάτησε (κωδικός {0}).' -f $Code)
-        $say = 'Gear World. Command stopped.'
+        $say = 'Stopped'
         $hz = 392
     }
     if ($ChatName) { $text = $text + (' Πήγαινε στη συζήτηση «{0}» και πάτα Ctrl+V.' -f $ChatName) }

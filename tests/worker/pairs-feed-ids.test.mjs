@@ -30,19 +30,18 @@ test('L353: each network from the files the rule reads; files no downloader writ
     'DAISYCON_15138.csv.gz', '19475-retail-en_GB.csv.gz', 'CJ_5030015.csv.gz']);
   try {
     const ids = await feedIdsForPairs(['bazta-ie:wgw', 'bazta-ie:mgw', 'westwing-de:hgw', 'wb-drmartens-de:mgw', 'fila:wgw', 'karcher:hgw', 'natkina:wgw', 'no-such-rule-xyz:wgw'], { archive: dir });
-    assert.deepEqual(ids.awin, ['81625', '116033'], 'Bazta IE from its files (once), Natkina from its rule (no file yet)');
+    assert.deepEqual(ids.awin, ['19475', '81625', '116033'], 'Fila from its Google-format file (L402), Bazta IE from its files (once), Natkina from its rule (no file yet)');
     assert.deepEqual([ids.daisycon, ids.daisyconGroups], [[], [{ country: '', currency: 'EUR', ids: ['20705'] }]], 'Westwing DE sells in euros (L401)');
     assert.deepEqual(ids.cj, ['5030015']);
-    assert.deepEqual(ids.other.map(o => o.key).sort(), ['fila', 'no-such-rule-xyz', 'wb-drmartens-de']);
+    assert.deepEqual(ids.other.map(o => o.key).sort(), ['no-such-rule-xyz', 'wb-drmartens-de']);
     assert.match(ids.other.find(o => o.key === 'wb-drmartens-de').why, /DAISYCON_15138_DE/);
-    assert.match(ids.other.find(o => o.key === 'fila').why, /19475-retail-en_GB/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('L353: the command line prints ASCII-only JSON (Windows PowerShell 5.1 reads it in the console code page)', () => {
-  const dir = archive(['19475-retail-en_GB.csv.gz']);
+  const dir = archive(['DAISYCON_15138_DE.csv.gz']);
   try {
-    const out = execFileSync(process.execPath, ['tools/pairs-feed-ids.mjs', '--pairs', 'fila:wgw,bazta-ie:wgw', '--archive', dir], { encoding: 'utf8' });
+    const out = execFileSync(process.execPath, ['tools/pairs-feed-ids.mjs', '--pairs', 'wb-drmartens-de:mgw,bazta-ie:wgw', '--archive', dir], { encoding: 'utf8' });
     assert.ok(/^[\x20-\x7e]*$/.test(out), 'ASCII only');
     const j = JSON.parse(out);
     assert.equal(j.pairs, 2);

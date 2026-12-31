@@ -36,8 +36,10 @@ test('L267, L193: Spartoo: men to MGW, boys and girls to KGW, women out; one car
   assert.notEqual(key('https://www.spartoo.be/Converse-x95.php?sx=H'), key('https://www.spartoo.be/Converse-x95.php?sx=F'));
   assert.equal(be.RULES.keepQuery, true);
   // L238, L267: the fresh full Dutch catalogue 20059 (31087 was not refreshed by Awin since 16 Oct 2026; 115334 is only a
-  // fifth of the pages).
-  assert.match(be.feedFiles('/x')[0], /AWIN_8299_20059\.csv\.gz$/);
+  // fifth of the pages). L402 (31 Dec 2026): 20059 shrank to 183,573 rows; feed 120306 has the same pages, one row each.
+  assert.match(be.feedFiles('/x')[0], /AWIN_8299_120306\.csv\.gz$/);
+  const fp = be.classify({ name: 'Dames T-shirt X', brand: 'X', feedCategory: 'Schoenen > Sneakers > Heren sneakers', url: 'https://www.spartoo.be/X-x9.php?sx=H' });
+  assert.deepEqual([fp.site, fp.siteCategory], ['mgw', 'Shoes'], 'feed 120306 writes the full path in merchant_category');
   // Feed 20059 writes only the last folder in merchant_category ("Nette schoenen"): the full path decides.
   const f = be.classify({ name: 'Nette schoenen Pellet ACHILLE', brand: 'Pellet', feedCategory: 'Nette schoenen',
     info: { path: 'Schoenen > Nette schoenen > heren nette schoenen' }, url: 'https://www.spartoo.be/Pellet-ACHILLE-x1.php?sx=H' });
