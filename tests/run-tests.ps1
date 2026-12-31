@@ -8393,6 +8393,85 @@ if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     }
 }
 
+# 21c2. fts-trigger.ps1 (part A of the D1 costs, lessons L404: the search index of the 5 older sites) with a fake wrangler (Windows only).
+if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    Write-Host 'fts-trigger.ps1 (fake wrangler)'
+    $ftTool = Join-Path (Join-Path $repo 'tools') 'fts-trigger.ps1'
+    $ftState = Join-Path $work 'fts-state'
+    $ftBin = Join-Path $work 'fts-bin'
+    $ftWork = Join-Path $work 'fts-work'
+    $ftOut = Join-Path $work 'fts-reports'
+    New-Item -ItemType Directory -Path $ftState, $ftBin -Force | Out-Null
+    $ftBookmark = '00000085-0000024c-00004c6d-' + [guid]::NewGuid().ToString('N')
+    $ftNpx = @(
+        '@echo off',
+        'echo %* >> "%GW_FAKE_STATE%\calls.log"',
+        'echo %* | findstr /L /C:"time-travel info" >nul && goto ttinfo',
+        'echo %* | findstr /L /C:"sqlite_master" >nul && goto trig',
+        'echo %* | findstr /L /C:"fts-trigger-narrow.sql" >nul && goto narrow',
+        'echo %* | findstr /L /C:"fts-trigger-wide.sql" >nul && goto wide',
+        'echo unknown command 1>&2',
+        'exit /b 1',
+        ':ttinfo',
+        'if exist "%GW_FAKE_STATE%\ttfail.flag" exit /b 1',
+        ('echo The current bookmark is ' + $ftBookmark),
+        'exit /b 0',
+        ':trig',
+        'if exist "%GW_FAKE_STATE%\odd.flag" echo [{"results":[{"sql":"CREATE TRIGGER products_fts_au BEFORE UPDATE ON products BEGIN x"}],"success":true}]',
+        'if exist "%GW_FAKE_STATE%\odd.flag" exit /b 0',
+        'if exist "%GW_FAKE_STATE%\%5.nar" echo [{"results":[{"sql":"CREATE TRIGGER products_fts_au\nAFTER UPDATE OF product_name, brand, id ON products\nBEGIN\n x"}],"success":true}]',
+        'if not exist "%GW_FAKE_STATE%\%5.nar" echo [{"results":[{"sql":"CREATE TRIGGER products_fts_au\nAFTER UPDATE ON products\nBEGIN\n x"}],"success":true}]',
+        'exit /b 0',
+        ':narrow',
+        'if exist "%GW_FAKE_STATE%\fail.flag" exit /b 1',
+        'echo x> "%GW_FAKE_STATE%\%5.nar"',
+        'echo Executed 2 commands.',
+        'exit /b 0',
+        ':wide',
+        'del "%GW_FAKE_STATE%\%5.nar" >nul 2>&1',
+        'echo Executed 2 commands.',
+        'exit /b 0'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText((Join-Path $ftBin 'npx.cmd'), $ftNpx + "`r`n", [System.Text.Encoding]::ASCII)
+    $oldPath = $env:PATH
+    $env:PATH = $ftBin + ';' + $oldPath
+    $env:GW_FAKE_STATE = $ftState
+    $ftCalls = Join-Path $ftState 'calls.log'
+    function Run-FT([string[]]$a) {
+        $all = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $ftTool, '-WorkDir', $ftWork, '-OutDir', $ftOut, '-SkipInstall', '-NoClipboard') + $a
+        & $exe @all | Out-Null
+        return $LASTEXITCODE
+    }
+    function FTCount([string]$pattern) { if (-not (Test-Path -LiteralPath $ftCalls)) { return 0 }; return ([regex]::Matches([System.IO.File]::ReadAllText($ftCalls), $pattern)).Count }
+    function FTFlag([string]$n, [bool]$on) { $f = Join-Path $ftState ($n + '.flag'); if ($on) { Write-Utf8 $f 'x' } else { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } }
+    $ftNar = { @(Get-ChildItem -LiteralPath $ftState -Filter '*.nar' -ErrorAction SilentlyContinue).Count }
+    $ftP = 'ΕΓΚΡΙΝΩ A ΕΥΡΕΤΗΡΙΟ ΑΝΑΖΗΤΗΣΗΣ 5 SITES'
+    $ftB = 'ΕΓΚΡΙΝΩ A ΕΠΑΝΑΦΟΡΑ ΕΥΡΕΤΗΡΙΟΥ 5 SITES'
+    try {
+        Check ((Run-FT @('-Step', 'check')) -eq 0 -and (FTCount '--file') -eq 0 -and (FTCount 'time-travel') -eq 0) 'fts-trigger check (L404): only reads'
+        Check ((Run-FT @('-Step', 'check', '-Apply')) -eq 2) 'fts-trigger check with -Apply (L404): wrong use, exit 2'
+        Check ((Run-FT @('-Step', 'apply', '-Apply', '-Approve', $ftB)) -eq 1 -and (FTCount '--file') -eq 0) 'fts-trigger apply with the other phrase (L404): nothing changes'
+        FTFlag 'ttfail' $true
+        Check ((Run-FT @('-Step', 'apply', '-Apply', '-Approve', $ftP)) -eq 11 -and (FTCount '--file') -eq 0) 'fts-trigger apply (L404): without a restore point nothing changes, exit 11'
+        FTFlag 'ttfail' $false
+        FTFlag 'odd' $true
+        Check ((Run-FT @('-Step', 'apply', '-Apply', '-Approve', $ftP)) -eq 6 -and (FTCount '--file') -eq 0) 'fts-trigger apply (L404): an unknown trigger is never replaced, exit 6'
+        FTFlag 'odd' $false
+        FTFlag 'fail' $true
+        Check ((Run-FT @('-Step', 'apply', '-Apply', '-Approve', $ftP)) -eq 12 -and (& $ftNar) -eq 0) 'fts-trigger apply (L404): a failed change stops at once, exit 12'
+        FTFlag 'fail' $false
+        Check ((Run-FT @('-Step', 'apply', '-Apply', '-Approve', $ftP)) -eq 0 -and (& $ftNar) -eq 5) 'fts-trigger apply with the phrase (L404): the 5 sites, exit 0'
+        $ftFiles = FTCount '--file'
+        Check ((Run-FT @('-Step', 'apply', '-Apply', '-Approve', $ftP)) -eq 0 -and (FTCount '--file') -eq $ftFiles) 'fts-trigger apply again (L404): nothing to do'
+        Check ((Run-FT @('-Step', 'remove', '-Apply', '-Approve', $ftB)) -eq 0 -and (& $ftNar) -eq 0) 'fts-trigger remove with its phrase (L404): the old trigger is back'
+        $ftNotes = @(Get-ChildItem -LiteralPath (Join-Path $ftWork 'backups') -Recurse -Filter 'rollback.txt' | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) }) -join ' '
+        Check (([regex]::Matches($ftNotes, 'd1 time-travel restore [a-z\-]+ --bookmark=')).Count -ge 10) 'fts-trigger (L404): the way back of every database is written before the change'
+    } finally {
+        $env:PATH = $oldPath
+        Remove-Item Env:\GW_FAKE_STATE -ErrorAction SilentlyContinue
+    }
+}
+
 # 21c. memo-table.ps1 (P1 of the D1 reads, lessons L315: the table gw_memo on the 13 sites) with a fake wrangler (Windows only).
 if ($isWin -and (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host 'memo-table.ps1 (fake wrangler)'
