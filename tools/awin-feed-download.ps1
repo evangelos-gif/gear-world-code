@@ -265,7 +265,7 @@ function Google-Plan([string]$id) {
         $names[$n] = $true
         $plan.Add(@{ g = $g; name = $n; skip = $false })
     }
-    return $plan.ToArray()
+    foreach ($p in $plan) { $p }
 }
 
 if ($AskGoogleKey) {

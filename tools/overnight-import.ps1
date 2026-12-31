@@ -174,11 +174,12 @@ foreach ($e in ($sitesText -split ',')) {
     foreach ($id in ($p[1] -split '\+')) { $siteEntries += ('{0}:{1}' -f $p[0], $id) }
 }
 
-# The newest feed file of a new-engine shop in the archive (Awin AWIN_<id>_<feed>.csv.gz, or DAISYCON_, CJ_, RAKUTEN_,
+# The newest feed file of a new-engine shop in the archive (Awin AWIN_<id>_<feed>.csv.gz or, in the Google format (L402),
+# <id>-retail-<language>_<country>.csv.gz, or DAISYCON_, CJ_, RAKUTEN_,
 # LINKWISE_ or ADTRACTION_<id>.csv.gz, L347).
 function Get-FeedTime([string]$id) {
     if (-not (Test-Path -LiteralPath $Archive)) { return $null }
-    $files = @(Get-ChildItem -LiteralPath $Archive -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^(AWIN_{0}_[0-9]+|(DAISYCON|CJ|RAKUTEN|LINKWISE|ADTRACTION)_{0}(_[A-Z]{{2}})?)\.csv(\.gz)?$' -f $id) })
+    $files = @(Get-ChildItem -LiteralPath $Archive -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -match ('^(AWIN_{0}_[0-9]+|{0}-retail-[A-Za-z0-9_-]+|(DAISYCON|CJ|RAKUTEN|LINKWISE|ADTRACTION)_{0}(_[A-Z]{{2}})?)\.csv(\.gz)?$' -f $id) })
     if ($files.Count -eq 0) { return $null }
     return ($files | Sort-Object LastWriteTime -Descending | Select-Object -First 1).LastWriteTime
 }

@@ -1,4 +1,7 @@
-# The evening of Thu 31 Dec 2026, 19:00 on GW-PC (chat 3, lessons L402): what stayed out of the night of 30 Dec and can go in now.
-# New engine, given with -Sites: sgw:117961 (H2O Athletics US, 9 floating sunglasses; US only).
+# The evening of Thu 31 Dec 2026, 19:00 on GW-PC (chat 3, lessons L402): what stayed out of the night of 30 Dec and can go in now,
+# and the Greek shops whose fresh prices the Facebook groups wait for. New engine shops, with -Sites:
+# sgw:117961 (H2O Athletics US, 9 floating sunglasses, US only), sgw:13202+13884, agw:302+14020, bgw:14020 (e-tennis, Siontis,
+# SavelTrade, ZAPS: Greece). VidaXL.gr (256,058 cards) waits for the import of 7 Jan 2027, which writes only what changed.
 we-spartoo-be:mgw           # Spartoo BE (Awin 8299), feed 120306 instead of 20059: 50,000 in the dry run of 31 Dec 2026
 we-spartoo-be:kgw           # Spartoo BE: 18,759 in the dry run of 31 Dec 2026
+lw-14091:hgw                # alleop GR: about 1,500
