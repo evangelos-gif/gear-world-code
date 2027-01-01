@@ -662,3 +662,25 @@ test('L264: a kept page or /api/products copy goes out with the Cache-Control of
     if (before === undefined) delete globalThis.caches; else globalThis.caches = before;
   }
 });
+
+test('L408: a shop list too long for the walk of every category goes to D1 once, as one value: the same rows, a name with a quote too', async () => {
+  const { listAsValue } = db;
+  const sql = "SELECT 1 FROM t WHERE likelihood(+p.retailer NOT IN ('A', 'B''s', 'C'), 1.0) UNION ALL SELECT 1 FROM t WHERE likelihood(+p.retailer NOT IN ('A', 'B''s', 'C'), 1.0)";
+  const r = listAsValue(sql, '?7');
+  assert.equal(r.value, "\nA\nB's\nC\n");
+  assert.equal(r.sql, 'SELECT 1 FROM t WHERE likelihood(instr(?7, char(10) || p.retailer || char(10)) = 0, 1.0) UNION ALL SELECT 1 FROM t WHERE likelihood(instr(?7, char(10) || p.retailer || char(10)) = 0, 1.0)');
+  assert.match(listAsValue("+p.retailer IN ('A')", '?2').sql, /> 0$/);
+  assert.equal(listAsValue("+p.retailer IN ('A') OR +p.retailer IN ('B')", '?2'), null, 'two lists: not this way');
+  assert.equal(listAsValue('SELECT 1', '?2'), null);
+  // The women's UK view hides so many shops that the walk needs it: the statement is short and the walk stays a walk.
+  const site = config.wgw;
+  db.useLayout(site);
+  const { fast } = shop('wgw', 408, 600);
+  const view = viewFor(site, 'GB', NOW);
+  assert.ok(view.hidden.length > 200, String(view.hidden.length));
+  fast.log.length = 0;
+  const a = await db.listProducts(fast, { view }, { sort: 'featured', page: 1, perPage: 24 });
+  assert.equal(a.products.length, 24);
+  const q = fast.log.find(x => /UNION ALL/.test(x.text));
+  assert.ok(q && /instr\(\?\d+, char\(10\)/.test(q.text) && q.text.length < 90000, 'the list is one value');
+});

@@ -199,7 +199,9 @@ test('sources: the first-wave shops are approved, VEVOR waits for the second wav
     // Wave L1 (L393): motorbike tyres for Ireland, Finbike's electric scooters for the Netherlands.
     'moto-tyres.ie IE', 'Finbike NL', 'BurchdaBikes US',
     // L394: the motorbike tyres of the Delticom group for Germany and Austria.
-    'MotorradreifenDirekt DE', 'MotorradreifenDirekt AT']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
+    'MotorradreifenDirekt DE', 'MotorradreifenDirekt AT',
+    // Wave M (L407): helmet intercoms and electric unicycles for the US.
+    'ASMAX US', 'KingSong US']); // phase 1 of the mass import (L207): Alpinestars UK, MotardInn; // iHoverboard: 14 Nov 2026 (L131); AliExpress PL: round 2 of L157; Chromeburner: Daisycon UK feed (L170)
   assert.equal(src.find(s => s.retailer === 'Webbs Motorcycles').motoShop, true);
   const vevor = src.find(s => s.retailer === 'VEVOR');
   assert.equal(vevor.approved, false);

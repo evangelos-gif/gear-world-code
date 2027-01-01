@@ -97,7 +97,7 @@ export const CATEGORY_SLUGS = ['luggage-suitcases', 'travel-bags-backpacks', 'tr
 
 // Minimum quality for any product to be imported (L14). Prices in pounds or euros (euro prices get "≈ £").
 export const QUALITY = {
-  currencies: ['GBP', 'EUR', 'PLN'],
+  currencies: ['GBP', 'EUR', 'PLN', 'USD'], // USD: the US-only shops of wave M, US view only (L407)
   minPrice: 1,
   maxPrice: 3000,
   requireImage: true,

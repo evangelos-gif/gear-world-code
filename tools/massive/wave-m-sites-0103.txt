@@ -1,0 +1,44 @@
+# Wave M (chat 3, 1 Jan 2027, lessons L407): the shops of the newer sites, for -Sites 'file:tools/massive/wave-m-sites-0103.txt' (L369).
+tgw:94395   # AGM Mobile US
+tgw:76364   # SIRUI US
+tgw:90283   # Blackview US
+tgw:129873   # Avantree US
+tgw:77150   # XGIMI US, XGIMI UK, XGIMI DE
+tgw:105805   # SHINING 3D US
+tgw:80975   # CordBrick US
+tgw:119879   # Coalax US
+tgw:108914   # Dragon Touch US
+tgw:127057   # DATOUBOSS DE
+tgw:97969   # Redodo US
+tgw:130971   # Qidianfy US
+tgw:89657   # Electronic Express US
+agw:89657   # Electronic Express US
+agw:119199   # Carputech US
+agw:71397   # Oksiwalux US
+agw:72063   # Hcalory US
+agw:96131   # TopCoat US
+agw:127725   # LAUNCH US
+agw:108374   # TopOak US
+sgw:97199   # Baleaf US
+sgw:132024   # Gill Marine
+sgw:92391   # Revgear US
+sgw:121316   # Red Run Activewear
+sgw:131763   # Skull and Bogeys US
+sgw:107045   # Glerc US
+sgw:131701   # Glerc UK
+sgw:98095   # Samebike UK
+sgw:109278   # Lacros US
+sgw:47823   # MELT Method US
+sgw:129409   # Ella Skye US
+sgw:109100   # Hywell US
+vgw:54589   # Luggage Online US
+vgw:90537   # Woosir US
+vgw:122772   # Bagsmart UK
+vgw:54911   # Waterfly US
+vgw:37934   # Fire Maple US
+zgw:75878   # Happy and Polly US
+pgw:37282   # Game Over UK
+pgw:131903   # EXknight US
+pgw:97359   # OneXPlayer US
+bgw:120575   # ASMAX US
+bgw:131895   # KingSong US

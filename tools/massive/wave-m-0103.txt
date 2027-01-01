@@ -1,0 +1,138 @@
+# Wave M (chat 3, 1 Jan 2027, lessons L407): the shops whose Awin feed exists only in the Google format. Import Sun 3 Jan 2027, 09:30, on
+# the GW-PC, in the same command as ALL UPDATES: the lines of sites/_shared/wave-m.js must be live first (L165, L194).
+# The newer sites' shops: tools/massive/wave-m-sites-0103.txt. What stays out and why: tools/massive/wave-m-0103.json.
+# The number in each line: cards in the dry run of 1 Jan 2027 with the feeds of 31 Dec 2026.
+wm-abracadabra-us:kgw             # Abracadabra NYC US (Awin 83201): 316
+wm-abracadabra-us:wgw             # Abracadabra NYC US (Awin 83201): 163
+wm-airthereal-us:hgw              # Airthereal US (Awin 58503): 13
+wm-alva-us:hgw                    # Alva Cookware US (Awin 50999): 43
+wm-arccaptain-de:cgw              # ARCCAPTAIN DE (Awin 41632): 9
+wm-belord-us:ggw                  # Belord US (Awin 113418): 404
+wm-belord-us:hgw                  # Belord US (Awin 113418): 4
+wm-borghese-us:wgw                # Borghese US (Awin 59645): 52
+wm-brkox-us:kgw                   # Brkox US (Awin 129093): 123
+wm-brushandbroom-uk:hgw           # The Brush and Broom (Awin 117899): 143
+wm-carverall-us:cgw               # Carverall US (Awin 129307): 19
+wm-casamoro-de:hgw                # Casa Moro DE (Awin 31431): 461
+wm-caterpillar-uk:cgw             # Shop Caterpillar (Awin 114522): 162
+wm-ciarra-de:hgw                  # CIARRA DE (Awin 92751): 79
+wm-ciarra-uk:hgw                  # CIARRA UK (Awin 92751): 47
+wm-ciarra-us:hgw                  # CIARRA US (Awin 92751): 28
+wm-cocinare-us:hgw                # Cocinare US (Awin 44135): 21
+wm-cotidie-us:wgw                 # Cotidie US (Awin 130789): 34
+wm-cozyspirit-us:hgw              # CozySpiritStudio US (Awin 130331): 3,517
+wm-dexam-uk:hgw                   # Dexam (Awin 126129): 477
+wm-doulton-uk:hgw                 # Doulton (Awin 69790): 33
+wm-dvik-us:mgw                    # Dvik Jewels US (Awin 131199): 16
+wm-dvik-us:wgw                    # Dvik Jewels US (Awin 131199): 975
+wm-earmor-us:cgw                  # Earmor US (Awin 131215): 6
+wm-efans-uk:hgw                   # eFans Direct (Awin 49655): 31
+wm-electronicexpress-us:ggw       # Electronic Express US (Awin 89657): 194
+wm-electronicexpress-us:hgw       # Electronic Express US (Awin 89657): 1,853
+wm-electronicexpress-us:kgw       # Electronic Express US (Awin 89657): 154
+wm-electronicexpress-us:mgw       # Electronic Express US (Awin 89657): 56
+wm-elvorique-us:wgw               # Ophelia Eternity Jewelry US (Awin 128211): 283
+wm-ergonova-uk:hgw                # ERGONOVA UK (Awin 131499): 18
+wm-eromy-us:ggw                   # EROMMY US (Awin 107478): 179
+wm-everstein-us:hgw               # Everstein US (Awin 132097): 179
+wm-foampeople-uk:hgw              # The Foam People (Awin 121412): 41
+wm-freetheocean-us:hgw            # Free the Ocean US (Awin 93927): 36
+wm-glamup-us:wgw                  # GLAMUP US (Awin 132066): 14
+wm-goldenmaple-us:hgw             # Golden Maple US (Awin 124092): 69
+wm-goplus-us:ggw                  # Goplus US (Awin 49217): 44
+wm-goplus-us:hgw                  # Goplus US (Awin 49217): 515
+wm-greatbeanbags-uk:hgw           # GreatBeanBags (Awin 86627): 222
+wm-happylamps-de:kgw              # Happy Lamps DE (Awin 29733): 32
+wm-hardyakka-uk:cgw               # Hard Yakka (Awin 117249): 115
+wm-harfi-uk:mgw                   # Harfi (Awin 114504): 23
+wm-harfi-uk:wgw                   # Harfi (Awin 114504): 801
+wm-hast-us:hgw                    # Hast US (Awin 93503): 19
+wm-homeoncenter-us:hgw            # Home On Center US (Awin 131063): 12
+wm-huega-us:mgw                   # Huega House US (Awin 76542): 96
+wm-ibling-us:mgw                  # Ibling Jewels US (Awin 131205): 19
+wm-ibling-us:wgw                  # Ibling Jewels US (Awin 131205): 855
+wm-instock-uk:cgw                 # InStock UK (Awin 122444): 725
+wm-instock-uk:ggw                 # InStock UK (Awin 122444): 1,190
+wm-instock-uk:hgw                 # InStock UK (Awin 122444): 10,467
+wm-instock-uk:kgw                 # InStock UK (Awin 122444): 1,132
+wm-instock-uk:mgw                 # InStock UK (Awin 122444): 983
+wm-instock-uk:wgw                 # InStock UK (Awin 122444): 7,263
+wm-jacketmaker-us:mgw             # The Jacket Maker US (Awin 90071): 919
+wm-jacketmaker-us:wgw             # The Jacket Maker US (Awin 90071): 14
+wm-joyreal-us:kgw                 # Joyreal US (Awin 124026): 95
+wm-juicycouture-uk:kgw            # Juicy Couture UK (Awin 19471): 25
+wm-juicycouture-uk:wgw            # Juicy Couture UK (Awin 19471): 471
+wm-kikkerland-us:hgw              # Kikkerland US (Awin 131128): 300
+wm-laudsleep-uk:hgw               # Laud Sleep (Awin 131445): 147
+wm-lightingdesign-us:hgw          # Lighting Design US (Awin 45819): 98,482
+wm-livingwithluxury-uk:hgw        # Living with Luxury (Awin 119901): 1,425
+wm-loch-uk:hgw                    # Loch Electronics (Awin 56203): 11
+wm-lovevook-us:wgw                # LOVEVOOK US (Awin 127391): 229
+wm-magicmakers-us:kgw             # Magic Makers US (Awin 105007): 277
+wm-malin-uk:wgw                   # Ma Lin (Awin 127669): 6
+wm-maloa-uk:wgw                   # MALOA (Awin 130073): 16
+wm-marblefordecor-us:hgw          # Marblefordecor US (Awin 130667): 126
+wm-matrboomie-us:hgw              # Matr Boomie US (Awin 96117): 189
+wm-matrboomie-us:wgw              # Matr Boomie US (Awin 96117): 120
+wm-moyu-us:kgw                    # MoYuStore US (Awin 67352): 8
+wm-mustard-uk:hgw                 # Mustard London (Awin 110202): 85
+wm-naomihome-us:hgw               # Naomi Home US (Awin 132165): 62
+wm-noirgaze-uk:wgw                # Noirgaze (Awin 70262): 25
+wm-orolay-us:kgw                  # Orolay US (Awin 98153): 3
+wm-orolay-us:mgw                  # Orolay US (Awin 98153): 7
+wm-orolay-us:wgw                  # Orolay US (Awin 98153): 242
+wm-ownkoti-us:hgw                 # Ownkoti US (Awin 95785): 545
+wm-ownkoti-us:wgw                 # Ownkoti US (Awin 95785): 619
+wm-pottd-uk:hgw                   # Pottd UK (Awin 48963): 174
+wm-proespresso-uk:hgw             # Pro Espresso (Awin 38418): 68
+wm-promeed-us:hgw                 # Promeed US (Awin 100833): 22
+wm-reedstead-us:ggw               # ReedStead US (Awin 131225): 86
+wm-reedstead-us:hgw               # ReedStead US (Awin 131225): 116
+wm-repenic-uk:hgw                 # Repenic (Awin 124754): 52
+wm-retrochic-us:wgw               # Retro Chic US (Awin 109500): 325
+wm-roave-uk:mgw                   # Roave UK (Awin 126573): 6
+wm-roave-uk:wgw                   # Roave UK (Awin 126573): 20
+wm-secretknit-us:hgw              # SecretKnit US (Awin 131165): 130
+wm-sewingmachinesplus-us:hgw      # Sewingmachinesplus US (Awin 85561): 2,647
+wm-sleeppeople-uk:hgw             # The Sleep People (Awin 122648): 78
+wm-slipintosoft-us:mgw            # Slipintosoft US (Awin 92305): 129
+wm-slipintosoft-us:wgw            # Slipintosoft US (Awin 92305): 1,006
+wm-sojos-us:wgw                   # SOJOS US (Awin 96215): 498
+wm-solovedress-us:wgw             # SoloveDress US (Awin 35537): 661
+wm-sparkle-de:wgw                 # Hey Happiness DE (Awin 111366): 1,359
+wm-spoiledbrat-uk:wgw             # Spoiled Brat (Awin 128653): 502
+wm-stampdesign-uk:hgw             # Stamp Design 4U (Awin 26480): 371
+wm-starlightbeds-uk:hgw           # Starlight Beds (Awin 121884): 113
+wm-steamoak-uk:ggw                # Steam and Oak (Awin 124894): 194
+wm-sunjoy-uk:ggw                  # Sunjoy UK (Awin 122838): 22
+wm-sunjoy-us:ggw                  # Sunjoy US (Awin 47153): 130
+wm-sunshinetienda-us:wgw          # Sunshine Tienda US (Awin 59383): 90
+wm-susancaplan-uk:wgw             # Susan Caplan (Awin 128663): 282
+wm-tabbeauplace-us:wgw            # TabbeauPlace US (Awin 82803): 20
+wm-thegather-uk:wgw               # THEGATHER (Awin 130427): 13
+wm-thesupermade-us:mgw            # Thesupermade US (Awin 70402): 1,058
+wm-tinacustom-us:wgw              # TinaCus US (Awin 45451): 1,285
+wm-tornado-us:mgw                 # Tornado Watches US (Awin 129777): 111
+wm-twopages-us:hgw                # TWOPAGES US (Awin 63708): 253
+wm-uglysweater-us:mgw             # Ugly Christmas Sweater US (Awin 67350): 108
+wm-uglysweater-us:wgw             # Ugly Christmas Sweater US (Awin 67350): 18
+wm-urbanhydration-us:wgw          # Urban Hydration US (Awin 101429): 35
+wm-ushower-us:hgw                 # USHOWER US (Awin 121686): 141
+wm-walkhero-us:mgw                # WALKHERO US (Awin 37118): 9
+wm-walkhero-us:wgw                # WALKHERO US (Awin 37118): 9
+wm-wecreat-us:cgw                 # WeCreat US (Awin 64056): 11
+wm-welax-us:hgw                   # Welax US (Awin 108888): 30
+wm-willleather-us:mgw             # Will Leather Goods US (Awin 76568): 263
+wm-wowangel-us:wgw                # WOWANGEL Hair US (Awin 42364): 259
+wm-yolissa-us:wgw                 # Yolissa Hair US (Awin 98413): 244
+wm-zapaka-us:mgw                  # ZAPAKA US (Awin 91139): 516
+wm-zapaka-us:wgw                  # ZAPAKA US (Awin 91139): 7,628
+wm-zlike-us:wgw                   # Zlike Hair US (Awin 102013): 51
+# Shops already on the sites whose feed comes only in the Google format: refreshed in the same night.
+fila:mgw                          # Fila UK (Awin 19475)
+fila:wgw                          # Fila UK
+fila:kgw                          # Fila UK
+otra:mgw                          # Otra Eyewear (Awin 96299)
+otra:wgw                          # Otra Eyewear
+extremecomfort:hgw                # Extreme Comfort (Awin 122644)
+gsworkwear:cgw                    # GS Workwear (Awin 48473; asked by chat 2 for its posts)

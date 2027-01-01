@@ -1,0 +1,211 @@
+{
+ "_comment": "Wave M (chat 3, 1 Jan 2027, lessons L407): the approved shops with a Google-format feed that stay out of the import of Sun 3 Jan 2027, and why (L253). The shops that go in: wave-m-0103.txt and wave-m-sites-0103.txt.",
+ "out": [
+  {
+   "retailer": "Loralie Designs",
+   "network": "awin",
+   "id": 87989,
+   "why": "mostly digital downloads (embroidery files)"
+  },
+  {
+   "retailer": "Lusso Leather",
+   "network": "awin",
+   "id": 62061,
+   "why": "prices in Canadian dollars: Canada is not one of our countries"
+  },
+  {
+   "retailer": "Lush Lobster Affiliate Program",
+   "network": "awin",
+   "id": 130141,
+   "why": "almost all out of stock (17.912 of 18.148)"
+  },
+  {
+   "retailer": "EMOKO BIKE",
+   "network": "awin",
+   "id": 131380,
+   "why": "feed of the UK programme in euros: no pound price to show a UK visitor"
+  },
+  {
+   "retailer": "Active Silver",
+   "network": "awin",
+   "id": 126533,
+   "why": "colloidal silver: health"
+  },
+  {
+   "retailer": "Big Ass Dog Company (US)",
+   "network": "awin",
+   "id": 121682,
+   "why": "a rude word in the name of the shop and of every product, on a family pet site"
+  },
+  {
+   "retailer": "Moskera",
+   "network": "awin",
+   "id": 128253,
+   "why": "France is not open on the sites yet"
+  },
+  {
+   "retailer": "Blacksmith",
+   "network": "awin",
+   "id": 78506,
+   "why": "gun safes"
+  },
+  {
+   "retailer": "Shenzhen Livenpace Technology Co., Ltd",
+   "network": "awin",
+   "id": 49223,
+   "why": "laser/microneedling devices: health"
+  },
+  {
+   "retailer": "Woven Woven (US)",
+   "network": "awin",
+   "id": 102547,
+   "why": "prices in Australian dollars: Australia is not one of our countries"
+  },
+  {
+   "retailer": "Focuser Carving",
+   "network": "awin",
+   "id": 97523,
+   "why": "fixed-blade hunting knives"
+  },
+  {
+   "retailer": "Runnr Active",
+   "network": "awin",
+   "id": 127957,
+   "why": "UK programme with prices in dollars only"
+  },
+  {
+   "retailer": "KOYYE CO. LIMITED",
+   "network": "awin",
+   "id": 98939,
+   "why": "cigar humidors: smoking"
+  },
+  {
+   "retailer": "FORTHiQ",
+   "network": "awin",
+   "id": 130185,
+   "why": "TENS and red light massagers: health"
+  },
+  {
+   "retailer": "My Charming Dead Ltd",
+   "network": "awin",
+   "id": 129911,
+   "why": "6 rows"
+  },
+  {
+   "retailer": "Wasserstein",
+   "network": "awin",
+   "id": 91781,
+   "why": "2 in stock"
+  },
+  {
+   "retailer": "Altas Strength US",
+   "network": "awin",
+   "id": 130493,
+   "why": "1 in stock"
+  },
+  {
+   "retailer": "Elah Ring",
+   "network": "awin",
+   "id": 131671,
+   "why": "health tracker ring, 1 product"
+  },
+  {
+   "retailer": "FanX Cloud",
+   "network": "awin",
+   "id": 131924,
+   "why": "one product"
+  },
+  {
+   "retailer": "WhyBuy",
+   "network": "awin",
+   "id": 119049,
+   "why": "0 in stock in the feed"
+  },
+  {
+   "retailer": "Wilna Kitchen",
+   "network": "awin",
+   "id": 131126,
+   "why": "0 in stock in the feed"
+  },
+  {
+   "retailer": "EarthKind",
+   "network": "awin",
+   "id": 131198,
+   "why": "0 in stock in the feed"
+  },
+  {
+   "retailer": "The Norevain",
+   "network": "awin",
+   "id": 131320,
+   "why": "0 in stock in the feed"
+  },
+  {
+   "retailer": "AnjaysDesigns",
+   "network": "awin",
+   "id": 88939,
+   "why": "0 in stock in the feed"
+  },
+  {
+   "retailer": "AirWin and XGIMI FR, ES, IT",
+   "network": "awin",
+   "id": 77150,
+   "why": "France, Spain and Italy are not open on the sites for these shops"
+  },
+  {
+   "retailer": "SHINING 3D UK",
+   "network": "awin",
+   "id": 105805,
+   "why": "the UK feed is in euros"
+  },
+  {
+   "retailer": "SHINING 3D DE",
+   "network": "awin",
+   "id": 105805,
+   "why": "software licences and the same scanners as the US shop; its German feed has 6 rows"
+  },
+  {
+   "retailer": "Samebike US",
+   "network": "awin",
+   "id": 98095,
+   "why": "the US feed is in euros"
+  },
+  {
+   "retailer": "Pott'd DE",
+   "network": "awin",
+   "id": 48963,
+   "why": "the same feed in pounds as the UK shop"
+  }
+ ],
+ "waiting": [
+  {
+   "retailer": "Christian Art Workshop",
+   "id": 105487,
+   "waits": "personalised religious gifts: thousands of texts for each product; the owner decides"
+  },
+  {
+   "retailer": "Afewvibe LTD",
+   "id": 75796,
+   "waits": "resold streetwear brands (Fear of God, Kith): the right to sell them is not clear"
+  },
+  {
+   "retailer": "Bad Shirt Club",
+   "id": 66586,
+   "waits": "vulgar T-shirts: only with a clean list"
+  },
+  {
+   "retailer": "EXG Pro",
+   "id": 127231,
+   "waits": "controller holders with film and game characters (licence)"
+  },
+  {
+   "retailer": "Mr Farts",
+   "id": 130319,
+   "waits": "joke T-shirts: taste; the owner decides"
+  },
+  {
+   "retailer": "InStock UK: pets, phones, sport, hobby and car folders",
+   "id": 122444,
+   "waits": "about 15,000 pages for the newer sites (Pets, Technology, Sporty, Car): next round, with their own places; the older sites take 21,760 now"
+  }
+ ]
+}

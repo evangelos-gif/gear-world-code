@@ -23,6 +23,7 @@ import { aliexpressUkSection } from './import-rules/lib/aliexpress-uk-sections.m
 import { bolSection, bolEan, bolStamp, bolTooOld, oldFileMessage } from './import-rules/lib/bol-nl.mjs';
 import { linkwiseSection } from './import-rules/lib/linkwise-sections.mjs';
 import { euSection } from './import-rules/lib/eu-sections.mjs';
+import { NEVER, ADULT, makerName } from './import-rules/lib/google-shop.mjs';
 import { NETWORKS } from './network-links.mjs';
 import { extraImages, encodeImages, EXTRA_IMAGE_COLUMNS } from '../src/lib/photos.js';
 
@@ -62,7 +63,7 @@ const AWIN_PUBLISHER_ID = 3057233;
 // one size or colour ("Name - Colour / Size"), the link is the shop's own page and the Awin link is built here.
 // These rows are turned into Awin-named columns, so the rest of the plan reads them like any other feed.
 const GOOGLE_COLUMNS = ['product_name', 'aw_deep_link', 'merchant_image_url', 'search_price', 'rrp_price', 'currency', 'in_stock',
-  'ean', 'merchant_product_id', 'merchant_category', 'brand_name', 'description', 'mpn', 'colour', 'size', 'alternate_image'];
+  'ean', 'merchant_product_id', 'merchant_category', 'brand_name', 'description', 'mpn', 'colour', 'size', 'alternate_image', 'merchant_deep_link'];
 
 // "Draper Torque Wrench - Black / UK 9" -> "Draper Torque Wrench": the size ending always has " / " in it.
 export function googleBaseName(title) {
@@ -114,7 +115,9 @@ export function googleAdapter(header, advertiserId) {
         '',
         '',
         // The extra photos (lessons L206): Google's additional_image_link, a list joined by commas.
-        col(rec, 'additional_image_link')
+        col(rec, 'additional_image_link'),
+        // The product's own page (lessons L407), for "joinByPage": one card per page, whatever its sizes and colours are called.
+        shopPage ? page : ''
       ];
     }
   };
@@ -484,6 +487,47 @@ const sq = v => (v === null || v === undefined || v === '' ? 'NULL' : typeof v =
 // one. For each feed file the newest copy is used.
 export function archiveList(archive) {
   return (Array.isArray(archive) ? archive : String(archive || '').split(';')).map(a => String(a).trim()).filter(Boolean);
+}
+
+// "places" (wave M, chat 3, 1 Jan 2027, lessons L407): a shop whose feed has no folder at all (Shopify, Google format) says itself
+// where its products go: [words in the name, category slug, subcategory], the first that fits; an empty slug leaves the product out
+// with the third value as the reason. "folderPlaces": the same on the shop's own folder (Electronic Express). "placesOnly": what fits
+// nothing stays out; without it the site's own rules decide, as for every other shop.
+// "googleTitle": true. "namePrefix": "XGIMI" goes in front of a name that does not have it («TITAN» = «XGIMI TITAN ...»), and
+// "nameSuffix": ["projector|stand|case", "Projector"] says what the thing is when the name does not.
+export function googleTitle(title, source = {}) {
+  let n = String(title || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}®™©\u0080-\u009f]/gu, ' ')
+    .replace(/[【[(（][^】\])）]{0,60}(?:sale|save|% ?off|deal|new year|black friday|clearance|free shipping|presale|limited)[^】\])）]{0,40}[】\])）]/gi, ' ')
+    .replace(/｜/g, ' | ').replace(/\s+-\s+Default Title$/i, '').replace(/\s{2,}/g, ' ').trim();
+  // «AM-60LE Levelling Head - AM-60LE», «HORIZON 30 Pro - HORIZON 30 Pro»: the only option repeats the name.
+  const m = /^(.{3,}) [-–] ([^–]{1,60})$/.exec(n);
+  if (m && m[1].toLowerCase().includes(m[2].trim().toLowerCase())) n = m[1];
+  n = n.replace(/^[\s|,:;–-]+|[\s|,:;/–-]+$/g, '').trim();
+  if (n && source.namePrefix && !n.toLowerCase().includes(String(source.namePrefix).toLowerCase())) n = `${source.namePrefix} ${n}`;
+  if (n && source.nameSuffix && !new RegExp(source.nameSuffix[0], 'i').test(n)) n = `${n} ${source.nameSuffix[1]}`;
+  return n;
+}
+const placeCache = new WeakMap();
+export function placeOf(source, name, folder) {
+  if (!placeCache.has(source)) placeCache.set(source, {
+    names: (source.places || []).map(([re, slug, sub]) => [new RegExp(re, 'i'), slug, sub]),
+    folders: (source.folderPlaces || []).map(([re, slug, sub]) => [new RegExp(re, 'i'), slug, sub])
+  });
+  const c = placeCache.get(source);
+  // The owner's standing rules for every site (L107, L238, L253): health, smoking, alcohol, weapons, services, used, adult.
+  if (NEVER.test(name) || ADULT.test(name)) return { ok: false, reason: `service, digital, health, smoking, weapon, used, adult or not a product (${source.retailer})` };
+  const hit = c.names.find(x => x[0].test(name)) || c.folders.find(x => x[0].test(folder || ''));
+  if (hit) return hit[1] ? { ok: true, slug: hit[1], sub: hit[2] } : { ok: false, reason: `${hit[2]} (${source.retailer})` };
+  return source.placesOnly ? { ok: false, reason: `no place for this name (${source.retailer})` } : null;
+}
+// "sharedName" (L407): the card of a page with many options carries only the words all its options share («... Jacket - Navy - XS»
+// and «... Jacket - Black - M» = «... Jacket»).
+export function commonName(a, b) {
+  const x = String(a || '').split(' '), y = String(b || '').split(' ');
+  let i = 0;
+  while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  const out = x.slice(0, i).join(' ').replace(/[\s\-–/,|(:]+$/, '').trim();
+  return out.length >= 4 ? out : String(a || '');
 }
 
 function findFeed(archives, fname) {
@@ -923,6 +967,8 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         // "stripCodePrefix" (Ghost Bikes, 4 Dec 2026, lessons L272): names that start with the shop's part number,
         // "2820-6223 - Icon Upstate Mesh CE Jacket ..." or "0022230.319. - Acerbis ...": the number (with a digit) leaves.
         if (source.stripCodePrefix) name = stripCodePrefix(name);
+        // "googleTitle" (L407): emojis, offers in brackets and «Default Title» leave the titles of a Shopify feed.
+        if (source.googleTitle) name = googleTitle(name, source);
         // "nameDrop" (Fytique, lessons L272): the shop's own words at the end of its names (" | Home Fitness", "UK Delivery").
         if (Array.isArray(source.nameDrop)) for (const r of source.nameDrop) name = name.replace(new RegExp(r, 'i'), '').trim();
         // "joinByPage" (Ghost Bikes): one row per size, each with its own product id, all on the same product page. The card
@@ -937,6 +983,9 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         if (!merchantCategory && source.defaultFolder && !cleanText(pick(rec, map.awinCategory))) merchantCategory = String(source.defaultFolder);
         const awinCategory = cleanText(pick(rec, map.awinCategory));
         let brand = cleanText(pick(rec, map.brand));
+        // "brandInName" (Electronic Express, L407): the names never say the maker («75 inch Class U7900H ... TV»), and the brand
+        // column is the supplier's company name in capitals («BOSE CORPORATION»): the maker's name goes in front.
+        if (source.brandInName) { brand = makerName(brand); if (brand && !name.toLowerCase().includes(brand.toLowerCase())) name = `${brand} ${name}`; }
         // bol.com: no brand on its cards (lessons L178, L204; its list endpoints give none).
         if (source.network === 'bol') brand = '';
         const price = parsePrice(pick(rec, map.price));
@@ -987,7 +1036,8 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         // "sections": "eu" (Priority B of 28 Nov 2026, lessons L248): a shop in German, Dutch, French, Spanish, Italian, Polish
         // or Danish ("language"), placed by the site's own rules on its name and folders with the English words for what the
         // product is (tools/import-rules/lib/eu-sections.mjs); the name stays as the shop wrote it.
-        const cls = source.sections === 'eu' ? euSection(classify, name, `${merchantCategory || awinCategory} ${merchantCategory ? awinCategory : ''}`.trim(), categoryPaths, source)
+        const own = source.places || source.folderPlaces ? placeOf(source, name, merchantCategory) : null;
+        const cls = own ? own : source.sections === 'eu' ? euSection(classify, name, `${merchantCategory || awinCategory} ${merchantCategory ? awinCategory : ''}`.trim(), categoryPaths, source)
           : source.sections === 'linkwise-gr' ? linkwiseSection(label, name, merchantCategory || awinCategory, source)
           : source.sections === 'aliexpress-pl' ? aliexpressSection(label, name, merchantCategory)
           : source.sections === 'aliexpress-uk' ? aliexpressUkSection(label, name, merchantCategory, brand)
@@ -1043,7 +1093,7 @@ export async function planImport({ archive, sourcesFile, outDir, now = new Date(
         const stableKey = `${shopId}:${merchantProductId}`;
         if (seenKeys.has(stableKey)) {
           // Google format: the other sizes and colours of a product already taken (the cheapest stays)
-          if ((google || source.joinVariants || source.joinByPage) && googleSeen.has(stableKey)) { const had = googleSeen.get(stableKey); if (price < had.price) had.price = price; stats.sizesJoined = (stats.sizesJoined || 0) + 1; continue; }
+          if ((google || source.joinVariants || source.joinByPage) && googleSeen.has(stableKey)) { const had = googleSeen.get(stableKey); if (price < had.price) had.price = price; if (source.sharedName) { had.product_name = googleTitle(commonName(had.product_name, name), source); had.product_slug = slugify(had.product_name); } stats.sizesJoined = (stats.sizesJoined || 0) + 1; continue; }
           reject('duplicate product id', short); continue;
         }
         seenKeys.add(stableKey);

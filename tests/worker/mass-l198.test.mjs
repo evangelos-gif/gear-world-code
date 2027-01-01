@@ -39,5 +39,6 @@ test('L198: the five new tyre shops, each only in its own country; the three Del
   // The UK view hides every shop that does not deliver there; one query binds each name once (L193), far under the 100 of D1.
   const hidden = Object.entries(agw.deliversTo.retailers).filter(([, c]) => !c.includes('GB')).length;
   // 32 since wave E (1 Dec 2026, L259: pneucity.com PT, EKR US); the limit keeps the one list far under the 100 of D1.
-  assert.ok(hidden <= 35, `AGW hides ${hidden} shops in the UK view`);
+  // 42 since wave M (L407): seven US shops. The names are text in the SQL, not values, since L202.
+  assert.ok(hidden <= 50, `AGW hides ${hidden} shops in the UK view`);
 });

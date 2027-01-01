@@ -869,6 +869,19 @@ async function listFast(db, filters, f, sortName, order, page, perPage, offset) 
 // cards of the page are among the first offset + perPage of their group), and the groups merged again (WGW "Gifts for
 // Her": 6 names). The same cards in the same order as cardSql() with SORTS (legacyWalkOrder). null: a statement D1 would
 // refuse (more than 100 values, 25 names or 90,000 characters): the caller numbers the rows instead, as before.
+// Lessons L408 (1 Jan 2027, wave M: 219 shops hidden in the UK view of WGW): the walk's own list (`p.retailer NOT IN (...)`, one per
+// category name, 19 of them) passed the 90,000 characters, and the list of every product would have been numbered again
+// (11-13 s, L263). Only then the one list they all share goes to D1 once, as ONE value (the names between line breaks), and
+// each walk looks the row's shop up in it. Not a subquery, so the walk keeps its index order; the same rows.
+const OWN_LIST_RE = /\+p\.retailer (NOT IN|IN) \(('(?:[^']|'')*'(?:, '(?:[^']|'')*')*)\)/g;
+export function listAsValue(sql, param) {
+  const lists = new Set([...String(sql).matchAll(OWN_LIST_RE)].map(m => m[2]));
+  if (lists.size !== 1) return null;
+  const names = [...lists][0].match(/'(?:[^']|'')*'/g).map(v => v.slice(1, -1).replace(/''/g, "'"));
+  if (names.some(n => n.includes('\n'))) return null;
+  return { value: `\n${names.join('\n')}\n`,
+    sql: String(sql).replace(OWN_LIST_RE, (_, op) => `instr(${param}, char(10) || p.retailer || char(10)) ${op === 'IN' ? '>' : '='} 0`) };
+}
 const D1_COMPOUND = 5;
 const D1_VALUES = 100;
 const D1_SQL_CHARS = 90000;
@@ -895,7 +908,13 @@ async function legacyWalk(db, f, names, sortName, perPage, offset) {
     sql = `${groups.join('\n    UNION ALL ')}\n    ORDER BY ${w.compound} ${tail}`;
   }
   sql = hoistLists(sql);
-  if (sql.length > D1_SQL_CHARS) return null;
+  if (sql.length > D1_SQL_CHARS) {
+    const short = listAsValue(sql, `?${where.next + names.length + (grouped ? 3 : 2)}`);
+    if (!short || binds.length + 1 > D1_VALUES) return null;
+    sql = short.sql;
+    binds.push(short.value);
+    if (sql.length > D1_SQL_CHARS) return null;
+  }
   const r = await db.prepare(sql).bind(...binds).all();
   return names.length > 1 && w.extra ? (r.results || []).map(({ fh: _shuffle, ...row }) => row) : r.results || [];
 }

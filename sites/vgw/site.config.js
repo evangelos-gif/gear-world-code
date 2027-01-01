@@ -64,7 +64,7 @@ export default {
     { code: 'ro-RO', label: 'Română' },
     { code: 'ru-RU', label: 'Русский' }
   ],
-  foreignCurrencies: ['PLN'],
+  foreignCurrencies: ['USD', 'PLN'],
   displayCurrencies: ['GBP', 'EUR', 'PLN', 'ALL', 'RON', 'RUB'],
   cart: { name: 'Saved list', maxItems: 30 },
   voiceSearch: true,
