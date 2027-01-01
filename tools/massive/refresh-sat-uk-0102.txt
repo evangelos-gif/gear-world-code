@@ -1,0 +1,7 @@
+# Saturday 2 Jan 2027, chat 3: fresh prices for the products of the UK posts of 2-10 Jan (chat 2, by 12:00 London). Run with
+# tools/overnight-import.ps1 -NoUpdates -IdsFromPairs -PaidPlan, and -Sites 'file:tools/massive/refresh-sat-uk-sites-0102.txt'.
+wd-geepas-uk:hgw   # Geepas UK: 332 products of 17 Dec
+wk-sneakin-uk:wgw  # Sneakin UK
+wk-sneakin-uk:mgw
+wk-sneakin-uk:kgw
+gsworkwear:cgw     # GS Workwear: 9,454 products of 17 Dec

@@ -1,0 +1,43 @@
+# Saturday 2 Jan 2027, chat 3: the Greek shops whose products are dated 17 Dec 2026 (the sites' databases, 1 Jan 2027, 22:00 UTC), and
+# last VidaXL.gr (the biggest, 260,205 products of 24 Dec: only after tools/fts-trigger.ps1, L404). By Mon 4 Jan (GR checkers).
+lw-399:wgw  # Spartoo GR
+lw-399:mgw  # Spartoo GR
+lw-399:kgw  # Spartoo GR
+lw-13797:wgw  # Answear GR
+lw-13797:mgw  # Answear GR
+lw-13797:kgw  # Answear GR
+lw-12471:wgw  # Notos GR
+lw-12471:mgw  # Notos GR
+lw-12471:kgw  # Notos GR
+lw-12180:hgw  # designdrops GR
+lw-13607:wgw  # Modivo GR
+lw-13607:mgw  # Modivo GR
+lw-13604:wgw  # epapoutsia.gr GR
+lw-13604:mgw  # epapoutsia.gr GR
+lw-12557:hgw  # Agiovlasitishome GR
+lw-11892:hgw  # Katoikein GR
+lw-12621:hgw  # Carpetlinen GR
+lw-13486:hgw  # Memorybox.gr GR
+lw-13908:hgw  # Inoxdesign GR
+lw-12311:hgw  # EasyU GR
+lw-13193:hgw  # Vivento GR
+lw-13088:hgw  # Filinda GR
+lw-13088:wgw  # Filinda GR
+lw-13088:kgw  # Filinda GR
+lw-13815:hgw  # EFDECO GR
+lw-13809:hgw  # MARIL HOME GR
+lw-14138:hgw  # Fillit GR
+lw-12695:wgw  # Issue Fashion GR
+lw-14114:wgw  # Camper GR
+lw-14114:mgw  # Camper GR
+lw-14114:kgw  # Camper GR
+lw-100:wgw  # Z-mall GR
+lw-100:mgw  # Z-mall GR
+lw-100:kgw  # Z-mall GR
+lw-11890:mgw  # SimpleWear GR
+lw-11890:kgw  # SimpleWear GR
+lw-13622:kgw  # lulumelon GR
+lw-11036:kgw  # Babykid GR
+lw-13298:kgw  # Micro Scooters GR
+lw-14032:ggw  # Uncle George GR
+lw-14113:hgw  # VidaXL.gr GR

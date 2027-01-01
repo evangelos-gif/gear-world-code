@@ -1,0 +1,7 @@
+# Saturday 2 Jan 2027, chat 3: the same run, the newer sites (Tradeinn by Daisycon, in pounds; products of 16 Dec).
+sgw:19285  # Olight UK
+bgw:20600  # MotardInn
+sgw:20607  # RunnerInn
+sgw:20617  # TrainInn
+sgw:20618  # TrekkInn
+sgw:20614  # SnowInn
