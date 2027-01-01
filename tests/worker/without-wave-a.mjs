@@ -11,9 +11,10 @@ import { WAVE_H } from '../../sites/_shared/wave-h.js';
 import { WAVE_J } from '../../sites/_shared/wave-j.js';
 import { WAVE_K } from '../../sites/_shared/wave-k.js';
 import { WAVE_L } from '../../sites/_shared/wave-l.js';
+import { WAVE_M } from '../../sites/_shared/wave-m.js';
 
 export function withoutWaveA(code, site) {
-  const names = new Set([...WAVE_A, ...WAVE_C, ...WAVE_C_B, ...WAVE_D, ...WAVE_E, ...WAVE_F, ...WAVE_G, ...WAVE_H, ...WAVE_J, ...WAVE_K, ...WAVE_L].filter(e => e.site === code).map(e => e.retailer));
+  const names = new Set([...WAVE_A, ...WAVE_C, ...WAVE_C_B, ...WAVE_D, ...WAVE_E, ...WAVE_F, ...WAVE_G, ...WAVE_H, ...WAVE_J, ...WAVE_K, ...WAVE_L, ...WAVE_M].filter(e => e.site === code).map(e => e.retailer));
   if (!names.size || !site.deliversTo) return site;
   const keep = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => !names.has(k)));
   const d = site.deliversTo;
