@@ -1,0 +1,33 @@
+# Monday 4 Jan 2027, chat 3: the Greek (Linkwise) shops of the seven newer sites dated 24 Dec 2026, with refresh-mon-gr-0104.txt.
+vgw:12705  # Samsonite GR
+vgw:12870  # Terra Nation GR
+zgw:11465  # PetShop4u GR
+bgw:14020  # ZAPS Batteries GR
+bgw:11476  # Battery Park GR
+bgw:13614  # Motovyzas GR
+bgw:13905  # EMW GR
+agw:302  # SavelTrade GR
+agw:11791  # DealsShop GR
+agw:14020  # ZAPS Batteries GR
+agw:11476  # Battery Park GR
+tgw:101  # Unique Shop GR
+tgw:14153  # The iStore.gr GR
+tgw:11791  # DealsShop GR
+tgw:377  # Vour.gr GR
+tgw:12398  # Stark Stores GR
+tgw:13939  # H2OnlyBattery GR
+sgw:11706  # Mybrand.shoes GR
+sgw:13202  # e-tennis GR
+sgw:12687  # Mandellos Sports GR
+sgw:13926  # Rundome GR
+sgw:13222  # Proteinstar GR
+sgw:12194  # SportsPoint GR
+sgw:13324  # Slamdunk GR
+sgw:13884  # Siontis Athletics GR
+sgw:12516  # The Lady GR
+sgw:14070  # Vasiliki World GR
+sgw:13911  # Kalousos GR
+sgw:13806  # Athlos Sport GR
+sgw:13712  # Carpe Diem GR
+sgw:13276  # Vactive GR
+sgw:13905  # EMW GR

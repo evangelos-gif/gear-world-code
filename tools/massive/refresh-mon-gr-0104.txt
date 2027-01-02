@@ -1,0 +1,183 @@
+# Monday 4 Jan 2027, 18:00, chat 3: the Greek (Linkwise) shops of the six older sites dated 22-24 Dec 2026, which show "Check price" from
+# 5-7 Jan (the sites' databases, 2 Jan 2027). Made from refresh-weekly-1222b.txt and refresh-legacy-1224.txt without the shops of Saturday
+# 2 Jan. Run: tools/overnight-import.ps1 -NoUpdates -IdsFromPairs -PaidPlan -Pairs 'file:tools/massive/refresh-mon-gr-0104.txt'
+#   -Sites 'file:tools/massive/refresh-mon-sites-0104.txt'
+lw-10981:hgw  # Yolenis GR
+lw-10814:hgw  # Spitishop GR
+lw-11532:hgw  # 24home.gr GR
+lw-11839:hgw  # Cozy cotton GR
+lw-11998:hgw  # UrbanHouse GR
+lw-12149:hgw  # Kouzinika GR
+lw-12218:hgw  # Anesis Home GR
+lw-12237:hgw  # Primato GR
+lw-12315:hgw  # MagicStore GR
+lw-12563:hgw  # Sticky GR
+lw-12569:hgw  # esmarket GR
+lw-12650:hgw  # HouseArt GR
+lw-13195:hgw  # EtherealHome GR
+lw-13584:hgw  # WAT Object GR
+lw-10600:kgw  # Kosmima24 GR
+lw-10784:kgw  # Moustakas Toys GR
+lw-11307:kgw  # Toys.gr GR
+lw-11562:kgw  # Agnotis GR
+lw-11764:kgw  # Energiers GR
+lw-11834:kgw  # Eleftheriou Online GR
+lw-11949:kgw  # Dpam GR
+lw-12023:kgw  # NstNastasia GR
+lw-12056:kgw  # Superpanes GR
+lw-12345:kgw  # Pitsiriki GR
+lw-12401:kgw  # Kiriakos Gofas Jewelry GR
+lw-13255:kgw  # Serafino Shoes GR
+lw-13506:kgw  # Bla Bla Toys GR
+lw-13649:kgw  # Politikos GR
+lw-13779:kgw  # Mamouth GR
+lw-408:kgw  # Cilek GR
+lw-10553:mgw  # Prince Oliver GR
+lw-10600:mgw  # Kosmima24 GR
+lw-11565:mgw  # CasualShoes GR
+lw-11641:mgw  # Tsakiris Mallas GR
+lw-11667:mgw  # New Cult GR
+lw-12071:mgw  # Tsoukalas GR
+lw-12261:mgw  # Markakis GR
+lw-12338:mgw  # Clodist GR
+lw-12401:mgw  # Kiriakos Gofas Jewelry GR
+lw-12575:mgw  # Parex GR
+lw-12615:mgw  # Vavoulas GR
+lw-12779:mgw  # Yfantidis GR
+lw-12799:mgw  # Me and Joe GR
+lw-12858:mgw  # Abadianakis GR
+lw-12873:mgw  # X-Ray Shoes GR
+lw-12903:mgw  # Hionidis GR
+lw-12954:mgw  # Projectshops GR
+lw-13258:mgw  # Step Store GR
+lw-13541:mgw  # Explicit Poets GR
+lw-13578:mgw  # Red Raven Eyewear GR
+lw-13625:mgw  # Silenzio GR
+lw-13628:mgw  # Central GR
+lw-13631:mgw  # Wizzy GR
+lw-13637:mgw  # BIGBLU GR
+lw-13649:mgw  # Politikos GR
+lw-13700:mgw  # TOBROS GR
+lw-293:mgw  # John-Andy GR
+lw-10483:wgw  # Theodoras Jewellery GR
+lw-10600:wgw  # Kosmima24 GR
+lw-10818:wgw  # Letif GR
+lw-11355:wgw  # E-string GR
+lw-11388:wgw  # Pharm24 GR
+lw-11432:wgw  # ToRouxo.gr GR
+lw-11442:wgw  # IzyShoes GR
+lw-11537:wgw  # YOUTH LAB. GR
+lw-11593:wgw  # Celestino GR
+lw-11609:wgw  # Pharmacy Onlineshop GR
+lw-11641:wgw  # Tsakiris Mallas GR
+lw-11676:wgw  # Cherrybox GR
+lw-11708:wgw  # Pink Woman GR
+lw-11714:wgw  # Happy Sizes GR
+lw-11782:wgw  # Hotstyle GR
+lw-11815:wgw  # Verorama GR
+lw-11834:wgw  # Eleftheriou Online GR
+lw-11920:wgw  # AmorAmor GR
+lw-11983:wgw  # Envie Shoes GR
+lw-11999:wgw  # mat fashion GR
+lw-12011:wgw  # FunkyBuddha GR
+lw-12115:wgw  # Handmade my day GR
+lw-12137:wgw  # Perfect Dress GR
+lw-12306:wgw  # Asimenio GR
+lw-12321:wgw  # attrattivo GR
+lw-12401:wgw  # Kiriakos Gofas Jewelry GR
+lw-12425:wgw  # Galerie de beaute GR
+lw-12549:wgw  # Bettinastores GR
+lw-12573:wgw  # Potrefashion GR
+lw-12606:wgw  # Anatomic Footwear GR
+lw-12723:wgw  # ALE GR
+lw-12746:wgw  # Gerovital GR
+lw-12761:wgw  # Babylon Fashion GR
+lw-12802:wgw  # Migato GR
+lw-12844:wgw  # Zoniou GR
+lw-12954:wgw  # Projectshops GR
+lw-12972:wgw  # Sante Shoes GR
+lw-13002:wgw  # Onlineshoes.gr GR
+lw-13012:wgw  # The Fashion Project GR
+lw-13083:wgw  # PieDini GR
+lw-13100:wgw  # Myaroma.gr GR
+lw-13136:wgw  # Tzimas Cosmetics GR
+lw-13166:wgw  # e-kellys GR
+lw-13189:wgw  # Inizio GR
+lw-13198:wgw  # Joanna Misseli GR
+lw-13208:wgw  # Accessoire GR
+lw-13210:wgw  # Quickgel GR
+lw-13240:wgw  # Natural Click GR
+lw-13274:wgw  # Sou GR
+lw-13283:wgw  # AMMA GR
+lw-13292:wgw  # Be Queen Pro GR
+lw-13306:wgw  # Anna Raxevsky GR
+lw-13331:wgw  # KYANA GR
+lw-13333:wgw  # Dust and Cream GR
+lw-13361:wgw  # Living Cruelty Free GR
+lw-13365:wgw  # Pinguino GR
+lw-13371:wgw  # Orogenio GR
+lw-13432:wgw  # Eccentrico GR
+lw-13513:wgw  # Theros Jewels GR
+lw-13527:wgw  # Aroma City GR
+lw-13535:wgw  # Marie Raxevsky GR
+lw-13562:wgw  # Zeta Curves GR
+lw-13613:wgw  # Morena Spain GR
+lw-13640:wgw  # Hawkins GR
+lw-13649:wgw  # Politikos GR
+lw-13659:wgw  # Tataropoulos GR
+lw-13664:wgw  # Closet22 GR
+lw-13670:wgw  # AVGERINOS GR
+lw-13686:wgw  # AXNARI FASHION GR
+lw-13695:wgw  # Pure Natural GR
+lw-13728:wgw  # Vamp Lingerie GR
+lw-13746:wgw  # Aroma Oneirou GR
+lw-13752:wgw  # DRESS UP GR
+lw-13754:wgw  # Stradivarius GR
+lw-13758:wgw  # Stan and Stefan GR
+lw-13781:wgw  # Carelife GR
+lw-13794:wgw  # ZABOO.GR GR
+lw-164:wgw  # Parabita GR
+lw-23:wgw  # La Redoute GR
+lw-361:wgw  # Zizel GR
+lw-381:wgw  # Lingerie Center GR
+lw-435:wgw  # Mustshoes GR
+lw-13604:kgw  # epapoutsia.gr GR
+lw-13607:kgw  # Modivo GR
+lw-11427:mgw  # Blooza GR
+lw-11757:mgw  # Classico GR
+lw-11890:wgw  # SimpleWear GR
+lw-12653:wgw  # Kostis Jewellery GR
+lw-14094:wgw  # Notino GR
+lw-14111:wgw  # iQueens GR
+lw-13808:wgw  # Gruppo Mossialos GR
+lw-13999:wgw  # Go Glam GR
+lw-13914:wgw  # Finetsato GR
+lw-14135:wgw  # Rodanos GR
+lw-14085:wgw  # Gatsas Jewellery GR
+lw-13878:wgw  # Fitrakis Shoes GR
+lw-13953:wgw  # Cuoro GR
+lw-14151:wgw  # All About Beauty GR
+lw-13962:wgw  # Enzzo GR
+lw-14161:wgw  # Off The Peg by Global Influence GR
+lw-13886:wgw  # COSSELIE GR
+lw-14174:wgw  # Dazzle GR
+lw-14076:wgw  # W7 Makeup GR
+lw-14021:wgw  # TWIG GR
+lw-14067:wgw  # Bionike GR
+lw-14041:wgw  # Zebras and Libras GR
+lw-14035:wgw  # PELION Natural Luxury GR
+lw-13910:wgw  # L ADIOPIS GR
+lw-13808:mgw  # Gruppo Mossialos GR
+lw-14094:mgw  # Notino GR
+lw-13974:mgw  # VARDA GR
+lw-14043:mgw  # XXXL Leo GR
+lw-13812:mgw  # Koutsoubidis GR
+lw-14088:mgw  # Gounas GR
+lw-13948:mgw  # BIG SHOES GR
+lw-14024:mgw  # B-Soft Shoes GR
+lw-14120:mgw  # Mengroomer GR
+lw-13803:mgw  # SeeWhatEyeSee GR
+lw-14137:kgw  # So and Jos GR
+lw-14123:kgw  # Minipini GR
+lw-14011:hgw  # Dendron GR
+lw-14091:hgw  # alleop GR
