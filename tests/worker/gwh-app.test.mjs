@@ -56,7 +56,7 @@ test('L218: the row is under the search, in the file, hidden, with Google\'s bad
   assert.ok(row.indexOf('gwh2-app-apple') < row.indexOf('play.google.com'), 'App Store first (Apple\'s rule)');
   assert.ok(!/\/(out|go)\//.test(body), 'not a product link');
   assert.match(HOME, /<link rel="stylesheet" href="\/hub-v2\.css\?v=(20261123-app1|20261207-look1|20261217-app2)">/);
-  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1|20261211-ph1|20261213-eur1|20261215-gr1|20261217-app2|20261218-sites1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
+  assert.match(HOME, /<script src="\/hub-v2\.js\?v=(20261123-app1|20261124-hub1|20261130-xd1|20261201-pl1|20261204-l275|20261205-q1|20261207-look1|20261206-light1|20261209-pc1|20261211-ph1|20261213-eur1|20261215-gr1|20261217-app2|20261218-sites1|20270102-deals1)" defer><\/script>/); // L222: a later version (the Featured pick gone)
 });
 
 test('L218: Google\'s own badge files (unchanged PNGs), allowed in public/, described by the Hub tool', () => {
@@ -193,8 +193,8 @@ test('L218, L332: hub-v2.js shows the row (no Google Play on an iPhone or iPad, 
   assert.match(js, /setupApp\(\);\n {4}renderAll\(\);/);
 });
 
-test('L218, L332, L357: the Worker keeps the row for the UK, Greece, Cyprus, Poland, the US and Germany (the UK page is the file), the App Store badge in all six with their own App Store, Google Play not in Germany, and takes the row out elsewhere', async () => {
-  assert.deepEqual(APP_COUNTRIES, ['GB', 'GR', 'CY', 'PL', 'US']);
+test('L218, L332, L357: the Worker keeps the row for the UK, Greece, Cyprus, Poland, the US, Germany and the Netherlands (the UK page is the file), the App Store badge in the first six with their own App Store, and takes the row out elsewhere', async () => {
+  assert.deepEqual(APP_COUNTRIES, ['GB', 'GR', 'CY', 'PL', 'US', 'DE', 'NL']); // L410: DE and NL on Google Play
   assert.deepEqual(APP_STORE_COUNTRIES, ['GB', 'GR', 'CY', 'PL', 'US', 'DE']);
   const uk = page();
   assert.equal(await withAppCountry(req('/', { cc: 'GB' }), uk), uk, 'GB: untouched (the file)');
@@ -202,14 +202,17 @@ test('L218, L332, L357: the Worker keeps the row for the UK, Greece, Cyprus, Pol
   const grText = await gr.text();
   assert.equal(grText, HOME.replace(STORE_LINK, 'https://apps.apple.com/gr/app/gear-world/id6826229215'), 'GR: the file with the Greek App Store in the link');
   assert.equal(gr.headers.get('Cache-Control'), 'private, max-age=60');
-  for (const cc of ['CY', 'PL', 'US']) {
+  for (const cc of ['CY', 'PL', 'US', 'DE']) {
     const text = await (await withAppCountry(req('/', { cc }), page())).text();
     assert.equal(text, HOME.replace(STORE_LINK, `https://apps.apple.com/${cc.toLowerCase()}/app/gear-world/id6826229215`), `${cc}: both badges, its own App Store`);
     assert.ok(text.includes('id="gwh2App"') && text.includes('play.google.com') && text.includes(`apps.apple.com/${cc.toLowerCase()}/app/`), cc);
   }
-  // Germany (L357): the App Store only, Google Play's badge and its line out, the German App Store in the link.
-  const de = await (await withAppCountry(req('/', { cc: 'DE' }), page())).text();
-  assert.equal(de, withoutGooglePlay(HOME.replace(STORE_LINK, 'https://apps.apple.com/de/app/gear-world/id6826229215')));
+  // The Netherlands (L410): Google Play only, the App Store badge out. A country of the App Store alone (none since L410)
+  // would keep that badge alone (withoutGooglePlay, L357).
+  const nl = await (await withAppCountry(req('/', { cc: 'NL' }), page())).text();
+  assert.equal(nl, withoutAppStore(HOME));
+  assert.ok(nl.includes('play.google.com') && !nl.includes('apps.apple.com'));
+  const de = withoutGooglePlay(HOME.replace(STORE_LINK, 'https://apps.apple.com/de/app/gear-world/id6826229215'));
   assert.ok(de.includes('id="gwh2App"') && de.includes('apps.apple.com/de/app/') && !de.includes('play.google.com') && de.includes('GWH-APPSTORE-END -->\n          </div>'), 'DE: the App Store badge alone');
   assert.equal(withoutGooglePlay('<a class="gwh2-app-badge" href="https://play.google.com/x">'), '<a class="gwh2-app-badge" href="https://play.google.com/x">', 'only inside the row');
   for (const ua of [IPHONE]) {

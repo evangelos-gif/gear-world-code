@@ -647,7 +647,9 @@ try {
           button: (document.getElementById('gwhAnalyticsReset') || {}).textContent || '' };
       }, LEGAL_BLOCKS);
       check(r.lang === locale && r.note === dict['This is a translation. If it differs from the English text, the English text applies.'], `${tag}: in ${locale}, with the note that the English text applies`, `${r.lang} | ${r.note.slice(0, 50)}`);
-      const left = r.blocks.filter(b => !values.has(b) && /[A-Za-z]/.test(b.replace(/<[^>]+>/g, '')) &&
+      // The footer's year is the day's own (lgYear), the dictionary keeps the year of the English page (1 Jan 2027: 15 false failures).
+      const sameYear = b => b.replace(/(<span id="lgYear">)\d{4}/, (_, x) => `${x}2026`);
+      const left = r.blocks.filter(b => !values.has(b) && !values.has(sameYear(b)) && /[A-Za-z]/.test(b.replace(/<[^>]+>/g, '')) &&
         !/^(<a href="mailto:[^"]+">[^<]+<\/a>|<code>[^<]+<\/code>(, <code>[^<]+<\/code>)*|Gear <span>World<\/span> Hub)$/.test(b));
       check(left.length === 0, `${tag}: every block translated`, left.slice(0, 3).join(' | ').slice(0, 300));
       check(!/^(Privacy policy|Cookies|Terms of use|Affiliate disclosure|Contact) \|/.test(r.title) || dict[r.title.split(' | ')[0]] === r.title.split(' | ')[0], `${tag}: the title`, r.title);

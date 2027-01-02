@@ -71,7 +71,7 @@ const EDITIONS = Object.freeze({
   }),
   el: Object.freeze({
     lang: "el", htmlLang: "el-GR", origin: "https://gearworld.gr", site: "Gear World Ελλάδα", locale: "el_GR",
-    h1: "Το blog του Gear World", title: "Το blog του Gear World: οδηγοί και συμβουλές", crumbHome: "Αρχική", crumb: "Blog",
+    h1: "Το blog του Gear World", title: "Το blog του Gear World: οδηγοί και συμβουλές", crumbHome: "Αρχική", crumb: "Άρθρα",
     lead: "Οδηγοί και συμβουλές από το Gear World, τη σύγκριση τιμών των 13 ιστοσελίδων μας.",
     empty: "Τα πρώτα άρθρα έρχονται σύντομα.", all: "Όλα τα άρθρα", updated: "Ενημερώθηκε", by: "Από",
     country: "GR", currency: "EUR", checked: "τιμή ελέγχου", store: "Κατάστημα", view: "Δες το προϊόν",
@@ -88,7 +88,7 @@ const EDITIONS = Object.freeze({
       <a href="/affiliate-disclosure/">Γνωστοποίηση συνεργασιών</a>
       <a href="/contact/">Επικοινωνία</a>
     </nav>
-    <p>&copy; 2026 Gear World · Evangelos Kalogerakis, Ηνωμένο Βασίλειο · Δεν πουλάμε προϊόντα: σας δείχνουμε σε ποιο κατάστημα θα τα βρείτε. Όταν αγοράζετε μέσα από link ενός site μας, μπορεί να πάρουμε προμήθεια από το κατάστημα, χωρίς επιπλέον κόστος για εσάς.</p>
+    <p>&copy; 2026 Gear World · Evangelos Kalogerakis, Ηνωμένο Βασίλειο · Δεν πουλάμε προϊόντα: σας δείχνουμε σε ποιο κατάστημα θα τα βρείτε. Όταν αγοράζετε μέσα από σύνδεσμο μιας ιστοσελίδας μας, μπορεί να πάρουμε προμήθεια από το κατάστημα, χωρίς επιπλέον κόστος για εσάς.</p>
   </div>
 </footer>`
   })
@@ -576,7 +576,7 @@ ${json ? `<script type="application/ld+json">${json}</script>` : ""}
   <nav class="lg-crumbs" aria-label="${escHtml(ed.crumbAria || (ed.lang === "el" ? "Διαδρομή" : "Breadcrumb"))}"><a href="/">${escHtml(ed.crumbHome)}</a> <span aria-hidden="true">/</span> ${crumb}</nav>
   ${body}
 </main>
-${ed.footer}
+${ed.footer.replace("&copy; 2026", `&copy; ${new Date().getUTCFullYear()}`)}
 </body>
 </html>
 `;

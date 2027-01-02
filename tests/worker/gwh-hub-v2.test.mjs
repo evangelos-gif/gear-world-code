@@ -140,7 +140,7 @@ test('hub v2: deals come from promos.js (hub-deals.json is up to date), keep the
     assert.ok(!/\/(go|out)\//.test(d.link));
     assert.ok(!('code' in d), `${d.id}: the code itself stays on the site page`);
     assert.ok(!('url' in d) && !('awinMid' in d) && !('source' in d), `${d.id}: only what the page needs`);
-    assert.ok(d.sites.includes(Object.keys(domains).find(k => d.link.includes(domains[k]))), `${d.id}: the link is a site that has the deal`);
+    assert.ok(d.sites.includes(Object.keys(domains).find(k => d.link.startsWith(`https://${domains[k]}/`))), `${d.id}: the link is a site that has the deal`);
   }
   // The page shows only running deals, codes first, never a link outside the site pages.
   const h = hub();
@@ -154,7 +154,7 @@ test('hub v2: deals come from promos.js (hub-deals.json is up to date), keep the
   assert.ok(!list.some(d => ['old', 'evil', 'noend'].includes(d.id)));
   const kinds = list.map(d => d.kind);
   assert.deepEqual(kinds, [...kinds].sort((a, b) => (a === b ? 0 : a === 'code' ? -1 : 1)), 'codes first');
-  assert.equal(h.activeDeals(deals, at('2027-01-01')).length, 0, 'after their end date the deals disappear by themselves');
+  assert.equal(h.activeDeals(deals, at('2031-01-01')).length, 0, 'after their end date the deals disappear by themselves');
 });
 
 test('hub v2: the page keeps every id and class the other scripts need, and loads the new files (new ?v=, L31)', () => {
@@ -170,7 +170,7 @@ test('hub v2: the page keeps every id and class the other scripts need, and load
   // language of the links to the sites (L174), 18/11/2026 the Black Friday link (L188), the Mega Stores bar (L192), the
   // Google Play row (L218), 24/11/2026 the texts of the Featured pick gone (L222), 30/11/2026 the Christmas delivery link (L254),
   // 1/12/2026 Polish, the 12th language (L255).
-  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look|20261206-light|20261209-pc|20261211-ph|20261213-eur|20261215-gr|20261217-app|20261218-sites)\d+" defer><\/script>/); // 6/12/2026: the season strip under the products (idea A) // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
+  assert.match(html, /<script src="\/hub-v2\.js\?v=(20261114-badges|20261116-stores|20261117-lang|20261118-bf|20261123-mega|20261123-app|20261124-hub|20261130-xd|20261201-pl|20261204-l|20261205-q|20261207-look|20261206-light|20261209-pc|20261211-ph|20261213-eur|20261215-gr|20261217-app|20261218-sites|20270102-deals)\d+" defer><\/script>/); // 6/12/2026: the season strip under the products (idea A) // 4/12/2026 L275: no "sale" word; 5/12/2026 L278: ?q= from Mega Stores
   assert.ok(html.indexOf('/gear-world-camera.js?v=') < html.indexOf('/hub-v2.js?v='), 'hub-v2.js after the camera script');
   assert.ok(!html.includes('/styles.css'), 'the old styles.css is not loaded');
   assert.ok(!html.includes('gwh-hero.png'), 'the 2.8 MB picture is gone from the page');

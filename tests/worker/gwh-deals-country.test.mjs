@@ -27,23 +27,28 @@ test('L357: a deal that names its countries shows only there, one that names non
 });
 
 test('L357: /hub-deals.json is the file for the UK, and only the visitor\'s own codes elsewhere (gearworld.gr counts as Greece)', async () => {
-  const uk = file();
+  // L410: the file has the codes of every country; the UK gets its own, and the file itself when it has only UK deals.
+  const ukOnly = { ...FILE, deals: FILE.deals.filter(d => !d.countries || d.countries.includes('GB')) };
+  const ukFile = () => new Response(JSON.stringify(ukOnly));
+  const uk = ukFile();
   assert.equal(await withDealsCountry(req('/hub-deals.json', { cc: 'GB' }), uk), uk, 'GB: the file itself');
-  const none = file();
+  const none = ukFile();
   assert.equal(await withDealsCountry(req('/hub-deals.json'), none), none, 'no country: the UK file');
-  assert.ok(FILE.deals.length > 0 && FILE.deals.every(d => !d.countries && d.currency === 'GBP'), 'the file today: UK deals in pounds');
+  for (const r of [req('/hub-deals.json', { cc: 'GB' }), req('/hub-deals.json')]) assert.deepEqual((await (await withDealsCountry(r, file())).json()).deals, ukOnly.deals, 'the UK: no code of another country');
+  assert.ok(ukOnly.deals.length > 0 && ukOnly.deals.length < FILE.deals.length && ukOnly.deals.every(d => d.currency === 'GBP'), 'UK deals in pounds');
   for (const [name, r] of [['gearworld.gr', req('/hub-deals.json', { host: 'gearworld.gr', cc: 'GB' })], ['Greece', req('/hub-deals.json', { cc: 'GR' })],
     ['Cyprus', req('/hub-deals.json', { cc: 'CY' })], ['US', req('/hub-deals.json', { cc: 'US' })],
     ['QA as Greece', req('/hub-deals.json', { cc: 'GB', ua: QA, headers: { [QA_COUNTRY_HEADER]: 'GR' } })]]) {
     const res = await withDealsCountry(r, file());
     const body = await res.json();
-    assert.deepEqual(body.deals, [], `${name}: no UK codes in pounds`);
+    assert.ok(body.deals.every(d => d.currency !== 'GBP' && d.countries.includes(name === 'US' ? 'US' : name === 'Cyprus' ? 'CY' : 'GR')), `${name}: no UK codes in pounds`);
+    assert.equal(body.deals.some(d => d.id === 'spartoo-5jm26gr'), !['US', 'Cyprus'].includes(name), `${name}: the Spartoo code for Greece`);
     assert.equal(body.about, FILE.about, name);
     assert.equal(res.headers.get('Cache-Control'), 'private, max-age=60', name);
     assert.equal(res.headers.get('ETag'), null, name);
   }
   const mixed = new Response(JSON.stringify({ about: 'x', deals: [...FILE.deals, { id: 'gr-code', countries: ['GR', 'CY'] }] }));
-  assert.deepEqual((await (await withDealsCountry(req('/hub-deals.json', { host: 'gearworld.gr' }), mixed)).json()).deals.map(d => d.id), ['gr-code']);
+  assert.deepEqual((await (await withDealsCountry(req('/hub-deals.json', { host: 'gearworld.gr' }), mixed)).json()).deals.map(d => d.id).slice(-1), ['gr-code']);
   const other = file();
   assert.equal(await withDealsCountry(req('/', { cc: 'GR' }), other), other, 'only /hub-deals.json');
   const post = file();
@@ -53,13 +58,13 @@ test('L357: /hub-deals.json is the file for the UK, and only the visitor\'s own 
   assert.ok(WORKER.includes('return withHubHeaders(await withDayPick(request, env, ctx, await withBlogHome(request, env, ctx, await withDealsCountry(request, await withSiteVerification(request, env, await withGrEdition('), 'on every answer (L361: inside the blog\'s home card; L367: inside the card of the day)');
 });
 
-test('L357 + L324 (L380): a promo for some countries only stays on its site; the Hub file stays the UK file', () => {
-  // The two lines joined on 26 Dec 2026 (L380): /hub-deals.json is the file for the UK and a visitor from the UK gets it as
-  // it is, so a code for other countries only (L324: NORMA24 DE's, for Germany) is not put in it.
+test('L410: a promo for some countries goes to the Hub file with its countries; a percentage code without its percentage', () => {
   const base = { retailer: 'R', slug: 'r', kind: 'code', off: 10, start: '2026-12-01', end: '2026-12-31', sites: ['HGW'] };
   const deals = buildDeals([{ ...base, id: 'a', countries: ['de', 'AT', 'de', 'xx1'] }, { ...base, id: 'b' }], { HGW: 'homegearworld.com' });
-  assert.deepEqual(deals.map(d => d.id), ['b']);
-  assert.equal('countries' in deals[0], false);
+  assert.deepEqual(deals.map(d => [d.id, d.countries]), [['a', ['DE', 'AT']], ['b', undefined]]);
+  const [pct] = buildDeals([{ ...base, off: undefined, pct: 15, code: 'X15', id: 'c' }], { HGW: 'homegearworld.com' });
+  assert.ok(!('off' in pct) && !('pct' in pct) && !('code' in pct), 'no percentage and no code on the Hub (L107)');
+  assert.ok(!FILE.deals.some(d => 'pct' in d || 'code' in d));
 });
 
 test('L357: a product whose price needs a check goes below a fresh one of the same match, and still shows when it is the only one', () => {
@@ -77,5 +82,5 @@ test('L357: the intro of a gift page counts the cards that show today, the page 
   assert.equal(grIdeasCount('Μαζέψαμε 10 ιδέες', 10, 0), 'Μαζέψαμε 10 ιδέες', 'none shown: the page says it is being updated');
   assert.equal(grIdeasCount('Μαζέψαμε 110 ιδέες', 10, 8), 'Μαζέψαμε 110 ιδέες', 'only the page\'s own count');
   assert.equal(grIdeasCount('οι πέντε ιδέες', 10, 8), 'οι πέντε ιδέες');
-  assert.equal(GR_PAGE_CACHE_VERSION, '20261229-l390');
+  assert.equal(GR_PAGE_CACHE_VERSION, '20270102-l410');
 });

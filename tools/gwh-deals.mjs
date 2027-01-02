@@ -59,10 +59,13 @@ export function buildDeals(promos, domains, names = null) {
     if (!DAY.test(p.start || '') || !DAY.test(p.end || '') || p.start > p.end) continue;
     // A sale goes out with its campaign name only, never a percentage or a saving (lessons L107).
     if (p.kind !== 'code' && p.kind !== 'sale') continue;
-    if (p.kind === 'code' ? !(Number(p.off) > 0) : (!p.campaign || p.upTo !== undefined || p.extraOff !== undefined)) continue;
-    // A code for some countries only (lessons L324: NORMA24 DE's, for Germany) stays on its site, in those countries' view:
-    // the Hub's deals are the same for every visitor.
-    if (Array.isArray(p.countries)) continue;
+    // L410 (GR · Manager, 26 Dec 2026: the Spartoo code for gearworld.gr; and on 1 Jan 2027 the UK list was empty while ten
+    // codes ran): a percentage code goes to the Hub too, without its percentage: the Hub says «With a code» and the end
+    // date (L107), the page of the site has the rest. A deal of some countries keeps its countries: worker.js
+    // (GWH-DEALS-COUNTRY) gives each visitor, the UK too, only the deals of the own country (L324, L357).
+    if (p.kind === 'code' ? !(Number(p.off) > 0 || Number(p.pct) > 0) : (!p.campaign || p.upTo !== undefined || p.extraOff !== undefined)) continue;
+    // A deal that names no country is a UK deal: in pounds only (the old euro codes of shops abroad have none).
+    if (!Array.isArray(p.countries) && (p.currency || 'GBP') !== 'GBP') continue;
     const sites = (p.sites || []).filter(code => domains[code]);
     if (!sites.length) continue;
     const deal = {
@@ -70,7 +73,7 @@ export function buildDeals(promos, domains, names = null) {
       currency: p.currency || 'GBP', sites, start: p.start, end: p.end,
       link: `https://${domains[sites[0]]}/discount-codes/${p.slug}/`
     };
-    if (deal.kind === 'code') { deal.off = Number(p.off); deal.minSpend = Number(p.minSpend) || 0; }
+    if (deal.kind === 'code') { if (Number(p.off) > 0) deal.off = Number(p.off); deal.minSpend = Number(p.minSpend) || 0; }
     // L357: the visitor countries a deal is for (promos.js `countries`), so the Hub shows it only there (worker.js
     // GWH-DEALS-COUNTRY); a deal without them stays a UK deal.
     const countries = Array.isArray(p.countries) ? [...new Set(p.countries.map(x => String(x).trim().toUpperCase()).filter(x => /^[A-Z]{2}$/.test(x)))] : [];

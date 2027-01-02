@@ -17,7 +17,7 @@ test('L309: the copy script is served (allowlist, L04)', () => {
 
 test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 Dec 2026', () => {
   // L350 (21 Dec 2026): /dora/fotis/ of GR · Manager (tab «GR → 4», 17 and 19 Dec) before Γιάννης.
-  assert.deepEqual(giftPages().map(p => p.slug), ['vasilis', 'fotis', 'giannis', 'christos', 'stefanos']);
+  assert.deepEqual(giftPages().map(p => p.slug), ['vasilis', 'fotis', 'giannis', 'antonis', 'thanasis', 'tasos', 'grigoris', 'christos', 'stefanos']); // L410: 4 of January
   for (const p of GR_GIFT_PAGES) {
     assert.ok(p.items.length >= 8 && p.items.length <= GR_GIFT_MAX, p.slug);
     assert.ok(p.description.length <= 155, `${p.slug}: description for Google`);
@@ -30,9 +30,9 @@ test('L309: GR\'s first lists are published: 4 name-day pages and the week of 7 
   }
   // L351 (21 Dec 2026): GR · Social's week of 21-27 Dec, 91 products; the week of 14 Dec moves to /video/2026-12-14/.
   // L381 (26 Dec 2026): GR's week of 28 Dec (33) and the week of 21 Dec with GR's changes of 25 and 26 Dec (99).
-  assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2027-01-04', 19], ['2026-12-28', 36], ['2026-12-21', 99], ['2026-12-14', 42], ['2026-12-07', 15]]);
+  assert.deepEqual(videoWeeks().map(w => [w.week, w.items.length]), [['2027-01-04', 84], ['2026-12-28', 36], ['2026-12-21', 99], ['2026-12-14', 42], ['2026-12-07', 15]]);
   for (const w of GR_VIDEO_WEEKS) for (const it of w.items) assert.ok(GR_PAGE_SITES[it.site] && it.id > 0 && it.q && it.max > 0 && it.min > 0 && it.min < it.max && it.sub, `${w.week} ${it.id}`);
-  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-28/', '/video/2026-12-21/', '/video/2026-12-14/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/fotis/', '/dora/giannis/', '/dora/christos/', '/dora/stefanos/']);
+  assert.deepEqual(grPagePaths(), ['/video/', '/video/2026-12-28/', '/video/2026-12-21/', '/video/2026-12-14/', '/video/2026-12-07/', '/dora/vasilis/', '/dora/fotis/', '/dora/giannis/', '/dora/antonis/', '/dora/thanasis/', '/dora/tasos/', '/dora/grigoris/', '/dora/christos/', '/dora/stefanos/']);
   // L350: GR · Manager's changes of 19 Dec: christos without the trimmer and the car polish, vasilis without the trimmer.
   const ids = slug => GR_GIFT_PAGES.find(p => p.slug === slug).items.map(it => it.id);
   assert.ok(ids('christos').includes(888293) && ids('christos').includes(155796) && !ids('christos').includes(299482) && !ids('christos').includes(462963));
@@ -119,11 +119,12 @@ test('L381: /dora/stefanos/ and /dora/christos/ no longer ask to order before Ch
   assert.ok(GR_GIFT_PAGES.find(x => x.slug === 'christos').intro.includes('Τις μέρες των γιορτών οι αποστολές αργούν περισσότερο'));
 });
 
-test('L390: the week of 4 Jan only from its Monday, no shop GR keeps off its pages, and 3 more ideas for Φώτης and Γιάννης', () => {
+test('L390: the week of 4 Jan only from its Monday, 84 products of its 28 videos (L410), and 3 more ideas for Φώτης and Γιάννης', () => {
   const w = GR_VIDEO_WEEKS.find(x => x.week === '2027-01-04');
   const ids = w.items.map(it => it.id);
-  assert.equal(new Set(w.items.map(it => `${it.site}:${it.id}`)).size, 19);
-  assert.ok(!ids.includes(681069) && !ids.includes(2033675), 'VidaXL.gr and Answear are on GR\'s list «ποτέ με πληρωμή»');
+  assert.equal(new Set(w.items.map(it => `${it.site}:${it.id}`)).size, 84);
+  // L410: 21 (28 Dec) and 63 (30 Dec) of GR. Who saw a video finds on /video/ what it showed, so the two of L390 are back.
+  for (const id of [681069, 2033675, 824671, 80949, 588584, 257366]) assert.ok(ids.includes(id), String(id));
   assert.ok(!BANNED.test(JSON.stringify(w)));
   assert.equal(videoWeeks(GR_VIDEO_WEEKS, Date.parse('2027-01-03T21:59:00Z'))[0].week, '2026-12-28');
   assert.equal(videoWeeks(GR_VIDEO_WEEKS, Date.parse('2027-01-03T22:00:00Z'))[0].week, '2027-01-04');

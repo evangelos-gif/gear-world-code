@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-30",
+ "checked": "2027-01-02",
  "note": "Prices and the day each product was last checked come from the databases of the Gear World sites (read-only SELECTs by product id, 21 Nov 2026, lessons L211: 17 new prices after the refresh of 21 Nov; Wahl, Tom Ford, BOSS beanie and Ghost left the feeds and the Stanley multi-tool was out of stock, replaced by Philips, Narciso Rodriguez, FILA, Jimmy Choo and a Santoro Milan tie set (not Plusshop UK or Bazta UK, whose rows did not refresh before), and the Calvin Klein Bold card holder by the slim Slate Blue one; LEGO Technic 42203 (no price check since 11 Nov) by the Technic Ferrari 488 Pista; 13 Nov 2026: Coes, Bazta UK and the older Joybuy rows replaced on 9 Nov, lessons L109). Rebuild the pages with: node tools/gwh-guides.mjs build. Re-check with: node tools/gwh-guides.mjs check. 25 Nov 2026 (read-only SELECTs, lessons L232): 5 prices follow the sites (Olaplex, Calvin Klein card holder, Playmobil, Cluedo, LEGO AT-AT) and Jimmy Choo Blossom (no price check for 30 days) is replaced by Elie Saab Girl Of Now Shine. 27 Nov 2026 (read-only SELECTs after the refresh of 26-27 Nov, lessons L211): 2 prices follow the sites (Calvin Klein card holder, Peppa Pig playset) and 3 products that left their feeds are replaced: Olaplex Healthy Hair Discovery Set by Aveeno Skin Relief Gift Set, LEGO City Vintage Steam Train by LEGO City Dump Truck & Front End Loader, Rapid R311 by Arrow HTX50. 9 Dec 2026 (read-only SELECTs by product id after the refresh of 7-8 Dec, lessons L109/L211): 14 prices follow the sites (Calvin Klein card holders, backpack and tote, Olight Oclip Pro, Louboutin miniatures, Tikiri, Bluey guitar, Very Hungry Caterpillar, LEGO DUPLO, Peppa Pig, Playmobil, LEGO AT-AT, LEGO Technic Ferrari) and every item takes the day its site last checked it; LEGO City Dump Truck 60494 (no price check since the refresh) is replaced by LEGO Minecraft 21176, and the 3 Baccus products (no price check since 17 Nov, a notice from 17 Dec) by the FILA Frenter Scarf, the Ekster Wallet for AirTag and the Haglöfs ROC Flash Down Jacket, each in the same group (not Coes, still on the not-refreshed list of L109). 14 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy stopped on PRICE after the nightly price refresh of L308): 2 prices follow the sites, Louboutin miniatures £54.52 and Joules Duffle £25.50. 15 Dec 2026 (read-only SELECTs by product id; the guard of the Hub deploy L323 stopped on 7 PRICE and 5 NOTICE after the night of 15 Dec): 7 prices follow the sites (Calvin Klein card holders, backpack and tote, Bluey guitar, Cluedo, LEGO Minecraft 21176), and 5 products switched off on their sites are replaced in the same group: Narciso Rodriguez Bleu Noir by Bvlgari Man Rain Essence, The Very Hungry Caterpillar pull-along by LEGO DUPLO My First Number Train 10954, the Peppa Pig caravan by Peppa's Bedroom Playset, COBI Boeing 737-8 by the Machine Works 4-Cylinder Engine Kit, and the Osprey Transporter 44L by the Antler 45L Discovery backpack. 18 Dec 2026 (read-only SELECTs by product id; the guard of the Hub live step of 0ef4fbaa stopped on 5 PRICE and 1 NOTICE after the night of 18 Dec): 5 prices follow the sites (Calvin Klein card holders and tote, LEGO DUPLO Number Train 10954, LEGO Star Wars AT-AT 75440), and the K'NEX Creation Zone (switched off on its site) is replaced in the same group by the Science Mad! 50mm Astronomical Telescope. 21 Dec 2026 (read-only SELECTs by product id before the Hub release of the /dora/ colours, L344; the guard would have stopped on 4 PRICE after the night of 19 Dec): 4 prices follow the sites (Calvin Klein card holders £17.62 and £24.75, backpack £49.30, tote £73.94); the guide for him now starts from £17. 23 Dec 2026 (read-only SELECTs by product id before the Hub release L357; the guard would have stopped on 1 NOTICE and 3 PRICE after the night of 22 Dec): the Calvin Klein backpack (Joybuy, switched off) gives its place to the Eastpak Out Of Office backpack of Sneakin UK at £49.15; 3 kids' prices follow Kids' Gear World (Bluey guitar £17.99, LEGO DUPLO truck £33.18, LEGO Star Wars AT-AT £43.99); the FILA beanie and scarf (Fila is no longer one of our Awin retailers, no price check since 7 Dec) give their places to the Napapijri Foli 3 beanie and a Colorful Standard merino scarf of Sneakin UK, and the Draper spanner set (no price check since 7 Dec) to the Faithfull 18-piece set of Tooled Up at the same £48.95; every item takes the day its site last checked it. 25 Dec 2026 (read-only SELECTs by product id; the guard of the Hub live step of 0fb98f24 stopped on 1 PRICE after the night of 25 Dec): Louboutin miniatures £76.00 follow Women's Gear World. 28 Dec 2026 (read-only SELECTs by product id; the guard of the Hub live step of bb824964 stopped on 3 PRICE after the refresh of 27 Dec): 3 prices of the guide for him follow Men's Gear World, checked 27 Dec: Napapijri Foli 3 beanie £29.72, Colorful Standard merino scarf £39.06, Eastpak Out Of Office backpack £47.45. 30 Dec 2026 (read-only SELECTs by product id; the guard of the Hub live step of 8f25f9ba stopped on 9 PRICE after the refresh of the night of 30 Dec): 9 prices follow the sites, checked 30 Dec: for him Calvin Klein card holder £21.04, Colorful Standard scarf £43.44, Eastpak backpack £49.15; for her Calvin Klein card holder £25.65; for kids Bluey guitar £12.99, LEGO DUPLO truck £34.99, Peppa Pig playset £8.99, LEGO AT-AT £59.99, LEGO Minecraft £60.99. The guide for him from £19 to £160, the one for kids from £8 to £61. For DIY lovers two rows with no price check since 15 Dec: the Stanley FatMax Antivibe claw hammer (My Tool Shed £38.95, checked 30 Dec) in place of the Stanley brick hammer, and the Makita MR009G radio from My Tool Shed (£155.95, checked 22 Dec) in place of its Tooled Up row. Every item's check day is the day of its row on 30 Dec.",
  "guides": [
   {
@@ -31,7 +31,7 @@
      "price": 24.99,
      "retailer": "Opulensi Perfumes",
      "image": "https://cdn.shopify.com/s/files/1/0725/8003/8975/files/Lattafa_Nebras_Elixir_100ml_EDP_bottle_front_white.jpg?v=1762284210",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £25",
@@ -51,27 +51,27 @@
      "price": 19.99,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/6881280/6207370887618/126357/6a6a114bEd7c4fa92/42b10752b5083d5e.jpg",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £50",
-     "name": "Santoro Milan Navy Tie Set with Tie Bar and Cufflinks",
-     "url": "https://mensgearworld.com/product/navy-textured-tie-set-with-tie-bar-cufflinks-56058/",
-     "why": "A navy tie with a matching tie bar and cufflinks",
-     "price": 30.0,
-     "retailer": "Santoro Milan",
-     "image": "https://cdn.shopify.com/s/files/1/1481/1280/files/XOZi3Gcg.jpg?v=1777931047",
-     "checked": "2026-12-17"
+     "name": "Suitable Round Cufflinks, Silver and Black",
+     "url": "https://mensgearworld.com/product/cufflinks-studs-round-silver-black-794445/",
+     "why": "Round silver cufflinks with a black centre",
+     "price": 24.95,
+     "retailer": "Suitableshop",
+     "image": "https://cdn.suitableshop.net/images/2200x1084/products/cufflinks-studs-round-silver-black--full--landscape--76487-1.jpg",
+     "checked": "2026-12-30"
     },
     {
      "group": "Under £50",
-     "name": "Napapijri Foli 3 Beanie",
-     "url": "https://mensgearworld.com/product/napapijri-foli-3-beanie-799439/",
+     "name": "Fila Biella Logo Beanie, Black",
+     "url": "https://mensgearworld.com/product/beanie-fila-biella-logo-806988/",
      "why": "A warm knitted beanie for the winter",
-     "price": 29.72,
+     "price": 27.26,
      "retailer": "Sneakin UK",
-     "image": "https://cdn.blazimg.com/1800/product/n/a/napapijri_np0a4gk8-160_2.webp",
-     "checked": "2026-12-27"
+     "image": "https://cdn.blazimg.com/1800/product/f/i/fila_fcu0163-80010_black_1.webp",
+     "checked": "2027-01-02"
     },
     {
      "group": "Under £50",
@@ -81,17 +81,17 @@
      "price": 39.99,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/2359296/620737056927/87841/69ccc04fEd93ae41e/42b10752b5083d5e.jpg",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £50",
-     "name": "Colorful Standard Merino Wool Scarf, Deep Black",
-     "url": "https://mensgearworld.com/product/woolen-scarf-colorful-standard-merino-deep-black-798225/",
+     "name": "Hechter Knitted Scarf, Black",
+     "url": "https://mensgearworld.com/product/knitted-scarf-hechter-811078/",
      "why": "Pairs with the beanie for a two-part gift",
-     "price": 43.44,
+     "price": 42.1,
      "retailer": "Sneakin UK",
-     "image": "https://cdn.blazimg.com/1800/product/c/s/cs5082-deepblack.webp",
-     "checked": "2026-12-30"
+     "image": "https://cdn.blazimg.com/1800/product/h/e/hechter-152814-80060-990-black-1.webp",
+     "checked": "2027-01-02"
     },
     {
      "group": "Under £100",
@@ -108,10 +108,10 @@
      "name": "Eastpak Out Of Office Backpack",
      "url": "https://mensgearworld.com/product/backpack-eastpak-out-of-office-798131/",
      "why": "An everyday bag for work or the commute",
-     "price": 49.15,
+     "price": 47.45,
      "retailer": "Sneakin UK",
      "image": "https://cdn.blazimg.com/1800/product/e/k/ek000767l83_0.webp",
-     "checked": "2026-12-30"
+     "checked": "2027-01-02"
     },
     {
      "group": "Under £100",
@@ -121,7 +121,7 @@
      "price": 93.9,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-com/t1/4294967296/7733248/61098360187984/287060/68e54322Eceab507a/4c765c6ab87a3a67.png",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Splurge",
@@ -141,7 +141,7 @@
      "price": 126,
      "retailer": "WATCH & WATCH",
      "image": "https://cdn.shopify.com/s/files/1/0812/4465/1839/files/emporio-armani-ar2411-mens-renato-watch-black-909097.jpg",
-     "checked": "2026-12-22"
+     "checked": "2026-12-31"
     }
    ]
   },
@@ -184,7 +184,7 @@
      "price": 23.37,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-com/t1/4294967296/7143424/6109817190218/590937/68e546b4E1a60d9f6/4c765c6ab87a3a67.png",
-     "checked": "2026-12-25"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £25",
@@ -194,7 +194,7 @@
      "price": 22.99,
      "retailer": "Opulensi Perfumes",
      "image": "https://cdn.shopify.com/s/files/1/0725/8003/8975/products/yarabottle100mlmain.jpg?v=1725593367",
-     "checked": "2026-12-25"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £50",
@@ -204,7 +204,7 @@
      "price": 24,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/4915200/6207370263565/1565158/6a2a7a67E9b1acbd3/42b10752b5083d5e.png",
-     "checked": "2026-12-25"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £50",
@@ -221,10 +221,10 @@
      "name": "Calvin Klein Leather Emblem Card Holder, Black",
      "url": "https://womensgearworld.com/product/calvin-klein-women-s-leather-rfid-emblem-cardholder-sleek-black-design-for-secure-minimalist-style-20674/",
      "why": "A small leather piece she will use every day",
-     "price": 25.65,
+     "price": 25.36,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/7536640/61097966612680/315692/6a59e745Eda86095e/42b10752b5083d5e.jpg",
-     "checked": "2026-12-30"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £50",
@@ -244,7 +244,7 @@
      "price": 45,
      "retailer": "Angel Barocco",
      "image": "https://cdn.shopify.com/s/files/1/0659/8642/9155/files/Pink_Crystal___Freshwater_Pearl_bracelet.webp?v=1774225504",
-     "checked": "2026-12-22"
+     "checked": "2026-12-31"
     },
     {
      "group": "Under £100",
@@ -254,7 +254,7 @@
      "price": 76,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/3080192/101615961208112/522069/69ae654dEb15f4e63/42b10752b5083d5e.png",
-     "checked": "2026-12-25"
+     "checked": "2027-01-01"
     },
     {
      "group": "Under £100",
@@ -318,7 +318,7 @@
      "price": 14.33,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/4259840/6109817738967/196392/693bab04E5f0f4274/42b10752b5083d5e.jpg",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Toddlers",
@@ -368,7 +368,7 @@
      "price": 12.49,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/6619136/10161432272028477/373756/6886eb4dEfff64166/42b10752b5083d5e.jpg",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Ages 6+",
@@ -378,17 +378,17 @@
      "price": 24.99,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/4784128/6109836040104/297269/6a98e5e8E0dac04fa/42b10752b5083d5e.jpg",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Ages 6+",
      "name": "Science Mad! 50mm Astronomical Telescope",
      "url": "https://kidsgearworld.com/product/science-mad-50mm-astronomical-telescope-for-kids-beginners-educational-optics-toy-for-learning-stargazing-adventures-5041/",
      "why": "A first telescope for looking at the Moon",
-     "price": 34.99,
+     "price": 26.25,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/4325376/6109796653657/346063/696a5216Ee114a944/42b10752b5083d5e.jpg",
-     "checked": "2026-12-26"
+     "checked": "2027-01-01"
     },
     {
      "group": "Ages 6+",
@@ -418,7 +418,7 @@
      "price": 44.99,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/5570560/610981753658/374726/696a5205E6510ba53/42b10752b5083d5e.jpg",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     },
     {
      "group": "Older kids",
@@ -428,7 +428,7 @@
      "price": 59.99,
      "retailer": "Joybuy",
      "image": "https://images1.joy-sourcing.com/da/s800x800_jfsintlpro-000-product/t1/4294967296/1638400/6109817504211/319139/6a579bbfE84a1c84d/42b10752b5083d5e.jpg",
-     "checked": "2026-12-23"
+     "checked": "2027-01-01"
     }
    ]
   },
@@ -475,7 +475,7 @@
      "price": 19.95,
      "retailer": "Tooled Up",
      "image": "https://www.tooled-up.com/artwork/prodzoom/tbk_STA016129.jpg",
-     "checked": "2026-12-23"
+     "checked": "2026-12-31"
     },
     {
      "group": "Under £50",
@@ -485,7 +485,7 @@
      "price": 27.95,
      "retailer": "Tooled Up",
      "image": "https://www.tooled-up.com/artwork/prodzoom/tbk_OLY39014.jpg",
-     "checked": "2026-12-23"
+     "checked": "2026-12-31"
     },
     {
      "group": "Under £50",
@@ -505,7 +505,7 @@
      "price": 43.95,
      "retailer": "Tooled Up",
      "image": "https://www.tooled-up.com/artwork/prodzoom/tbk_FISC24.jpg",
-     "checked": "2026-12-23"
+     "checked": "2026-12-31"
     },
     {
      "group": "Under £50",
@@ -515,7 +515,7 @@
      "price": 48.95,
      "retailer": "Tooled Up",
      "image": "https://www.tooled-up.com/artwork/prodzoom/tbk_FAISPASETC18.jpg",
-     "checked": "2026-12-23"
+     "checked": "2026-12-31"
     },
     {
      "group": "Under £100",
@@ -525,7 +525,7 @@
      "price": 58.95,
      "retailer": "Tooled Up",
      "image": "https://www.tooled-up.com/artwork/prodzoom/tbk_FAITBC519.jpg",
-     "checked": "2026-12-26"
+     "checked": "2027-01-02"
     },
     {
      "group": "Under £100",
@@ -535,7 +535,7 @@
      "price": 62.95,
      "retailer": "Tooled Up",
      "image": "https://www.tooled-up.com/artwork/prodzoom/tbk_ARRHTX50.jpg",
-     "checked": "2026-12-23"
+     "checked": "2026-12-31"
     },
     {
      "group": "Under £100",

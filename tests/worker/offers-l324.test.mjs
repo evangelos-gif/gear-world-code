@@ -86,9 +86,9 @@ test('L324: NORMA24 DE\'s codes in the German view only, not in the Austrian one
   assert.ok(!codesIn(hgw, 'DE', at('2026-12-31T23:00:00Z')).includes('norma24-afm10'), 'gone at 23:59 Paris time');
   // Without a view (tools, tests) every code shows, as before.
   assert.ok(activePromos(hgw, dec17).some(p => p.id === 'norma24-afm10'));
-  // The Hub's deals are the same for every visitor: no code for some countries only.
+  // L410: on the Hub with its country, which the Worker keeps to visitors from Germany (gwh-deals-country.test.mjs).
   const hub = JSON.parse(readFileSync('sites/gwh/public/hub-deals.json', 'utf8'));
-  assert.ok(!hub.deals.some(d => /^norma24-/.test(d.id)), 'not on the Hub');
+  assert.ok(hub.deals.filter(d => /^norma24-/.test(d.id)).every(d => d.countries.join() === 'DE'));
 });
 
 test('L324: Optica Bassol delivers to Ireland too (chat 3: Ireland on its Daisycon page), on MGW and WGW', async () => {

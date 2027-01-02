@@ -46,9 +46,11 @@ test('L350: the next name days of 21 days, at most 3, nearest first; «σήμε�
   const slugs = iso => grNameDayCards(at(iso)).map(c => c.slug);
   assert.deepEqual(slugs('2026-12-21T10:00:00Z'), ['christos', 'stefanos', 'vasilis']);
   assert.deepEqual(slugs('2026-12-26T10:00:00Z'), ['stefanos', 'vasilis', 'fotis'], 'the day after Christmas: no Christos');
-  assert.deepEqual(slugs('2027-01-05T10:00:00Z'), ['fotis', 'giannis']);
-  assert.deepEqual(slugs('2027-01-08T10:00:00Z'), [], 'nothing near: no box');
-  assert.equal(grNameDayBox(at('2027-01-08T10:00:00Z')), '');
+  assert.deepEqual(slugs('2027-01-05T10:00:00Z'), ['fotis', 'giannis', 'antonis']); // L410
+  assert.deepEqual(slugs('2027-01-08T10:00:00Z'), ['antonis', 'thanasis', 'tasos']);
+  assert.deepEqual(slugs('2027-01-23T10:00:00Z'), ['grigoris']);
+  assert.deepEqual(slugs('2027-01-26T10:00:00Z'), [], 'nothing near: no box');
+  assert.equal(grNameDayBox(at('2027-01-26T10:00:00Z')), '');
   // Athens time: 24 Dec 23:30 UTC is already the 25th in Greece.
   const xmas = grNameDayCards(at('2026-12-24T23:30:00Z'))[0];
   assert.deepEqual([xmas.slug, xmas.days], ['christos', 0]);

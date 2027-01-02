@@ -41,6 +41,24 @@ export const GR_VIDEO_WEEKS = GR_VIDEO_WEEKS_LIST;
 // A page with no intro or fewer than 8 items is not published (no address, not in the map).
 export const GR_GIFT_PAGES = GR_GIFT_PAGES_LIST;
 
+// L410 (GR · Manager, 28 Dec 2026, tab «GR → 4» «ekptoseis»; owner «nai» the same day): the page of the winter sales of
+// gearworld.gr, /ekptoseis/. Words of GR: when they are (by law, 11 Jan to end of Feb 2027), eight searches that had products of
+// several shops for Greece, how to look. No price, no percentage, nothing that Gear World sells anything itself. Its box
+// is on the home page from the first to the last day (Athens); after the last day the page is closed.
+export const GR_WINTER = Object.freeze({
+  path: "/ekptoseis/", start: "2027-01-11", end: "2027-02-27",
+  title: "Χειμερινές εκπτώσεις 2027: σύγκρινε τιμές", h1: "Χειμερινές εκπτώσεις 2027", meta: "Δευτέρα 11 Ιανουαρίου έως Σάββατο 27 Φεβρουαρίου 2027",
+  description: "Οι χειμερινές εκπτώσεις 2027 κρατούν από Δευτέρα 11 Ιανουαρίου ως Σάββατο 27 Φεβρουαρίου. Σύγκρινε τιμές σε € από καταστήματα που στέλνουν στην Ελλάδα.",
+  intro: "Οι χειμερινές εκπτώσεις ξεκινούν επίσημα τη Δευτέρα 11 Ιανουαρίου 2027 και κρατούν ως το Σάββατο 27 Φεβρουαρίου. Πριν αγοράσεις, δες την τιμή του ίδιου προϊόντος σε περισσότερα καταστήματα. Στο Gear World κάθε τιμή είναι σε € και γράφει πότε ελέγχθηκε.",
+  cards: [
+    { label: "Γυναικεία μπουφάν", q: "γυναικείο μπουφάν" }, { label: "Ανδρικά μπουφάν", q: "ανδρικό μπουφάν" },
+    { label: "Αθλητικά παπούτσια", q: "αθλητικά παπούτσια" }, { label: "Ανδρικά παπούτσια", q: "ανδρικά παπούτσια" },
+    { label: "Πουλόβερ", q: "πουλόβερ" }, { label: "Σακίδια πλάτης", q: "σακίδιο πλάτης" }, { label: "Ρολόγια", q: "ρολόι" }, { label: "Σεντόνια", q: "σεντόνια" }
+  ],
+  tips: ["Δες πότε ελέγχθηκε η τιμή: στις εκπτώσεις οι τιμές αλλάζουν συχνά.", "Δες στο κατάστημα το κόστος αποστολής και τις επιστροφές πριν παραγγείλεις.", "Ψάξε με τη λέξη του προϊόντος ή με φωτογραφία."],
+  nameDays: ["antonis", "thanasis"]
+});
+
 // ---- Helpers ----
 const EU = new Set(["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]);
 export function deliversToGreece(list) {
@@ -101,11 +119,14 @@ export function giftPages(list = GR_GIFT_PAGES) {
 // The addresses of the pages that are published (for the map of gearworld.gr).
 export function grPagePaths(weeks = GR_VIDEO_WEEKS, gifts = GR_GIFT_PAGES) {
   const w = videoWeeks(weeks);
-  return [...(w.length ? ["/video/", ...w.slice(1).map(x => `/video/${x.week}/`)] : []), ...giftPages(gifts).map(p => `/dora/${p.slug}/`)];
+  return [...(w.length ? ["/video/", ...w.slice(1).map(x => `/video/${x.week}/`)] : []), ...giftPages(gifts).map(p => `/dora/${p.slug}/`),
+    ...(weeks === GR_VIDEO_WEEKS && gifts === GR_GIFT_PAGES && athensIso(grVideoNow()) <= GR_WINTER.end ? [GR_WINTER.path] : [])];
 }
 // Which page an address is (null when none).
 export function grPageFor(pathname, weeks = GR_VIDEO_WEEKS, gifts = GR_GIFT_PAGES) {
   const path = String(pathname || "");
+  // L410: the page of the winter sales; after their last day its address opens the home page (for now only: next winter again).
+  if (path === GR_WINTER.path) return athensIso(grVideoNow()) <= GR_WINTER.end ? { kind: "winter", path, canonical: path } : { kind: "redirect", to: "/", status: 302 };
   const w = videoWeeks(weeks);
   if (path === "/video/" && w.length) return { kind: "video", week: w[0], path, canonical: "/video/" };
   let m = /^\/video\/(20\d\d-\d\d-\d\d)\/$/.exec(path);
@@ -222,7 +243,7 @@ const GR_FOOTER = `<footer class="lg-footer">
       <a href="/affiliate-disclosure/">Γνωστοποίηση συνεργασιών</a>
       <a href="/contact/">Επικοινωνία</a>
     </nav>
-    <p>&copy; 2026 Gear World · Evangelos Kalogerakis, Ηνωμένο Βασίλειο · Δεν πουλάμε προϊόντα: σας δείχνουμε σε ποιο κατάστημα θα τα βρείτε. Όταν αγοράζετε μέσα από link ενός site μας, μπορεί να πάρουμε προμήθεια από το κατάστημα, χωρίς επιπλέον κόστος για εσάς.</p>
+    <p>&copy; 2026 Gear World · Evangelos Kalogerakis, Ηνωμένο Βασίλειο · Δεν πουλάμε προϊόντα: σας δείχνουμε σε ποιο κατάστημα θα τα βρείτε. Όταν αγοράζετε μέσα από σύνδεσμο μιας ιστοσελίδας μας, μπορεί να πάρουμε προμήθεια από το κατάστημα, χωρίς επιπλέον κόστος για εσάς.</p>
   </div>
 </footer>`;
 const GR_STYLE = `<style>
@@ -241,6 +262,8 @@ const GR_STYLE = `<style>
 .grp-go{margin-top:auto;align-self:flex-start;background:#1f5fa8;color:#fff;border-radius:999px;padding:.45rem .9rem;font-weight:600;font-size:.9rem}
 .grp-link:hover .grp-go,.grp-link:focus .grp-go{background:#c45a00}
 .grp-weeks{margin-top:2rem}
+.grp-word{display:flex;flex-direction:column;gap:.4rem;padding:1rem}
+.grp-word-go{color:#0b5cad;font-weight:600}
 .grp-more{max-width:46rem;margin-top:2rem}
 .grp-more ul{padding-left:1.2rem;line-height:1.55}
 .grp-wishes{list-style:none;padding:0}
@@ -252,7 +275,7 @@ const GR_STYLE = `<style>
 // The share picture of gearworld.gr (1200×630, L302 og): a page whose first product has no picture shows it.
 export const GR_OG_IMAGE = "/og-gr.jpg";
 // The cached copies of these pages (one an hour) are kept under this version: a new one with every change of the page.
-export const GR_PAGE_CACHE_VERSION = "20261229-l390";
+export const GR_PAGE_CACHE_VERSION = "20270102-l410";
 // «Για τη Βασιλική: «Χρόνια πολλά…»» -> label «Για τη Βασιλική», wish «Χρόνια πολλά…» (the copy button copies the wish).
 export function splitWish(text) {
   let t = String(text || "").normalize("NFC").trim().replace(/^«\s*/, "").replace(/\s*»$/, "");
@@ -315,10 +338,10 @@ ${GR_STYLE}
   ${metaLine ? `<p class="grp-meta">${escHtml(metaLine)}</p>` : ""}
   ${note}
   ${intro ? intro.split(/\n{2,}/).map(par => `<p class="grp-lead">${escHtml(par.trim())}</p>`).join("\n  ") : ""}
-  ${cards.length ? `<ul class="grp-grid">\n${cards.map(card).join("\n")}\n</ul>` : `<p class="grp-lead">${escHtml(empty)}</p>`}
+  ${cards.length ? `<ul class="grp-grid">\n${cards.map(card).join("\n")}\n</ul>` : empty ? `<p class="grp-lead">${escHtml(empty)}</p>` : ""}
   ${extra}
 </main>
-${GR_FOOTER}
+${GR_FOOTER.replace("&copy; 2026", `&copy; ${athensIso(grVideoNow()).slice(0, 4)}`)}
 ${/class="grp-copy"/.test(extra) ? '<script src="/gr-copy.js?v=20261213" defer></script>' : ""}
 </body>
 </html>
@@ -396,6 +419,15 @@ export async function renderGrPage(route, fetcher = fetch, weeks = GR_VIDEO_WEEK
       extra, noindex: !cards.length
     });
   }
+  if (route.kind === "winter") {
+    const g = GR_WINTER;
+    const days = giftPages(GR_GIFT_PAGES).filter(p => g.nameDays.includes(p.slug));
+    const extra = `<ul class="grp-grid grp-words">${g.cards.map(c => `<li class="grp-card"><a class="grp-link grp-word" href="/?q=${encodeURIComponent(c.q)}"><span class="grp-name">${escHtml(c.label)}</span><span class="grp-word-go">Σύγκρινε τιμές →</span></a></li>`).join("")}</ul>
+  <section class="grp-more"><h2>Πώς να ψάξεις</h2><ul>${g.tips.map(x => `<li>${escHtml(x)}</li>`).join("")}</ul></section>
+  ${days.length ? `<section class="grp-more"><h2>Γιορτάζουν τον Ιανουάριο</h2><ul>${days.map(p => `<li><a href="/dora/${escHtml(p.slug)}/">${escHtml(String(p.h1 || p.title).trim())} (${escHtml(String(p.day).trim())})</a></li>`).join("")}</ul></section>` : ""}`;
+    return pageHtml({ title: `${g.title} | Gear World`, description: g.description, canonical: route.canonical, h1: g.h1, metaLine: g.meta,
+      intro: g.intro, cards: [], crumb: g.h1, empty: "", extra, noindex: false });
+  }
   const p = route.page;
   const cards = await listedProducts(p.items, fetcher, GR_GIFT_MAX);
   const h1 = String(p.h1 || p.title).trim();
@@ -420,7 +452,7 @@ export async function grPageResponse(request, env, ctx, isGr, opts = {}) {
   const gifts = opts.gifts || GR_GIFT_PAGES;
   const route = grPageFor(url.pathname, weeks, gifts);
   if (!route) return null;
-  if (route.kind === "redirect") return Response.redirect(GR_PAGES_ORIGIN + route.to, 301);
+  if (route.kind === "redirect") return Response.redirect(GR_PAGES_ORIGIN + route.to, route.status || 301);
   const cache = opts.cache === undefined ? (typeof caches !== "undefined" ? caches.default : null) : opts.cache;
   // L344: the version is in the key, so a release shows its own page at once, not the copy of the hour before.
   // L381: and the week, so /video/ moves to the new week on its Monday, not an hour later.
@@ -496,6 +528,12 @@ const NAMEDAY_STYLE = `<style>
 .gr-nd-video{margin:.35rem 0 0;font-size:.9rem}
 .gr-nd-video a{color:var(--blue,#6cb6ff)}
 </style>`;
+// L410: the box of the winter sales above the name days, only on their days (Athens time).
+export function grWinterBox(now = new Date()) {
+  const today = athensDay(now);
+  if (today < GR_WINTER.start || today > GR_WINTER.end) return "";
+  return `<!-- GWH-GR-WINTER (L410) -->${NAMEDAY_STYLE}<section class="gr-nd" aria-label="Χειμερινές εκπτώσεις"><a class="gr-nd-link" href="${GR_WINTER.path}"><span class="gr-nd-who">Χειμερινές εκπτώσεις: σύγκρινε τιμές</span><span class="gr-nd-names">Σε €, από καταστήματα που στέλνουν στην Ελλάδα, ως τις 27 Φεβρουαρίου.</span><span class="gr-nd-go">Δες πού να ψάξεις →</span></a></section><!-- GWH-GR-WINTER-END -->`;
+}
 // The box itself ('' when no name day is near).
 export function grNameDayBox(now = new Date(), gifts = GR_GIFT_PAGES) {
   const cards = grNameDayCards(now, gifts);

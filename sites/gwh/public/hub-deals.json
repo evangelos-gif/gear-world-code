@@ -190,6 +190,945 @@
       "campaignNames": {
         "ru-RU": "Чёрная пятница"
       }
+    },
+    {
+      "id": "angel-barocco-earlybf10",
+      "retailer": "Angel Barocco",
+      "slug": "angel-barocco",
+      "kind": "code",
+      "campaign": "Black Friday",
+      "currency": "GBP",
+      "sites": [
+        "WGW"
+      ],
+      "start": "2026-11-11",
+      "end": "2026-11-21",
+      "link": "https://womensgearworld.com/discount-codes/angel-barocco/",
+      "minSpend": 0,
+      "campaignNames": {
+        "ru-RU": "Чёрная пятница"
+      }
+    },
+    {
+      "id": "tooled-up-ein15pcdd",
+      "retailer": "Tooled Up",
+      "slug": "tooled-up",
+      "kind": "code",
+      "campaign": "Einhell",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "AGW"
+      ],
+      "start": "2026-11-16",
+      "end": "2026-12-22",
+      "link": "https://constructiongearworld.com/discount-codes/tooled-up/",
+      "minSpend": 50
+    },
+    {
+      "id": "my-tool-shed-ein15pcdd",
+      "retailer": "My Tool Shed",
+      "slug": "my-tool-shed",
+      "kind": "code",
+      "campaign": "Einhell",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "GGW"
+      ],
+      "start": "2026-11-16",
+      "end": "2026-12-22",
+      "link": "https://constructiongearworld.com/discount-codes/my-tool-shed/",
+      "minSpend": 50
+    },
+    {
+      "id": "ihoverboard-bf8",
+      "retailer": "iHoverboard",
+      "slug": "ihoverboard",
+      "kind": "code",
+      "campaign": "Black Friday",
+      "currency": "GBP",
+      "sites": [
+        "BGW"
+      ],
+      "start": "2026-11-18",
+      "end": "2026-11-30",
+      "link": "https://bikergearworld.com/discount-codes/ihoverboard/",
+      "minSpend": 0,
+      "campaignNames": {
+        "ru-RU": "Чёрная пятница"
+      }
+    },
+    {
+      "id": "ihoverboard-12h1q4",
+      "retailer": "iHoverboard",
+      "slug": "ihoverboard",
+      "kind": "code",
+      "campaign": "Self-balancing scooters",
+      "currency": "GBP",
+      "sites": [
+        "BGW"
+      ],
+      "start": "2024-10-17",
+      "end": "2029-12-31",
+      "link": "https://bikergearworld.com/discount-codes/ihoverboard/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Πατίνια αυτοϊσορροπίας",
+        "de-DE": "Selbstbalancierende Roller",
+        "fr-FR": "Gyropodes",
+        "it-IT": "Monopattini autobilanciati",
+        "es-ES": "Patinetes autoequilibrados",
+        "pt-PT": "Trotinetes autoequilibradas",
+        "nl-NL": "Zelfbalancerende steps",
+        "sq-AL": "Skuterë vetëbalancues",
+        "ro-RO": "Trotinete autoechilibrate",
+        "ru-RU": "Гироскутеры",
+        "pl-PL": "Deskorolki samobalansujące"
+      }
+    },
+    {
+      "id": "ihoverboard-15ik1s",
+      "retailer": "iHoverboard",
+      "slug": "ihoverboard",
+      "kind": "code",
+      "campaign": "Kids electric scooters",
+      "currency": "GBP",
+      "sites": [
+        "BGW"
+      ],
+      "start": "2026-11-17",
+      "end": "2027-01-31",
+      "link": "https://bikergearworld.com/discount-codes/ihoverboard/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Ηλεκτρικά πατίνια για παιδιά",
+        "de-DE": "Elektroroller für Kinder",
+        "fr-FR": "Trottinettes électriques pour enfants",
+        "it-IT": "Monopattini elettrici per bambini",
+        "es-ES": "Patinetes eléctricos para niños",
+        "pt-PT": "Trotinetes elétricas para crianças",
+        "nl-NL": "Elektrische steps voor kinderen",
+        "sq-AL": "Skuterë elektrikë për fëmijë",
+        "ro-RO": "Trotinete electrice pentru copii",
+        "ru-RU": "Детские электросамокаты",
+        "pl-PL": "Hulajnogi elektryczne dla dzieci"
+      }
+    },
+    {
+      "id": "ihoverboard-f7ultra100",
+      "retailer": "iHoverboard",
+      "slug": "ihoverboard",
+      "kind": "code",
+      "campaign": "Electric scooters",
+      "currency": "GBP",
+      "sites": [
+        "BGW"
+      ],
+      "start": "2026-10-16",
+      "end": "2027-03-31",
+      "link": "https://bikergearworld.com/discount-codes/ihoverboard/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Ηλεκτρικά πατίνια",
+        "de-DE": "Elektroroller",
+        "fr-FR": "Trottinettes électriques",
+        "it-IT": "Monopattini elettrici",
+        "es-ES": "Patinetes eléctricos",
+        "pt-PT": "Trotinetes elétricas",
+        "nl-NL": "Elektrische steps",
+        "sq-AL": "Skuterë elektrikë",
+        "ro-RO": "Trotinete electrice",
+        "ru-RU": "Электросамокаты",
+        "pl-PL": "Hulajnogi elektryczne"
+      }
+    },
+    {
+      "id": "playpress-play10",
+      "retailer": "PlayPress Toys UK",
+      "slug": "playpress-toys",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "KGW"
+      ],
+      "start": "2026-11-30",
+      "end": "2026-12-31",
+      "link": "https://kidsgearworld.com/discount-codes/playpress-toys/",
+      "minSpend": 30,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "weird-fish-xmas20",
+      "retailer": "Weird Fish UK",
+      "slug": "weird-fish",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "MGW"
+      ],
+      "start": "2026-12-01",
+      "end": "2026-12-25",
+      "link": "https://mensgearworld.com/discount-codes/weird-fish/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "ecovacs-robot5",
+      "retailer": "Ecovacs UK",
+      "slug": "ecovacs",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2026-12-07",
+      "end": "2026-12-31",
+      "link": "https://homegearworld.com/discount-codes/ecovacs/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "olight-10torch",
+      "retailer": "Olight UK",
+      "slug": "olight",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "SGW"
+      ],
+      "start": "2026-11-27",
+      "end": "2026-12-20",
+      "link": "https://sportygearworld.com/discount-codes/olight/",
+      "minSpend": 0
+    },
+    {
+      "id": "jowissa-1212",
+      "retailer": "Jowissa UK",
+      "slug": "jowissa",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "MGW"
+      ],
+      "start": "2026-12-09",
+      "end": "2026-12-21",
+      "link": "https://mensgearworld.com/discount-codes/jowissa/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "omlet-jolly10",
+      "retailer": "Omlet",
+      "slug": "omlet",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "ZGW"
+      ],
+      "start": "2026-12-07",
+      "end": "2026-12-17",
+      "link": "https://petsgearworld.com/discount-codes/omlet/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "petlibro-plaff18",
+      "retailer": "Petlibro UK",
+      "slug": "petlibro",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "ZGW"
+      ],
+      "start": "2026-12-11",
+      "end": "2026-12-25",
+      "link": "https://petsgearworld.com/discount-codes/petlibro/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "petlibro-plaff20",
+      "retailer": "Petlibro UK",
+      "slug": "petlibro",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "ZGW"
+      ],
+      "start": "2026-12-11",
+      "end": "2026-12-25",
+      "link": "https://petsgearworld.com/discount-codes/petlibro/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "vo-sale15",
+      "retailer": "VO",
+      "slug": "vo",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "WGW"
+      ],
+      "start": "2026-12-26",
+      "end": "2027-01-03",
+      "link": "https://womensgearworld.com/discount-codes/vo/",
+      "minSpend": 0,
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "norma24-afm10",
+      "retailer": "NORMA24 DE",
+      "slug": "norma24",
+      "kind": "code",
+      "campaign": "",
+      "currency": "EUR",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2026-12-14",
+      "end": "2026-12-31",
+      "link": "https://homegearworld.com/discount-codes/norma24/",
+      "off": 10,
+      "minSpend": 150,
+      "countries": [
+        "DE"
+      ]
+    },
+    {
+      "id": "norma24-afm25",
+      "retailer": "NORMA24 DE",
+      "slug": "norma24",
+      "kind": "code",
+      "campaign": "",
+      "currency": "EUR",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2026-12-14",
+      "end": "2026-12-31",
+      "link": "https://homegearworld.com/discount-codes/norma24/",
+      "off": 25,
+      "minSpend": 320,
+      "countries": [
+        "DE"
+      ]
+    },
+    {
+      "id": "mojofun-mojo15",
+      "retailer": "MojoFun",
+      "slug": "mojofun",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "KGW"
+      ],
+      "start": "2026-12-15",
+      "end": "2027-03-31",
+      "link": "https://kidsgearworld.com/discount-codes/mojofun/",
+      "minSpend": 0,
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "bensons-matts10",
+      "retailer": "Bensons for Beds",
+      "slug": "bensons-for-beds",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2026-12-20",
+      "end": "2026-12-21",
+      "link": "https://homegearworld.com/discount-codes/bensons-for-beds/",
+      "minSpend": 0,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "emp-boxingday20",
+      "retailer": "EMP UK",
+      "slug": "emp",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "MGW"
+      ],
+      "start": "2026-12-26",
+      "end": "2026-12-26",
+      "link": "https://mensgearworld.com/discount-codes/emp/",
+      "minSpend": 49.99,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "asviva-neustart",
+      "retailer": "AsVIVA DE",
+      "slug": "asviva",
+      "kind": "code",
+      "campaign": "",
+      "currency": "EUR",
+      "sites": [
+        "SGW"
+      ],
+      "start": "2026-12-28",
+      "end": "2027-01-03",
+      "link": "https://sportygearworld.com/discount-codes/asviva/",
+      "minSpend": 0,
+      "countries": [
+        "DE"
+      ]
+    },
+    {
+      "id": "bensons-orders5-xmas",
+      "retailer": "Bensons for Beds",
+      "slug": "bensons-for-beds",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2026-12-24",
+      "end": "2026-12-25",
+      "link": "https://homegearworld.com/discount-codes/bensons-for-beds/",
+      "minSpend": 0,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "bensons-orders5-new-year",
+      "retailer": "Bensons for Beds",
+      "slug": "bensons-for-beds",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2026-12-31",
+      "end": "2027-01-01",
+      "link": "https://homegearworld.com/discount-codes/bensons-for-beds/",
+      "minSpend": 0,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "bensons-matts10-jan",
+      "retailer": "Bensons for Beds",
+      "slug": "bensons-for-beds",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2027-01-03",
+      "end": "2027-01-04",
+      "link": "https://homegearworld.com/discount-codes/bensons-for-beds/",
+      "minSpend": 0,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "kaiia-xmas15",
+      "retailer": "Kaiia the Label",
+      "slug": "kaiia-the-label",
+      "kind": "code",
+      "campaign": "Christmas",
+      "currency": "GBP",
+      "sites": [
+        "WGW"
+      ],
+      "start": "2026-12-25",
+      "end": "2026-12-25",
+      "link": "https://womensgearworld.com/discount-codes/kaiia-the-label/",
+      "minSpend": 0,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "el-GR": "Χριστούγεννα",
+        "de-DE": "Weihnachten",
+        "fr-FR": "Noël",
+        "it-IT": "Natale",
+        "es-ES": "Navidad",
+        "pt-PT": "Natal",
+        "nl-NL": "Kerst",
+        "sq-AL": "Krishtlindje",
+        "ro-RO": "Crăciun",
+        "ru-RU": "Рождество",
+        "pl-PL": "Boże Narodzenie"
+      }
+    },
+    {
+      "id": "kaiia-nysale15",
+      "retailer": "Kaiia the Label",
+      "slug": "kaiia-the-label",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "WGW"
+      ],
+      "start": "2027-01-01",
+      "end": "2027-01-01",
+      "link": "https://womensgearworld.com/discount-codes/kaiia-the-label/",
+      "minSpend": 0,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "aliexpress-uk-pdgb02",
+      "retailer": "AliExpress UK",
+      "slug": "aliexpress-uk",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "MGW",
+        "WGW",
+        "KGW",
+        "HGW",
+        "GGW",
+        "TGW",
+        "AGW",
+        "VGW",
+        "SGW",
+        "BGW",
+        "PGW",
+        "ZGW"
+      ],
+      "start": "2026-12-25",
+      "end": "2026-12-28",
+      "link": "https://constructiongearworld.com/discount-codes/aliexpress-uk/",
+      "off": 2,
+      "minSpend": 15,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "aliexpress-uk-pdgb05",
+      "retailer": "AliExpress UK",
+      "slug": "aliexpress-uk",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "MGW",
+        "WGW",
+        "KGW",
+        "HGW",
+        "GGW",
+        "TGW",
+        "AGW",
+        "VGW",
+        "SGW",
+        "BGW",
+        "PGW",
+        "ZGW"
+      ],
+      "start": "2026-12-25",
+      "end": "2026-12-28",
+      "link": "https://constructiongearworld.com/discount-codes/aliexpress-uk/",
+      "off": 4,
+      "minSpend": 32,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "aliexpress-uk-pdgb12",
+      "retailer": "AliExpress UK",
+      "slug": "aliexpress-uk",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "MGW",
+        "WGW",
+        "KGW",
+        "HGW",
+        "GGW",
+        "TGW",
+        "AGW",
+        "VGW",
+        "SGW",
+        "BGW",
+        "PGW",
+        "ZGW"
+      ],
+      "start": "2026-12-25",
+      "end": "2026-12-28",
+      "link": "https://constructiongearworld.com/discount-codes/aliexpress-uk/",
+      "off": 9,
+      "minSpend": 80,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "aliexpress-uk-pdgb20",
+      "retailer": "AliExpress UK",
+      "slug": "aliexpress-uk",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "MGW",
+        "WGW",
+        "KGW",
+        "HGW",
+        "GGW",
+        "TGW",
+        "AGW",
+        "VGW",
+        "SGW",
+        "BGW",
+        "PGW",
+        "ZGW"
+      ],
+      "start": "2026-12-25",
+      "end": "2026-12-28",
+      "link": "https://constructiongearworld.com/discount-codes/aliexpress-uk/",
+      "off": 15,
+      "minSpend": 140,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "aliexpress-uk-pdgb30",
+      "retailer": "AliExpress UK",
+      "slug": "aliexpress-uk",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "MGW",
+        "WGW",
+        "KGW",
+        "HGW",
+        "GGW",
+        "TGW",
+        "AGW",
+        "VGW",
+        "SGW",
+        "BGW",
+        "PGW",
+        "ZGW"
+      ],
+      "start": "2026-12-25",
+      "end": "2026-12-28",
+      "link": "https://constructiongearworld.com/discount-codes/aliexpress-uk/",
+      "off": 25,
+      "minSpend": 215,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "aliexpress-uk-pdgb45",
+      "retailer": "AliExpress UK",
+      "slug": "aliexpress-uk",
+      "kind": "code",
+      "campaign": "Boxing Day",
+      "currency": "GBP",
+      "sites": [
+        "CGW",
+        "MGW",
+        "WGW",
+        "KGW",
+        "HGW",
+        "GGW",
+        "TGW",
+        "AGW",
+        "VGW",
+        "SGW",
+        "BGW",
+        "PGW",
+        "ZGW"
+      ],
+      "start": "2026-12-25",
+      "end": "2026-12-28",
+      "link": "https://constructiongearworld.com/discount-codes/aliexpress-uk/",
+      "off": 35,
+      "minSpend": 320,
+      "countries": [
+        "GB"
+      ],
+      "campaignNames": {
+        "ru-RU": "День подарков"
+      }
+    },
+    {
+      "id": "emp-save15",
+      "retailer": "EMP UK",
+      "slug": "emp",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "MGW"
+      ],
+      "start": "2026-12-27",
+      "end": "2027-01-05",
+      "link": "https://mensgearworld.com/discount-codes/emp/",
+      "minSpend": 49.99,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "emp-midweek",
+      "retailer": "EMP UK",
+      "slug": "emp",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "MGW"
+      ],
+      "start": "2027-01-06",
+      "end": "2027-01-06",
+      "link": "https://mensgearworld.com/discount-codes/emp/",
+      "minSpend": 49.99,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "spartoo-5jm26gr",
+      "retailer": "Spartoo GR",
+      "slug": "spartoo",
+      "kind": "code",
+      "campaign": "",
+      "currency": "EUR",
+      "sites": [
+        "MGW",
+        "WGW",
+        "KGW"
+      ],
+      "start": "2026-12-23",
+      "end": "2027-01-10",
+      "link": "https://mensgearworld.com/discount-codes/spartoo/",
+      "minSpend": 0,
+      "countries": [
+        "GR"
+      ]
+    },
+    {
+      "id": "365rider-xmasgift7",
+      "retailer": "365Rider DE",
+      "slug": "365rider",
+      "kind": "code",
+      "campaign": "",
+      "currency": "EUR",
+      "sites": [
+        "SGW"
+      ],
+      "start": "2026-12-24",
+      "end": "2026-12-31",
+      "link": "https://sportygearworld.com/discount-codes/365rider/",
+      "minSpend": 0,
+      "countries": [
+        "DE"
+      ]
+    },
+    {
+      "id": "jowissa-winter",
+      "retailer": "Jowissa UK",
+      "slug": "jowissa",
+      "kind": "code",
+      "campaign": "",
+      "currency": "GBP",
+      "sites": [
+        "MGW"
+      ],
+      "start": "2027-01-01",
+      "end": "2027-01-31",
+      "link": "https://mensgearworld.com/discount-codes/jowissa/",
+      "minSpend": 0,
+      "countries": [
+        "GB"
+      ]
+    },
+    {
+      "id": "ariel-newyear5",
+      "retailer": "ARIEL Bath US",
+      "slug": "ariel-bath",
+      "kind": "code",
+      "campaign": "",
+      "currency": "USD",
+      "sites": [
+        "HGW"
+      ],
+      "start": "2026-12-28",
+      "end": "2027-01-10",
+      "link": "https://homegearworld.com/discount-codes/ariel-bath/",
+      "minSpend": 0,
+      "countries": [
+        "US"
+      ]
+    },
+    {
+      "id": "autopartstoys-newyear5",
+      "retailer": "AutoPartsToys US",
+      "slug": "autopartstoys",
+      "kind": "code",
+      "campaign": "",
+      "currency": "USD",
+      "sites": [
+        "AGW"
+      ],
+      "start": "2026-12-30",
+      "end": "2027-01-31",
+      "link": "https://cargearworld.com/discount-codes/autopartstoys/",
+      "minSpend": 0,
+      "countries": [
+        "US"
+      ]
     }
   ]
 }

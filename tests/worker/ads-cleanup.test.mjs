@@ -292,7 +292,7 @@ test('the Hub deals slides speak of the retailers\' codes only while one runs, o
   const winter = h.campaigns.find(c => c.id === 'winter-sales');
   const signUp = { text: 'soonText', cta: 'soonCta', href: '#newsletter' };
   assert.deepEqual({ ...h.campaignView(winter, deals, true, at('2026-12-28')) }, { text: 'bfText', cta: 'bfCta', href: '#deals' }, 'a code runs until 31/12');
-  assert.deepEqual({ ...h.campaignView(winter, deals, true, at('2027-01-05')) }, signUp, 'no code runs on 5/1/2027');
+  assert.deepEqual({ ...h.campaignView(winter, deals, true, at('2031-01-05')) }, signUp, 'no code runs in 2031');
   assert.deepEqual({ ...h.campaignView(winter, [], true, at('2026-12-28')) }, signUp, 'an empty list');
   assert.deepEqual({ ...h.campaignView(winter, deals, false, at('2026-12-28')) }, signUp, 'while the list is loading');
   for (const id of ['christmas', 'new-year-fitness', 'valentines-day', 'black-friday-soon']) {

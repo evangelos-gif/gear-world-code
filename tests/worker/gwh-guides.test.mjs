@@ -40,7 +40,7 @@ test('guides: 5 guides, 58 products, real prices checked on one date, every prod
       if (it.offers) assert.equal(it.price, Math.min(...it.offers.map(o => o.price)), `${it.name}: the lowest of the shops`);
       assert.ok(!('was' in it), `${it.name}: no "was" price (L107)`);
       if (it.rrp != null) assert.ok(it.rrp > it.price, `${it.name}: the RRP is higher`);
-      assert.match(it.checked || '', /^2026-\d{2}-\d{2}$/, `${it.name}: the day it was last checked on its site`);
+      assert.match(it.checked || '', /^202[67]-\d{2}-\d{2}$/, `${it.name}: the day it was last checked on its site`);
     }
     // The title promises a price range: it must be true. Rule (L109): whole pounds, the low end rounded DOWN and the high
     // end rounded UP (cheapest £19.95 -> "from £19", dearest £155.95 -> "to £156"), so every product is inside it.

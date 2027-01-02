@@ -1,6 +1,6 @@
 // GWH-PHOTO-SEARCH: the photo search and the test address (preview) are in photo-search.js.
 import { handlePhotoSearch, previewResponse, addPreviewHeaders, TEXT_MODEL, translationInput, answerText } from "./photo-search.js";
-import { grPageResponse, grPagePaths, grNameDayBox, giftPages, listedProducts } from "./gr-pages.js";
+import { grPageResponse, grPagePaths, grNameDayBox, grNamesOf, grWinterBox, giftPages, listedProducts } from "./gr-pages.js";
 import { GR_GIFT_PAGES_LIST } from "./gr-lists.js";
 import { blogResponse, blogSitemapPaths, blogHomeArticles, blogHomeHtml } from "./blog.js";
 import { dayPickFor, dayHomeHtml, dayInsertAt, dayPickRedirect } from "./day-pick.js";
@@ -1665,7 +1665,18 @@ export const HUB_CATEGORY_INTENTS = Object.freeze([
       "ρουχ* για πρωτοχρονι*", "ρουχ* ρεβεγιον*", "ρουχ* για ρεβεγιον*", "ρουχ* για το ρεβεγιον*"],
     asks: [{ search: "φόρεμα" }] },
   { id: "gr-reveillon", site: "hgw", phrases: ["ρεβεγιον*", "ρεβειγιον*", "πρωτοχρονιατικ* τραπεζ*", "τραπεζ* πρωτοχρονι*", "τραπεζ* της πρωτοχρονι*"],
-    asks: [{ search: "σερβίτσιο" }, { search: "ποτήρια κρασιού" }, { search: "τραπεζομάντηλο" }] }
+    asks: [{ search: "σερβίτσιο" }, { search: "ποτήρια κρασιού" }, { search: "τραπεζομάντηλο" }] },
+  // L410 (GR · Έλεγχος σαν πελάτης, 24 Dec 2026 and after): «δώρο για γυναίκα / άντρα / παιδί» gave whatever has the word
+  // «δώρο» or «promo» in its name (sunscreen for a man). Now real presents of the right site, for Greece and Cyprus.
+  { id: "gr-gift-child", site: "kgw", phrases: ["δωρ* για παιδ*", "δωρ* για το παιδι*", "δωρ* για τα παιδι*", "παιδικ* δωρ*", "δωρ* για αγορι*", "δωρ* για κοριτσι*",
+      "δωρ* για βαφτιστηρ*", "δωρ* για το βαφτιστηρ*", "δωρ* για εγγον*", "δωρ* για τον εγγον*", "δωρ* για την εγγον*", "δωρ* σε παιδ*"],
+    asks: [{ search: "επιτραπέζιο" }, { search: "παζλ" }, { search: "λούτρινο" }] },
+  { id: "gr-gift-woman", site: "wgw", phrases: ["δωρ* για γυναικ*", "δωρ* για τη γυναικ*", "δωρ* για την γυναικ*", "γυναικει* δωρ*", "δωρ* σε γυναικ*", "δωρ* για μαμα*",
+      "δωρ* για τη μαμα*", "δωρ* για την μαμα*", "δωρ* για μητερα*", "δωρ* για τη μητερα*", "δωρ* για την μητερα*", "δωρ* για γιαγια*", "δωρ* για τη γιαγια*", "δωρ* για φιλη", "δωρ* για τη φιλη"],
+    asks: [{ search: "γυναικείο ρολόι" }, { search: "κολιέ" }, { search: "γυναικείο κασκόλ" }] },
+  { id: "gr-gift-man", site: "mgw", phrases: ["δωρ* για αντρ*", "δωρ* για ανδρ*", "δωρ* για τον αντρ*", "δωρ* για τον ανδρ*", "ανδρικ* δωρ*", "αντρικ* δωρ*", "δωρ* σε αντρ*", "δωρ* σε ανδρ*",
+      "δωρ* για μπαμπα*", "δωρ* για τον μπαμπα*", "δωρ* για πατερα*", "δωρ* για τον πατερα*", "δωρ* για παππου*", "δωρ* για τον παππου*", "δωρ* για φιλο", "δωρ* για τον φιλο"],
+    asks: [{ search: "ανδρικό πορτοφόλι" }, { search: "ανδρικό κασκόλ" }, { search: "ανδρικό ρολόι" }] }
 ]);
 export function foldGreekQuery(text) {
   return String(text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ς/g, "σ")
@@ -1707,11 +1718,16 @@ export function giftSearchIntents(pages = GR_GIFT_PAGES_LIST) {
   for (const page of giftPages(pages)) {
     const n = foldGreekQuery(page.name).split(" ")[0];
     if (!n || n.length < 3) continue;
+    // L410 («δώρο για Μανώλη» gave 0): every name that has its day on the page («Γιορτάζουν: Χρήστος, …, Μανώλης»), as
+    // people write it after «για»: «Μανώλη», «Μάνο», «Χριστίνα». Names of 4 letters or more.
+    const others = grNamesOf(page).map(foldGreekQuery).filter(x => x.length >= 4 && !x.includes(" "))
+      .flatMap(x => /(?:οσ|ησ|ασ)$/.test(x) ? [x.slice(0, -1), x] : [x]);
     // The name as people write it: «Βασίλη» or «Βασίλης»; «Χρήστου» also «Χρήστο» and «Χρήστος». Whole words only, so
     // «δώρο χρηστικό» (a useful present) is never Christos.
-    const forms = n.endsWith("ου") ? [n.slice(0, -2) + "ο", n, n.slice(0, -2) + "οσ"] : n.endsWith("η") ? [n, n + "σ"] : [n];
+    const own = n.endsWith("ου") ? [n.slice(0, -2) + "ο", n, n.slice(0, -2) + "οσ"] : n.endsWith("η") ? [n, n + "σ"] : [n];
+    const forms = [...new Set([...own, ...others])];
     const phrases = [];
-    for (const f of forms) phrases.push(`δωρ* για ${f}`, `δωρ* για τον ${f}`, `δωρ* για την ${f}`, `δωρ* στον ${f}`, `δωρ* στην ${f}`,
+    for (const f of forms) phrases.push(`δωρ* για ${f}`, `δωρ* για τον ${f}`, `δωρ* για την ${f}`, `δωρ* για τη ${f}`, `δωρ* στον ${f}`, `δωρ* στην ${f}`, `δωρ* στη ${f}`,
       `δωρ* ${f}`, `δωρ* του ${f}`, `δωρ* της ${f}`, `${f} δωρ*`, `γιορτ* ${f}`, `γιορτ* του ${f}`, `γιορτ* της ${f}`);
     if (page.slug === "vasilis") phrases.push("δωρ* πρωτοχρονι*", "δωρ* για πρωτοχρονι*", "δωρ* για την πρωτοχρονι*", "πρωτοχρονιατικ* δωρ*");
     out.push({ id: `gr-gift-${page.slug}`, gift: page.slug, phrases, items: page.items });
@@ -1875,7 +1891,9 @@ export const COUNTRY_BAR_TEXT = "We're adding retailers for your country. Most r
 // On gearworld.gr the search and the picks ask deliver_to=GR, so "...deliver to the UK only" is not true there. The words
 // of GR · Manager (13 Dec 2026, plan, chat 1's checker 14 Dec), already Greek: no data-gwh2 key, so hub-v2.js and the
 // Greek texts of the server leave them as they are (L107: no promise, only "check delivery").
-export const GR_COUNTRY_BAR_TEXT = "Σου δείχνουμε πρώτα καταστήματα που στέλνουν στην Ελλάδα. Έλεγξε πάντα την αποστολή πριν αγοράσεις.";
+// L410: the plural of the rest of the page («Τι ψάχνετε;»), and Cyprus for a visitor there.
+export const GR_COUNTRY_BAR_TEXT = "Σας δείχνουμε πρώτα καταστήματα που στέλνουν στην Ελλάδα. Ελέγξτε πάντα την αποστολή πριν αγοράσετε.";
+export const CY_COUNTRY_BAR_TEXT = GR_COUNTRY_BAR_TEXT.replace("στην Ελλάδα", "στην Κύπρο");
 export function hubVersionResponse(env) {
   const c = env && typeof env.GW_COMMIT === "string" ? env.GW_COMMIT : "";
   return new Response(JSON.stringify({ commit: /^[0-9a-f]{40}$/.test(c) ? c : null }), {
@@ -2080,10 +2098,15 @@ export async function hubPicks(request, ctx, fetcher = fetch) {
 }
 
 export function visitorCountry(request) {
-  if (isGrEdition(request)) return "GR"; // L293: gearworld.gr is the Greek page, for every visitor and crawler
+  // L293: gearworld.gr is the Greek page, for every visitor and crawler. L410 (GR · Έλεγχος σαν πελάτης, 19-25 Dec 2026): a
+  // visitor in Cyprus gets there what is delivered to Cyprus (the search and the picks showed 192 of 221 products that are not).
+  if (isGrEdition(request)) return grEditionCountry(request);
   if (GOOGLE_CRAWLER.test(String(request.headers.get("User-Agent") || ""))) return "GB";
   const cc = String((request.cf && request.cf.country) || "").trim().toUpperCase();
   return /^[A-Z]{2}$/.test(cc) && cc !== "XX" && cc !== "T1" ? cc : "GB";
+}
+export function grEditionCountry(request) {
+  return String((request.cf && request.cf.country) || "").trim().toUpperCase() === "CY" && !GOOGLE_CRAWLER.test(String(request.headers.get("User-Agent") || "")) ? "CY" : "GR";
 }
 export function needsCountryBar(request) {
   if (request.method !== "GET") return false;
@@ -2093,12 +2116,12 @@ export function needsCountryBar(request) {
   return cc !== "GB";
 }
 const COUNTRY_BAR = `<div class="gwh2-country-bar" role="note"><p class="container" data-gwh2="countryBar">${COUNTRY_BAR_TEXT.replace(/'/g, "&#39;")}</p></div>`;
-const GR_COUNTRY_BAR = `<div class="gwh2-country-bar" role="note"><p class="container" lang="el">${GR_COUNTRY_BAR_TEXT}</p></div>`;
+const grCountryBar = text => `<div class="gwh2-country-bar" role="note"><p class="container" lang="el">${text}</p></div>`;
 const SITE_HEADER = '<header class="site-header">';
 export async function withCountryBar(request, response) {
   const path = new URL(request.url).pathname;
   if ((path !== "/" && path !== "/index.html") || !needsCountryBar(request)) return response;
-  const bar = isGrEdition(request) ? GR_COUNTRY_BAR : COUNTRY_BAR;
+  const bar = !isGrEdition(request) ? COUNTRY_BAR : grCountryBar(grEditionCountry(request) === "CY" ? CY_COUNTRY_BAR_TEXT : GR_COUNTRY_BAR_TEXT);
   if (!response || response.status !== 200 || !response.body || !/^text\/html/i.test(String(response.headers.get("Content-Type") || ""))) return response;
   const headers = new Headers(response.headers);
   headers.set("Cache-Control", "private, max-age=60");
@@ -2515,7 +2538,7 @@ export async function withGrEdition(request, response) {
     text = text.replace(/(<div class="hero-copy">[\s\S]*?<h1>)[\s\S]*?(<\/h1>)/i, `$1${GR_H1}$2`);
     text = text.replace(/(<div class="gwh2-lead" data-gwh2="lead">)[^<]*(<\/div>)/i, `$1${GR_LEAD}$2`);
     // L350: «Ποιος γιορτάζει» under the search, gearworld.gr only (the name days of the next 21 days, gr-pages.js).
-    text = text.replace(/<div class="search-message" id="searchMessage" aria-live="polite"><\/div>/, m => m + grNameDayBox(new Date(hubXmasClock())));
+    text = text.replace(/<div class="search-message" id="searchMessage" aria-live="polite"><\/div>/, m => m + grWinterBox(new Date(hubXmasClock())) + grNameDayBox(new Date(hubXmasClock())));
     // The anchor stays, so a "Tell me first" link to #newsletter does not jump to nothing.
     text = text.replace(/<!-- GWH-EMAIL-SIGNUP-START -->[\s\S]*?<!-- GWH-EMAIL-SIGNUP-END -->/, '<!-- GWH-EMAIL-SIGNUP: not on gearworld.gr yet (L293) --><div id="newsletter" hidden></div>');
   } else {
@@ -2793,7 +2816,8 @@ export async function withMegaCountry(request, response, hidden = MEGA_HIDDEN_NE
 // row is taken out here, for a country of Google Play only the App Store badge, and Greece gets the Greek App Store in
 // the link: a link that ends at "not available in your country" helps no one. The UK answer stays the file itself (L119,
 // the Hub tool compares it).
-export const APP_COUNTRIES = ["GB", "GR", "CY", "PL", "US"];
+// L410: and Germany and the Netherlands (owner, 23 Dec 2026, «ΕΓΚΡΙΝΩ GOOGLE PLAY ΧΩΡΕΣ DE NL»).
+export const APP_COUNTRIES = ["GB", "GR", "CY", "PL", "US", "DE", "NL"];
 // L357 (chat 5, 23 Dec 2026: the App Store shows the app as «Available» in the UK, Greece, Cyprus, Poland, Germany and the
 // US): the App Store badge for those 6, with the visitor's own App Store in the link. Germany has no Google Play app, so
 // its row keeps the App Store badge alone (withoutGooglePlay); hub-v2.js still takes the App Store badge out on Android
@@ -2872,16 +2896,19 @@ export async function withDealsCountry(request, response) {
   if (new URL(request.url).pathname !== "/hub-deals.json") return response;
   if (!response || response.status !== 200 || !response.body) return response;
   const cc = megaCountry(request);
-  if (cc === "GB") return response;
   let data;
   try { data = JSON.parse(await response.clone().text()); } catch { return response; }
   if (!data || typeof data !== "object" || !Array.isArray(data.deals)) return response;
+  // L410: the UK answer stays the file itself while the file has only UK deals (L119); with a code of another country in
+  // it, a visitor from the UK does not get that one.
+  const own = dealsForCountry(data.deals, cc);
+  if (cc === "GB" && own.length === data.deals.length) return response;
   const headers = new Headers(response.headers);
   headers.set("Content-Type", "application/json; charset=utf-8");
   headers.set("Cache-Control", "private, max-age=60");
   headers.delete("ETag");
   headers.delete("Content-Length");
-  return new Response(JSON.stringify({ ...data, deals: dealsForCountry(data.deals, cc) }), { status: 200, headers });
+  return new Response(JSON.stringify({ ...data, deals: own }), { status: 200, headers });
 }
 
 // GWH-SITE-VERIFICATION (owner, 13 Nov 2026, lessons L119): Mitgo checks that gearworldhub.com is ours by the tag

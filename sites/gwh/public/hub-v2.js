@@ -247,9 +247,9 @@
     return (Array.isArray(deals) ? deals : [])
       .filter(d => d && d.id && d.retailer && DAY.test(d.start || "") && DAY.test(d.end || "") && d.start <= today && today <= d.end)
       .filter(d => /^https:\/\/[a-z0-9.-]+\/discount-codes\/[a-z0-9-]+\/$/.test(String(d.link || "")))
-      .filter(d => (d.kind === "code" ? Number(d.off) > 0 : d.kind === "sale" && !("upTo" in d) && Boolean(d.campaign)))
+      .filter(d => (d.kind === "code" ? d.off === undefined || Number(d.off) > 0 : d.kind === "sale" && !("upTo" in d) && Boolean(d.campaign)))
       .sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "code" ? -1 : 1) ||
-        (a.kind === "code" ? (Number(a.minSpend) || 0) - (Number(b.minSpend) || 0) : 0));
+        (a.kind === "code" ? (Number(a.minSpend) || 0) - (Number(b.minSpend) || 0) || (a.end < b.end ? -1 : a.end > b.end ? 1 : 0) : 0));
   }
 
   // What a campaign slide says. A deals slide (Halloween, Black Friday, the winter slide) speaks of the retailers'
@@ -609,7 +609,8 @@
     const section = document.getElementById("deals");
     const box = document.getElementById("gwh2Deals");
     if (!section || !box) return;
-    const list = activeDeals(deals).slice(0, DEALS_SHOWN);
+    // L410: one card per retailer, the code that ends first.
+    const list = activeDeals(deals).filter((d, i, all) => all.findIndex(x => x.retailer === d.retailer) === i).slice(0, DEALS_SHOWN);
     section.hidden = list.length === 0;
     const navLink = document.querySelector('.main-nav a[href="#deals"]');
     if (navLink) navLink.hidden = section.hidden;
@@ -619,15 +620,16 @@
     // A drawn deals slide (no video, so it can be drawn again) follows the list too (lessons L103).
     if (document.querySelector("#gwh2Campaigns [data-gwh2-deals-slide]")) renderCampaigns();
     box.innerHTML = list.map(d => {
+      // L410: a percentage code comes without its percentage (L107): «With a code».
       const offer = d.kind === "code"
-        ? (Number(d.minSpend) > 0 ? tx("dealCode", { off: money(d.off, d.currency), min: money(d.minSpend, d.currency) }) : tx("dealCodeNoMin", { off: money(d.off, d.currency) }))
+        ? !(Number(d.off) > 0) ? tx("dealWithCode") : (Number(d.minSpend) > 0 ? tx("dealCode", { off: money(d.off, d.currency), min: money(d.minSpend, d.currency) }) : tx("dealCodeNoMin", { off: money(d.off, d.currency) }))
         : tx("dealSale");
       const worlds = (Array.isArray(d.sites) ? d.sites : []).filter(s => /^[A-Z]{3}$/.test(s)).join(" · ");
       return `
         <a class="gwh2-deal" href="${esc(d.link)}">
           <span class="gwh2-deal-top"><span class="gwh2-deal-retailer" translate="no">${esc(d.retailer)}</span><span class="gwh2-deal-end">${esc(tx("dealUntil", { date: longDate(d.end) }))}</span></span>
           <strong class="gwh2-deal-offer">${esc(offer)}</strong>
-          <span class="gwh2-deal-meta">${d.kind === "code" ? esc(tx("dealWithCode")) + (campaignLabel(d) ? ` · ${esc(campaignLabel(d))}` : "") : esc(campaignLabel(d))}</span>
+          <span class="gwh2-deal-meta">${d.kind === "code" && Number(d.off) > 0 ? esc(tx("dealWithCode")) + (campaignLabel(d) ? ` · ${esc(campaignLabel(d))}` : "") : esc(campaignLabel(d))}</span>
           <span class="gwh2-deal-worlds">${esc(worlds)}</span>
           <span class="gwh2-deal-cta">${esc(tx("dealCta"))} →</span>
         </a>`;
