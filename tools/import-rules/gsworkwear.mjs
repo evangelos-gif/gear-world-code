@@ -21,10 +21,13 @@ export const RULES = {
   maxPrice: 2000
 };
 
-// The feed is saved next to the Awin archive (Downloads) under the advertiser id, or inside the archive.
+// The feed is inside the Awin archive (the download tool puts it there), or, when it is not, in the folder next to it
+// (Downloads, as it was saved by hand in October). Never both: an old copy left in Downloads stopped the import of
+// 2 Jan 2027 as «over 30 hours old» although the archive had the fresh one (lessons L409).
 export function feedFiles(archive) {
   const out = [];
   for (const dir of [archive, dirname(archive)]) {
+    if (out.length) break;
     let names = [];
     try { names = readdirSync(dir); } catch { continue; }
     for (const n of names) {

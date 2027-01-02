@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { planLegacyImport } from '../../tools/legacy-import-plan.mjs';
-import { baseName, classify } from '../../tools/import-rules/gsworkwear.mjs';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { baseName, classify, feedFiles } from '../../tools/import-rules/gsworkwear.mjs';
 
 test('GS Workwear: colour and size endings are one product', () => {
   assert.equal(baseName('Portwest Classic Ear Protector - Yellow'), 'Portwest Classic Ear Protector');
@@ -91,4 +94,17 @@ test('GS Workwear: plan reads the Google-format feed from Downloads, joins varia
   assert.ok(r.rejected['out of stock in every size'].length === 1);
   assert.ok(readFileSync(join(out, 'report.txt'), 'utf8').includes('PLAN') || true);
   assert.ok(readdirSync(join(out, 'sql', 'cgw')).includes('0001.sql'));
+});
+
+test('L409: an old copy left in Downloads is not read when the archive has the feed', () => {
+  const downloads = mkdtempSync(join(tmpdir(), 'gsw-'));
+  const archive = join(downloads, 'GW_AWIN_BULK_ARCHIVE');
+  const name = '48473-retail-en_GB.csv.gz';
+  try {
+    mkdirSync(archive);
+    writeFileSync(join(downloads, name), 'old');
+    assert.deepEqual(feedFiles(archive), [join(downloads, name)], 'the hand-saved copy still works alone');
+    writeFileSync(join(archive, name), 'new');
+    assert.deepEqual(feedFiles(archive), [join(archive, name)]);
+  } finally { rmSync(downloads, { recursive: true, force: true }); }
 });
