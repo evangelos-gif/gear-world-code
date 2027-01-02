@@ -2,6 +2,20 @@
 # 5-7 Jan (the sites' databases, 2 Jan 2027). Made from refresh-weekly-1222b.txt and refresh-legacy-1224.txt without the shops of Saturday
 # 2 Jan. Run: tools/overnight-import.ps1 -NoUpdates -IdsFromPairs -PaidPlan -Pairs 'file:tools/massive/refresh-mon-gr-0104.txt'
 #   -Sites 'file:tools/massive/refresh-mon-sites-0104.txt'
+# First the shops of the UK, Dutch and Polish posts of 5-10 Jan whose products are dated 21-22 Dec (D1, 2 Jan 2027).
+wd-weirdfish-uk:mgw  # Weird Fish UK
+we-bennimarceau-uk:mgw  # Bennimarceau UK
+baccus:mgw  # Baccus
+we-papersmiths-uk:hgw  # Papersmiths UK
+ha-chillys-uk:hgw  # Chillys Bottles
+cheapfurniture:hgw  # Cheap Furniture Warehouse
+meaco:hgw  # Meaco UK
+karcher:hgw  # Karcher UK
+robotime-us:kgw  # Robotime
+silvercloud:wgw  # Silver Cloud Beauty
+wd-isenvi-nl:hgw  # Isenvi NL
+aliexpress-pl:hgw  # AliExpress PL
+aliexpress-pl:wgw  # AliExpress PL
 lw-10981:hgw  # Yolenis GR
 lw-10814:hgw  # Spitishop GR
 lw-11532:hgw  # 24home.gr GR

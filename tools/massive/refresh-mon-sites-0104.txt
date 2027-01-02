@@ -31,3 +31,6 @@ sgw:13806  # Athlos Sport GR
 sgw:13712  # Carpe Diem GR
 sgw:13276  # Vactive GR
 sgw:13905  # EMW GR
+sgw:12168  # Fietsparadijs.com NL (post of 5-10 Jan)
+sgw:4671299  # Play Baseball US
+tgw:7918281  # Ugreen UK, DE, US, EU, FR
