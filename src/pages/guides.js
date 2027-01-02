@@ -226,7 +226,7 @@ export function guidePage(site, guide, products) {
     <p><strong>How we chose.</strong> ${guide.howWeChose}</p>
     ${guideChanged(guide, byId) ? html`<p class="guide-changed">${tr('Some prices or stock have changed since we wrote this guide on {0}. The tables and cards show the prices now.', dateArg(site, guide.written))}</p>` : ''}
     ${blocks}
-    <p class="guide-note">${checked ? html`${tr('Prices checked {0}, may change.', dateArg(site, checked))} ` : ''}You buy from the retailer at their price. We may earn a commission when you buy through our links (#ad).</p>
+    ${checked ? html`<p class="guide-note">${tr('Prices checked {0}, may change.', dateArg(site, checked))}</p>` : ''}
   </article>
 </div>`;
   const article = {

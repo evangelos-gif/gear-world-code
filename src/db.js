@@ -108,7 +108,8 @@ function buildSource(site) {
     ? ',\n    (SELECT g.group_id FROM product_group_offers g WHERE g.product_id = products.id) AS group_id'
     : '';
   // extra: more columns at the end; hint: ' INDEXED BY <index>' on the table. Without them, the view as it always was.
-  const viewOf = (extra = '', hint = '') => `(SELECT id, product_name, NULL AS product_slug, brand, ${retailerExpr} AS retailer, site_category,
+  // rows: ' WHERE ...' on the table's own columns (shopFrom).
+  const viewOf = (extra = '', hint = '', rows = '') => `(SELECT id, product_name, NULL AS product_slug, brand, ${retailerExpr} AS retailer, site_category,
     ${catExpr} AS category_slug, subcategory, merchant_category, price, NULL AS was_price,
     COALESCE(NULLIF(TRIM(currency), ''), 'GBP') AS currency,
     ${LEGACY_IN_STOCK} AS in_stock,
@@ -118,7 +119,7 @@ function buildSource(site) {
     COALESCE(json_extract(specs_json, '$.description'), json_extract(specs_json, '$.product_short_description')) AS description,
     NULL AS specs_json, is_active, awin_product_id, NULL AS awin_advertiser_id,
     created_at AS first_seen_at, updated_at AS last_seen_at, updated_at${groupCol}${extra}
-    FROM products${hint})`;
+    FROM products${hint}${rows})`;
   // Fast mode (lessons L193): the view read through one index, with the group key as ONE column (group_key). SQLite finds
   // an index on an expression only when the query names it as a whole column of the view: the key built around the view's
   // gtin column (GTIN_KEY) is never found in idx_products_group_key, and "the other offers of this card" would read that
@@ -128,6 +129,10 @@ function buildSource(site) {
     legacy: true,
     from: viewOf(),
     fastFrom: hint => viewOf(keyCol, hint),
+    // One shop's rows only (lessons L411): the view's retailer is a CASE over the names of the config, which no index knows, so
+    // a shop's page read the whole table. Here the table's own names of that shop (one value each) come first.
+    shopFrom: list => viewOf(keyCol, '', ` WHERE retailer IN (${list.map(() => '?').join(', ')})`),
+    shopNames: shown => [...new Set([shown, ...names.filter(([, to]) => to === shown).map(([from]) => from)])],
     // The product page's view when the table has the extra photos column (lessons L206): the same view with `images` at
     // the end. Used only after hasImagesColumn() said the column is there, so it never names a column that is not.
     photoFrom: viewOf(',\n    images'),
@@ -757,8 +762,24 @@ async function listProductsInOrder(db, filters, { sort = 'featured', page = 1, p
 // column; CGW reads its import's match, product_group_offers, by product id). A search starts from the products its
 // words found ("+p.is_active", as searchFacets): with the cover index there, SQLite would otherwise walk every active
 // row of it and look each one up in the search index (CGW, 1,000,000 products: 1.9 s -> 2.5 s for a search page).
+// L411 (D1 cost, owner's «Β» of 31 Dec 2026): a shop's list on the older layout (/stores/<shop>/, ?retailer=, no category and no
+// search) was counted and numbered from every active row of the site (Home Gear World: 1,090,000 rows for a shop of 335). Its own
+// rows are found in the index of the table's retailer column, which all 6 older databases have. null: any other list.
+function shopRows(filters, f) {
+  if (!LAYOUT.legacy || !filters || !filters.retailer || filters.search || filters.category) return null;
+  const list = LAYOUT.shopNames(filters.retailer);
+  if (f.binds.length + list.length + 2 > 100) return null;
+  return { from: `${LAYOUT.shopFrom(list)} p`, binds: list, where: f.sql.replace(/^p\.is_active = 1/, '+p.is_active = 1') };
+}
+
 function countFast(db, filters, f) {
   return memo('count', { sql: f.sql, binds: f.binds, group: LAYOUT.group }, COUNT_SECONDS, async () => {
+    const shop = shopRows(filters, f);
+    if (shop) {
+      const one = await db.prepare(`SELECT ${LAYOUT.group ? `COUNT(DISTINCT ${LAYOUT.groupById ? gk() : 'p.group_key'})` : 'COUNT(*)'} AS n, COUNT(*) AS rows
+      FROM ${shop.from} WHERE ${shop.where}`).bind(...shop.binds, ...f.binds).first();
+      return { n: Number((one && one.n) || 0), rows: Number((one && one.rows) || 0) };
+    }
     let from = `${LAYOUT.from} p${countIndex(filters)}`;
     let key = gk();
     let where = f.sql;
@@ -836,6 +857,11 @@ async function listFast(db, filters, f, sortName, order, page, perPage, offset) 
     const names = everyCat ? [...new Set(Object.values(LAYOUT.map).flat())] : [...new Set(cats.flatMap(c => LAYOUT.catBinds(c)))];
     const walked = walk <= 2 * counted.rows && (names.length === 1 || LAYOUT.group) ? await legacyWalk(db, f, names, sortName, perPage, offset) : null;
     if (walked) return out(walked);
+    const shop = shopRows(filters, f);
+    if (shop) {
+      const own = await db.prepare(cardSql(shop.where, order, 'LIMIT ? OFFSET ?', shop.from)).bind(...shop.binds, ...f.binds, perPage, offset).all();
+      return out(own.results);
+    }
     const rows = await db.prepare(cardSql(f.sql, order, 'LIMIT ? OFFSET ?')).bind(...f.binds, perPage, offset).all();
     return out(rows.results);
   }

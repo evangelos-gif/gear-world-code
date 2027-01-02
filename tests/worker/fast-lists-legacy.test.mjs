@@ -684,3 +684,35 @@ test('L408: a shop list too long for the walk of every category goes to D1 once,
   const q = fast.log.find(x => /UNION ALL/.test(x.text));
   assert.ok(q && /instr\(\?\d+, char\(10\)/.test(q.text) && q.text.length < 90000, 'the list is one value');
 });
+
+test('L411: a shop\'s own list (/stores/<shop>/) reads only the shop\'s rows, through the index of the table\'s retailer column: the same cards, order and total', async () => {
+  for (const code of OLD) {
+    const site = config[code];
+    db.useLayout(site);
+    const { fast, slow } = shop(code, 411, 2500);
+    const renamed = Object.entries(site.database.retailerNames || {});
+    const asked = ['Example Tools UK', 'No Such Shop', "O'Shop ? p.", ...(renamed.length ? [renamed[0][1], renamed[0][0]] : [])];
+    for (const view of [viewFor(site, 'GB', NOW), viewFor(site, 'PL', NOW), null]) {
+      for (const retailer of asked) {
+        for (const [filters, sort, page] of [[{}, 'featured', 1], [{}, 'price-asc', 2], [{ inStock: true, maxPrice: 50 }, 'featured', 1], [{ brand: 'Zeta' }, 'newest', 1]]) {
+          fast.log.length = 0;
+          const a = await db.listProducts(fast, { view, retailer, ...filters }, { sort, page, perPage: 24 });
+          const b = await db.listProducts(slow, { view, retailer, ...filters }, { sort, page, perPage: 24 });
+          assert.deepEqual(plain(a), plain(b), `${code} ${view ? view.group : 'none'} ${retailer} ${sort} ${page}`);
+          const own = fast.log.filter(q => /COUNT\(DISTINCT|COUNT\(\*\) AS n, COUNT|ROW_NUMBER\(\) OVER/.test(q.text) && !/site_category AS c|UNION ALL/.test(q.text)); // a big shop may still be walked (L263)
+          assert.ok(own.length >= 1, `${code}: counted`);
+          for (const q of own) {
+            const plan = planOf(fast, q).filter(d => /\bproducts\b/.test(d));
+            assert.ok(plan.length && plan.every(d => /(idx_products_retailer|ux_products_refresh_stable_key) \(retailer=\?\)|product_group_offers/.test(d)), `${code} ${retailer}: ${plan.join(' | ')}`);
+          }
+        }
+      }
+    }
+    // A category or search words with the shop: as before.
+    fast.log.length = 0;
+    const slug = site.categories.find(c => !c.collection).slug;
+    const c = { view: null, retailer: 'Example Tools UK', category: slug };
+    assert.deepEqual(plain(await db.listProducts(fast, c, {})), plain(await db.listProducts(slow, c, {})), `${code}: in a category`);
+    assert.ok(!fast.log.some(q => /WHERE retailer IN \(\?/.test(q.text)));
+  }
+});
