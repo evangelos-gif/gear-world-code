@@ -181,3 +181,4 @@ lw-14137:kgw  # So and Jos GR
 lw-14123:kgw  # Minipini GR
 lw-14011:hgw  # Dendron GR
 lw-14091:hgw  # alleop GR
+lw-11742:wgw  # The Body Shop GR
