@@ -579,7 +579,7 @@ try {
   }
   // Lessons L103: a deals slide (the winter slide, the Black Friday video) speaks of the retailers' codes only while one
   // runs (hub-deals.json); without one it shows the sign-up text and button.
-  for (const [day, emptyList, want] of [['2026-12-28', false, 'deals'], ['2026-12-28', true, 'signup'], ['2027-01-05', false, 'signup'], ['2026-11-28', false, 'deals'], ['2026-11-28', true, 'signup']]) {
+  for (const [day, emptyList, want] of [['2026-12-28', false, 'deals'], ['2026-12-28', true, 'signup'], ['2027-01-05', false, 'deals'], ['2027-01-05', true, 'signup'], ['2026-11-28', false, 'deals'], ['2026-11-28', true, 'signup']]) {
     const tag = `deals slide ${day}${emptyList ? ' (no deals in the list)' : ''}`;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await context.addInitScript(() => { try { localStorage.setItem('gwh-language', 'en-GB'); localStorage.setItem('gwh_cookie_consent', 'denied'); } catch (_) { /* ignore */ } });
@@ -670,7 +670,7 @@ try {
 
 const failed = results.filter(r => !r.ok);
 const lines = [`GWH Hub V2 page check - ${new Date().toISOString()}`, `${results.length - failed.length} passed, ${failed.length} failed`, ''];
-for (const r of results) lines.push(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
+for (const r of [...failed, ...results.filter(x => x.ok)]) lines.push(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.detail ? `  (${r.detail})` : ''}`);
 const report = lines.join('\n') + '\n';
 if (outFile) writeFileSync(outFile, report);
 console.log(report);
